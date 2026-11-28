@@ -75,3 +75,14 @@ button. There is no fixed-position wrapper, no injected toolbar and no new
 PDF fullscreen control — the browser owns the fullscreen layout and exit.
 The File: page remains reachable via Ctrl/Cmd/middle click and the small
 noprint **File page** link. See `content-tables-and-fullscreen.md`.
+
+## Amendment (Nov 2026): the image viewer layer
+
+The native-fullscreen image viewer now fullscreens a dedicated
+`.wb-media-viewer` layer (not the figure). The layer is fixed-positioned so
+a refused fullscreen request degrades to an in-page overlay; there is still
+no injected toolbar and no PDF fullscreen control. Content images no longer
+carry the visible "Open in a new tab"/"File page" text links — the File:
+page and the raw media are in the viewer's right-click attribution card,
+while the browser's native image menu stays available. See
+`classic-page-media-ux.md`.

@@ -73,3 +73,14 @@ File: page). The server adds this line as `tableCredit` in
 into `.wb-table-credits`. The inline `Open in a new tab` / `File page` links
 stay in the cell. Infobox tables are excluded, as before. See
 `content-tables-and-fullscreen.md`.
+
+## Amendment (Nov 2026): image embeds keep the credit, lose the links
+
+Content images no longer show the visible "Open in a new tab" / "File page"
+links: a plain click opens the fullscreen viewer, whose right-click card
+carries the File: page and the raw media (see
+`classic-page-media-ux.md`). The server-side caption link
+(`Media\FileOpenLink`) now skips `image/*`; `resources/mediaopen.js` skips
+`img` targets. Audio/video/PDF keep the links. A gallery's credit paragraph
+(`.wb-gallery-credits`) carries no navigation links and is **not** `noprint`
+— attribution belongs on the printed page.

@@ -98,3 +98,19 @@ behind-the-scenes page most readers do not expect when they click a picture.
   (`creditLinesFor`), `includes/Hooks.php` (`wireEmbeddedMediaOpenLinks`,
   `wireContentLayout`), `includes/Spec/ImageCredit.php` (`tableLine`)
 - `tests/e2e/run_wiki_ux_e2e.mjs`, `tests/Unit/Spec/ImageCreditTest.php`
+
+## Amendment (Nov 2026): the viewer moved to a dedicated layer
+
+The click-to-fullscreen image viewer was replaced by
+`resources/mediaviewer.js`: a dedicated `.wb-media-viewer` layer (dark
+Wikipedia-style chrome with a filename/close top bar, caption, gallery
+prev/next, 5-second auto-hiding chrome and a right-click attribution card)
+requested through the native Fullscreen API. The fullscreen element is now
+the viewer layer, not the `<figure>`, so `contentlayout.js` no longer swaps
+`src` on the page image. Content images also lost their visible
+"Open in a new tab · File page" text links — the File: page and the raw
+media live in the viewer's right-click card, and the browser's own image
+menu is never suppressed. The table control is now the four-corners OOUI
+glyph (a close cross while fullscreen) instead of a text button, and a tall
+float with little text beside it is moved below the text into one centred
+row (>100 px empty gap). See `classic-page-media-ux.md`.
