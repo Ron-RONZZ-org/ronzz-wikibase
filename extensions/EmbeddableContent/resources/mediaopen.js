@@ -3,17 +3,18 @@
  *
  * The server resolves every file used by the page (ParserOutput::getImages())
  * into wbEmbeddedFiles — { name, url, page, credit, tableCredit } — and loads
- * this module from Hooks::onParserAfterTidy. The module adds:
- *   - a small noprint "Open in a new tab" link to the raw media next to each
- *     embed (captionless images/audio/video/PDF links; galleries get ONE
- *     paragraph for all their images);
- *   - a noprint "File page" fallback (content images now open the fullscreen
- *     viewer on a plain click — see resources/contentlayout.js);
- *   - the automatic credit for captionless embeds;
- *   - for a WIKITABLE, the credits are moved out of the cells into ONE
- *     paragraph below the table (Image: file · author · source · licence).
- *     A credit line in an 80 px cell otherwise widens the table far beyond
- *     the content column and misaligns every row.
+ * this module from Hooks::onParserAfterTidy. The module:
+ *   - records the raw media URL on every content image (`data-wb-media-url`,
+ *     read by the fullscreen viewer in resources/mediaviewer.js);
+ *   - adds the automatic credit for captionless embeds and galleries;
+ *   - for a WIKITABLE, moves the credits out of the cells into ONE paragraph
+ *     below the table (Image: file · author · source · licence). A credit
+ *     line in an 80 px cell otherwise widens the table far beyond the content
+ *     column and misaligns every row;
+ *   - keeps the small noprint "Open in a new tab" / "File page" links for
+ *     AUDIO, VIDEO and PDF, which have no viewer. Content images no longer
+ *     get visible text links: their File: page and raw media are in the
+ *     viewer's right-click attribution card.
  *
  * Skipped: infobox galleries (.wb-image-gallery) and anything inside
  * .wb-infobox — a compact data summary, not a content figure.
@@ -112,11 +113,14 @@
 		return $( element ).closest( '.wb-no-credit' ).length > 0;
 	}
 
-	/** Ensure the credit/open link is added once per captionless embed. */
+	/** Ensure the credit (and, for audio/video/PDF, the open links) is added
+	 * once per captionless embed. Images get the credit only — the viewer's
+	 * right-click card carries the File: page and raw-media actions. */
 	function placeAfter( $target, file, noCredit ) {
 		if ( $target.next( '.wb-media-tools' ).length ) {
 			return;
 		}
+		var isImage = $target.is( 'img' );
 		var $tools = $( '<span>' ).addClass( 'wb-media-tools' );
 		if ( !noCredit ) {
 			var $credit = creditSpan( file );
@@ -124,56 +128,41 @@
 				$tools.append( $credit );
 			}
 		}
-		var $open = openSpan( file );
-		if ( $open ) {
-			$tools.append( $open );
-		}
-		var $details = detailsSpan( file );
-		if ( $details ) {
-			$tools.append( $details );
+		if ( !isImage ) {
+			var $open = openSpan( file );
+			if ( $open ) {
+				$tools.append( $open );
+			}
+			var $details = detailsSpan( file );
+			if ( $details ) {
+				$tools.append( $details );
+			}
 		}
 		if ( $tools.children().length ) {
 			$target.after( $tools );
 		}
 	}
 
-	/** Append the credit/open link to a figure caption. Thumbnails/frames
-	 * already carry the server-rendered link (and usually the credit) —
-	 * Media\FileOpenLink writes a bare `.wb-media-open`, NOT wrapped in
-	 * `.wb-media-tools`, so both markers must suppress the client copy or the
-	 * caption shows "Open in a new tab" twice. The `data-wb-file` marker is
-	 * still recorded: mediaopen.js moves a table's credits out of the cells. */
+	/**
+	 * Record the file marker on a figure's credit (used by the wikitable
+	 * relocation) and add the credit when the server did not. Content images
+	 * get no visible open/File-page links: the fullscreen viewer exposes them
+	 * on right click (resources/mediaviewer.js).
+	 */
 	function placeInCaption( $caption, file, noCredit ) {
 		var $existingCredit = $caption.find( '.wb-image-credit' ).first();
-		if ( $existingCredit.length && !$existingCredit.attr( 'data-wb-file' ) ) {
-			$existingCredit.attr( 'data-wb-file', file.name );
-		}
-		if ( $caption.find( '.wb-media-tools, .wb-media-open' ).length ) {
-			if ( $caption.find( '.wb-media-details' ).length === 0 ) {
-				var $serverDetails = detailsSpan( file );
-				if ( $serverDetails ) {
-					$caption.append( $serverDetails );
-				}
+		if ( $existingCredit.length ) {
+			if ( !$existingCredit.attr( 'data-wb-file' ) ) {
+				$existingCredit.attr( 'data-wb-file', file.name );
 			}
 			return;
 		}
-		var $tools = $( '<span>' ).addClass( 'wb-media-tools' );
-		if ( !noCredit && $caption.find( '.wb-image-credit' ).length === 0 ) {
-			var $credit = creditSpan( file );
-			if ( $credit ) {
-				$tools.append( $credit );
-			}
+		if ( noCredit ) {
+			return;
 		}
-		var $open = openSpan( file );
-		if ( $open ) {
-			$tools.append( $open );
-		}
-		var $details = detailsSpan( file );
-		if ( $details ) {
-			$tools.append( $details );
-		}
-		if ( $tools.children().length ) {
-			$caption.append( $tools );
+		var $credit = creditSpan( file );
+		if ( $credit ) {
+			$caption.append( $credit );
 		}
 	}
 
@@ -181,6 +170,11 @@
 		return $( element ).closest( '.wb-infobox, .wb-image-gallery, .gallery' ).length > 0;
 	}
 
+	/**
+	 * One gallery credit paragraph (no open/File-page links — gallery images
+	 * open the fullscreen viewer, whose right-click card carries them). The
+	 * paragraph is NOT noprint: attribution belongs on the printed page.
+	 */
 	function addGalleryLink( $gallery, files ) {
 		var seen = {};
 		var parts = [];
@@ -191,31 +185,20 @@
 			}
 			$( this ).attr( 'data-wb-media-url', file.url );
 			seen[ file.name ] = true;
-			var $part = $( '<span>' ).addClass( 'wb-gallery-credit-item' );
-			if ( file.credit ) {
-				$part.append(
-					$( '<span>' )
-						.addClass( 'wb-image-credit' )
-						.attr( 'data-wb-file', file.name )
-						.html( file.credit )
-				);
+			if ( !file.credit ) {
+				return;
 			}
-			var $open = openSpan( file );
-			if ( $open ) {
-				$part.append( $open );
-			}
-			var $details = detailsSpan( file );
-			if ( $details ) {
-				$part.append( $details );
-			}
-			if ( $part.children().length ) {
-				parts.push( $part );
-			}
+			parts.push(
+				$( '<span>' )
+					.addClass( 'wb-image-credit wb-gallery-credit-item' )
+					.attr( 'data-wb-file', file.name )
+					.html( file.credit )
+			);
 		} );
-		if ( parts.length === 0 || $gallery.next( '.wb-media-open-gallery' ).length ) {
+		if ( parts.length === 0 || $gallery.next( '.wb-gallery-credits' ).length ) {
 			return;
 		}
-		var $paragraph = $( '<div>' ).addClass( 'wb-media-open-gallery noprint' );
+		var $paragraph = $( '<div>' ).addClass( 'wb-gallery-credits' );
 		parts.forEach( function ( $part, index ) {
 			if ( index > 0 ) {
 				$paragraph.append( ' · ' );

@@ -3498,38 +3498,87 @@ def flow_clearfields_module_source(op, base: str) -> None:
 
 
 def flow_mediaopen_module_source(op, base: str) -> None:
-    """The content-page embedded-file open link is JS-side (it locates every
-    rendered img/audio/video/PDF link): assert the served module reads the
-    server map and handles galleries."""
+    """The content-page media affordances are JS-side: assert the served
+    module reads the server map, records the raw media URL for the viewer,
+    moves wikitable credits, and keeps the open links for audio/video/PDF
+    only (content images use the viewer's right-click card)."""
     _, body = page_get(op, base,
         "/load.php?modules=ext.embeddableContent.mediaopen&lang=en&skin=vector&debug=true")
-    for needle in ["wbEmbeddedFiles", "wb-media-open", "wb-media-open-gallery",
-                   "embeddablecontent-file-open-newtab", "wb-table-credit-item",
-                   "tableCredit", "wb-media-details"]:
+    for needle in ["wbEmbeddedFiles", "wb-media-open", "wb-media-details",
+                   "wb-gallery-credits", "wb-table-credit-item", "tableCredit",
+                   "data-wb-media-url", "isImage"]:
         if needle not in body:
             raise FlowError(f"mediaopen module: missing {needle}")
-    # The server already writes a bare `.wb-media-open` into a thumbnail
-    # caption (Media\FileOpenLink); the caption guard must skip it or the
-    # page shows the link twice.
-    if ".wb-media-tools, .wb-media-open" not in body:
-        raise FlowError("mediaopen module: caption open-link dedupe guard missing")
+    if "wb-media-open-gallery" in body:
+        raise FlowError("mediaopen module: the gallery paragraph still carries the old open-link class")
 
 
 def flow_contentlayout_module_source(op, base: str) -> None:
-    """The table/figure/fullscreen behaviour is JS-side: assert the served
-    module contains the wrapper, the native Fullscreen API call, the figure
-    width constraint and the click-to-fullscreen wiring."""
+    """The table/figure layout is JS-side: assert the served module contains
+    the wrapper, the icon fullscreen control, the figure width constraint and
+    the tall-figure rule."""
     _, body = page_get(op, base,
         "/load.php?modules=ext.embeddableContent.contentlayout&lang=en&skin=vector&debug=true")
     for needle in ["wb-table-block", "wb-table-scroll", "wb-fullscreen-btn",
-                   "requestFullscreen", "wb-media-zoom", "constrainFigure"]:
+                   "wb-icon-fullscreen", "wb-icon-close", "requestFullscreen",
+                   "constrainFigure", "wb-figure-row", "TALL_FIGURE_GAP_PX"]:
         if needle not in body:
             raise FlowError(f"contentlayout module: missing {needle}")
     _, styles = page_get(op, base,
         "/load.php?modules=ext.embeddableContent.contentlayout&only=styles&lang=en&skin=vector&debug=true")
-    for needle in ["wb-table-scroll", "clear: both", "wb-fullscreen-active"]:
+    for needle in ["wb-table-scroll", "clear: both", "wb-fullscreen-active",
+                   "wb-figure-row", "wb-icon-fullscreen"]:
         if needle not in styles:
             raise FlowError(f"contentlayout styles: missing {needle}")
+
+
+def flow_mediaviewer_module_source(op, base: str) -> None:
+    """The image viewer is JS-side: assert the served module builds the
+    fullscreen viewer, the right-click attribution card (which must not
+    suppress the native context menu) and gallery navigation."""
+    _, body = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.mediaviewer&lang=en&skin=vector&debug=true")
+    for needle in ["wb-media-viewer", "wb-mv-info", "contextmenu", "galleryItems",
+                   "requestFullscreen", "#Licensing",
+                   "embeddablecontent-mediaviewer-licensing"]:
+        if needle not in body:
+            raise FlowError(f"mediaviewer module: missing {needle}")
+    if "on( 'contextmenu', showInfo )" not in body:
+        raise FlowError("mediaviewer module: right-click must reveal the card without preventing the native menu")
+
+
+def flow_videoshare_module_source(op, base: str) -> None:
+    """TMH's end card is suppressed and replaced by the control-bar share
+    button: assert the served module + style wires the player hook and hides
+    the overlay."""
+    _, body = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.videoshare&lang=en&skin=vector&debug=true")
+    for needle in ["tmh.player.loaded", "wb-video-share-btn", "embedplayer",
+                   "wb-icon-share", "openDialog", "wb-videoshare-section"]:
+        if needle not in body:
+            raise FlowError(f"videoshare module: missing {needle}")
+    _, styles = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.videoshare&only=styles&lang=en&skin=vector&debug=true")
+    for needle in ["vjs-mw-endcard", "display: none"]:
+        if needle not in styles:
+            raise FlowError(f"videoshare styles: missing {needle}")
+
+
+def flow_selectionlinks_module_source(op, base: str) -> None:
+    """The selected-text interlinking toolbar + arrival highlighter: assert
+    the served module encodes/decodes the #wb-sel= payload, builds the
+    toolbar and highlights the arrival text."""
+    _, body = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.selectionlinks&lang=en&skin=vector&debug=true")
+    for needle in ["wb-selection-toolbar", "wb-sel=", "toBase64Url",
+                   "fromBase64Url", "wb-sel-highlight", "selectionchange"]:
+        if needle not in body:
+            raise FlowError(f"selectionlinks module: missing {needle}")
+    _, styles = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.selectionlinks&only=styles&lang=en&skin=vector&debug=true")
+    for needle in ["wb-selection-toolbar", "wb-sel-highlight"]:
+        if needle not in styles:
+            raise FlowError(f"selectionlinks styles: missing {needle}")
 
 
 def flow_uploadform_module_source(op, base: str) -> None:
@@ -7289,8 +7338,15 @@ def main() -> int:
         print("[ok] filepage/mediaopen module source: inline copy + open-in-new-tab + upload hand-off "
               "(copy-on-upload, upload-another opener reload)")
         flow_contentlayout_module_source(op, base)
-        print("[ok] contentlayout module source: table wrapper/scroll, Full screen "
-              "(native requestFullscreen), figure width + click-to-fullscreen")
+        print("[ok] contentlayout module source: table wrapper/scroll, icon fullscreen, "
+              "figure width + tall-figure row")
+        flow_mediaviewer_module_source(op, base)
+        print("[ok] mediaviewer module source: native fullscreen viewer, right-click attribution "
+              "card (native menu preserved), gallery navigation")
+        flow_videoshare_module_source(op, base)
+        print("[ok] videoshare module source: TMH end card hidden, control-bar share button + dialog")
+        flow_selectionlinks_module_source(op, base)
+        print("[ok] selectionlinks module source: #wb-sel= payload, toolbar + arrival highlight")
         flow_imageeditor_module_source(op, base)
         print("[ok] imageeditor module source: vendored editor + telemetry-off reachable")
         flow_uploadform_module_source(op, base)

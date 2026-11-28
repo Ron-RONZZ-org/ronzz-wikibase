@@ -1457,7 +1457,83 @@
 			],
 			"messages": [
 				"embeddablecontent-media-fullscreen",
+				"embeddablecontent-media-exit-fullscreen",
 				"embeddablecontent-media-fullscreen-hint"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.mediaviewer": {
+			"scripts": [
+				"mediaviewer.js"
+			],
+			"styles": [
+				"mediaviewer.css"
+			],
+			"dependencies": [
+				"mediawiki.util",
+				"ext.embeddableContent.contentlayout"
+			],
+			"messages": [
+				"embeddablecontent-media-fullscreen-hint",
+				"embeddablecontent-mediaviewer-close",
+				"embeddablecontent-mediaviewer-prev",
+				"embeddablecontent-mediaviewer-next",
+				"embeddablecontent-mediaviewer-attribution",
+				"embeddablecontent-mediaviewer-licensing",
+				"embeddablecontent-mediaviewer-filepage"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.videoshare": {
+			"scripts": [
+				"videoshare.js"
+			],
+			"styles": [
+				"videoshare.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"oojs-ui"
+			],
+			"messages": [
+				"embeddablecontent-videoshare-hint",
+				"embeddablecontent-videoshare-title",
+				"embeddablecontent-videoshare-link",
+				"embeddablecontent-videoshare-embed",
+				"embeddablecontent-videoshare-copy",
+				"embeddablecontent-videoshare-share",
+				"embeddablecontent-videoshare-close",
+				"embeddablecontent-videoshare-copied",
+				"embeddablecontent-videoshare-copy-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.selectionlinks": {
+			"scripts": [
+				"selectionlinks.js"
+			],
+			"styles": [
+				"selectionlinks.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util"
+			],
+			"messages": [
+				"embeddablecontent-selection-link",
+				"embeddablecontent-selection-url",
+				"embeddablecontent-selection-copy-failed",
+				"embeddablecontent-gadget-copied"
 			],
 			"targets": [
 				"desktop",

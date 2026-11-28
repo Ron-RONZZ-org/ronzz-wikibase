@@ -749,6 +749,10 @@ class Hooks {
 					);
 				}
 				$out->addModules( 'ext.embeddableContent.filepage' );
+				// Video/audio File: pages carry the TimedMediaHandler player:
+				// videoshare hides its end card and adds the control-bar
+				// share button (?embedplayer=true pages are File: pages too).
+				$out->addModules( 'ext.embeddableContent.videoshare' );
 				// The File page's semantic facts + new-version upload:
 				// Special:UpdateFile. Shown even for a legacy file without an
 				// item (the page then offers to create one).
@@ -1038,16 +1042,22 @@ class Hooks {
 	}
 
 	/**
-	 * Load the content-page layout module on classic article pages: table
-	 * scroll wrappers, float clearing, the figure width constraint and the
-	 * native fullscreen viewer. The credits module depends on it (it moves a
-	 * wikitable's credits into one paragraph below the wrapped table).
+	 * Load the content-page layout modules on classic article pages: table
+	 * scroll wrappers, float clearing, the figure width constraint, the
+	 * tall-figure centred row, the native fullscreen image viewer and the
+	 * selected-text interlinking toolbar/highlighter. The credits module
+	 * depends on contentlayout (it moves a wikitable's credits into one
+	 * paragraph below the wrapped table). videoshare replaces the
+	 * TimedMediaHandler end card on any media player on the page.
 	 */
 	private static function wireContentLayout( OutputPage $out, \MediaWiki\Title\Title $title ): void {
 		if ( !self::isClassicArticleTitle( $title ) ) {
 			return;
 		}
 		$out->addModules( 'ext.embeddableContent.contentlayout' );
+		$out->addModules( 'ext.embeddableContent.mediaviewer' );
+		$out->addModules( 'ext.embeddableContent.selectionlinks' );
+		$out->addModules( 'ext.embeddableContent.videoshare' );
 	}
 
 	/**

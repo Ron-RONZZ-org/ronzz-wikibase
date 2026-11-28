@@ -828,11 +828,11 @@ async function main() {
 			}, properNameTitle).catch(() => {});
 		}
 
-		// --- content-page embeds: "Open in a new tab" exactly once --------
-		// A thumbnail caption gets the link server-side (Media\FileOpenLink)
-		// and resources/mediaopen.js must skip it; a captionless image gets
-		// the client-side link. Regression: the caption rendered it twice
-		// ("Open in a new tab · Open in a new tab").
+		// --- content-page images: no visible open links ------------------
+		// Content images open the fullscreen viewer; the File: page and raw
+		// media live in its right-click attribution card. Audio/video/PDF
+		// keep the noprint links. Regression: the caption rendered the link
+		// twice ("Open in a new tab · Open in a new tab").
 		const imageList = await api({
 			action: 'query', list: 'allimages', ailimit: '20', aiprop: 'url|mime', format: 'json',
 		});
@@ -852,24 +852,26 @@ async function main() {
 				await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(embedTitle.replace(/ /g, '_'))}`,
 					{ waitUntil: 'domcontentloaded', timeout: 60000 });
 				await page.waitForSelector('#mw-content-text figure figcaption', { timeout: 15000 });
-				// Wait for the client-side pass: the plain image's link is the one
-				// only mediaopen.js adds, so a second link proves the module ran.
+				// The viewer is wired by mediaviewer.js (wb-media-zoom) and the
+				// image embeds carry no visible "Open in a new tab"/"File page"
+				// links any more.
 				await page.waitForFunction(() =>
-					document.querySelectorAll('#mw-content-text .wb-media-open').length >= 2,
+					document.querySelectorAll('#mw-content-text a.wb-media-zoom').length >= 2,
 				{ timeout: 15000 }).catch(() => {});
 				const embedLinks = await page.evaluate(() => {
 					const caption = document.querySelector('#mw-content-text figure figcaption');
 					return {
 						all: document.querySelectorAll('#mw-content-text .wb-media-open').length,
 						inCaption: caption ? caption.querySelectorAll('.wb-media-open').length : -1,
+						viewerWired: document.querySelectorAll('#mw-content-text a.wb-media-zoom').length,
 					};
 				});
-				if (embedLinks.inCaption !== 1) {
-					failures.push(`thumbnail caption shows ${embedLinks.inCaption} "Open in a new tab" links, expected 1`);
-				} else if (embedLinks.all !== 2) {
-					failures.push(`content page shows ${embedLinks.all} "Open in a new tab" links, expected 2 (caption + plain)`);
+				if (embedLinks.all !== 0 || embedLinks.inCaption !== 0) {
+					failures.push(`content images still show visible open links (all=${embedLinks.all}, caption=${embedLinks.inCaption})`);
+				} else if (embedLinks.viewerWired < 2) {
+					failures.push(`content images are not wired to the fullscreen viewer (${embedLinks.viewerWired})`);
 				} else {
-					console.log('[ok] embedded thumbnail caption shows exactly one "Open in a new tab" link');
+					console.log('[ok] content images carry no visible open links (fullscreen viewer wired)');
 				}
 			} finally {
 				await page.evaluate(async (title) => {
@@ -946,6 +948,8 @@ async function main() {
 					headingTop: heading ? heading.getBoundingClientRect().top : -1,
 					figureBottom: figure ? figure.getBoundingClientRect().bottom : -1,
 					zoomAnchor: !!document.querySelector('#mw-content-text a.wb-media-zoom'),
+					inCentredRow: !!(figure && figure.closest('.wb-figure-row')),
+					tableIcon: !!document.querySelector('.wb-fullscreen-btn .wb-icon-fullscreen'),
 				};
 			});
 			if (!layout.hasBlock || !layout.scrolls) {
@@ -962,6 +966,16 @@ async function main() {
 			} else if (layout.figureWidth > 0) {
 				console.log(`[ok] figure constrained to the media width (${layout.imageWidth}px)`);
 			}
+			if (!layout.inCentredRow) {
+				failures.push('a tall figure with no text beside it was not moved to the centred .wb-figure-row');
+			} else {
+				console.log('[ok] tall figure moved to the centred row below the text');
+			}
+			if (!layout.tableIcon) {
+				failures.push('the table fullscreen control is not the four-corners icon');
+			} else {
+				console.log('[ok] table fullscreen control uses the four-corners icon');
+			}
 			if (layout.headingTop < layout.figureBottom - 1) {
 				failures.push(`heading overlaps a tall float (heading ${Math.round(layout.headingTop)} < figure bottom ${Math.round(layout.figureBottom)})`);
 			} else if (layout.headingTop > 0) {
@@ -975,20 +989,27 @@ async function main() {
 					console.log('[info] fullscreen API unavailable — click-to-fullscreen skipped');
 				} else {
 					await page.evaluate(() => {
-						const anchor = document.querySelector('#mw-content-text a.wb-media-zoom');
-						const figure = anchor.closest('figure');
-						figure.requestFullscreen = function () {
+						const original = Element.prototype.requestFullscreen;
+						Element.prototype.requestFullscreen = function () {
 							window.__wbFullscreenTarget = this;
 							return Promise.resolve();
 						};
 					});
 					await page.locator('#mw-content-text a.wb-media-zoom').first().click();
-					const called = await page.evaluate(() => !!window.__wbFullscreenTarget);
-					if (!called) {
-						failures.push('clicking a content image did not open the fullscreen viewer');
+					const viewer = await page.evaluate(() => {
+						const target = window.__wbFullscreenTarget;
+						return {
+							called: !!target,
+							isViewer: !!target && target.classList.contains('wb-media-viewer'),
+							hasCard: !!document.querySelector('.wb-media-viewer .wb-mv-info'),
+						};
+					});
+					if (!viewer.called || !viewer.isViewer || !viewer.hasCard) {
+						failures.push(`clicking a content image did not open the fullscreen viewer (called=${viewer.called}, viewer=${viewer.isViewer}, card=${viewer.hasCard})`);
 					} else {
-						console.log('[ok] clicking a content image opens the fullscreen viewer');
+						console.log('[ok] clicking a content image opens the fullscreen viewer with its attribution card');
 					}
+					await page.keyboard.press('Escape').catch(() => {});
 				}
 			}
 		} finally {
@@ -998,6 +1019,68 @@ async function main() {
 					await new mw.Api().postWithToken('csrf', { action: 'delete', title, format: 'json' });
 				} catch (e) { /* best-effort cleanup */ }
 			}, layoutTitle).catch(() => {});
+		}
+
+		// --- Selection interlinking: toolbar + #wb-sel= arrival highlight --
+		// Select text in a classic page paragraph: two icon buttons appear
+		// (link / share). The link copies a bare [[Page#wb-sel=…]] and that
+		// fragment scrolls+highlights the text on arrival.
+		const selectionTitle = `Selection UX ${Date.now()}`;
+		const selectionSentence = 'The quick brown fox jumps over the lazy dog and keeps on running far away.';
+		await page.evaluate(async ([title, text]) => {
+			await new Promise((r) => mw.loader.using('mediawiki.api', r));
+			await new mw.Api().postWithToken('csrf', {
+				action: 'edit', title, text, createonly: true,
+			});
+		}, [selectionTitle, selectionSentence]);
+		try {
+			await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(selectionTitle.replace(/ /g, '_'))}`,
+				{ waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#mw-content-text p', { timeout: 15000 });
+			await page.evaluate(() => {
+				const paragraph = document.querySelector('#mw-content-text p');
+				const node = paragraph.firstChild;
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(24, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			});
+			await page.waitForSelector('.wb-selection-toolbar', { timeout: 8000 });
+			const buttons = await page.$$eval('.wb-selection-toolbar .wb-selection-btn', (els) =>
+				els.map((e) => e.getAttribute('title')));
+			if (buttons.length !== 2) {
+				failures.push(`selection toolbar has ${buttons.length} buttons, expected 2`);
+			}
+			await page.locator('.wb-selection-toolbar .wb-selection-btn').first().click();
+			const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
+			if (!copiedLink.startsWith('[[') || !copiedLink.includes('#wb-sel=')) {
+				failures.push(`selection link copied ${JSON.stringify(copiedLink)}, expected [[Page#wb-sel=…]]`);
+			} else {
+				console.log('[ok] selection toolbar copies a bare [[Page#wb-sel=…]] link');
+				const match = copiedLink.match(/^\[\[(.+?)#(wb-sel=.+)\]\]$/);
+				if (match) {
+					await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(match[1])}#${match[2]}`,
+						{ waitUntil: 'domcontentloaded', timeout: 60000 });
+					const highlighted = await page.waitForFunction(
+						() => document.querySelectorAll('.wb-sel-highlight').length > 0,
+						{ timeout: 8000 }
+					).then(() => true).catch(() => false);
+					if (!highlighted) {
+						failures.push('arriving on a #wb-sel= link did not highlight the selected text');
+					} else {
+						console.log('[ok] a #wb-sel= link scrolls to and highlights the selected text');
+					}
+				}
+			}
+		} finally {
+			await page.evaluate(async (title) => {
+				await new Promise((r) => mw.loader.using('mediawiki.api', r));
+				try {
+					await new mw.Api().postWithToken('csrf', { action: 'delete', title, format: 'json' });
+				} catch (e) { /* best-effort cleanup */ }
+			}, selectionTitle).catch(() => {});
 		}
 
 		// --- Section copy controls + "Add section" append flow -----------
