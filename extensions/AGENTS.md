@@ -2568,10 +2568,51 @@ report). See `SimpleMathJax/VENDORED.md`.
   declared width (a long caption/credit otherwise widened a 250 px video to
   542 px on `Solid oxide fuel cell`); adds `clear: both` to content
   headings/tables/galleries/references (a tall float overlapped the next
-  `h4` on `Crystal#Defect`); and adds a **Full screen** button to each table.
-  A plain left click on a File:-linked content image opens the **native
-  Fullscreen API** viewer on the figure/image (thumbnail swapped for the
-  original media URL, restored on exit); Ctrl/Cmd/Shift/middle click keeps
-  the File: link and `mediaopen.js` adds a noprint **File page** link.
-  Native fullscreen only — no fixed-position wrapper (the reason the old PDF
-  control was removed). Infoboxes and video (native controls) are excluded.
+  `h4` on `Crystal#Defect`); and gives each table an icon-only fullscreen
+  control (four corners / close cross). A plain left click on a
+  File:-linked content image opens the **native Fullscreen API** viewer
+  (see `resources/mediaviewer.js` below); Ctrl/Cmd/Shift/middle click keeps
+  the File: link. Native fullscreen only — no fixed-position wrapper (the
+  reason the old PDF control was removed). Infoboxes are excluded.
+
+- **Classic-page media UX (ADR `docs/decisions/classic-page-media-ux.md`,
+  Nov 2026)**:
+  - **Player share** — `ext.embeddableContent.videoshare`
+    (`resources/videoshare.js|css`) hides TimedMediaHandler's
+    `.vjs-mw-endcard` (video AND audio) and adds a share icon to the
+    video.js control bar before the fullscreen toggle (skipped under 200 px).
+    It hooks `mw.hook( 'tmh.player.loaded' )` and opens an OOUI dialog with
+    the File: link (copy + `navigator.share`) and the
+    `?embedplayer=true` iframe code. Loaded on classic pages
+    (`wireContentLayout`) and `File:` pages (including `?embedplayer=true`).
+    No TMH fork. The end card's messages/plugin live in upstream
+    `resources/mw-endcard/mw-endcard.js`.
+  - **Image viewer** — `ext.embeddableContent.mediaviewer`
+    (`resources/mediaviewer.js|css`, depends on contentlayout) fullscreens a
+    dedicated `.wb-media-viewer` layer: dark Wikipedia-style chrome (file
+    name → File: page, close cross, caption/credit), 5-second auto-hiding
+    chrome, gallery prev/next + arrow keys, and a right-click attribution
+    card (credit line + Licensing/File page links). The `contextmenu`
+    handler does **not** `preventDefault` — the browser's native image menu
+    stays available. The viewer shows the ORIGINAL media URL
+    (`data-wb-media-url`), falling back to the thumbnail. Content images no
+    longer show the visible open/File-page links: `Media\FileOpenLink`
+    skips `image/*` (`Spec\MediaOpenLink::isImageMime`, unit-tested) and
+    `mediaopen.js` skips `img`. Galleries keep ONE printable credit
+    paragraph (`.wb-gallery-credits`, no open links).
+  - **Tall figures** — `contentlayout.js` measures the text lines beside a
+    float (Range client rects in the float's vertical band) and moves the
+    figure below the text into ONE centred `.wb-figure-row` when the text
+    ends >100 px above the figure's bottom; consecutive qualifying figures
+    share the row. Original positions are restored from a placeholder
+    comment before every debounced resize re-measure.
+  - **Selection interlinking** — `ext.embeddableContent.selectionlinks`
+    (`resources/selectionlinks.js|css`) shows a two-button toolbar on a text
+    selection (link / share; the copy-wikitext action was dropped — the
+    legacy parser output has no DOM→source map). It copies a bare
+    `[[Page#wb-sel=<base64url>]]` or the absolute URL; a custom fragment is
+    used because MediaWiki normalizes a native `#:~:text=` fragment
+    (spaces → underscores). On arrival the module decodes the payload
+    (`{t,p,s,h}`), finds the text (whitespace/case-normalized, context- and
+    heading-scored), scrolls it into view and wraps it in
+    `.wb-sel-highlight` until a click or Esc.

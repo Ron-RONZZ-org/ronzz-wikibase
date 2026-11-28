@@ -11,11 +11,13 @@ use MediaWiki\Title\LinkTarget;
 /**
  * The "Open in a new tab" link inside a framed/thumbnail caption.
  *
- * Content-page embeds that have a caption area (thumb / framed / manualthumb)
- * get the link appended to the caption here, so the affordance exists without
- * JavaScript. Captionless images, audio/video players, PDF link embeds and
- * galleries are handled client-side by resources/mediaopen.js (the server
- * cannot reliably locate every rendered media element without rewrites).
+ * Content-page AUDIO / VIDEO / PDF embeds that have a caption area
+ * (thumb / framed / manualthumb) get the link appended to the caption here,
+ * so the affordance exists without JavaScript. Images are skipped: a plain
+ * click on a content image opens the fullscreen viewer
+ * (resources/mediaviewer.js) and the File: page / raw media are reachable
+ * from its right-click attribution card. Captionless embeds are handled
+ * client-side by resources/mediaopen.js.
  *
  * Internal-use files are already stopped by Media\InternalFileGuard (the hook
  * chain aborts before this handler), so an anonymous reader never gets a link
@@ -68,6 +70,11 @@ final class FileOpenLink {
 			return true;
 		}
 		if ( !$file instanceof File || !$file->exists() ) {
+			return true;
+		}
+		// Images get no visible caption link: the fullscreen viewer's right
+		// click reveals the File: page and the raw media (mediaviewer.js).
+		if ( \EmbeddableContent\Spec\MediaOpenLink::isImageMime( (string)$file->getMimeType() ) ) {
 			return true;
 		}
 		$url = $file->getFullUrl();

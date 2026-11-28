@@ -209,3 +209,13 @@ Wikibase + WDQS keep identity/provenance/citation. **Cargo is rejected** for
 this use case (page-scoped write model, delete-then-reparse saves, 2 MB / 5 k
 caps, no per-dataset access control); the original Cargo decision in #6/#7 is
 superseded.
+
+Nov 2026 classic-page media UX: `classic-page-media-ux.md` — TMH’s end card is
+suppressed (video + audio) and replaced by a control-bar share icon; a
+dedicated native-fullscreen image viewer (Wikipedia-style chrome, 5 s
+auto-hide, gallery prev/next, a right-click attribution card that never
+blocks the native menu) replaces the figure fullscreen; content images lose
+the visible open/File-page links (audio/video/PDF keep them); tall floats move
+below their text into one centred row (>100 px empty gap); the table
+fullscreen control becomes an icon; and a selection toolbar copies a bare
+`[[Page#wb-sel=…]]` link / the URL, with an arrival scroll+highlight.

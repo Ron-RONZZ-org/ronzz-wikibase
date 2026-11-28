@@ -1,0 +1,243 @@
+/**
+ * Classic-page image viewer (resources/mediaviewer.js).
+ *
+ * English-Wikipedia-style dark viewer inside the native fullscreen element.
+ * The chrome (file name + close, caption/credit) auto-hides after 5 s and
+ * reappears on pointer/keyboard activity. The attribution card is revealed
+ * by a right click; the browser's own image menu is never suppressed.
+ */
+
+.wb-media-viewer {
+	position: fixed;
+	inset: 0;
+	z-index: 2147483000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	background: #000;
+	color: #fff;
+	font-size: 1rem;
+}
+
+.wb-media-viewer *,
+.wb-media-viewer *::before,
+.wb-media-viewer *::after {
+	box-sizing: border-box;
+}
+
+.wb-mv-stage {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3.5em 4em 6em;
+}
+
+.wb-mv-image {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	box-shadow: 0 0 2em rgba( 0, 0, 0, 0.6 );
+}
+
+.wb-mv-chrome {
+	position: absolute;
+	right: 0;
+	left: 0;
+	z-index: 2;
+	transition: opacity 0.2s ease;
+}
+
+.wb-media-viewer.wb-mv-chrome-hidden .wb-mv-chrome {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wb-mv-top {
+	top: 0;
+	display: flex;
+	align-items: center;
+	gap: 1em;
+	padding: 0.5em 1em;
+	background: linear-gradient( rgba( 0, 0, 0, 0.75 ), rgba( 0, 0, 0, 0 ) );
+}
+
+.wb-mv-filename {
+	overflow: hidden;
+	flex: 1 1 auto;
+	color: #fff;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-decoration: none;
+}
+
+.wb-mv-filename:hover {
+	text-decoration: underline;
+}
+
+.wb-mv-count {
+	flex: 0 0 auto;
+	color: #c8ccd1;
+	font-size: 0.875em;
+}
+
+.wb-mv-caption {
+	bottom: 0;
+	max-height: 45vh;
+	padding: 2.5em 4em 1em;
+	overflow: auto;
+	background: linear-gradient( rgba( 0, 0, 0, 0 ), rgba( 0, 0, 0, 0.82 ) 60% );
+}
+
+.wb-mv-caption-text {
+	max-width: 60em;
+	margin: 0 auto;
+	font-size: 0.95em;
+	line-height: 1.5;
+}
+
+.wb-mv-caption .wb-image-credit {
+	color: #c8ccd1;
+}
+
+.wb-mv-caption a {
+	color: #9ec2ff;
+}
+
+.wb-mv-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5em;
+	height: 2.5em;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+}
+
+.wb-mv-btn:hover,
+.wb-mv-btn:focus-visible {
+	background: rgba( 255, 255, 255, 0.16 );
+}
+
+.wb-mv-btn .wb-icon {
+	display: block;
+	width: 1.5em;
+	height: 1.5em;
+	background-color: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+
+/* The close glyph is shared with contentlayout.css (also used by the table
+ * fullscreen control); re-declared here so the viewer is self-contained. */
+.wb-media-viewer .wb-icon-close {
+	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 20 20%22%3E%3Cpath d=%22m4.3 2.9 12.8 12.8-1.4 1.4L2.9 4.3z%22/%3E%3Cpath d=%22M17.1 4.3 4.3 17.1l-1.4-1.4L15.7 2.9z%22/%3E%3C/svg%3E" );
+	mask-image: url( "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 20 20%22%3E%3Cpath d=%22m4.3 2.9 12.8 12.8-1.4 1.4L2.9 4.3z%22/%3E%3Cpath d=%22M17.1 4.3 4.3 17.1l-1.4-1.4L15.7 2.9z%22/%3E%3C/svg%3E" );
+}
+
+.wb-mv-nav {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	width: 3em;
+	height: 4em;
+	transform: translateY( -50% );
+	font-size: 1.5em;
+	line-height: 1;
+}
+
+.wb-mv-prev {
+	left: 0.75em;
+}
+
+.wb-mv-next {
+	right: 0.75em;
+}
+
+.wb-mv-info {
+	position: absolute;
+	right: 1em;
+	bottom: 1em;
+	z-index: 3;
+	width: min( 34em, calc( 100% - 2em ) );
+	max-height: 55vh;
+	padding: 0.75em 1em;
+	overflow: auto;
+	border: 1px solid rgba( 255, 255, 255, 0.25 );
+	border-radius: 4px;
+	background: rgba( 18, 18, 18, 0.96 );
+	color: #fff;
+	font-size: 0.875em;
+}
+
+.wb-mv-info[hidden] {
+	display: none;
+}
+
+.wb-mv-info-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	margin-bottom: 0.5em;
+	font-weight: 600;
+}
+
+.wb-mv-info-close .wb-icon {
+	width: 1.1em;
+	height: 1.1em;
+}
+
+.wb-mv-info-credit {
+	margin-bottom: 0.5em;
+	line-height: 1.5;
+}
+
+.wb-mv-info-credit a {
+	color: #9ec2ff;
+}
+
+.wb-mv-info-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1em;
+}
+
+.wb-mv-info-link {
+	color: #9ec2ff;
+}
+
+@media ( max-width: 600px ) {
+	.wb-mv-stage {
+		padding: 3em 0.5em 5em;
+	}
+
+	.wb-mv-caption {
+		padding: 2em 1em 0.75em;
+	}
+
+	.wb-mv-nav {
+		width: 2.25em;
+		height: 3em;
+		font-size: 1.25em;
+	}
+}
+
+@media print {
+	.wb-media-viewer {
+		display: none !important;
+	}
+}

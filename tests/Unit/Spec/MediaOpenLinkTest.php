@@ -39,4 +39,13 @@ final class MediaOpenLinkTest extends TestCase {
 		$this->assertStringNotContainsString( '<b>', $html );
 	}
 
+	public function testImageMimeDetection(): void {
+		$this->assertTrue( MediaOpenLink::isImageMime( 'image/png' ) );
+		$this->assertTrue( MediaOpenLink::isImageMime( 'IMAGE/SVG+XML' ) );
+		$this->assertFalse( MediaOpenLink::isImageMime( 'video/mp4' ) );
+		$this->assertFalse( MediaOpenLink::isImageMime( 'audio/ogg' ) );
+		$this->assertFalse( MediaOpenLink::isImageMime( 'application/pdf' ) );
+		$this->assertFalse( MediaOpenLink::isImageMime( '' ) );
+	}
+
 }

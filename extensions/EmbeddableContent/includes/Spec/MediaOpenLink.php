@@ -22,6 +22,17 @@ final class MediaOpenLink {
 	public const LINK_CLASS = 'wb-media-open-link';
 
 	/**
+	 * Whether a media MIME type is an image. Images no longer get the
+	 * caption "Open in a new tab" link: a plain click opens the fullscreen
+	 * viewer, whose right-click card carries the File: page and raw media.
+	 *
+	 * @param string $mime
+	 */
+	public static function isImageMime( string $mime ): bool {
+		return str_starts_with( strtolower( $mime ), 'image/' );
+	}
+
+	/**
 	 * @param string $url raw media URL (attribute-escaped here)
 	 * @param string $label localized link text (escaped here)
 	 */
