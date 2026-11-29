@@ -233,20 +233,20 @@ $wgNamespacesToBeSearchedDefault[NS_SOFTWARE] = true;
 // model is `text` so the wikitext parser never touches the page's <script> or
 // <style>. The namespace is NOT a content namespace and is not searchable — it
 // holds documents, not prose (the article that embeds it carries the text).
-// Editing is gated by `editanim`; the sandbox (not this right) is what caps an
-// author's blast radius. Mirrors the production block in LocalSettings.php
-// (see RonzzIT:Deployment/Wikibase on the instance).
+//
+// NO $wgNamespaceProtection: the sandbox is the security boundary (opaque
+// origin, no cookies, no egress, no forms), so editing an animation needs the
+// same `edit`/`createpage` as any page. A custom right here is actively wrong —
+// a bot password's rights are its user's groups INTERSECTED with its grant
+// list, and a custom right is in no grant, so the gate silently locked LLM
+// agents out of the one thing the framework exists to let them do. Mirrors the
+// production block in LocalSettings.php (see RonzzIT:Deployment/Wikibase).
 define( 'NS_ANIMATION', 2020 ); // free constant id
 define( 'NS_ANIMATION_TALK', 2021 );
 $wgExtraNamespaces[NS_ANIMATION] = 'Animation';
 $wgExtraNamespaces[NS_ANIMATION_TALK] = 'Animation_talk';
 $wgNamespacesWithSubpages[NS_ANIMATION] = true; // Animation:PolymerBasics/Newman
 $wgNamespaceContentModels[NS_ANIMATION] = 'text';
-$wgNamespaceProtection[NS_ANIMATION] = [ 'editanim' ];
-$wgGroupPermissions['animator']['editanim'] = true;
-// Admins may edit animations without joining the group (the sandbox, not
-// this right, is what caps an author's blast radius).
-$wgGroupPermissions['sysop']['editanim'] = true;
 
 // ---- Forum namespace (DPLforum, discussion forum) ----
 // Mirrors the production block in LocalSettings.php (see

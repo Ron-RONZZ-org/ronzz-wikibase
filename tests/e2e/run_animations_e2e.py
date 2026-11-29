@@ -5,8 +5,9 @@ The animation is content: a complete HTML document in the `Animation:`
 namespace, served into a sandboxed iframe. This suite proves the contract on a
 live instance — that an animation can be added by editing a page only:
 
-1. the `Animations` extension is loaded and the `Animation:` namespace (2020)
-   is registered (siteinfo),
+1. the `Animations` extension is loaded, the `Animation:` namespace (2020) is
+   registered, and it carries NO namespace protection (a custom right cannot be
+   held by a bot password, which would lock LLM agents out) — siteinfo,
 2. a scratch animation page (content model `text`) is created and embedded with
    `{{#animation:…}}` with NO size arguments — the declared
    `<meta name="animation-viewport">` supplies the size,
@@ -248,6 +249,14 @@ def check_extension_loaded(ctx: Context) -> None:
         raise FlowError(f"namespace {ANIMATION_NAMESPACE} is not registered")
     if namespace.get("name") != "Animation":
         raise FlowError(f"namespace {ANIMATION_NAMESPACE} is {namespace.get('name')!r}, expected 'Animation'")
+    if namespace.get("namespaceprotection"):
+        raise FlowError(
+            f"namespace {ANIMATION_NAMESPACE} is protected by "
+            f"{namespace['namespaceprotection']!r}: a custom right is in no bot-password "
+            "grant (rights = groups INTERSECTED with grants), so every LLM agent would "
+            "get 'protectednamespace' here. Editing an animation must need only "
+            "edit/createpage."
+        )
 
 
 def create_scratch(ctx: Context) -> None:

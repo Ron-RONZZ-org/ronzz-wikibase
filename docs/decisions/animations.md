@@ -60,8 +60,14 @@ animations as content.
    with `ParserOutput::addTemplate()`, so editing or creating an animation
    purges every embedding article. A `?rev=` pin belonging to another page is
    404.
-9. **Editing is gated by `editanim`** (groups `animator` + `sysop`). The
-   sandbox, not the right, is what caps an author's blast radius.
+9. **No namespace protection** (revised 2026-11-29). The sandbox, not a
+   right, caps an author's blast radius, so editing an animation needs the same
+   `edit`/`createpage` as any page. A custom `editanim` right was tried first
+   and removed: a bot password's rights are its user's groups **intersected
+   with its grant list**, and a custom right belongs to no grant, so the gate
+   silently locked LLM agents (`SeedBot@MCP`) out of the one thing this
+   framework exists to let them do. Registration is closed, so every editor —
+   human or agent — is vetted, and the frame stays sandboxed either way.
 10. **Indexing is off** (`X-Robots-Tag: noindex`). `robots.txt` already
     disallows `/wiki/Special/`; a frame document is a document, not article
     prose, and the embedding article carries the text that ranks.
@@ -88,6 +94,14 @@ CDN can serve code but no data can be posted out.
 - A future need for gated animations would require re-thinking the public
   caching rule (`private, no-store` is already the fallback when an anonymous
   reader cannot read the page).
+- Anyone who can edit a page can author an animation. The residual risk is
+  bounded by the sandbox plus the frame CSP (no cookies, no DOM access, no
+  network egress, no forms, no top navigation); the abuse cases are content
+  defacement and a fake UI inside the frame, which the CSP's `form-action
+  'none'` and `connect-src 'none'` make harmless.
+- If the gate is ever wanted again, the sanctioned form is a **custom grant**
+  (`$wgGrantPermissions['editanimation']` including `editanim`), not a bare
+  custom right — otherwise every bot password loses the right by design.
 
 ## Alternatives considered
 
