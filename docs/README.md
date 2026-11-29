@@ -29,7 +29,11 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   Pyodide/WASM — `extensions/Pyodide4MediaWiki/` — see
   `docs/decisions/pyodide4mediawiki.md`); **ThemeToggle** (house extension,
   Vector 2022 sun/moon quick toggle for the skin's native day/night theme —
-  `extensions/ThemeToggle/` — see `docs/decisions/vector-2022-theme-toggle.md`)
+  `extensions/ThemeToggle/` — see `docs/decisions/vector-2022-theme-toggle.md`);
+  **Animations** (house extension, JS/SVG animations as CONTENT — an HTML
+  document in the `Animation:` namespace served into a sandboxed iframe by
+  `{{#animation:Page}}` — `extensions/Animations/` — see
+  `docs/decisions/animations.md`)
 - seed/ (bootstrap orchestrator), tools/, tests/, dev/ (CI stack)
 - `wiki_pages/` — the tracked production `MediaWiki:` / `Template:` page
   mirror (manifest + state + `tools/wiki_pages.py`; see
@@ -40,7 +44,7 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   LaTeX math via SimpleMathJax, rich content + math note, content-page
   reference toolbar, copy internal mention + quotation attribution,
   fictional-character aliases, source language field, client-side Python via
-  Pyodide)
+  Pyodide, JS/SVG animations as sandboxed content)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

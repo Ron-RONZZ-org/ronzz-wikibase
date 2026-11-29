@@ -1,0 +1,101 @@
+# Decision: JS/SVG animations as content (`{{#animation:}}` + sandboxed frame)
+
+- **Status**: Accepted (Nov 2026)
+- **Scope**: `wikibase.ronzz.org` — `Animation:` namespace (2020/2021),
+  `extensions/Animations`, `LocalSettings.php` / `dev/config/Extensions.php`
+- **Decider**: Rongzhou (`ron@ronzz.org`)
+
+## Context
+
+A growing set of teaching pages need **interactive JS/SVG animations** (the
+DoITPoMS polymer-basics animations are the motivating case; DoITPoMS content is
+CC BY-NC-SA 4.0, the same licence as this wiki, so its files can be ported
+verbatim with attribution).
+
+The requirement was structural, not one-off: **adding an animation must not
+require a code change or a deploy.** Functionally an animation is content.
+
+MediaWiki's sanitiser strips `<script>` from wikitext, and the instance runs no
+RawHtml/Widgets. The available channels are therefore:
+
+| Channel | Per-animation work | Trust model |
+|---|---|---|
+| `MediaWiki:Common.js` / Gadgets | new code each time | code; site-wide; needs `editsitejs` |
+| Extension:Widgets (upstream) | new `Widget:` page | content, but the author can XSS every reader's session |
+| **a content namespace served into a sandboxed iframe** | new page | content, author **unprivileged** |
+
+Extension:Widgets was rejected on the trust model: widgets render **inline**,
+so animation JS would run with the reader's session and could read gated
+`RonzzIT:` pages or act as the reader. That is acceptable only if every
+animation author is trusted with full wiki XSS — which contradicts treating
+animations as content.
+
+## Decision
+
+1. **An animation is a page** in the `Animation:` namespace (NS 2020, talk
+   2021), content model `text`, so the wikitext parser never touches its
+   `<script>`/`<style>`. Ported HTML files paste in verbatim.
+2. **`{{#animation:Page|width=|height=}}`** embeds it as
+   `iframe.animation-frame` + a caption, served by
+   `Special:AnimationFrame/<page>?rev=<id>`.
+3. **Isolation is the sandbox**: `sandbox="allow-scripts"`, never
+   `allow-same-origin`. The frame gets an opaque origin — no cookies, no parent
+   DOM, no credential-bearing requests, no form submission, no top navigation.
+   The frame document adds a CSP that closes the remaining exfiltration paths
+   (`connect-src`/`form-action`/`base-uri` `'none'`, `default-src 'none'`,
+   `frame-ancestors <wiki origin>`) while allowing inline scripts.
+4. **`'unsafe-eval'` is allowed** inside the frame. The author already owns the
+   whole document; eval is not a privilege boundary there. Blocking it would
+   only break ordinary graphing libraries and the legacy animation code.
+5. **`'self'` is never used** in the CSP: a sandboxed document's origin is
+   opaque, so the wiki and CDN origins are listed explicitly.
+6. **Size is declared once**: `<meta name="animation-viewport" content="720x520">`
+   in the page; `width=`/`height=` override per embed; then the instance
+   defaults. Embeds normally need no arguments.
+7. **Libraries are content too**: `Animation:Lib/<name>.js` is served as
+   `text/javascript`, so an animation can load a library from the wiki's own
+   origin offline. External CDN origins are allowlisted via
+   `$wgAnimationScriptSources` — see the exception below.
+8. **Cache invalidation**: the revision is pinned into the `src` and registered
+   with `ParserOutput::addTemplate()`, so editing or creating an animation
+   purges every embedding article. A `?rev=` pin belonging to another page is
+   404.
+9. **Editing is gated by `editanim`** (groups `animator` + `sysop`). The
+   sandbox, not the right, is what caps an author's blast radius.
+10. **Indexing is off** (`X-Robots-Tag: noindex`). `robots.txt` already
+    disallows `/wiki/Special/`; a frame document is a document, not article
+    prose, and the embedding article carries the text that ranks.
+
+### Policy exception: CDN origins for animation libraries
+
+The instance's rule is *never a runtime CDN* (`$wgSmjUseCdn = false` for
+MathJax, local Pyodide/GeoGebra assets). Animation libraries are the explicit
+exception: some are large, and the CDN's global mirrors are faster than this
+single EU origin and offload bandwidth for free. The exception is scoped to the
+**animation frame only** — `$wgAnimationScriptSources` / `$wgAnimationStyleSources`
+add script/style origins inside the iframe, nothing else on the wiki may load
+from a CDN. The frame's CSP still keeps `connect-src 'none'`, so an allowlisted
+CDN can serve code but no data can be posted out.
+
+## Consequences
+
+- New animations are page edits (history, diffs, watchlists, protection,
+  rollback, subpages all work).
+- Ported third-party files must keep their attribution and licence notice on the
+  page; the wiki's CC BY-NC-SA 4.0 satisfies BY-NC-SA's share-alike.
+- The frame document is not indexed and not searchable; the `Animation:`
+  namespace is not a content namespace.
+- A future need for gated animations would require re-thinking the public
+  caching rule (`private, no-store` is already the fallback when an anonymous
+  reader cannot read the page).
+
+## Alternatives considered
+
+- **Extension:Widgets** — zero code, but inline raw JS: full wiki XSS surface
+  for every animation author. Rejected.
+- **Raw HTML in wikitext** — sanitiser strips it; no RawHtml installed.
+- **`MediaWiki:Common.js` / Gadgets** — that is code, site-wide, and needs an
+  edit per animation. Rejected on the core requirement.
+- **Gitea/Forgejo-hosted static files** — a deploy (or a repo change) per
+  animation; loses wiki history/review. Rejected.
+- **GeoGebra** — interactive, but a rewrite of the physics, not a port.
