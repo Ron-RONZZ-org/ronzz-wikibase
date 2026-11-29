@@ -74,7 +74,10 @@ ANIMATION_DOC = """<!DOCTYPE html>
 LIB_JS = "window.animationLibProbe = 'loaded';\n"
 
 IFRAME_RE = re.compile(r"<iframe\b[^>]*>", re.I)
-ERROR_MARKER = "animation-error"
+
+# Html::errorBox renders a Codex message in MediaWiki 1.46; older skins use
+# `errorbox`. Accept either rather than pinning one class name.
+ERROR_BOX_MARKERS = ("cdx-message--error", "errorbox", 'class="error"')
 
 
 class FlowError(Exception):
@@ -325,7 +328,7 @@ def check_explicit_size(ctx: Context) -> None:
 def check_frame_headers(ctx: Context) -> None:
     status, headers, body = fetch_frame(frame_url_from_article(ctx))
     if status != 200:
-        raise FlowError(f"the frame responded {status}")
+        raise FlowError(f"the frame responded {status}: {body[:800]!r}")
 
     lowered = {k.lower(): v for k, v in headers.items()}
 
@@ -371,7 +374,7 @@ def check_library_mime(ctx: Context) -> None:
     url = f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
     status, headers, body = fetch_frame(url)
     if status != 200:
-        raise FlowError(f"the library page responded {status}")
+        raise FlowError(f"the library page responded {status}: {body[:800]!r}")
     content_type = {k.lower(): v for k, v in headers.items()}.get("content-type", "")
     if not content_type.startswith("text/javascript"):
         raise FlowError(f"the library Content-Type is {content_type!r}, expected text/javascript")
@@ -381,8 +384,8 @@ def check_library_mime(ctx: Context) -> None:
 
 def check_missing_animation(ctx: Context) -> None:
     html = parse_text(ctx.api, "{{#animation:Tests/DoesNotExist}}")
-    if ERROR_MARKER not in html:
-        raise FlowError(f"a missing animation did not render an error box: {html[:400]!r}")
+    if not any(marker in html for marker in ERROR_BOX_MARKERS):
+        raise FlowError(f"a missing animation did not render an error box: {html[:600]!r}")
     if "Tests/DoesNotExist" not in html:
         raise FlowError("the error box does not name the missing page")
 

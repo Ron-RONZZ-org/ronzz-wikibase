@@ -8,7 +8,7 @@ use MediaWiki\Config\Config;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Permissions\PermissionManager;
 use MediaWiki\Revision\RevisionLookup;
-use MediaWiki\Revision\RevisionRecord;
+use MediaWiki\Revision\SlotRecord;
 use MediaWiki\Revision\SuppressedDataException;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
@@ -75,7 +75,10 @@ final class SpecialAnimationFrame extends SpecialPage {
 		}
 
 		try {
-			$content = $revision->getContent( RevisionRecord::FOR_PUBLIC );
+			// Argument #1 is the SLOT ROLE, not the audience: the DEFAULT view
+			// (main slot) as seen by the public. Passing FOR_PUBLIC here asks
+			// for a slot whose role is "1" and throws.
+			$content = $revision->getContent( SlotRecord::MAIN );
 		} catch ( SuppressedDataException ) {
 			$this->respondError( 403, 'animations-frame-forbidden' );
 			return;
