@@ -2427,10 +2427,11 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Namespace config lives in LocalSettings** (`dev/config/Extensions.php`
   mirrors production): `NS_ANIMATION` 2020 + `NS_ANIMATION_TALK` 2021,
   `$wgNamespacesWithSubpages` (also covered by the `array_fill_keys(range(…))`
-  fill), `$wgNamespaceContentModels[NS_ANIMATION] = 'text'`,
-  `$wgNamespaceProtection[NS_ANIMATION] = [ 'editanim' ]`,
-  `$wgGroupPermissions['animator']['editanim'] = true`. The namespace is **not**
-  a content namespace and is not searchable: it holds documents, not prose.
+  fill), `$wgNamespaceContentModels[NS_ANIMATION] = 'text'`. Deliberately
+  **no `$wgNamespaceProtection`**: the sandbox is the boundary, and a custom
+  right is unholdable by a bot password (groups ∩ grants), which would lock LLM
+  agents out. The namespace is **not** a content namespace and is not
+  searchable: it holds documents, not prose.
 - **Indexing is off by default** (`$wgAnimationAllowIndexing = false`,
   `X-Robots-Tag: noindex`) — `robots.txt` already disallows `/wiki/Special/`,
   and a frame document is not article text; the embedding article carries the

@@ -50,6 +50,13 @@ same licence as this wiki) keep their markup untouched.
   is either an `Animation:Lib/*.js` page or an entry in
   `$wgAnimationScriptSources` (the documented CDN exception) — never a PHP
   change.
+- **Do not add `$wgNamespaceProtection` for `Animation:`, and do not add a
+  custom right.** The sandbox is the security boundary. A custom right cannot
+  be held by a bot password (its rights are the user's groups intersected with
+  its grant list, and a custom right is in no grant), so it silently excludes
+  every LLM agent — `SeedBot@MCP` fails with `protectednamespace`. If a gate is
+  ever required, define a **custom grant** in `$wgGrantPermissions` that
+  includes the right, and add it to the bot password's grants.
 - The pure classes (`AnimationEmbed`, `AnimationDocument`, `AnimationCsp`,
   `AnimationNamespaces`) must stay free of MediaWiki imports; they are
   unit-tested without a MediaWiki runtime.
@@ -81,9 +88,7 @@ $wgExtraNamespaces[NS_ANIMATION] = 'Animation';
 $wgExtraNamespaces[NS_ANIMATION_TALK] = 'Animation_talk';
 $wgNamespacesWithSubpages[NS_ANIMATION] = true;
 $wgNamespaceContentModels[NS_ANIMATION] = 'text';
-$wgNamespaceProtection[NS_ANIMATION] = [ 'editanim' ];
-$wgGroupPermissions['animator']['editanim'] = true;
-$wgGroupPermissions['sysop']['editanim'] = true;
+// NO $wgNamespaceProtection -- see Constraints.
 wfLoadExtension( 'Animations' );
 $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com' ];
 ```

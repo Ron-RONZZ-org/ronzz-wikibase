@@ -25,9 +25,6 @@
 			]
 		}
 	},
-	"AvailableRights": [
-		"editanim"
-	],
 	"Hooks": {
 		"ParserFirstCallInit": "main"
 	},
