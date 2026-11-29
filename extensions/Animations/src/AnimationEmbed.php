@@ -39,7 +39,10 @@ final class AnimationEmbed {
 		);
 		$src = rtrim( $base, '/' ) . '/' . implode( '/', $segments );
 		if ( $revId !== null && $revId > 0 ) {
-			$src .= '?rev=' . $revId;
+			// A `…/index.php?title=Special:AnimationFrame` base already has a
+			// query string; the subpage rides the title value, so the revision
+			// must join with `&`.
+			$src .= ( str_contains( $src, '?' ) ? '&' : '?' ) . 'rev=' . $revId;
 		}
 		return $src;
 	}

@@ -266,6 +266,16 @@ def create_scratch(ctx: Context) -> None:
     )
 
 
+def frame_url_from_article(ctx: Context) -> str:
+    """Resolve the frame URL from the article itself, so a check never depends
+    on a previous one having run."""
+    iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
+    src = attr(iframe, "src") or ""
+    if not src:
+        raise FlowError("the embed has no iframe src")
+    return urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+
+
 def check_embed_defaults(ctx: Context) -> None:
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
 
@@ -291,6 +301,8 @@ def check_embed_defaults(ctx: Context) -> None:
         raise FlowError(f"the iframe src does not pin a revision: {src!r}")
 
     ctx.frame_url = urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+    if not ctx.frame_url:
+        raise FlowError("could not resolve the frame URL")
 
 
 def check_caption(ctx: Context) -> None:
@@ -311,7 +323,7 @@ def check_explicit_size(ctx: Context) -> None:
 
 
 def check_frame_headers(ctx: Context) -> None:
-    status, headers, body = fetch_frame(ctx.frame_url)
+    status, headers, body = fetch_frame(frame_url_from_article(ctx))
     if status != 200:
         raise FlowError(f"the frame responded {status}")
 
@@ -349,7 +361,7 @@ def check_frame_headers(ctx: Context) -> None:
 
 def check_revision_pin_is_page_scoped(ctx: Context) -> None:
     # The article's revision id does not belong to the animation page.
-    path = ctx.frame_url.partition("?")[0]
+    path = frame_url_from_article(ctx).partition("?")[0]
     status, _, _ = fetch_frame(f"{path}?rev={ctx.article_rev}")
     if status != 404:
         raise FlowError(f"a foreign revision pin answered {status}, expected 404")
@@ -418,14 +430,14 @@ def main() -> int:
     try:
         login(ctx.op, ctx.api, args.user, password)
         create_scratch(ctx)
-    except (FlowError, urllib.error.URLError, KeyError) as exc:
+    except (FlowError, urllib.error.URLError, KeyError, ValueError) as exc:
         print(f"FAIL  setup: {exc}")
         return 1
 
     for label, check in CHECKS:
         try:
             check(ctx)
-        except (FlowError, urllib.error.URLError, KeyError) as exc:
+        except (FlowError, urllib.error.URLError, KeyError, ValueError) as exc:
             failures += 1
             print(f"FAIL  {label}: {exc}")
         else:

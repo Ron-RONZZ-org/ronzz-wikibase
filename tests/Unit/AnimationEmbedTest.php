@@ -46,6 +46,19 @@ final class AnimationEmbedTest extends TestCase {
 		);
 	}
 
+	public function testFrameSrcSupportsAnIndexPhpBase(): void {
+		// $wgArticlePath = "index.php?title=$1" is a legitimate configuration:
+		// the subpage extends the title value and the revision joins with `&`.
+		$this->assertSame(
+			'/index.php?title=Special:AnimationFrame/Tests/E2E&rev=9',
+			AnimationEmbed::frameSrc( '/index.php?title=Special:AnimationFrame', 'Tests/E2E', 9 )
+		);
+		$this->assertSame(
+			'/index.php?title=Special:AnimationFrame/Foo',
+			AnimationEmbed::frameSrc( '/index.php?title=Special:AnimationFrame', 'Foo' )
+		);
+	}
+
 	public function testFrameSrcToleratesATrailingSlashOnTheBase(): void {
 		$this->assertSame(
 			self::BASE . '/Foo',

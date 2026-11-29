@@ -84,7 +84,7 @@ final class Hooks {
 			// Register the dependency even for a redlink, so creating the
 			// animation purges every article that embeds it.
 			$parser->getOutput()->addTemplate( $title, 0, 0 );
-			$parser->getOutput()->addModuleStyles( 'ext.animations' );
+			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 			return self::error(
 				$parser,
 				'animations-error-missing',
@@ -108,7 +108,7 @@ final class Hooks {
 		$text = $content->getText();
 		if ( trim( $text ) === '' ) {
 			$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
-			$parser->getOutput()->addModuleStyles( 'ext.animations' );
+			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 			return self::error( $parser, 'animations-error-empty', $title->getPrefixedText() );
 		}
 
@@ -153,7 +153,7 @@ final class Hooks {
 			$iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml )
 		);
 
-		$parser->getOutput()->addModuleStyles( 'ext.animations' );
+		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
 
 		return self::result( $html );
