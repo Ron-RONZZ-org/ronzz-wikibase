@@ -10,8 +10,9 @@ feed the D1 manifests, prove the integration layer end-to-end, wire the wiki
 into the LLM writing studio, or keep the wiki content conformant.
 
 `tools/usertools/` collects personal, local-only helpers — not part of the CI
-surface: the LibreTexts → wikitext draft converter and an Inkscape SVG-text
-fixer.
+surface: the LibreTexts → wikitext draft converter, an Inkscape SVG-text
+fixer, and the DoITPoMS animation porter (Content ships its tests, so `unit`
+does cover it).
 
 ## Purpose and Expected Behavior
 
@@ -212,6 +213,31 @@ fixer.
   or exits. Stdlib only (`xml.etree`, `urllib`); the `inkscape` binary is
   needed only for the "open" action. Unit tests:
   `python3 -m unittest discover -s tools/tests`.
+
+- **`tools/usertools/port_doitpoms.py`** — turns a downloaded DoITPoMS HTML5
+  teaching animation into a wiki-ready document for the `Animation:` namespace
+  (`--src DIR --out DIR`). DoITPoMS files are self-contained HTML+SVG+JS under
+  each TLP's `HTML5/` directory and are **CC BY-NC-SA 4.0**, the wiki's own
+  licence, so the port is a licence-compatible reproduction, not a rewrite.
+  The transform is deliberately minimal so a re-port stays a small diff: the
+  `#cc` logo block (two relative-path images that do not exist here, and the
+  frame CSP allows no external images) becomes a text licence badge + text
+  attribution; the `.dbutton` control sprites (`/images/{next,restart,reset}.png`)
+  become inline SVG data URIs — **without that the "next" arrow renders
+  invisible and the page logs a CSP error**, the one defect only a browser
+  check catches; `<meta name="animation-viewport">` +
+  `<meta name="description">` are added so the embed needs no arguments; and a
+  provenance comment (TLP URL + licence + the changes) is prepended. The SVG
+  and the JavaScript are left byte-for-byte upstream. Upstream drift is an
+  **error, not a warning** (the logo block and the three control rules must
+  each match exactly once), so a changed DoITPoMS page fails loudly instead of
+  producing a subtly broken animation. The size/title/description of the two
+  animations ported on 2026-11-29 are built in (`SPECS`); any other file needs
+  `--title/--description/--viewport`. The patched document is then saved as an
+  `Animation:` page (content model `text`) and embedded with
+  `{{#animation:Page}}` — **the page is content, so no deploy follows**; see
+  `Help:Contributing/animations`. Stdlib only. Unit tests:
+  `tools/tests/test_port_doitpoms.py`.
 
 ## Constraints and Invariants
 
