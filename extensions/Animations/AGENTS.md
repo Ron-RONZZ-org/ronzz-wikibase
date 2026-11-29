@@ -16,6 +16,12 @@ same licence as this wiki) keep their markup untouched.
 
 - `Hooks::onParserFirstCallInit` registers `{{#animation:Page|width=|height=}}`
   (`Hooks::renderAnimation`).
+- `i18n/Animations.i18n.magic.php` (wired through
+  `ExtensionMessagesFiles`) registers the **`animation` magic word**:
+  `Parser::setFunctionHook` resolves the function name through the
+  language's magic-word list, and without it the installer dies with
+  `invalid magic word 'animation'` (`Could not insert main page`) and the
+  wiki never boots.
 - The function loads the page, reads its metadata
   (`AnimationDocument`), resolves the size (`AnimationEmbed::resolveSize`) and
   emits `div.animation-embed` → `iframe.animation-frame` + a caption.

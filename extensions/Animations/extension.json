@@ -45,6 +45,9 @@
 			"i18n"
 		]
 	},
+	"ExtensionMessagesFiles": {
+		"AnimationsMagic": "i18n/Animations.i18n.magic.php"
+	},
 	"ResourceModules": {
 		"ext.animations": {
 			"styles": [
