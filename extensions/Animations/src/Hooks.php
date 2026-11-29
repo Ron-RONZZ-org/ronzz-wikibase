@@ -1,0 +1,204 @@
+<?php
+
+declare( strict_types = 1 );
+
+namespace MediaWiki\Extension\Animations;
+
+use MediaWiki\Config\Config;
+use MediaWiki\Content\TextContent;
+use MediaWiki\Html\Html;
+use MediaWiki\Page\WikiPageFactory;
+use MediaWiki\Parser\Parser;
+use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\Title\Title;
+
+/**
+ * Registers `{{#animation:Page}}`.
+ *
+ * The animation itself is content: a full HTML document in the `Animation:`
+ * namespace, served into a sandboxed iframe by Special:AnimationFrame. This
+ * hook only emits the embed — it never interprets the document, so adding an
+ * animation needs no code change and no deploy.
+ *
+ * @license GPL-2.0-or-later
+ */
+final class Hooks {
+
+	public function __construct(
+		private readonly Config $config,
+		private readonly WikiPageFactory $wikiPageFactory
+	) {
+	}
+
+	public function onParserFirstCallInit( Parser $parser ): void {
+		$parser->setFunctionHook( 'animation', [ $this, 'renderAnimation' ] );
+	}
+
+	/**
+	 * Render `{{#animation:Page|width=720|height=520}}`.
+	 *
+	 * @param string ...$args the page name, then any named arguments
+	 * @return array{0:string,isHTML:true,noparse:true}
+	 */
+	public function renderAnimation( Parser $parser, ...$args ): array {
+		$pageArg = trim( (string)( $args[0] ?? '' ) );
+		if ( $pageArg === '' ) {
+			return self::error( $parser, 'animations-error-no-page' );
+		}
+
+		$sizes = [];
+		foreach ( array_slice( $args, 1 ) as $rawArg ) {
+			$arg = trim( (string)$rawArg );
+			if ( $arg === '' ) {
+				continue;
+			}
+			if ( !str_contains( $arg, '=' ) ) {
+				return self::error( $parser, 'animations-error-unknown-arg', $arg );
+			}
+			[ $key, $value ] = explode( '=', $arg, 2 );
+			$key = strtolower( trim( $key ) );
+			if ( $key !== 'width' && $key !== 'height' ) {
+				return self::error( $parser, 'animations-error-unknown-arg', $key );
+			}
+			$value = trim( $value );
+			if ( !ctype_digit( $value ) || !AnimationEmbed::isValidSize( (int)$value ) ) {
+				return self::error(
+					$parser,
+					'animations-error-bad-size',
+					(string)AnimationEmbed::MAX_SIZE
+				);
+			}
+			$sizes[$key] = (int)$value;
+		}
+
+		$title = $this->resolveAnimationTitle( $pageArg );
+		if ( $title === null ) {
+			return self::error( $parser, 'animations-error-bad-title', $pageArg );
+		}
+
+		$wikiPage = $this->wikiPageFactory->newFromTitle( $title );
+		$revision = $wikiPage->getRevisionRecord();
+		$content = $wikiPage->getContent();
+
+		if ( $revision === null || $content === null ) {
+			// Register the dependency even for a redlink, so creating the
+			// animation purges every article that embeds it.
+			$parser->getOutput()->addTemplate( $title, 0, 0 );
+			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
+			return self::error(
+				$parser,
+				'animations-error-missing',
+				[],
+				Html::element(
+					'a',
+					[ 'href' => $title->getFullURL( [ 'action' => 'edit' ] ) ],
+					$title->getPrefixedText()
+				)
+			);
+		}
+
+		if ( !$content instanceof TextContent ) {
+			return self::error(
+				$parser,
+				'animations-error-model',
+				$content->getModel()
+			);
+		}
+
+		$text = $content->getText();
+		if ( trim( $text ) === '' ) {
+			$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
+			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
+			return self::error( $parser, 'animations-error-empty', $title->getPrefixedText() );
+		}
+
+		[ $width, $height ] = AnimationEmbed::resolveSize(
+			$sizes['width'] ?? null,
+			$sizes['height'] ?? null,
+			AnimationDocument::extractViewport( $text ),
+			(int)$this->config->get( 'AnimationDefaultWidth' ),
+			(int)$this->config->get( 'AnimationDefaultHeight' )
+		);
+
+		$frameUrl = AnimationEmbed::frameSrc(
+			SpecialPage::getTitleFor( 'AnimationFrame' )->getLocalURL(),
+			$title->getDBkey(),
+			$revision->getId()
+		);
+
+		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
+		$description = AnimationDocument::extractDescription( $text );
+
+		$iframe = Html::element( 'iframe', AnimationEmbed::iframeAttributes(
+			$frameUrl,
+			$width,
+			$height,
+			(string)$this->config->get( 'AnimationSandbox' ),
+			$description !== null ? $caption . ' — ' . $description : $caption
+		) );
+
+		$captionHtml = Html::element( 'span', [ 'class' => 'animation-caption-title' ], $caption );
+		if ( $description !== null ) {
+			$captionHtml .= ' ' . Html::element( 'span', [ 'class' => 'animation-caption-desc' ], $description );
+		}
+		$captionHtml .= ' ' . Html::element(
+			'a',
+			[ 'class' => 'animation-caption-fullsize', 'href' => $frameUrl, 'rel' => 'nofollow' ],
+			$parser->msg( 'animations-caption-fullsize' )->text()
+		);
+
+		$html = Html::rawElement(
+			'div',
+			[ 'class' => 'animation-embed' ],
+			$iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml )
+		);
+
+		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
+		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
+
+		return self::result( $html );
+	}
+
+	/**
+	 * Accept both `{{#animation:PolymerBasics/Newman}}` (the namespace is
+	 * implied) and `{{#animation:Animation:PolymerBasics/Newman}}`.
+	 */
+	private function resolveAnimationTitle( string $pageArg ): ?Title {
+		$namespaceId = AnimationNamespaces::id();
+
+		$title = Title::newFromText( $pageArg );
+		if ( $title === null ) {
+			return null;
+		}
+		if ( $title->getNamespace() === $namespaceId ) {
+			return $title;
+		}
+
+		$title = Title::newFromText( $pageArg, $namespaceId );
+		return ( $title !== null && $title->getNamespace() === $namespaceId ) ? $title : null;
+	}
+
+	/**
+	 * @return array{0:string,isHTML:true,noparse:true}
+	 */
+	private static function result( string $html ): array {
+		return [ $html, 'noparse' => true, 'isHTML' => true ];
+	}
+
+	/**
+	 * @param string|string[] $args
+	 * @return array{0:string,isHTML:true,noparse:true}
+	 */
+	private static function error(
+		Parser $parser,
+		string $messageKey,
+		string|array $args = [],
+		string $extraHtml = ''
+	): array {
+		$message = $parser->msg( $messageKey, ...(array)$args );
+		$html = Html::errorBox(
+			$message->escaped() . ( $extraHtml !== '' ? ' ' . $extraHtml : '' )
+		);
+		return self::result( $html );
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"animations-desc": "Serves self-contained HTML/JS animations from the Animation: namespace inside a sandboxed iframe.",
+	"animationframe": "Animation frame",
+	"animations-caption-fullsize": "Open full size",
+	"animations-error-no-page": "No animation page was named. Use <code>{{#animation:Page name}}</code>.",
+	"animations-error-unknown-arg": "Unknown argument \"$1\". Only width and height are supported.",
+	"animations-error-bad-size": "Width and height must be whole numbers of pixels between 1 and $1.",
+	"animations-error-bad-title": "\"$1\" is not a valid animation page name.",
+	"animations-error-missing": "There is no animation page for this embed yet. Create it:",
+	"animations-error-empty": "The animation page $1 is empty.",
+	"animations-error-model": "The animation page uses the content model \"$1\"; it must be plain text.",
+	"animations-frame-no-page": "No animation page was named.",
+	"animations-frame-not-found": "There is no animation page named \"$1\".",
+	"animations-frame-forbidden": "You are not allowed to read this animation.",
+	"animations-frame-model": "The animation page uses the content model \"$1\"; it must be plain text."
+}

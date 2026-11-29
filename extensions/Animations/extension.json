@@ -1,0 +1,97 @@
+{
+	"name": "Animations",
+	"version": "0.1.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "animations-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.43.0"
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\Animations\\": "src/"
+	},
+	"SpecialPages": {
+		"AnimationFrame": {
+			"class": "MediaWiki\\Extension\\Animations\\SpecialAnimationFrame",
+			"services": [
+				"PermissionManager",
+				"MainConfig",
+				"RevisionLookup",
+				"UserFactory"
+			]
+		}
+	},
+	"AvailableRights": [
+		"editanim"
+	],
+	"Hooks": {
+		"ParserFirstCallInit": "main"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\Animations\\Hooks",
+			"services": [
+				"MainConfig",
+				"WikiPageFactory"
+			]
+		}
+	},
+	"MessagesDirs": {
+		"Animations": [
+			"i18n"
+		]
+	},
+	"ExtensionMessagesFiles": {
+		"AnimationsMagic": "i18n/Animations.i18n.magic.php"
+	},
+	"ResourceModules": {
+		"ext.animations": {
+			"styles": [
+				"animations.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "resources",
+		"remoteExtPath": "Animations/resources"
+	},
+	"config": {
+		"AnimationDefaultWidth": {
+			"value": 720,
+			"description": "Iframe width used when neither the {{#animation:}} call nor the animation's own <meta name=\"animation-viewport\"> declares one."
+		},
+		"AnimationDefaultHeight": {
+			"value": 520,
+			"description": "Iframe height used when neither the {{#animation:}} call nor the animation's own <meta name=\"animation-viewport\"> declares one."
+		},
+		"AnimationMaxSize": {
+			"value": 4000,
+			"description": "Upper bound, in pixels, for a width/height argument. A larger value is rendered as an error rather than a broken layout."
+		},
+		"AnimationSandbox": {
+			"value": "allow-scripts",
+			"description": "The iframe sandbox for the animation document. It must never include allow-same-origin: the opaque origin is the whole isolation contract (no cookies, no parent DOM, no forms, no top navigation)."
+		},
+		"AnimationScriptSources": {
+			"value": [],
+			"description": "Extra CSP script-src origins allowed inside the animation frame, e.g. https://cdn.jsdelivr.net. The wiki's own origin is always added. This is the documented no-CDN policy exception for animation libraries only — see RonzzIT:Deployment/Wikibase."
+		},
+		"AnimationStyleSources": {
+			"value": [],
+			"description": "Extra CSP style-src origins allowed inside the animation frame (same policy exception as AnimationScriptSources)."
+		},
+		"AnimationAllowIndexing": {
+			"value": false,
+			"description": "Let crawlers index the raw animation document. Off by default: the animation page is a full HTML file, not article prose, and robots.txt already disallows /wiki/Special/."
+		}
+	},
+	"manifest_version": 2
+}

@@ -1,0 +1,21 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"animations-desc": "Diffuse des animations HTML/JS autonomes de l’espace de noms Animation: dans une iframe isolée.",
+	"animationframe": "Cadre d’animation",
+	"animations-caption-fullsize": "Ouvrir en grand",
+	"animations-error-no-page": "Aucune page d’animation n’a été indiquée. Utilisez <code>{{#animation:Nom de la page}}</code>.",
+	"animations-error-unknown-arg": "Argument inconnu « $1 ». Seuls width et height sont pris en charge.",
+	"animations-error-bad-size": "width et height doivent être des nombres entiers de pixels entre 1 et $1.",
+	"animations-error-bad-title": "« $1 » n’est pas un nom de page d’animation valide.",
+	"animations-error-missing": "Il n’existe pas encore de page d’animation pour cette intégration. Créez-la :",
+	"animations-error-empty": "La page d’animation $1 est vide.",
+	"animations-error-model": "La page d’animation utilise le modèle de contenu « $1 » ; il doit s’agir de texte brut.",
+	"animations-frame-no-page": "Aucune page d’animation n’a été indiquée.",
+	"animations-frame-not-found": "Il n’existe aucune page d’animation nommée « $1 ».",
+	"animations-frame-forbidden": "Vous n’êtes pas autorisé à lire cette animation.",
+	"animations-frame-model": "La page d’animation utilise le modèle de contenu « $1 » ; il doit s’agir de texte brut."
+}

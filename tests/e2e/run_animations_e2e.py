@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""E2E for the Animations extension (`{{#animation:Page}}` + Special:AnimationFrame).
+
+The animation is content: a complete HTML document in the `Animation:`
+namespace, served into a sandboxed iframe. This suite proves the contract on a
+live instance — that an animation can be added by editing a page only:
+
+1. the `Animations` extension is loaded and the `Animation:` namespace (2020)
+   is registered (siteinfo),
+2. a scratch animation page (content model `text`) is created and embedded with
+   `{{#animation:…}}` with NO size arguments — the declared
+   `<meta name="animation-viewport">` supplies the size,
+3. the embed is a sandboxed iframe: `sandbox="allow-scripts"` and never
+   `allow-same-origin`, with the revision pinned into the `src`,
+4. `<title>` + `<meta name="description">` become the visible caption,
+5. explicit `width=`/`height=` arguments override the declared viewport,
+6. the frame document is served anonymously with the isolation headers
+   (CSP with `connect-src 'none'` / `form-action 'none'`, nosniff, noindex),
+   and the CDN script allowlist from the instance config is present,
+7. a revision pin belonging to ANOTHER page is refused (404), so the endpoint
+   cannot be used to read arbitrary revisions,
+8. a `*.js` page is served as `text/javascript` (the animation-library route),
+9. a missing animation renders an error box with a create link, not a silent
+   empty iframe,
+10. cleanup: every scratch page is deleted (self-cleaning).
+
+Usage::
+
+    python3 tests/e2e/run_animations_e2e.py \\
+        --base-url https://wikibase.ronzz.org \\
+        --api-url https://wikibase.ronzz.org/api.php \\
+        --user SeedBot --password-file seed/.seedbot.pass \\
+        [--keep]
+
+Exit code 0 = all checks passed. Requires a user with edit + delete rights
+(SeedBot / CIAdmin).
+
+License: GPL-2.0-or-later
+"""
+
+from __future__ import annotations
+
+import argparse
+import http.cookiejar
+import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+
+UA = "ronzz-wikibase-animations-e2e/1.0"
+
+ANIMATION_NAMESPACE = 2020
+ANIMATION_NAME = "Tests/E2E"
+LIB_NAME = "Tests/e2e-lib.js"
+ARTICLE_TITLE = "Animations E2E scratch article"
+
+VIEWPORT_WIDTH = 400
+VIEWPORT_HEIGHT = 300
+
+ANIMATION_DOC = """<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<title>E2E torsion demo</title>
+<meta name="description" content="An end-to-end animation probe.">
+<meta name="animation-viewport" content="{w}x{h}">
+<style>#probe {{ width: 100%; }}</style>
+</head><body>
+<div id="probe">animation probe marker</div>
+<script>document.getElementById('probe').dataset.ran = 'yes';</script>
+</body></html>
+""".format(w=VIEWPORT_WIDTH, h=VIEWPORT_HEIGHT)
+
+LIB_JS = "window.animationLibProbe = 'loaded';\n"
+
+IFRAME_RE = re.compile(r"<iframe\b[^>]*>", re.I)
+
+# Html::errorBox renders a Codex message in MediaWiki 1.46; older skins use
+# `errorbox`. Accept either rather than pinning one class name.
+ERROR_BOX_MARKERS = ("cdx-message--error", "errorbox", 'class="error"')
+
+
+class FlowError(Exception):
+    """Raised when an Animations check fails."""
+
+
+def attr(tag: str, name: str) -> str | None:
+    match = re.search(rf'\b{name}\s*=\s*"([^"]*)"', tag, re.I)
+    return match.group(1) if match else None
+
+
+def make_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+    )
+
+
+def api_call(op, api: str, params: dict, post: bool = False) -> dict:
+    if post:
+        req = urllib.request.Request(
+            api, data=urllib.parse.urlencode(params).encode(),
+            headers={"User-Agent": UA},
+        )
+    else:
+        req = urllib.request.Request(
+            api + "?" + urllib.parse.urlencode(params), headers={"User-Agent": UA}
+        )
+    with op.open(req, timeout=90) as resp:
+        return json.load(resp)
+
+
+def login(op, api: str, user: str, password: str) -> None:
+    token = api_call(op, api, {
+        "action": "query", "meta": "tokens", "type": "login", "format": "json",
+    })["query"]["tokens"]["logintoken"]
+    result = api_call(op, api, {
+        "action": "login", "lgname": user, "lgpassword": password,
+        "lgtoken": token, "format": "json",
+    }, post=True)
+    if result.get("login", {}).get("result") != "Success":
+        raise FlowError(f"login failed: {result}")
+
+
+def csrf_token(op, api: str) -> str:
+    return api_call(op, api, {
+        "action": "query", "meta": "tokens", "format": "json",
+    })["query"]["tokens"]["csrftoken"]
+
+
+def edit(op, api: str, csrf: str, title: str, text: str, summary: str,
+         contentmodel: str = "wikitext") -> int:
+    result = api_call(op, api, {
+        "action": "edit", "title": title, "text": text, "summary": summary,
+        "contentmodel": contentmodel, "token": csrf, "format": "json",
+        "watchlist": "nochange",
+    }, post=True)
+    if result.get("edit", {}).get("result") != "Success":
+        raise FlowError(f"edit {title!r} failed: {result!r}")
+    return int(result["edit"].get("newrevid") or result["edit"].get("oldrevid") or 0)
+
+
+def delete(op, api: str, csrf: str, title: str) -> None:
+    result = api_call(op, api, {
+        "action": "delete", "title": title, "token": csrf, "format": "json",
+    }, post=True)
+    if "error" in result and result["error"].get("code") != "missingtitle":
+        raise FlowError(f"delete {title!r} failed: {result['error']}")
+
+
+def delete_linked_item(op, api: str, title: str, token: str) -> None:
+    """A Main-namespace page auto-creates a Wikibase item (the page->item
+    hook); unlink it synchronously before deleting the page, or the item is
+    left behind until the cron."""
+    result = api_call(op, api, {
+        "action": "wbgetentities", "sites": "wikibase", "titles": title,
+        "props": "sitelinks", "format": "json",
+    })
+    for entity_id in result.get("entities", {}):
+        if not entity_id.startswith("Q"):
+            continue
+        api_call(op, api, {
+            "action": "wbsetsitelink", "id": entity_id, "linksite": "wikibase",
+            "linktitle": "", "token": token,
+            "summary": "Animations E2E cleanup (page-item unlink)", "format": "json",
+        }, post=True)
+        api_call(op, api, {
+            "action": "delete", "title": f"Item:{entity_id}", "token": token,
+            "reason": "Animations E2E cleanup (page-item)", "format": "json",
+        }, post=True)
+
+
+def parse_page(api: str, title: str) -> str:
+    with urllib.request.urlopen(
+        urllib.request.Request(
+            api + "?" + urllib.parse.urlencode({
+                "action": "parse", "page": title, "prop": "text",
+                "format": "json", "formatversion": "2",
+            }),
+            headers={"User-Agent": UA},
+        ),
+        timeout=90,
+    ) as resp:
+        data = json.load(resp)
+    if "error" in data:
+        raise FlowError(f"parse {title!r} failed: {data['error']}")
+    return data["parse"]["text"]
+
+
+def parse_text(api: str, text: str) -> str:
+    with urllib.request.urlopen(
+        urllib.request.Request(
+            api + "?" + urllib.parse.urlencode({
+                "action": "parse", "contentmodel": "wikitext", "text": text,
+                "prop": "text", "format": "json", "formatversion": "2",
+            }),
+            headers={"User-Agent": UA},
+        ),
+        timeout=90,
+    ) as resp:
+        data = json.load(resp)
+    if "error" in data:
+        raise FlowError(f"parse failed: {data['error']}")
+    return data["parse"]["text"]
+
+
+def fetch_frame(url: str) -> tuple[int, dict, str]:
+    """Anonymous GET of the frame document (no cookies, no login)."""
+    try:
+        with urllib.request.urlopen(
+            urllib.request.Request(url, headers={"User-Agent": UA}), timeout=90
+        ) as resp:
+            return resp.status, dict(resp.headers), resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, dict(exc.headers), exc.read().decode("utf-8", "replace")
+
+
+def only_iframe(html: str) -> str:
+    matches = IFRAME_RE.findall(html)
+    if len(matches) != 1:
+        raise FlowError(f"expected exactly one iframe, got {len(matches)}: {html[:400]!r}")
+    return matches[0]
+
+
+class Context:
+    def __init__(self, args) -> None:
+        self.api = args.api_url
+        self.base = args.base_url.rstrip("/")
+        self.op = make_opener()
+        self.keep = args.keep
+        self.csrf = ""
+        self.article_rev = 0
+        self.animation_rev = 0
+        self.frame_url = ""
+
+
+def check_extension_loaded(ctx: Context) -> None:
+    data = api_call(ctx.op, ctx.api, {
+        "action": "query", "meta": "siteinfo",
+        "siprop": "extensions|namespaces", "format": "json", "formatversion": "2",
+    })
+    names = {ext.get("name") for ext in data["query"]["extensions"]}
+    if "Animations" not in names:
+        raise FlowError("the Animations extension is not loaded (siteinfo)")
+
+    namespaces = data["query"]["namespaces"]
+    namespace = namespaces.get(str(ANIMATION_NAMESPACE))
+    if not namespace:
+        raise FlowError(f"namespace {ANIMATION_NAMESPACE} is not registered")
+    if namespace.get("name") != "Animation":
+        raise FlowError(f"namespace {ANIMATION_NAMESPACE} is {namespace.get('name')!r}, expected 'Animation'")
+
+
+def create_scratch(ctx: Context) -> None:
+    ctx.csrf = csrf_token(ctx.op, ctx.api)
+    ctx.animation_rev = edit(
+        ctx.op, ctx.api, ctx.csrf,
+        f"Animation:{ANIMATION_NAME}", ANIMATION_DOC,
+        "E2E: animations scratch animation", contentmodel="text",
+    )
+    edit(
+        ctx.op, ctx.api, ctx.csrf,
+        f"Animation:{LIB_NAME}", LIB_JS,
+        "E2E: animations scratch library", contentmodel="text",
+    )
+    ctx.article_rev = edit(
+        ctx.op, ctx.api, ctx.csrf, ARTICLE_TITLE,
+        f"Documentation for the animation probe.\n\n{{{{#animation:{ANIMATION_NAME}}}}}\n",
+        "E2E: animations scratch article",
+    )
+
+
+def frame_url_from_article(ctx: Context) -> str:
+    """Resolve the frame URL from the article itself, so a check never depends
+    on a previous one having run."""
+    iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
+    src = attr(iframe, "src") or ""
+    if not src:
+        raise FlowError("the embed has no iframe src")
+    return urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+
+
+def check_embed_defaults(ctx: Context) -> None:
+    iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
+
+    sandbox = attr(iframe, "sandbox")
+    if sandbox != "allow-scripts":
+        raise FlowError(f"sandbox is {sandbox!r}, expected 'allow-scripts'")
+    if "allow-same-origin" in (sandbox or ""):
+        raise FlowError("the frame grants allow-same-origin — the sandbox is broken")
+
+    if attr(iframe, "width") != str(VIEWPORT_WIDTH):
+        raise FlowError(
+            f"width {attr(iframe, 'width')!r} did not come from the declared viewport"
+        )
+    if attr(iframe, "height") != str(VIEWPORT_HEIGHT):
+        raise FlowError(
+            f"height {attr(iframe, 'height')!r} did not come from the declared viewport"
+        )
+
+    src = attr(iframe, "src") or ""
+    if "Special:AnimationFrame" not in src:
+        raise FlowError(f"the iframe src does not point at the frame endpoint: {src!r}")
+    if not re.search(r"[?&]rev=\d+", src):
+        raise FlowError(f"the iframe src does not pin a revision: {src!r}")
+
+    ctx.frame_url = urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+    if not ctx.frame_url:
+        raise FlowError("could not resolve the frame URL")
+
+
+def check_caption(ctx: Context) -> None:
+    html = parse_page(ctx.api, ARTICLE_TITLE)
+    for expected in ("animation-embed", "animation-caption", "E2E torsion demo",
+                     "An end-to-end animation probe."):
+        if expected not in html:
+            raise FlowError(f"the caption does not carry {expected!r}: {html[:400]!r}")
+
+
+def check_explicit_size(ctx: Context) -> None:
+    html = parse_text(ctx.api, f"{{{{#animation:{ANIMATION_NAME}|width=640|height=480}}}}")
+    iframe = only_iframe(html)
+    if attr(iframe, "width") != "640" or attr(iframe, "height") != "480":
+        raise FlowError(
+            f"explicit width/height ignored: {attr(iframe, 'width')!r}x{attr(iframe, 'height')!r}"
+        )
+
+
+def check_frame_headers(ctx: Context) -> None:
+    status, headers, body = fetch_frame(frame_url_from_article(ctx))
+    if status != 200:
+        raise FlowError(f"the frame responded {status}: {body[:800]!r}")
+
+    lowered = {k.lower(): v for k, v in headers.items()}
+
+    content_type = lowered.get("content-type", "")
+    if not content_type.startswith("text/html"):
+        raise FlowError(f"the frame Content-Type is {content_type!r}, expected text/html")
+
+    csp = lowered.get("content-security-policy", "")
+    for directive in ("connect-src 'none'", "form-action 'none'",
+                      "base-uri 'none'", "frame-ancestors", "script-src"):
+        if directive not in csp:
+            raise FlowError(f"the CSP is missing {directive!r}: {csp!r}")
+    if "allow-same-origin" in csp:
+        raise FlowError(f"the CSP grants allow-same-origin: {csp!r}")
+    if "https://cdn.jsdelivr.net" not in csp:
+        raise FlowError(
+            "the instance's AnimationScriptSources (jsDelivr) is not applied to script-src: "
+            f"{csp!r}"
+        )
+
+    if lowered.get("x-content-type-options", "").lower() != "nosniff":
+        raise FlowError("the frame does not send X-Content-Type-Options: nosniff")
+    if "noindex" not in lowered.get("x-robots-tag", "").lower():
+        raise FlowError("the frame does not send X-Robots-Tag: noindex")
+    if "public" not in lowered.get("cache-control", "").lower():
+        raise FlowError(
+            f"a revision-pinned frame is not publicly cacheable: {lowered.get('cache-control')!r}"
+        )
+
+    if "animation probe marker" not in body:
+        raise FlowError(f"the frame body is not the animation document: {body[:300]!r}")
+
+
+def check_revision_pin_is_page_scoped(ctx: Context) -> None:
+    # The article's revision id does not belong to the animation page.
+    path = frame_url_from_article(ctx).partition("?")[0]
+    status, _, _ = fetch_frame(f"{path}?rev={ctx.article_rev}")
+    if status != 404:
+        raise FlowError(f"a foreign revision pin answered {status}, expected 404")
+
+
+def check_library_mime(ctx: Context) -> None:
+    url = f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
+    status, headers, body = fetch_frame(url)
+    if status != 200:
+        raise FlowError(f"the library page responded {status}: {body[:800]!r}")
+    content_type = {k.lower(): v for k, v in headers.items()}.get("content-type", "")
+    if not content_type.startswith("text/javascript"):
+        raise FlowError(f"the library Content-Type is {content_type!r}, expected text/javascript")
+    if "animationLibProbe" not in body:
+        raise FlowError(f"the library body is wrong: {body[:200]!r}")
+
+
+def check_missing_animation(ctx: Context) -> None:
+    html = parse_text(ctx.api, "{{#animation:Tests/DoesNotExist}}")
+    if not any(marker in html for marker in ERROR_BOX_MARKERS):
+        raise FlowError(f"a missing animation did not render an error box: {html[:600]!r}")
+    if "Tests/DoesNotExist" not in html:
+        raise FlowError("the error box does not name the missing page")
+
+
+def cleanup(ctx: Context) -> None:
+    if ctx.keep:
+        print("kept scratch pages (--keep)")
+        return
+    delete_linked_item(ctx.op, ctx.api, ARTICLE_TITLE, ctx.csrf)
+    for title in (ARTICLE_TITLE, f"Animation:{ANIMATION_NAME}", f"Animation:{LIB_NAME}"):
+        delete(ctx.op, ctx.api, ctx.csrf, title)
+
+
+CHECKS = [
+    ("extension + namespace registered", check_extension_loaded),
+    ("embed uses the declared viewport (no size arguments)", check_embed_defaults),
+    ("caption carries title + description", check_caption),
+    ("explicit width/height override the viewport", check_explicit_size),
+    ("frame document headers + isolation CSP", check_frame_headers),
+    ("a foreign revision pin is refused", check_revision_pin_is_page_scoped),
+    ("*.js pages are served as text/javascript", check_library_mime),
+    ("a missing animation renders an error box", check_missing_animation),
+]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-url", required=True)
+    parser.add_argument("--api-url", required=True)
+    parser.add_argument("--user", required=True)
+    parser.add_argument("--password", default=None)
+    parser.add_argument("--password-file", default=None)
+    parser.add_argument("--keep", action="store_true", help="keep the scratch pages")
+    args = parser.parse_args()
+
+    if args.password is None and args.password_file is None:
+        parser.error("one of --password / --password-file is required")
+    password = args.password
+    if password is None:
+        with open(args.password_file, encoding="utf-8") as handle:
+            password = handle.read().strip()
+
+    ctx = Context(args)
+    failures = 0
+    try:
+        login(ctx.op, ctx.api, args.user, password)
+        create_scratch(ctx)
+    except (FlowError, urllib.error.URLError, KeyError, ValueError) as exc:
+        print(f"FAIL  setup: {exc}")
+        return 1
+
+    for label, check in CHECKS:
+        try:
+            check(ctx)
+        except (FlowError, urllib.error.URLError, KeyError, ValueError) as exc:
+            failures += 1
+            print(f"FAIL  {label}: {exc}")
+        else:
+            print(f"ok    {label}")
+
+    try:
+        cleanup(ctx)
+    except (FlowError, urllib.error.URLError, KeyError) as exc:
+        failures += 1
+        print(f"FAIL  cleanup: {exc}")
+
+    if failures:
+        print(f"\n{failures} check(s) failed")
+        return 1
+    print("\nall Animations checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

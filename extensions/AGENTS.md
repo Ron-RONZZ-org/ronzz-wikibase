@@ -2382,6 +2382,61 @@ report). See `SimpleMathJax/VENDORED.md`.
   restart / parser-cache purge. See `Pyodide4MediaWiki/AGENTS.md` +
   `../docs/decisions/pyodide4mediawiki.md`.
 
+### Animations
+
+- **JS/SVG animations as content** (`extensions/Animations/`, a standalone
+  house extension): an animation is a **complete HTML document living on a wiki
+  page** in the `Animation:` namespace (NS 2020, content model `text` so the
+  wikitext parser never touches its `<script>`/`<style>`). Adding an animation
+  is therefore a page edit — **never a code change and never a deploy**. The
+  article embeds it with `{{#animation:PolymerBasics/Newman}}`; the parser
+  function emits a **sandboxed `<iframe>`** pointing at
+  `Special:AnimationFrame/<page>?rev=<id>`, a caption carrying the page's own
+  `<title>`/`<meta name="description">`, and an "open full size" link.
+- **Isolation is the whole design.** The sandbox is `allow-scripts` **without
+  `allow-same-origin`** (`AnimationEmbed::SANDBOX` — the frame gets an opaque
+  origin: no cookies, no parent DOM, no credential-bearing API calls, no forms,
+  no top navigation). `Special:AnimationFrame` additionally sends
+  `Content-Security-Policy: default-src 'none'; … connect-src 'none';
+  form-action 'none'; base-uri 'none'; script-src 'unsafe-inline'
+  'unsafe-eval' <origins>; style-src …; frame-ancestors <wiki origin>`
+  (`AnimationCsp`, pure). `'unsafe-eval'` is deliberate: the author already owns
+  the whole document, so eval is not a privilege boundary here — the sandbox
+  is. Origins are listed explicitly (never `'self'`: the sandboxed document's
+  origin is opaque).
+- **Size is declared once.** `<meta name="animation-viewport" content="720x520">`
+  in the animation page sets the default; `{{#animation:Page|width=|height=}}`
+  overrides it per embed; `$wgAnimationDefaultWidth/Height` are the last
+  fallback. So embeds normally need no arguments.
+- **Libraries are content too.** `Animation:Lib/<name>.js` is served as
+  `text/javascript` by the same endpoint, so an animation can `importScript`
+  from the wiki's own origin with no repo change and no CDN. External CDN
+  origins are allowlisted through `$wgAnimationStyleSources` /
+  `$wgAnimationScriptSources` — the **documented no-CDN policy exception** for
+  animation libraries only (see `RonzzIT:Deployment/Wikibase`); that is why
+  `AnimationCsp` takes the instance allowlist rather than hard-coding origins.
+- **Dependency + cache invalidation.** The parser function registers
+  `ParserOutput::addTemplate( $title, $pageId, $revId )` (page id 0 for a
+  redlink), so editing — or creating — an animation purges every article that
+  embeds it, and the pinned `?rev=` keeps the rendered embed consistent with
+  the revision the parser saw. The frame document is `public, max-age=1y,
+  immutable` when revision-pinned and anonymously readable, `private, no-store`
+  otherwise (a shared cache must never store a permission-dependent response).
+  A `?rev=` pin is refused with 404 unless the revision belongs to the
+  requested page.
+- **Namespace config lives in LocalSettings** (`dev/config/Extensions.php`
+  mirrors production): `NS_ANIMATION` 2020 + `NS_ANIMATION_TALK` 2021,
+  `$wgNamespacesWithSubpages` (also covered by the `array_fill_keys(range(…))`
+  fill), `$wgNamespaceContentModels[NS_ANIMATION] = 'text'`,
+  `$wgNamespaceProtection[NS_ANIMATION] = [ 'editanim' ]`,
+  `$wgGroupPermissions['animator']['editanim'] = true`. The namespace is **not**
+  a content namespace and is not searchable: it holds documents, not prose.
+- **Indexing is off by default** (`$wgAnimationAllowIndexing = false`,
+  `X-Robots-Tag: noindex`) — `robots.txt` already disallows `/wiki/Special/`,
+  and a frame document is not article text; the embedding article carries the
+  prose that ranks. The caption exists for humans, accessibility and that text.
+- No DB/seed/manifest/config-map surface. See `Animations/AGENTS.md`.
+
 ## Constraints and Invariants
 
 - **Standalone extensions, never forks of Wikibase** — deep integration via
