@@ -1,0 +1,37 @@
+/* {{#animation:}} embed.
+ *
+ * The iframe carries width/height attributes, so browsers derive the intrinsic
+ * aspect ratio from them: width:100% + height:auto keeps the declared shape on
+ * narrow screens without a per-embed inline style.
+ */
+.animation-embed {
+	margin: 1em 0;
+	max-width: 100%;
+	clear: both;
+}
+
+.animation-frame {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-width: 100%;
+	border: 1px solid var(--border-color-base, #c8ccd1);
+	border-radius: var(--border-radius-base, 2px);
+	background: transparent;
+}
+
+.animation-caption {
+	margin: 0.35em 0 0;
+	font-size: 0.875em;
+	line-height: 1.4;
+	color: var(--color-subtle, #54595d);
+}
+
+.animation-caption-desc::before {
+	content: "\2014\00a0";
+}
+
+.animation-caption-fullsize {
+	margin-left: 0.5em;
+	white-space: nowrap;
+}

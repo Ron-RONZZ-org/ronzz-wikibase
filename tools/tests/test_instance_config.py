@@ -20,6 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXTENSIONS = ROOT / "dev" / "config" / "Extensions.php"
 
+# Highest custom namespace id the instance registers (Animation talk, 2021).
+ANIMATION_NAMESPACE_MAX_ID = 2021
+
 
 class MainSubpagesConfigTest(unittest.TestCase):
     """Main-namespace subpages must be enabled before any extension loads."""
@@ -28,9 +31,18 @@ class MainSubpagesConfigTest(unittest.TestCase):
         self.text = EXTENSIONS.read_text(encoding="utf-8")
 
     def test_range_enables_every_namespace(self) -> None:
-        self.assertRegex(
+        # The fill must reach the highest registered namespace id. Assert a
+        # lower bound rather than the exact literal, so adding a namespace
+        # updates one place (the config) instead of breaking this guard.
+        match = re.search(
+            r"\$wgNamespacesWithSubpages\s*\+=\s*array_fill_keys\(\s*range\(\s*0,\s*(\d+)\s*\),\s*true\s*\)",
             self.text,
-            r"\$wgNamespacesWithSubpages\s*\+=\s*array_fill_keys\(\s*range\(\s*0,\s*2019\s*\),\s*true\s*\)",
+        )
+        self.assertIsNotNone(match, "the array_fill_keys(range(...)) fill is missing")
+        self.assertGreaterEqual(
+            int(match.group(1)),
+            ANIMATION_NAMESPACE_MAX_ID,
+            "the subpage fill must cover every registered namespace",
         )
 
     def test_main_namespace_is_explicitly_true(self) -> None:

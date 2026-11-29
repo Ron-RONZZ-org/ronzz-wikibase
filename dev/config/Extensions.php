@@ -25,7 +25,9 @@
 // see this flag. Production's own LocalSettings sets it at the top, before
 // any service; `tools/tests/test_instance_config.py` guards this mirror and
 // the production `run_wiki_ux_e2e.mjs` probe verifies the live behaviour.
-$wgNamespacesWithSubpages += array_fill_keys( range( 0, 2019 ), true );
+// The range now also covers the Animation namespace (2020/2021) — every
+// namespace must be listed here, not added in a late hook.
+$wgNamespacesWithSubpages += array_fill_keys( range( 0, 2021 ), true );
 $wgNamespacesWithSubpages[NS_MAIN] = true;
 
 wfLoadExtension( 'EmbeddableContent' );
@@ -160,6 +162,20 @@ $wgFileExtensions[] = 'csv';
 // production LocalSettings block (see RonzzIT:Deployment/Wikibase).
 wfLoadExtension( 'Pyodide4MediaWiki' );
 
+// ---- Animations ({{#animation:Page}}, extensions/Animations) ----
+// JS/SVG animations are CONTENT: a complete HTML document lives in the
+// `Animation:` namespace (content model `text`, pasted verbatim) and is served
+// verbatim by Special:AnimationFrame into a sandboxed iframe. Adding an
+// animation is a page edit — never a code change or a deploy. The sandbox is
+// `allow-scripts` WITHOUT `allow-same-origin` (opaque origin: no cookies, no
+// parent DOM, no forms, no top navigation); the frame's CSP closes egress
+// (connect-src/form-action 'none'). Animation libraries may be uploaded to the
+// namespace too (Animation:Lib/<name>.js, served as text/javascript); external
+// CDN origins are allowlisted per instance via $wgAnimationScriptSources
+// (the documented no-CDN policy exception — see RonzzIT:Deployment/Wikibase).
+wfLoadExtension( 'Animations' );
+$wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com' ];
+
 // Dev-only: surface exception details instead of a bare 500.
 $wgShowExceptionDetails = true;
 
@@ -211,6 +227,26 @@ $wgExtraNamespaces[NS_SOFTWARE_TALK] = 'Software_talk';
 $wgNamespacesWithSubpages[NS_SOFTWARE] = true; // Software:Name/fr static translations
 $wgContentNamespaces[] = NS_SOFTWARE;
 $wgNamespacesToBeSearchedDefault[NS_SOFTWARE] = true;
+
+// ---- Animation namespace ({{#animation:}}, extensions/Animations) ----
+// A self-contained HTML document per animation, pasted verbatim: the content
+// model is `text` so the wikitext parser never touches the page's <script> or
+// <style>. The namespace is NOT a content namespace and is not searchable — it
+// holds documents, not prose (the article that embeds it carries the text).
+// Editing is gated by `editanim`; the sandbox (not this right) is what caps an
+// author's blast radius. Mirrors the production block in LocalSettings.php
+// (see RonzzIT:Deployment/Wikibase on the instance).
+define( 'NS_ANIMATION', 2020 ); // free constant id
+define( 'NS_ANIMATION_TALK', 2021 );
+$wgExtraNamespaces[NS_ANIMATION] = 'Animation';
+$wgExtraNamespaces[NS_ANIMATION_TALK] = 'Animation_talk';
+$wgNamespacesWithSubpages[NS_ANIMATION] = true; // Animation:PolymerBasics/Newman
+$wgNamespaceContentModels[NS_ANIMATION] = 'text';
+$wgNamespaceProtection[NS_ANIMATION] = [ 'editanim' ];
+$wgGroupPermissions['animator']['editanim'] = true;
+// Admins may edit animations without joining the group (the sandbox, not
+// this right, is what caps an author's blast radius).
+$wgGroupPermissions['sysop']['editanim'] = true;
 
 // ---- Forum namespace (DPLforum, discussion forum) ----
 // Mirrors the production block in LocalSettings.php (see

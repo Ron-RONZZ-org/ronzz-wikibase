@@ -20,6 +20,7 @@
 			<directory>extensions/CSVTable/src</directory>
 			<directory>extensions/Pyodide4MediaWiki/src</directory>
 			<directory>extensions/ThemeToggle/includes</directory>
+			<directory>extensions/Animations/src</directory>
 		</include>
 	</source>
 </phpunit>

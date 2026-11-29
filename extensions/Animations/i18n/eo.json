@@ -1,0 +1,21 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"animations-desc": "Prezentas memstarajn HTML/JS-animaĵojn el la nomspaco Animation: ene de izolita iframe.",
+	"animationframe": "Animaĵa kadro",
+	"animations-caption-fullsize": "Malfermi plenamplekse",
+	"animations-error-no-page": "Neniu animaĵa paĝo estis indikita. Uzu <code>{{#animation:Paĝa nomo}}</code>.",
+	"animations-error-unknown-arg": "Nekonata argumento \"$1\". Nur width kaj height estas subtenataj.",
+	"animations-error-bad-size": "width kaj height devas esti entjeroj da rastrumeroj inter 1 kaj $1.",
+	"animations-error-bad-title": "\"$1\" ne estas valida nomo de animaĵa paĝo.",
+	"animations-error-missing": "Ankoraŭ ne ekzistas animaĵa paĝo por ĉi tiu enkorpigo. Kreu ĝin:",
+	"animations-error-empty": "La animaĵa paĝo $1 estas malplena.",
+	"animations-error-model": "La animaĵa paĝo uzas la enhavmodelon \"$1\"; ĝi devas esti simpla teksto.",
+	"animations-frame-no-page": "Neniu animaĵa paĝo estis indikita.",
+	"animations-frame-not-found": "Ne ekzistas animaĵa paĝo nomata \"$1\".",
+	"animations-frame-forbidden": "Vi ne rajtas legi ĉi tiun animaĵon.",
+	"animations-frame-model": "La animaĵa paĝo uzas la enhavmodelon \"$1\"; ĝi devas esti simpla teksto."
+}
