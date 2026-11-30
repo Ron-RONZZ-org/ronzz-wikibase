@@ -10,9 +10,10 @@
 }
 
 /* The content-layout module wraps wide tables in .wb-table-block >
-   .wb-table-scroll, so the table is no longer a direct child — use a
-   descendant selector. */
-.center table {
+   .wb-table-scroll and sets `margin: 0` on the wrapped table, so the
+   centred rule must out-specify that selector too. */
+.center table,
+.center .wb-table-scroll > table.wikitable {
     margin-left: auto;
     margin-right: auto;
 }
