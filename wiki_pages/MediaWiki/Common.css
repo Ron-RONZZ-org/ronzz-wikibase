@@ -9,7 +9,10 @@
     text-align: center;
 }
 
-.center > table {
+/* The content-layout module wraps wide tables in .wb-table-block >
+   .wb-table-scroll, so the table is no longer a direct child — use a
+   descendant selector. */
+.center table {
     margin-left: auto;
     margin-right: auto;
 }
