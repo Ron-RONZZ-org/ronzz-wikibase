@@ -76,10 +76,10 @@ class ApiAddSpecialContent extends ApiBase {
 			$record[$field] = $value;
 		}
 
-		// A blank quotation author is inherited from a single-author source;
-		// a multi-author source asks the caller to choose instead of guessing.
+		// A blank quotation author is inherited from the union of every
+		// source's authors (see QuotationSourceAuthor).
 		if ( $creating && $kind === 'quotation' ) {
-			$inheritError = \EmbeddableContent\Spec\QuotationSourceAuthor::inherit(
+			\EmbeddableContent\Spec\QuotationSourceAuthor::inherit(
 				$record,
 				WikibaseRepo::getEntityLookup(),
 				$this->config->provenancePropertyIds()['attributedTo'] ?? null,
@@ -90,14 +90,6 @@ class ApiAddSpecialContent extends ApiBase {
 					);
 				}
 			);
-			if ( $inheritError === \EmbeddableContent\Spec\QuotationSourceAuthor::ERROR_MULTIPLE_AUTHORS ) {
-				$this->dieWithError(
-					new RawMessage(
-						$this->msg( 'embeddablecontent-add-error-source-multiple-authors' )->text()
-					),
-					'multiple_authors'
-				);
-			}
 		}
 
 		$error = $this->flow->prepare( $kind, $record, $creating );

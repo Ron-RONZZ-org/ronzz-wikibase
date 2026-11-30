@@ -1,6 +1,9 @@
 # Decision: Inline LaTeX math (`$…$`) via SimpleMathJax (vendored)
 
-- **Status**: Accepted (Sep 4 2026)
+- **Status**: Accepted (Sep 4 2026); **updated Nov 30 2026** — accessibility
+  is now opt-in via the MathJax contextual menu and mhchem is enabled; see
+  `docs/decisions/math-rendering-engine.md` for the decision not to
+  standardise on KaTeX.
 - **Scope**: `wikibase.ronzz.org` — typeset mathematical formulas **inline in
   wiki page prose** with LaTeX-style `$…$` delimiters, client-side
 - **Decider**: Rongzhou (`ron@ronzz.org`)
@@ -45,16 +48,18 @@ Options evaluated (MW 1.46):
    Firefox print (`mathjax/MathJax#2701`, `#2795`, `#3357`); v4.0 replaced
    it with repeated extender copies and is the upstream fix (the SVG-output
    switch is only a workaround). The extension's JS points at the v4
-   `tex-chtml.js`, sets `output.font`/`fontPath`, and keeps the v3
-   accessibility profile (assistive MathML, no semantic/speech bloat) via
-   `options.menuOptions.settings`.
+   `tex-chtml.js`, sets `output.font`/`fontPath`, and exports the
+   accessibility defaults through `options.menuOptions.settings` (see the
+   Nov 2026 update: enrichment is on, speech/Braille default off and are
+   opted into from the contextual menu).
 3. **Syntax enabled on every page** (config in `dev/config/Extensions.php`,
    mirrored in production LocalSettings):
    - `$…$` inline, `$$…$$` display (centered), `<math>…</math>` as the
      inert tag form (usable in templates), `\$` for a literal dollar
      (`$wgSmjDirectMathJax = 'full'`).
-   - `$wgSmjUseChem = false` (LaTeX only, no `<chem>`), `$wgSmjEnableMenu =
-     false` (no MathJax context menu / a11y fetches).
+   - `$wgSmjUseChem = true` — mhchem `\ce{}`/`\pu{}` loads for `$…$`/`$$…$$`
+     prose (and the `<chem>` tag); `$wgSmjEnableMenu = true` — the
+     contextual menu is the accessibility control surface.
 4. **Client-side rendering only**: the server never builds HTML from TeX —
    `<math>` content is emitted as an escaped `[math]…[/math]` marker inside
    `span.smj-container` (nowiki), and `$…$` content is ordinary escaped page

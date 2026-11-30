@@ -1,5 +1,19 @@
 /* CSS placed here will be applied to all skins */
 
+/* === Legacy <div class="center"> =====================================
+ * A wikitable is a block-level table box, so text-align alone does not
+ * centre it. The auto inline margins do (the sulphur vulcanisation report:
+ * the schema table stayed left-aligned inside the centre div).
+ */
+.center {
+    text-align: center;
+}
+
+.center > table {
+    margin-left: auto;
+    margin-right: auto;
+}
+
 /* === Collapsible section behaviour === */
 
 /* Removes the border, background, and padding when the element is collapsed */

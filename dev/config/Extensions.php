@@ -82,10 +82,10 @@ $wgDiagramsLocalCommands['plantuml'] = 'env PLANTUML_SECURITY_PROFILE=SANDBOX /u
 // ---- Inline LaTeX math ($...$ / $$...$$, SimpleMathJax, vendored at
 // extensions/SimpleMathJax, see its VENDORED.md + docs/decisions/inline-latex-math.md) ----
 // Mirrors the production LocalSettings.php block (see
-// RonzzIT:Deployment/Wikibase on the instance). Client-side MathJax 3
+// RonzzIT:Deployment/Wikibase on the instance). Client-side MathJax 4
 // rendering: the server never builds HTML from the TeX.
 // - $wgSmjUseCdn = false: MathJax is served locally from
-//   extensions/SimpleMathJax/resources/MathJax/es5/ — installed by
+//   extensions/SimpleMathJax/resources/MathJax/ — installed by
 //   tools/install-mathjax.sh (the repo rule: never fetch from CDNs at
 //   runtime). Run that script on the host of this checkout BEFORE booting
 //   the stack (the extension dir is a read-only bind mount).
@@ -96,9 +96,14 @@ wfLoadExtension( 'SimpleMathJax' );
 $wgSmjUseCdn = false;
 $wgSmjExtraInlineMath = [ [ '$', '$' ] ];
 $wgSmjDisplayMath = [ [ '$$', '$$' ] ];
-$wgSmjUseChem = false;
+// Enables mhchem (`\ce{}` / `\pu{}`) for math in prose, not only the
+// <chem>/<math chem> tags: ext.SimpleMathJax.js loads [tex]/mhchem when this
+// is true. MathJax's menu exposes the accessibility tools; the defaults keep
+// speech/Braille output off (enrich is on, required for the menu items to be
+// usable) so a reader opts in from the right-click menu.
+$wgSmjUseChem = true;
 $wgSmjDirectMathJax = 'full';
-$wgSmjEnableMenu = false;
+$wgSmjEnableMenu = true;
 $wgSmjDisplayAlign = 'center';
 // Honour the <math> tag's display="block|inline" attribute (upstream
 // drops ALL tag attributes otherwise — a display=block tag would silently

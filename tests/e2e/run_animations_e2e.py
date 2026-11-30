@@ -305,6 +305,12 @@ def check_embed_defaults(ctx: Context) -> None:
         raise FlowError(
             f"height {attr(iframe, 'height')!r} did not come from the declared viewport"
         )
+    # An iframe has no intrinsic ratio from its width/height attributes; the
+    # inline aspect-ratio is what makes the responsive height match the frame.
+    style = attr(iframe, "style") or ""
+    expected_ratio = f"aspect-ratio: {VIEWPORT_WIDTH} / {VIEWPORT_HEIGHT}"
+    if expected_ratio not in style:
+        raise FlowError(f"the iframe style lacks {expected_ratio!r}: {style!r}")
 
     src = attr(iframe, "src") or ""
     if "Special:AnimationFrame" not in src:
@@ -323,6 +329,13 @@ def check_caption(ctx: Context) -> None:
                      "An end-to-end animation probe."):
         if expected not in html:
             raise FlowError(f"the caption does not carry {expected!r}: {html[:400]!r}")
+    link = re.search(r'<a\b[^>]*class="animation-caption-fullsize"[^>]*>', html)
+    if link is None:
+        raise FlowError(f"the caption has no full-size link: {html[:400]!r}")
+    if 'target="_blank"' not in link.group(0):
+        raise FlowError("the full-size link does not open in a new tab")
+    if "noopener" not in link.group(0):
+        raise FlowError("the full-size new-tab link lacks rel=noopener")
 
 
 def check_explicit_size(ctx: Context) -> None:

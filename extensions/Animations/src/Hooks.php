@@ -143,7 +143,12 @@ final class Hooks {
 		}
 		$captionHtml .= ' ' . Html::element(
 			'a',
-			[ 'class' => 'animation-caption-fullsize', 'href' => $frameUrl, 'rel' => 'nofollow' ],
+			[
+				'class' => 'animation-caption-fullsize',
+				'href' => $frameUrl,
+				'rel' => 'nofollow noopener noreferrer',
+				'target' => '_blank',
+			],
 			$parser->msg( 'animations-caption-fullsize' )->text()
 		);
 

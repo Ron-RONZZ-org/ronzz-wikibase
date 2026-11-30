@@ -16,8 +16,8 @@ use Wikibase\DataModel\Services\Lookup\EntityLookup;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 
 /**
- * AddQuotation author inheritance: a single-author source supplies the
- * attribution; a multi-author source is never guessed.
+ * AddQuotation author inheritance: the union of every selected source's
+ * authors is inherited (one `attributed to` statement per author).
  *
  * @license GPL-2.0-or-later
  */
@@ -25,8 +25,8 @@ class QuotationSourceAuthorTest extends TestCase {
 
 	private const AUTHOR_PROPERTY = 'P6';
 
-	private function sourceItem( array $authorIds ): Item {
-		$item = new Item( new ItemId( 'Q10' ) );
+	private function sourceItem( string $sourceId, array $authorIds ): Item {
+		$item = new Item( new ItemId( $sourceId ) );
 		foreach ( $authorIds as $authorId ) {
 			$item->getStatements()->addNewStatement(
 				new PropertyValueSnak(
@@ -38,19 +38,23 @@ class QuotationSourceAuthorTest extends TestCase {
 		return $item;
 	}
 
-	private function lookupFor( ?EntityDocument $entity ): EntityLookup {
-		return new class( $entity ) implements EntityLookup {
-			public function __construct( private ?EntityDocument $entity ) {
+	/** @param Item[] $items */
+	private function lookupFor( array $items ): EntityLookup {
+		$byId = [];
+		foreach ( $items as $item ) {
+			$byId[$item->getId()->getSerialization()] = $item;
+		}
+		return new class( $byId ) implements EntityLookup {
+			/** @param array<string,EntityDocument> $byId */
+			public function __construct( private array $byId ) {
 			}
 
 			public function getEntity( EntityId $entityId ): ?EntityDocument {
-				return $this->entity !== null && $entityId->equals( $this->entity->getId() )
-					? $this->entity
-					: null;
+				return $this->byId[$entityId->getSerialization()] ?? null;
 			}
 
 			public function hasEntity( EntityId $entityId ): bool {
-				return $this->entity !== null && $entityId->equals( $this->entity->getId() );
+				return isset( $this->byId[$entityId->getSerialization()] );
 			}
 		};
 	}
@@ -59,33 +63,38 @@ class QuotationSourceAuthorTest extends TestCase {
 		return $overrides + [ 'source' => 'Q10' ];
 	}
 
-	public function testSingleAuthorIsInherited(): void {
+	public function testEveryAuthorOfOneSourceIsInherited(): void {
 		$record = $this->record();
 		$error = QuotationSourceAuthor::inherit(
 			$record,
-			$this->lookupFor( $this->sourceItem( [ 'Q6' ] ) ),
+			$this->lookupFor( [ $this->sourceItem( 'Q10', [ 'Q6', 'Q7' ] ) ] ),
 			self::AUTHOR_PROPERTY
 		);
 		$this->assertNull( $error );
-		$this->assertSame( 'Q6', $record['attributedTo'] );
+		$this->assertSame( 'Q6, Q7', $record['attributedTo'] );
 	}
 
-	public function testMultipleAuthorsAskTheUserToChoose(): void {
-		$record = $this->record();
+	public function testAuthorsOfEverySourceAreUnioned(): void {
+		$record = $this->record( [ 'source' => 'Q10, Q11;q12' ] );
 		$error = QuotationSourceAuthor::inherit(
 			$record,
-			$this->lookupFor( $this->sourceItem( [ 'Q6', 'Q7' ] ) ),
+			$this->lookupFor( [
+				$this->sourceItem( 'Q10', [ 'Q6', 'Q7' ] ),
+				$this->sourceItem( 'Q11', [ 'Q7', 'Q8' ] ),
+				$this->sourceItem( 'Q12', [ 'Q9' ] ),
+			] ),
 			self::AUTHOR_PROPERTY
 		);
-		$this->assertSame( QuotationSourceAuthor::ERROR_MULTIPLE_AUTHORS, $error );
-		$this->assertArrayNotHasKey( 'attributedTo', $record );
+		$this->assertNull( $error );
+		// Deduplicated, order-preserving.
+		$this->assertSame( 'Q6, Q7, Q8, Q9', $record['attributedTo'] );
 	}
 
 	public function testSourceWithoutAuthorLeavesTheAuthorBlank(): void {
 		$record = $this->record();
 		$error = QuotationSourceAuthor::inherit(
 			$record,
-			$this->lookupFor( $this->sourceItem( [] ) ),
+			$this->lookupFor( [ $this->sourceItem( 'Q10', [] ) ] ),
 			self::AUTHOR_PROPERTY
 		);
 		$this->assertNull( $error );
@@ -96,22 +105,26 @@ class QuotationSourceAuthorTest extends TestCase {
 		$record = [ 'source' => 'Q10', 'attributedTo' => 'Q7' ];
 		$error = QuotationSourceAuthor::inherit(
 			$record,
-			$this->lookupFor( $this->sourceItem( [ 'Q6' ] ) ),
+			$this->lookupFor( [ $this->sourceItem( 'Q10', [ 'Q6' ] ) ] ),
 			self::AUTHOR_PROPERTY
 		);
 		$this->assertNull( $error );
 		$this->assertSame( 'Q7', $record['attributedTo'] );
 	}
 
-	public function testMissingSourceEntityIsNonFatal(): void {
-		$record = $this->record();
+	public function testMissingSourceIsNonFatalAndTheOthersStillContribute(): void {
+		$record = $this->record( [ 'source' => 'Q99, Q10' ] );
+		$warnings = [];
 		$error = QuotationSourceAuthor::inherit(
 			$record,
-			$this->lookupFor( null ),
-			self::AUTHOR_PROPERTY
+			$this->lookupFor( [ $this->sourceItem( 'Q10', [ 'Q6' ] ) ] ),
+			self::AUTHOR_PROPERTY,
+			static function ( string $source, string $warning ) use ( &$warnings ): void {
+				$warnings[] = [ $source, $warning ];
+			}
 		);
 		$this->assertNull( $error );
-		$this->assertArrayNotHasKey( 'attributedTo', $record );
+		$this->assertSame( 'Q6', $record['attributedTo'] );
 	}
 
 }

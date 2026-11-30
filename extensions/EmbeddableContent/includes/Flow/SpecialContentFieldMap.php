@@ -83,8 +83,8 @@ final class SpecialContentFieldMap {
 
 	/**
 	 * Groups of fields where at least ONE member is required on create.
-	 * A quotation needs an author OR a source; when only a single-author
-	 * source is given the author is inherited (QuotationSourceAuthor).
+	 * A quotation needs an author OR a source; when only sources are given,
+	 * the union of their authors is inherited (QuotationSourceAuthor).
 	 *
 	 * @return string[][]
 	 */
