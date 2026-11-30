@@ -18,6 +18,7 @@
  *                            stay grouped right after the button)
  *   50  Copy citation
  *   60  Download (PDF / HTML / wikitext)
+ *   70  Copy claim          (least used — kept at the end of the row)
  *
  * The block row lives INSIDE `#bodyContent`, immediately before
  * `#mw-content-text` — below the whole page-title chrome. Vector 2022 puts
@@ -37,13 +38,13 @@
 	var ORDER = {
 		update: 10,
 		citeInternal: 20,
-		claim: 25,
 		mention: 30,
 		embed: 40,
 		embedChooser: 41,
 		embedLang: 42,
 		citation: 50,
-		print: 60
+		print: 60,
+		claim: 70
 	};
 
 	/** A child's rank; an unranked child sorts after every ranked one. */
