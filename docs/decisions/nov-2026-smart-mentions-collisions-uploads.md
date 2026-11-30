@@ -95,12 +95,13 @@ exists, instead of creating a second identical label.
 
 `attributedTo` is no longer a required form field. The server rule is:
 **error only when both `attributedTo` and `source` are blank**. When the
-author is blank and the source is given:
+author is blank and one or more sources are given:
 
-- exactly one source `attributed to` (P6) value → inherited;
-- several → the request is rejected with "The source has multiple authors;
-  please specify the author";
-- none → the quotation is accepted with the source only.
+- the `attributed to` (P6) values of EVERY source are merged (union,
+  deduplicated and order-preserving) — one statement per author;
+- a source with no author contributes nothing;
+- a source lookup failure is logged and never fatal; the other sources still
+  contribute.
 
 `Spec/QuotationSourceAuthor` implements this and is called by the browser
 form and `action=addspecialcontent`. Update keeps the no-clobber rule (a

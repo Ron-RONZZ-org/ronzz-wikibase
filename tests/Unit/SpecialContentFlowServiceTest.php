@@ -131,6 +131,24 @@ class SpecialContentFlowServiceTest extends TestCase {
 		) );
 	}
 
+	public function testStatementSpecsForMultipleSources(): void {
+		$service = $this->makeService();
+		$record = [
+			'label' => 'Joint work', 'content' => 'Hello', 'language' => 'en',
+			'attributedTo' => 'Q6',
+			'source' => 'Q10, Q11;q12',
+		];
+
+		$specs = $service->statementSpecs( 'quotation', $record );
+
+		// One `source` statement per selected work, in the submitted order,
+		// normalized to upper-case item ids.
+		$this->assertSame( [ 'Q10', 'Q11', 'Q12' ], array_map(
+			static fn ( $v ) => $v->getEntityId()->getSerialization(),
+			$specs['P28']
+		) );
+	}
+
 	public function testMultipleAuthorsValidateEachItemId(): void {
 		$service = $this->makeService();
 		$record = [ 'label' => 'x', 'content' => 'hi', 'attributedTo' => 'Q6, not-an-id' ];

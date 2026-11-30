@@ -2523,8 +2523,9 @@ report). See `SimpleMathJax/VENDORED.md`.
   stale static GIF thumbs must be regenerated after the config change.
 - **AddQuotation attribution**: `attributedTo` is optional; the flow errors
   only when both `attributedTo` and `source` are blank. `Spec/QuotationSourceAuthor`
-  inherits a single-author source, rejects a multi-author source with a
-  "specify the author" error, and accepts a source without an author. The
+  inherits the UNION of every selected source's authors (several `source`
+  items are allowed, one statement each; deduplicated, order-preserving) and
+  accepts a source without an author. The
   canonical contract exposes `requiredAnyOf`; the pinned MCP contract and
   tools were regenerated.
 

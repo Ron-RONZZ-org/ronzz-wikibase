@@ -139,7 +139,7 @@ final class SpecialContentFlowService {
 			return "labelLanguage \"{$labelLanguage}\" is not a valid language code.";
 		}
 
-		foreach ( [ 'programmingLanguage', 'source' ] as $entityField ) {
+		foreach ( [ 'programmingLanguage' ] as $entityField ) {
 			$value = trim( (string)( $record[$entityField] ?? '' ) );
 			if ( $value !== '' && preg_match( '/^[QqPp][1-9]\d*$/', $value ) !== 1 ) {
 				return "{$entityField} \"{$value}\" is not an item ID.";
@@ -153,7 +153,8 @@ final class SpecialContentFlowService {
 				return "attributedTo contains \"{$id}\", which is not an item ID.";
 			}
 		}
-		foreach ( [ 'describes', 'implementationOf' ] as $listField ) {
+		// `source` is a LIST too (a quotation can cite several works).
+		foreach ( [ 'source', 'describes', 'implementationOf' ] as $listField ) {
 			foreach ( $this->splitItemIds( (string)( $record[$listField] ?? '' ) ) as $id ) {
 				if ( preg_match( '/^Q[1-9]\d*$/', $id ) !== 1 ) {
 					return "{$listField} contains \"{$id}\", which is not an item ID.";
@@ -260,9 +261,12 @@ final class SpecialContentFlowService {
 				$authorIds
 			);
 		}
-		$sourceId = trim( (string)( $record['source'] ?? '' ) );
-		if ( $sourceId !== '' && isset( $provenance['source'] ) && preg_match( '/^Q[1-9]\d*$/', $sourceId ) === 1 ) {
-			$specs[$provenance['source']] = new EntityIdValue( new ItemId( $sourceId ) );
+		$sourceIds = $this->splitItemIds( (string)( $record['source'] ?? '' ) );
+		if ( $sourceIds !== [] && isset( $provenance['source'] ) ) {
+			$specs[$provenance['source']] = array_map(
+				static fn ( string $id ): EntityIdValue => new EntityIdValue( new ItemId( strtoupper( $id ) ) ),
+				$sourceIds
+			);
 		}
 		$sourceUrl = trim( (string)( $record['sourceUrl'] ?? '' ) );
 		if ( $sourceUrl !== '' && isset( $provenance['sourceUrl'] ) && $this->isHttpUrl( $sourceUrl ) ) {

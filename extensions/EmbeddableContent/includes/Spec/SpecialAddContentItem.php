@@ -364,7 +364,7 @@ abstract class SpecialAddContentItem extends SpecialPage {
 				'type' => 'url',
 				'label-message' => 'embeddablecontent-add-sourceurl',
 			],
-			'source' => $entityCombobox( 'embeddablecontent-add-source', false ),
+			'source' => $entityCombobox( 'embeddablecontent-add-source', false, true ),
 			'date' => [
 				'type' => 'text',
 				'label-message' => 'embeddablecontent-add-date',
@@ -464,10 +464,19 @@ abstract class SpecialAddContentItem extends SpecialPage {
 		return $out;
 	}
 
-	/** Field names carried over between "Add more" submissions. */
+	/**
+	 * Field names carried over between "Add more" submissions.
+	 *
+	 * Provenance (who/where/when) is shared by a batch of items, so it is
+	 * carried. The content-subject fields (math `describes`, code
+	 * `implementationOf`) are NOT: each new expression/code snippet is about
+	 * its own concepts, and keeping the previous item's subject list made a
+	 * quick entry run silently attach the wrong describes/implementation-of
+	 * statements.
+	 */
 	protected const CARRY_OVER_FIELDS = [
 		'attributedTo', 'source', 'sourceUrl', 'date',
-		'language', 'lexer', 'describes', 'implementationOf',
+		'language', 'lexer',
 	];
 
 	/**
@@ -514,10 +523,10 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			return $panelError;
 		}
 
-		// A blank quotation author is inherited from a single-author source;
-		// a multi-author source asks the user to choose instead of guessing.
+		// A blank quotation author is inherited from the union of every
+		// source's authors (see QuotationSourceAuthor).
 		if ( $kind === 'quotation' ) {
-			$inheritError = QuotationSourceAuthor::inherit(
+			QuotationSourceAuthor::inherit(
 				$flowRecord,
 				WikibaseRepo::getEntityLookup(),
 				$this->config->provenancePropertyIds()['attributedTo'] ?? null,
@@ -528,9 +537,6 @@ abstract class SpecialAddContentItem extends SpecialPage {
 					);
 				}
 			);
-			if ( $inheritError === QuotationSourceAuthor::ERROR_MULTIPLE_AUTHORS ) {
-				return $this->msg( 'embeddablecontent-add-error-source-multiple-authors' )->text();
-			}
 		}
 
 		$error = $this->contentFlow()->prepare( $kind, $flowRecord, true );
@@ -749,16 +755,17 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			}
 		}
 
-		// `source` is a single item; `attributedTo` is a LIST — the author
-		// panel confirms several names (one `attributed to` statement each).
-		$source = trim( (string)( $data['source'] ?? '' ) );
-		if ( $source !== '' ) {
-			$id = $this->parseOptionalItemId( $source );
-			if ( $id === null ) {
-				$errors[] = $this->msg( 'embeddablecontent-add-error-baditemid', 'source' )->text();
-			} else {
-				$record['source'] = $id->getSerialization();
-			}
+		// `source` is a LIST (a quotation can cite several works) and
+		// `attributedTo` is a LIST — the author panel confirms several names
+		// (one `attributed to` statement each).
+		$sourceResult = $this->splitItemIds( (string)( $data['source'] ?? '' ), 'source' );
+		if ( $sourceResult['error'] !== null ) {
+			$errors[] = $sourceResult['error'];
+		} elseif ( $sourceResult['ids'] !== [] ) {
+			$record['source'] = implode( ', ', array_map(
+				static fn ( ItemId $id ): string => $id->getSerialization(),
+				$sourceResult['ids']
+			) );
 		}
 		$authorResult = $this->splitItemIds( (string)( $data['attributedTo'] ?? '' ), 'attributed to' );
 		if ( $authorResult['error'] !== null ) {
