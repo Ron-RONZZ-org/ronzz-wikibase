@@ -830,7 +830,8 @@
 		},
 		"ext.embeddableContent.katex": {
 			"scripts": [
-				"katex/katex.min.js"
+				"katex/katex.min.js",
+				"katex/contrib/mhchem.min.js"
 			],
 			"styles": [
 				"katex/katex.min.css"
