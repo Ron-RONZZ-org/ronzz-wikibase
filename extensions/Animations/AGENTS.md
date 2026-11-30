@@ -25,6 +25,14 @@ same licence as this wiki) keep their markup untouched.
 - The function loads the page, reads its metadata
   (`AnimationDocument`), resolves the size (`AnimationEmbed::resolveSize`) and
   emits `div.animation-embed` → `iframe.animation-frame` + a caption.
+- The iframe carries an inline **`aspect-ratio: W / H`**. An `<iframe>`'s
+  HTML `width`/`height` attributes do **not** establish an intrinsic ratio
+  (unlike `<img>`): with `width:100%; height:auto` the used height collapsed
+  to the 150 px iframe default, so the reported 720×520 animation rendered
+  ~100 px tall. The ratio is derived from the resolved size, so the CSS only
+  makes the frame fill the column.
+- The "open full size" caption link opens in a **new tab**
+  (`target="_blank"` + `rel="noopener noreferrer"`).
 - `Special:AnimationFrame/<page>` (`SpecialAnimationFrame`) serves the page
   text as its own document with the isolation headers
   (`AnimationCsp::build`).

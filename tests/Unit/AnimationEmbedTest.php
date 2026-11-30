@@ -78,6 +78,10 @@ final class AnimationEmbedTest extends TestCase {
 		$this->assertSame( 'animation-frame', $attribs['class'] );
 		$this->assertSame( '720', $attribs['width'] );
 		$this->assertSame( '520', $attribs['height'] );
+		// iframe width/height attributes carry no intrinsic ratio; the inline
+		// aspect-ratio is what keeps the declared shape when CSS sets
+		// width:100% (otherwise the height collapses to the 150px default).
+		$this->assertSame( 'aspect-ratio: 720 / 520', $attribs['style'] );
 		$this->assertSame( 'lazy', $attribs['loading'] );
 		$this->assertSame( 'no-referrer', $attribs['referrerpolicy'] );
 		$this->assertSame( 'Butane', $attribs['title'] );

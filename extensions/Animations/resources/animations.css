@@ -1,8 +1,10 @@
 /* {{#animation:}} embed.
  *
- * The iframe carries width/height attributes, so browsers derive the intrinsic
- * aspect ratio from them: width:100% + height:auto keeps the declared shape on
- * narrow screens without a per-embed inline style.
+ * An <iframe>'s HTML width/height attributes do not establish an intrinsic
+ * aspect ratio (unlike <img>): with width:100% + height:auto the used height
+ * collapsed to the 150px iframe default. The embed therefore carries an inline
+ * `aspect-ratio: W / H` (AnimationEmbed::iframeAttributes), and the CSS only
+ * makes the frame fill the column.
  */
 .animation-embed {
 	margin: 1em 0;

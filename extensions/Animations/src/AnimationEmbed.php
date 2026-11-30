@@ -65,6 +65,11 @@ final class AnimationEmbed {
 			'src' => $src,
 			'width' => (string)$width,
 			'height' => (string)$height,
+			// HTML width/height attributes do NOT give an iframe an intrinsic
+			// aspect ratio: with CSS `width:100%; height:auto` the used height
+			// falls back to the iframe default (150px). State the ratio
+			// explicitly so the embed scales to the column width.
+			'style' => 'aspect-ratio: ' . $width . ' / ' . $height,
 			'sandbox' => $sandbox,
 			'loading' => 'lazy',
 			'referrerpolicy' => 'no-referrer',
