@@ -37,7 +37,7 @@ class SimpleMathJaxHooks {
 			}
 		}
 
-		$clientConfigVars = [ "wgSmjUseCdn", "wgSmjDirectMathJax",
+		$clientConfigVars = [ "wgSmjUseCdn", "wgSmjDirectMathJax", "wgSmjUseChem",
 				"wgSmjDisplayMath", "wgSmjExtraInlineMath", "wgSmjIgnoreHtmlClass",
 				"wgSmjScale", "wgSmjEnableMenu", "wgSmjDisplayAlign" ];
 		foreach( $clientConfigVars as $varname ) {

@@ -80,12 +80,20 @@ sha256-checked npm tarballs), on the host of a dev/CI checkout before the
 stack boots and on the server after rsync. v4.1.3 (not v3) fixes the
 CHTML stretched-extender bug that hid `\overline`/`\underline` at some zoom
 levels and in Firefox print (`mathjax/MathJax#2701`, `#2795`, `#3357`); the
-extension's JS sets `output.font`/`fontPath` and keeps the v3 accessibility
-profile (assistive MathML only) via `options.menuOptions.settings`. The server never
+extension's JS sets `output.font`/`fontPath` and exports the accessibility
+defaults through `options.menuOptions.settings`: enrichment on (the
+prerequisite for the menu's Speech/Braille/Explorer items), speech/Braille
+off by default (no ~9× speech-attribute HTML growth), assistive MathML on;
+readers opt in from the MathJax contextual menu. `$wgSmjUseChem = true` also
+loads `[tex]/mhchem` for `$…$` prose, so `\ce{}`/`\pu{}` work on classic
+pages. The server never
 builds HTML from the TeX (inert `[math]…[/math]` markers for the tags; `$…$`
 content is plain escaped page text), so the XSS surface stays server-side
-inert. KaTeX rendering of the structured math-snippet items (`Special:AddMath`
-→ `{{#content:}}`) is unchanged — the two engines coexist.
+inert. KaTeX renders the structured math-snippet items (`Special:AddMath`
+→ `{{#content:}}`), now at **0.19.1** with the official **mhchem** contrib
+(`\ce`/`\pu`); the two engines coexist by decision
+(`docs/decisions/math-rendering-engine.md` — MathJax stays for classic pages
+because it is the accessibility renderer).
 **Local patch (2026-09-04, `fix/math-quote-guard`):** the vendored copy
 carries one documented modification — an `InternalParseBeforeLinks`
 quote-guard (`SimpleMathJaxQuotes` + `onInternalParseBeforeLinks`) that

@@ -87,28 +87,50 @@ Upgrade = re-vendor the upstream tag + bump `tools/install-mathjax.sh`'s
 MathJax pin only if the new upstream requires it. Do not modify the vendored
 `src/` without a documented reason.
 
-## Local patch — MathJax 4 (output + accessibility)
+## Local patch — MathJax 4 (output + accessibility + mhchem)
 
-**Modified file**: `resources/ext.SimpleMathJax.js`.
+**Modified files**: `resources/ext.SimpleMathJax.js`,
+`SimpleMathJaxHooks.php` (exports `wgSmjUseChem` to the client).
 
 **Why**: MathJax 4 needs the font package path (the font data is no longer
 bundled with the library), and it enables semantic enrichment + speech +
 Braille in every combined component by default — which loads the SRE
 worker/mathmaps and adds large `data-semantic-*` attributes to the output
-(one formula: ~27 KB of HTML versus ~3 KB). The instance keeps the v3
-accessibility/weight profile: assistive MathML only.
+(one formula: ~27 KB of HTML versus ~3 KB). The instance keeps the output
+small by default while leaving the accessibility tools **opt-in through the
+contextual menu** (they were previously greyed out because enrichment was
+off):
+
+- `enrich: true` is the prerequisite for the Speech/Braille/Explorer menu
+  items (disabling it disables nearly all a11y tools).
+- `speech: false`, `braille: false` — no generated speech/Braille attributes
+  by default (that is the ~9× HTML growth); a reader turns them on in the
+  right-click menu and MathJax's `checkLoading` render action loads the
+  needed components on demand.
+- `assistiveMml: true` — hidden MathML for screen readers stays on.
+- `options.enableMenu` is wired to `$wgSmjEnableMenu` (upstream exported the
+  var but never read it, so the menu could not be disabled).
+
+**mhchem**: `$wgSmjUseChem = true` now loads `[tex]/mhchem` for math in
+prose, not only for the `<chem>`/`<math chem>` tags (which set
+`wgSmjPreloadChem` per page). `\ce{}` / `\pu{}` therefore work in `$…$` /
+`$$…$$` as well.
 
 **Config**:
 
 - `output: { font: 'mathjax-newcm', fontPath: '<assets>/SimpleMathJax/resources/MathJax/fonts' }`
-- `options.menuOptions.settings = { enrich: false, speech: false, braille: false, assistiveMml: true }`
+- `options.enableMenu = mw.config.get('wgSmjEnableMenu')`
+- `options.menuOptions.settings = { enrich: true, speech: false, braille: false, assistiveMml: true }`
+- `packages` / `loader.load` add `[tex]/mhchem` when `wgSmjUseChem` (or the
+  per-page `wgSmjPreloadChem`) is set.
 - local script URL `…/resources/MathJax/tex-chtml.js` (v4 layout; no `es5/`);
   the CDN branch (unused — `$wgSmjUseCdn = false`) points at
   `mathjax@4/tex-chtml.js`.
 
 **Verified**: v4.1.3 renders inline/display/tag math, the instance's custom
 macros (`\R`, `\unicodeInt`, …), `gathered` multiline blocks and TeX primes;
-`\overline` renders through the new repeated-extender mechanism.
+`\overline` renders through the new repeated-extender mechanism; `\ce{}`
+renders with the vendored `input/tex/extensions/mhchem.js` component.
 
 ## Local patch — disable on Wikibase entity pages
 

@@ -1,4 +1,8 @@
 mw.hook( 'wikipage.content' ).add( function ( $content ) {
+// mhchem must be loaded for `\ce{}` inside `$…$`/`$$…$$` prose, not only for
+// the <chem>/<math chem> tags (which set wgSmjPreloadChem per page). The
+// instance config wgSmjUseChem is the authoritative switch.
+var useChem = mw.config.get( 'wgSmjUseChem' ) || mw.config.exists( 'wgSmjPreloadChem' );
 window.MathJax = {
   // MathJax 4 serves the NewCM font data from a separate package; the
   // installer puts it under resources/MathJax/fonts (see
@@ -20,7 +24,7 @@ window.MathJax = {
     // SimpleMathJaxMultiline wraps a display block carrying a top-level
     // \label in a taggable gather, so `$$…\label{eq:x}$$` is numbered too.
     tags: 'ams',
-    packages: mw.config.exists('wgSmjPreloadChem') ? {'[+]': ['autoload','mhchem']} : {'[+]': ['autoload']},
+    packages: useChem ? {'[+]': ['autoload','mhchem']} : {'[+]': ['autoload']},
     macros: {
       AA: "{\u00c5}",
       alef: "{\\aleph}",
@@ -129,14 +133,19 @@ window.MathJax = {
     }
   },
   options: {
-    // MathJax 4 enables semantic enrichment + speech + Braille by default
-    // (and loads the SRE worker/mathmaps). Keep the v3 behaviour instead:
-    // assistive MathML only, no speech attributes (they also make the
-    // rendered HTML ~9x larger). The menu settings control the combined
-    // component's accessibility extensions.
+    // The contextual menu is the accessibility control surface. Its settings
+    // are DEFAULTS: a user can switch Speech/Braille/Explorer on from the
+    // right-click menu, and MathJax's checkLoading render action loads the
+    // needed a11y components on demand. Defaults are chosen to avoid the
+    // ~9x HTML growth of generated speech/Braille attributes on every page:
+    //   - enrich: true  — REQUIRED for the speech/Braille menu items to work
+    //     (disabling enrichment greys them out; that was the old state).
+    //   - speech/braille: false — opt-in; no speech attributes by default.
+    //   - assistiveMml: true — hidden MathML for screen readers.
+    enableMenu: mw.config.get('wgSmjEnableMenu'),
     menuOptions: {
       settings: {
-        enrich: false,
+        enrich: true,
         speech: false,
         braille: false,
         assistiveMml: true
@@ -150,7 +159,7 @@ window.MathJax = {
     displayAlign: mw.config.get('wgSmjDisplayAlign')
   },
   loader: {
-    load: ['ui/safe','[tex]/autoload'].concat(mw.config.exists('wgSmjPreloadChem') ? ['[tex]/mhchem'] : [])
+    load: ['ui/safe','[tex]/autoload'].concat(useChem ? ['[tex]/mhchem'] : [])
   },
   startup: {
     elements: mw.config.get('wgSmjDirectMathJax') == 'none' ? ["span.smj-container"] : null,
