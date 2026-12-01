@@ -13,7 +13,7 @@ Four related gaps / requests:
 1. **`Special:AddMath` Note preview did not render wikitext.** The Note is
    stored as full wikitext and rendered as such on the real page
    (`ContentWikitext::math` → the parser; `RichTextRenderer` on the embed
-   surfaces), but the client-side live preview (`resources/addmath.js`)
+   surfaces), but the client-side live preview (`resources/contentformpreview.js`)
    rendered it as **plain text with inline `$…$` KaTeX only** — links,
    emphasis, `[[File:…]]` and templates showed literally.
 2. **Content items had no rendered preview on their Item page.**
@@ -39,12 +39,27 @@ that emits a complete row conditionally (`{{#quotations-of:}}`,
 
 ### 1. The AddMath Note preview renders wikitext through `action=parse`
 
-`resources/addmath.js` now renders the Note by calling the MediaWiki parse
+`resources/contentformpreview.js` now renders the Note by calling the MediaWiki parse
 API (`action=parse`, `contentmodel=wikitext`) and injecting the returned HTML,
 then typesetting the inline `$…$` segments over the parsed text nodes with the
 same vendored KaTeX (SimpleMathJax does not run inside the preview). A
 latest-wins sequence guard discards stale responses; any failure degrades to
 the previous plain-text rendering — the preview never goes blank.
+
+### 1b. The live preview is shared by all three content forms (2026-12)
+
+The AddMath live preview (`resources/addmath.js`) is now the shared
+`resources/contentformpreview.js` (module
+`ext.embeddableContent.contentformpreview`), loaded on **Add/Update Math,
+Quotation and CodeSnippet**. It renders by kind — KaTeX for math (with the
+pre/post notes), a parsed blockquote for a quotation, a
+highlight.js-highlighted `<pre>` for code — and appends the item's
+**attributed-to / source** labels: the embed footer shape for math/code, the
+`-Author, ''Source''` line for a quotation. The ids come from the form's
+entity comboboxes, resolved through `action=wbgetentities` (labels, and the
+source's classic page as a link; an unknown id falls back to the id). This
+closes the gap between the live preview and the saved item's render; the
+Item-page / Add-more preview already showed the provenance.
 
 ### 2. A content item's Item: page renders the embed fragment below the toolbar
 

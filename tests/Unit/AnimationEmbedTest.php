@@ -88,6 +88,13 @@ final class AnimationEmbedTest extends TestCase {
 		$this->assertSame( '/wiki/Special:AnimationFrame/Foo?rev=1', $attribs['src'] );
 	}
 
+	public function testContainerStyleCapsAtTheNativeWidthAndCentres(): void {
+		$this->assertSame(
+			'max-width: 580px; margin-inline: auto;',
+			AnimationEmbed::containerStyle( 580 )
+		);
+	}
+
 	public function testSandboxNeverGrantsSameOrigin(): void {
 		// The opaque origin is the whole isolation model: same-origin would give
 		// the animation the reader's cookies and the wiki DOM.

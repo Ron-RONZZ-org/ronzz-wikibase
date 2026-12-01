@@ -60,6 +60,29 @@ final class SectionSummary {
 	}
 
 	/**
+	 * The LAST heading text in wikitext (the heading nearest the page end),
+	 * or null when there is no heading. Used as the return anchor for a
+	 * page-end append: that flow lands at the bottom of the page, so the
+	 * closest sensible section to scroll back to is the last existing one.
+	 *
+	 * @param string $content wikitext
+	 * @return string|null the heading text, or null with no (non-empty) heading
+	 */
+	public static function lastHeading( string $content ): ?string {
+		$last = null;
+		foreach ( explode( "\n", $content ) as $line ) {
+			if ( preg_match( '/^(={1,6})(.+?)(\1)\s*$/', $line, $matches ) !== 1 ) {
+				continue;
+			}
+			$text = trim( $matches[2] );
+			if ( $text !== '' ) {
+				$last = $text;
+			}
+		}
+		return $last;
+	}
+
+	/**
 	 * @param string $content the submitted wikitext
 	 * @return string|null the inferred summary comment, or null with no heading
 	 */

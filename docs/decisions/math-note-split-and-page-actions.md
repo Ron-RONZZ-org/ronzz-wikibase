@@ -33,7 +33,7 @@ order **pre-note → expression → post-note** on every surface:
   (post only) (`ContentArgs`);
 - the embed renderer (`ContentRenderer::renderKind`: `.wb-embed-note` +
   `.wb-embed-note-pre` above, `.wb-embed-note` below);
-- the AddMath live preview (`addmath.js`, a pre-note slot above the KaTeX
+- the AddMath live preview (`contentformpreview.js`, a pre-note slot above the KaTeX
   expression, the post-note below).
 
 The existing `note` property is **unchanged** — no data migration is needed

@@ -523,8 +523,6 @@
 	"embeddablecontent-upload-session-refreshed": "Via seanco eksvalidiĝis. La alŝuto estis aŭtomate relanĉita, sed ĝi denove malsukcesis — via dosiero ankoraŭ estas elektita. Bonvolu reprovi.",
 	"embeddablecontent-edit-session-retry": "Via seanco eksvalidiĝis. La redakta ĵetono estis refreŝigita — via redakto estas aŭtomate konservata denove…",
 	"embeddablecontent-upload-logged-out": "Vi estis elsalutita. Bonvolu saluti kaj reprovi.",
-	"embeddablecontent-upload-review-warning": "Ĉi tiu alŝuto bezonas konfirmon (ekzemple, dosiero kun la sama nomo jam ekzistas). Kontrolu la averton por daŭrigi.",
-	"embeddablecontent-upload-review": "Kontroli",
 	"embeddablecontent-upload-close-tab": "Alŝuto malsukcesis — vidu la alian langeton.",
 	"embeddablecontent-upload-another-next": "Alŝuti alian bildon de la sama aŭtoro",
 	"embeddablecontent-upload-resizing": "Regrandigante la bildon…",

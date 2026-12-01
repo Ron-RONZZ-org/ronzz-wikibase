@@ -37,7 +37,7 @@ stray `$`. Confirmed live against Q2052's note (`where $…$ … with $$ … $$`
 **Fix**: a **longest-first** delimiter tokenizer — `$$…$$` (and `\[…\]`) as
 DISPLAY before `$…$` (and `\(…\)`) as inline, mirroring the instance's
 SimpleMathJax config; an unbalanced opener is skipped whole, never paired
-with a later delimiter. The `addmath.js` `renderNotePlain` fallback delegates
+with a later delimiter. The `contentformpreview.js` `renderNotePlain` fallback delegates
 to the same helper (`contentpreview.js` shares it too). Playwright regression
 in `tests/e2e/run_addmath_ux_e2e.mjs`.
 

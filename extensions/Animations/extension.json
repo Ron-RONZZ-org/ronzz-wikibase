@@ -26,7 +26,8 @@
 		}
 	},
 	"Hooks": {
-		"ParserFirstCallInit": "main"
+		"ParserFirstCallInit": "main",
+		"ArticleViewHeader": "main"
 	},
 	"HookHandlers": {
 		"main": {
@@ -49,6 +50,27 @@
 		"ext.animations": {
 			"styles": [
 				"animations.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.animations.page": {
+			"scripts": [
+				"page.js"
+			],
+			"styles": [
+				"page.css"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"animations-copied",
+				"animations-copyfailed",
+				"animations-copyembed",
+				"animations-downloadsource"
 			],
 			"targets": [
 				"desktop",

@@ -23,7 +23,12 @@ live instance — that an animation can be added by editing a page only:
 8. a `*.js` page is served as `text/javascript` (the animation-library route),
 9. a missing animation renders an error box with a create link, not a silent
    empty iframe,
-10. cleanup: every scratch page is deleted (self-cleaning).
+10. the embed container is capped at the declared native width and centred,
+11. the `Animation:` page itself renders the sandboxed frame (not the raw
+    source as a `<pre>`) and carries the copy-embed / download-source config,
+12. `action=raw` still returns the source, and a `*.js` library page keeps the
+    raw view (the HTML-detection gate),
+13. cleanup: every scratch page is deleted (self-cleaning).
 
 Usage::
 
@@ -323,6 +328,86 @@ def check_embed_defaults(ctx: Context) -> None:
         raise FlowError("could not resolve the frame URL")
 
 
+def check_embed_caps_at_native_width(ctx: Context) -> None:
+    """The embed never upscales past the declared native size."""
+    html = parse_page(ctx.api, ARTICLE_TITLE)
+    wrapper = re.search(r'<div\b[^>]*class="animation-embed"[^>]*>', html)
+    if wrapper is None:
+        raise FlowError(f"the embed has no .animation-embed wrapper: {html[:400]!r}")
+    style = attr(wrapper.group(0), "style") or ""
+    expected = f"max-width: {VIEWPORT_WIDTH}px"
+    if expected not in style:
+        raise FlowError(f"the embed wrapper lacks {expected!r}: {style!r}")
+
+
+def fetch_page(url: str) -> tuple[int, str]:
+    """Anonymous GET of a wiki page (the article view HTML)."""
+    status, _headers, body = fetch_frame(url)
+    return status, body
+
+
+def check_animation_page_renders_frame(ctx: Context) -> None:
+    """The Animation: page shows the animation in the sandboxed frame, not its
+    raw source as a <pre>."""
+    page_url = f"{ctx.base}/wiki/Animation:{ANIMATION_NAME}"
+    status, html = fetch_page(page_url)
+    if status != 200:
+        raise FlowError(f"the animation page responded {status}: {html[:400]!r}")
+
+    if "animation-page-frame" not in html:
+        raise FlowError("the animation page did not render the page-view frame")
+    iframe = only_iframe(html)
+    src = attr(iframe, "src") or ""
+    if "Special:AnimationFrame" not in src:
+        raise FlowError(f"the page-view iframe does not point at the frame endpoint: {src!r}")
+    if not re.search(r"[?&]rev=\d+", src):
+        raise FlowError(f"the page-view iframe does not pin a revision: {src!r}")
+    if attr(iframe, "sandbox") != "allow-scripts":
+        raise FlowError(f"the page-view iframe sandbox is {attr(iframe, 'sandbox')!r}")
+    style = attr(iframe, "style") or ""
+    if f"aspect-ratio: {VIEWPORT_WIDTH} / {VIEWPORT_HEIGHT}" not in style:
+        raise FlowError(f"the page-view iframe lost its aspect ratio: {style!r}")
+
+    wrapper = re.search(r'<div\b[^>]*class="[^"]*animation-page-frame[^"]*"[^>]*>', html)
+    if wrapper is None:
+        raise FlowError("the page-view wrapper is missing")
+    wrapper_style = attr(wrapper.group(0), "style") or ""
+    if f"max-width: {VIEWPORT_WIDTH}px" not in wrapper_style:
+        raise FlowError(f"the page-view wrapper lacks the native-width cap: {wrapper_style!r}")
+
+    # The raw document (2 MB of source) must NOT be rendered as preformatted
+    # text any more.
+    if "<pre>" in html or "&lt;!DOCTYPE html&gt;" in html:
+        raise FlowError("the Animation: page still renders the raw source as <pre>")
+    if "animation probe marker" in html:
+        raise FlowError("the raw animation body leaked into the page HTML")
+
+    for key in ("wbAnimationEmbedSnippet", "wbAnimationSourceUrl", "wbAnimationDownloadName"):
+        if key not in html:
+            raise FlowError(f"the page-view toolbar config {key!r} is missing")
+    if "Tests_E2E.html" not in html:
+        raise FlowError("the download filename is not the normalised page name")
+
+
+def check_animation_page_source_raw(ctx: Context) -> None:
+    """The source stays available through action=raw (and thus Edit)."""
+    url = f"{ctx.base}/wiki/Animation:{ANIMATION_NAME}?action=raw"
+    status, _headers, body = fetch_frame(url)
+    if status != 200:
+        raise FlowError(f"action=raw responded {status}: {body[:300]!r}")
+    if "animation probe marker" not in body:
+        raise FlowError(f"action=raw did not return the animation source: {body[:200]!r}")
+
+
+def check_library_page_stays_raw(ctx: Context) -> None:
+    """A *.js library page is not an animation: it keeps the raw view."""
+    status, html = fetch_page(f"{ctx.base}/wiki/Animation:{LIB_NAME}")
+    if status != 200:
+        raise FlowError(f"the library page responded {status}: {html[:300]!r}")
+    if "animation-page-frame" in html:
+        raise FlowError("a *.js library page was rendered as an animation frame")
+
+
 def check_caption(ctx: Context) -> None:
     html = parse_page(ctx.api, ARTICLE_TITLE)
     for expected in ("animation-embed", "animation-caption", "E2E torsion demo",
@@ -424,6 +509,10 @@ def cleanup(ctx: Context) -> None:
 CHECKS = [
     ("extension + namespace registered", check_extension_loaded),
     ("embed uses the declared viewport (no size arguments)", check_embed_defaults),
+    ("embed never upscales past the native width", check_embed_caps_at_native_width),
+    ("Animation: page renders the sandboxed frame", check_animation_page_renders_frame),
+    ("action=raw still serves the source", check_animation_page_source_raw),
+    ("*.js library pages keep the raw view", check_library_page_stays_raw),
     ("caption carries title + description", check_caption),
     ("explicit width/height override the viewport", check_explicit_size),
     ("frame document headers + isolation CSP", check_frame_headers),
