@@ -5023,7 +5023,7 @@ def flow_animation_api(op, api: str) -> None:
             raise FlowError("addanimation still reports missingAuthorship after author+licence")
 
         raw_url = f"{api.rsplit('/api.php', 1)[0]}/wiki/{urllib.parse.quote(page.replace(' ', '_'))}?action=raw"
-        status, body, _ = http_get(raw_url)
+        status, body = fetch_response(op, raw_url)
         if status != 200:
             raise FlowError(f"animation action=raw responded {status}")
         if body.find("<!--") < body.find("<!DOCTYPE"):
