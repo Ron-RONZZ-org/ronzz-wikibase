@@ -1414,6 +1414,10 @@ async function main() {
 			const addBelowCancelHref = await page.getAttribute('.mw-editsection #wb-section-addbelow-First_section', 'href');
 			await page.goto(new URL(addBelowCancelHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#First_section');
+			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
 				page.click('#mw-editform-cancel'),
@@ -1430,6 +1434,10 @@ async function main() {
 			const firstEditHref = await page.getAttribute('.mw-editsection a', 'href');
 			await page.goto(new URL(firstEditHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpTextbox1', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#First_section');
+			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
 				page.click('#mw-editform-cancel'),
@@ -1445,6 +1453,10 @@ async function main() {
 			// section (where the block would have been appended).
 			await page.goto(`${pageUrl}?action=appendsection`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#Plain_heading');
+			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
 				page.click('#mw-editform-cancel'),
