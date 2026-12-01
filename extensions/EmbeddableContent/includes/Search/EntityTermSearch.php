@@ -6,6 +6,7 @@ namespace EmbeddableContent\Search;
 
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\EntityClassFilter;
+use EmbeddableContent\Media\FileEntity;
 use MediaWiki\MediaWikiServices;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
@@ -73,19 +74,28 @@ class EntityTermSearch {
 	 * @param string $language display-label language
 	 * @param int $limit maximum entries returned
 	 * @param string[] $classIds restrict to items `instance of` one of these; [] = no filter
+	 * @param bool $excludeFileItems drop File: page items (image/access-file
+	 *  entities) from the result — a file is never a valid content subject
 	 * @return array<int,array{id:string,label?:string,description?:string}>
 	 *         wbsearchentities-shaped entries (id + optional label/description)
 	 */
-	public function search( string $term, string $language, int $limit, array $classIds = [] ): array {
+	public function search(
+		string $term,
+		string $language,
+		int $limit,
+		array $classIds = [],
+		bool $excludeFileItems = false
+	): array {
 		if ( trim( $term ) === '' || $limit <= 0 ) {
 			return [];
 		}
-		$fetchLimit = $classIds === []
-			? $limit * 2 + 1
-			: min( $limit * self::CLASS_FILTER_FACTOR, self::MAX_SCAN ) + 1;
+		$scoped = $classIds !== [] || $excludeFileItems;
+		$fetchLimit = $scoped
+			? min( $limit * self::CLASS_FILTER_FACTOR, self::MAX_SCAN ) + 1
+			: $limit * 2 + 1;
 
 		$rows = $this->containsRows( $term, $fetchLimit );
-		return $this->displayEntries( $rows, $language, $limit, $classIds );
+		return $this->displayEntries( $rows, $language, $limit, $classIds, $excludeFileItems );
 	}
 
 	/**
@@ -146,9 +156,17 @@ class EntityTermSearch {
 	 *
 	 * @param array<string,string> $rows item id => matched text
 	 * @param string[] $classIds restrict to items instance-of one of these; [] = no filter
+	 * @param bool $excludeFileItems drop items sitelinked to a File: page (or
+	 *  carrying the image class, for a legacy link-less item)
 	 * @return array<int,array{id:string,label?:string,description?:string}>
 	 */
-	private function displayEntries( array $rows, string $language, int $limit, array $classIds = [] ): array {
+	private function displayEntries(
+		array $rows,
+		string $language,
+		int $limit,
+		array $classIds = [],
+		bool $excludeFileItems = false
+	): array {
 		$lookup = WikibaseRepo::getEntityLookup();
 		$fallback = $this->config->fallbackLanguages();
 		$entries = [];
@@ -165,6 +183,9 @@ class EntityTermSearch {
 			) {
 				continue;
 			}
+			if ( $excludeFileItems && $this->isFileItem( $item ) ) {
+				continue;
+			}
 			$entry = [ 'id' => $item->getId()->getSerialization() ];
 			$label = $this->termIn( $item->getLabels()->toTextArray(), $language, $fallback );
 			if ( $label !== '' ) {
@@ -177,6 +198,20 @@ class EntityTermSearch {
 			$entries[] = $entry;
 		}
 		return $entries;
+	}
+
+	/**
+	 * Whether the item is a File entity: sitelinked to a File: page, or (for
+	 * a legacy item created before the sitelink was written) `instance of`
+	 * the configured image class.
+	 */
+	private function isFileItem( Item $item ): bool {
+		if ( FileEntity::isFileItem( $item ) ) {
+			return true;
+		}
+		$imageClass = $this->config->imageClasses()['image'] ?? null;
+		return $imageClass !== null
+			&& EntityClassFilter::hasClass( $item, $imageClass, $this->config->instanceOfPropertyId() );
 	}
 
 	/**

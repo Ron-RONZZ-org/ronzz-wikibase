@@ -427,6 +427,15 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 		if ( $error !== null ) {
 			return $this->msg( 'embeddablecontent-add-error-save' )->text() . ' ' . $error;
 		}
+		if ( $converted['kind'] === 'math' && isset( $record['describes'] ) ) {
+			$fileItems = \EmbeddableContent\Media\FileEntity::fileItemIds( (string)$record['describes'] );
+			if ( $fileItems !== [] ) {
+				return $this->msg(
+					'embeddablecontent-add-error-file-describes',
+					implode( ', ', $fileItems )
+				)->text();
+			}
+		}
 		try {
 			// A fresh read of the item (the update must not clobber edits
 			// made between the page load and the submit).

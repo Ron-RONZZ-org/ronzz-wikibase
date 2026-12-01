@@ -11,6 +11,7 @@ use EmbeddableContent\Content\MathRenderer;
 use EmbeddableContent\Content\PayloadCodec;
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\Fields\EntityCombobox;
+use EmbeddableContent\Media\FileEntity;
 use EmbeddableContent\Spec\ItemIdList;
 use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -392,6 +393,10 @@ abstract class SpecialAddContentItem extends SpecialPage {
 		// code can implement several algorithms.
 		if ( $this->getKind() === 'math' && $this->config->describesPropertyId() !== null ) {
 			$fields['describes'] = $entityCombobox( 'embeddablecontent-add-describes', false, true );
+			// A File: entity is never the concept an expression is about:
+			// the suggestions exclude them, and flowRecordFromForm() rejects
+			// a typed id (the autocomplete is a convenience, not the gate).
+			$fields['describes']['wbExcludeFileItems'] = true;
 		} elseif ( $this->getKind() === 'code' && $this->config->implementationOfPropertyId() !== null ) {
 			$fields['implementationOf'] = $entityCombobox( 'embeddablecontent-add-implementationof', false, true );
 		}
@@ -820,6 +825,15 @@ abstract class SpecialAddContentItem extends SpecialPage {
 					static fn ( ItemId $id ): string => $id->getSerialization(),
 					$result['ids']
 				) );
+				if ( $field === 'describes' ) {
+					$fileItems = FileEntity::fileItemIds( $record[$field] );
+					if ( $fileItems !== [] ) {
+						$errors[] = $this->msg(
+							'embeddablecontent-add-error-file-describes',
+							implode( ', ', $fileItems )
+						)->text();
+					}
+				}
 			}
 		}
 

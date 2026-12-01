@@ -57,6 +57,12 @@
 			// kept only as a fallback for non-infused rendering.
 			var comboData = combo.getData() || {};
 			var scope = String( comboData.wbClasses || $el.attr( 'data-wb-classes' ) || '' );
+			// A field may exclude File: page items (image/access-file
+			// entities): AddMath's `describes` — a file is never the concept
+			// an expression is about. The flag rides the widget data for the
+			// same auto-infusion reason as wbClasses.
+			var excludeFile = comboData.wbExcludeFileItems === true
+				|| $el.attr( 'data-wb-exclude-file' ) === '1';
 			var api = new mw.Api();
 			var pending = null;
 
@@ -92,14 +98,18 @@
 				// aliases case-insensitively and anywhere in the term (the
 				// term store is a case-sensitive VARBINARY, upstream
 				// T242644; the module CONVERTs to utf8mb4 for the LIKE).
-				pending = api.get( {
+				var params = {
 					action: 'entitysearch',
 					search: q,
 					language: mw.config.get( 'wgUserLanguage' ) || 'en',
 					limit: 10,
 					classes: scope,
 					format: 'json'
-				} );
+				};
+				if ( excludeFile ) {
+					params.exclude = 'file';
+				}
+				pending = api.get( params );
 				Promise.resolve( pending ).then( function ( data ) {
 					var seen = {};
 					var options = [];

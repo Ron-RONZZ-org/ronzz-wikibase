@@ -28,6 +28,11 @@ use MediaWiki\HTMLForm\Field\HTMLComboboxField;
  * `instance of` one of those classes (e.g. the license combobox searches
  * only license items). An empty list = unscoped.
  *
+ * FILE-ITEM EXCLUSION: `wbExcludeFileItems` (bool) tells entitysuggest.js to
+ * ask action=entitysearch for `exclude=file`, so an item representing a File:
+ * page (image/access-file entity) is never suggested. The flag rides the
+ * widget data for the same auto-infusion reason as the class scope.
+ *
  * The scope must ride the OOUI WIDGET DATA, not only a DOM attribute: the
  * OOUI HTMLForm is auto-infused client-side, which re-creates the widget
  * from its `data-ooui` JSON and DROPS server-rendered attributes (the
@@ -45,6 +50,9 @@ class OOUIComboboxField extends HTMLComboboxField {
 	/** @var string[] class item ids the search is restricted to ([] = all) */
 	private array $wbClasses;
 
+	/** @var bool whether File: page items are excluded from the suggestions */
+	private bool $wbExcludeFileItems;
+
 	/**
 	 * @param array<string,mixed> $params
 	 */
@@ -54,6 +62,7 @@ class OOUIComboboxField extends HTMLComboboxField {
 			array_map( 'strval', (array)( $params['wbClasses'] ?? [] ) ),
 			static fn ( string $id ): bool => $id !== ''
 		) );
+		$this->wbExcludeFileItems = (bool)( $params['wbExcludeFileItems'] ?? false );
 	}
 
 	/**
@@ -89,14 +98,21 @@ class OOUIComboboxField extends HTMLComboboxField {
 	 */
 	public function getInputOOUI( $value ) {
 		$widget = parent::getInputOOUI( $value );
-		if ( $widget instanceof \OOUI\Widget && $this->wbClasses !== [] ) {
+		if ( !$widget instanceof \OOUI\Widget ) {
+			return $widget;
+		}
+		$data = $widget->getData();
+		$data = is_array( $data ) ? $data : [];
+		if ( $this->wbClasses !== [] ) {
 			$scope = implode( '|', $this->wbClasses );
 			$widget->setAttributes( [ 'data-wb-classes' => $scope ] );
-			$data = $widget->getData();
-			$data = is_array( $data ) ? $data : [];
 			$data['wbClasses'] = $scope;
-			$widget->setData( $data );
 		}
+		if ( $this->wbExcludeFileItems ) {
+			$widget->setAttributes( [ 'data-wb-exclude-file' => '1' ] );
+			$data['wbExcludeFileItems'] = true;
+		}
+		$widget->setData( $data );
 		return $widget;
 	}
 }

@@ -44,6 +44,7 @@
 	"embeddablecontent-add-error-config": "La enigebla-enhavo agordmapo estas nekompleta; rulu la seed.",
 	"embeddablecontent-add-error-baditemid": "Nevalida elemento-identigilo por « $1 ».",
 	"embeddablecontent-add-error-badurl": "Nevalida fonta URL (nur http/https).",
+	"embeddablecontent-add-error-file-describes": "La kampo Temo ne povas montri al File:-ento ($1). Indiku la koncepton, pri kiu la esprimo temas.",
 	"embeddablecontent-add-error-anon": "Anonimuloj ne povas krei enhav-elementojn.",
 	"embeddablecontent-add-error-save": "Konservado malsukcesis; kontrolu la enigaĵon kaj reprovu.",
 	"embeddablecontent-add-edit-summary": "Enhav-elemento aldonita: $1",
