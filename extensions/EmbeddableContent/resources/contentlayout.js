@@ -323,13 +323,20 @@
 			if ( figureRect.bottom - textBottom <= TALL_FIGURE_GAP_PX ) {
 				return;
 			}
-			candidates.push( { figure: figure, anchor: run.anchor } );
+			candidates.push( { figure: figure, anchor: run.anchor, parent: figure.parentNode } );
 		} );
 
 		var row = null;
 		var rowAnchor = undefined;
+		var rowParent = undefined;
 		candidates.forEach( function ( candidate ) {
-			if ( !row || rowAnchor !== candidate.anchor ) {
+			// Group only figures that share BOTH the next run break and the
+			// parent container. A figure inside a collapsed block ({{Hidden
+			// solution}}) has no following sibling, so its anchor is null;
+			// grouping on the anchor alone merged figures from DIFFERENT
+			// blocks into the first block's row (the Ordinary derivative /
+			// Practice report: Exercise 2's figure rendered under Exercise 1).
+			if ( !row || rowAnchor !== candidate.anchor || rowParent !== candidate.parent ) {
 				row = document.createElement( 'div' );
 				row.className = 'wb-figure-row';
 				if ( candidate.anchor && candidate.anchor.parentNode ) {
@@ -338,6 +345,7 @@
 					candidate.figure.parentNode.appendChild( row );
 				}
 				rowAnchor = candidate.anchor;
+				rowParent = candidate.parent;
 			}
 			moveFigure( candidate.figure );
 			row.appendChild( candidate.figure );
