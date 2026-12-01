@@ -55,6 +55,14 @@ final class FieldContract {
 						[ SemanticEntityFieldMap::class, 'requiredOnCreate' ]
 					),
 				],
+				// An Animation: page + its item (the MCP animation tools).
+				'animation' => [
+					'kinds' => self::entries(
+						[ 'animation' ],
+						static fn ( string $kind ): array => AnimationFieldMap::ALL_FIELDS,
+						static fn ( string $kind ): array => AnimationFieldMap::requiredOnCreate()
+					),
+				],
 			],
 		];
 	}

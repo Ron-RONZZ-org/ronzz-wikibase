@@ -11,6 +11,8 @@ use EmbeddableContent\Fetch\PageMetadataFetcher;
 use EmbeddableContent\Fetch\ProviderClient;
 use EmbeddableContent\Fetch\RateLimitedHttpClient;
 use EmbeddableContent\Fetch\WikipediaContentProvider;
+use EmbeddableContent\Flow\AnimationFlowService;
+use EmbeddableContent\Flow\AnimationItemWriter;
 use EmbeddableContent\Flow\LawCiteService;
 use EmbeddableContent\Flow\LawItemWriter;
 use EmbeddableContent\Search\EntityTermSearch;
@@ -34,6 +36,14 @@ return [
 		return new EmbeddableContentConfig(
 			$services->getMainConfig()->get( 'EmbeddableContentConfig' )
 		);
+	},
+
+	'EmbeddableContent.AnimationFlowService' => static function (): AnimationFlowService {
+		return new AnimationFlowService();
+	},
+
+	'EmbeddableContent.AnimationItemWriter' => static function ( MediaWikiServices $services ): AnimationItemWriter {
+		return new AnimationItemWriter( $services->get( 'EmbeddableContent.Config' ) );
 	},
 
 	'EmbeddableContent.EntityTermSearch' => static function ( MediaWikiServices $services ): EntityTermSearch {

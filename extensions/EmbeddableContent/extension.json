@@ -67,6 +67,14 @@
 		"includes/ServiceWiring.php"
 	],
 	"SpecialPages": {
+		"UpdateAnimationInfo": {
+			"class": "EmbeddableContent\\Spec\\SpecialUpdateAnimationInfo",
+			"services": [
+				"EmbeddableContent.Config",
+				"EmbeddableContent.AnimationFlowService",
+				"EmbeddableContent.AnimationItemWriter"
+			]
+		},
 		"Embed": {
 			"class": "EmbeddableContent\\Spec\\SpecialEmbed",
 			"services": [
@@ -272,6 +280,20 @@
 				"EmbeddableContent.Config"
 			]
 		},
+		"addanimation": {
+			"class": "EmbeddableContent\\Api\\ApiAddAnimation",
+			"services": [
+				"EmbeddableContent.AnimationFlowService",
+				"EmbeddableContent.AnimationItemWriter",
+				"EmbeddableContent.Config"
+			]
+		},
+		"addanimation-fields": {
+			"class": "EmbeddableContent\\Api\\ApiAddAnimationFields",
+			"services": [
+				"EmbeddableContent.Config"
+			]
+		},
 		"addsemanticentity": {
 			"class": "EmbeddableContent\\Api\\ApiAddSemanticEntity",
 			"services": [
@@ -345,6 +367,7 @@
 		"SkinTemplateNavigation::Universal": "main",
 		"ParserFirstCallInit": "main",
 		"ParserAfterTidy": "main",
+		"RawPageViewBeforeOutput": "main",
 		"ImageBeforeProduceHTML": [
 			"internalfile",
 			"imagecredit",

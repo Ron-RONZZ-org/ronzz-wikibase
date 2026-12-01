@@ -38,3 +38,16 @@
 	margin-left: 0.5em;
 	white-space: nowrap;
 }
+
+/* The sitelinked item's authorship credit under the frame (embed + page). */
+.animation-credit,
+.animation-credit-line {
+	display: block;
+	margin-top: 4px;
+	font-size: 0.85em;
+	color: var(--color-subtle, #54595d);
+}
+
+.animation-credit a {
+	color: inherit;
+}

@@ -1,0 +1,333 @@
+<?php
+
+declare( strict_types = 1 );
+
+namespace EmbeddableContent\Media;
+
+use DataValues\StringValue;
+use DataValues\TimeValue;
+use EmbeddableContent\EmbeddableContentConfig;
+use EmbeddableContent\PropertyIdFactory;
+use EmbeddableContent\Spec\EntityLabelText;
+use EmbeddableContent\Spec\ImageCredit as ImageCreditSpec;
+use EmbeddableContent\Spec\ItemPageTitle;
+use EmbeddableContent\Spec\LatestRevision;
+use MediaWiki\MediaWikiServices;
+use MediaWiki\Parser\Parser;
+use MediaWiki\Title\Title;
+use Wikibase\DataModel\Entity\EntityId;
+use Wikibase\DataModel\Entity\Item;
+use Wikibase\DataModel\Entity\ItemId;
+use Wikibase\DataModel\Snak\PropertyValueSnak;
+use Wikibase\Repo\WikibaseRepo;
+
+/**
+ * The authorship credit of an Animation: page's item.
+ *
+ * Two renderings:
+ *  - `creditHtml` — the visible line under the embed/page frame, the same
+ *    `author · licence · source` shape as the image credit (links to the
+ *    sitelinked classic pages / Item pages);
+ *  - `commentForTitle` — the provenance HTML comment prepended to
+ *    `action=raw` output ("Download source"), carrying every fact including
+ *    the year, additional licence information and topic.
+ *
+ * Both are best-effort: a page without an item (or with no facts) renders
+ * no visible credit, and the raw comment falls back to the page URL plus a
+ * note that no authorship information is recorded.
+ *
+ * @license GPL-2.0-or-later
+ */
+final class AnimationCredit {
+
+	private const SITE_ID = 'wikibase';
+
+	/** The canonical page URL of the animation (for the raw comment). */
+	private static function pageUrl( Title $title ): string {
+		return $title->getFullURL();
+	}
+
+	/** The sitelinked item of an Animation: page, or null. */
+	public static function itemIdForTitle( Title $title ): ?string {
+		try {
+			$id = WikibaseRepo::getStore()->newSiteLinkStore()
+				->getItemIdForLink( self::SITE_ID, $title->getPrefixedText() );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		return $id?->getSerialization();
+	}
+
+	public static function itemForTitle( Title $title ): ?Item {
+		$id = self::itemIdForTitle( $title );
+		if ( $id === null ) {
+			return null;
+		}
+		try {
+			$entity = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $id ) );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		return $entity instanceof Item ? $entity : null;
+	}
+
+	/**
+	 * Whether the animation lacks an author or a licence (the banner
+	 * condition). A missing item counts as missing both.
+	 */
+	public static function missingAuthorship( Title $title ): bool {
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		if ( $config === null || $item === null ) {
+			return true;
+		}
+		$provenance = $config->provenancePropertyIds();
+		$hasAuthor = self::entityIds( $item, $provenance['attributedTo'] ?? null ) !== []
+			|| self::firstString( $item, $config->authorNamePropertyId() ) !== '';
+		$hasLicense = self::entityIds( $item, $config->imagePropertyIds()['license'] ?? null ) !== [];
+		return !$hasAuthor || !$hasLicense;
+	}
+
+	/**
+	 * The visible credit line, or '' when there is nothing to show.
+	 *
+	 * @param Parser|null $parser registers the item page as a cache dependency
+	 *  when the credit is rendered inside a parsed page
+	 */
+	public static function creditHtml( Title $title, ?Parser $parser = null ): string {
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		if ( $config === null || $item === null ) {
+			return '';
+		}
+		$provenance = $config->provenancePropertyIds();
+		$imageProps = $config->imagePropertyIds();
+		$linkRenderer = MediaWikiServices::getInstance()->getLinkRenderer();
+
+		$authors = self::entityLinks( $item, $provenance['attributedTo'] ?? null, $linkRenderer );
+		if ( $authors === [] ) {
+			$authors = array_map(
+				static fn ( string $text ): string => htmlspecialchars( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+				self::stringValues( $item, $config->authorNamePropertyId() )
+			);
+		}
+		$licenses = self::entityLinks( $item, $imageProps['license'] ?? null, $linkRenderer );
+		$sources = self::entityLinks( $item, $provenance['source'] ?? null, $linkRenderer );
+		if ( $sources === [] ) {
+			$urls = self::stringValues( $item, $provenance['sourceUrl'] ?? null );
+			if ( $urls !== [] ) {
+				$sources[] = self::externalLink( $urls[0] );
+			}
+		}
+		$message = wfMessage( 'embeddablecontent-animationcredit-prefix' );
+		$prefix = $parser !== null
+			? $message->inLanguage( $parser->getTargetLanguage() )->text()
+			: $message->inContentLanguage()->text();
+		$line = ImageCreditSpec::line( [
+			implode( ', ', $authors ),
+			implode( ', ', $licenses ),
+			implode( ', ', $sources ),
+		], $prefix );
+		if ( $line === '' ) {
+			return '';
+		}
+		if ( $parser !== null ) {
+			$parser->getOutput()->addModuleStyles( [ 'ext.embeddableContent.imagecredit' ] );
+			self::registerCacheDependency( $parser, $item->getId() );
+		}
+		return '<span class="animation-credit">' . $line . '</span>';
+	}
+
+	/**
+	 * The provenance comment prepended to the raw source. Always non-empty
+	 * (the page URL is always known).
+	 */
+	public static function commentForTitle( Title $title ): string {
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		$lines = [ 'Animation: ' . $title->getSubpageText() ];
+		if ( $config !== null && $item !== null ) {
+			$provenance = $config->provenancePropertyIds();
+			$imageProps = $config->imagePropertyIds();
+			$authors = self::entityPlain( $item, $provenance['attributedTo'] ?? null );
+			$freeAuthor = self::firstString( $item, $config->authorNamePropertyId() );
+			if ( $freeAuthor !== '' ) {
+				$authors[] = $freeAuthor;
+			}
+			self::addLine( $lines, 'Author', implode( '; ', array_unique( $authors ) ) );
+			self::addLine( $lines, 'Source', implode( '; ', self::entityPlain( $item, $provenance['source'] ?? null ) ) );
+			self::addLine( $lines, 'Source URL', self::firstString( $item, $provenance['sourceUrl'] ?? null ) );
+			$year = self::yearOf( $item, $provenance['date'] ?? null );
+			self::addLine( $lines, 'Year', $year !== null ? (string)$year : '' );
+			self::addLine( $lines, 'License', implode( '; ', self::entityPlain( $item, $imageProps['license'] ?? null ) ) );
+			self::addLine( $lines, 'Additional information', self::firstString( $item, $imageProps['imageLicenseInfo'] ?? null ) );
+			self::addLine( $lines, 'Topic', implode( '; ', self::entityPlain( $item, $config->topicPropertyId() ) ) );
+		} else {
+			$lines[] = 'Authorship information: not recorded.';
+		}
+		$lines[] = 'Page: ' . self::pageUrl( $title );
+		$body = implode( "\n", array_map( [ self::class, 'sanitizeComment' ], $lines ) );
+		return "<!--\n" . $body . "\n-->\n";
+	}
+
+	/**
+	 * Insert the provenance comment at the top of an HTML document. After the
+	 * doctype when there is one: a comment BEFORE `<!DOCTYPE html>` triggers
+	 * quirks mode in browsers.
+	 */
+	public static function prependComment( string $content, string $comment ): string {
+		if ( $comment === '' || trim( $content ) === '' ) {
+			return $content;
+		}
+		if ( preg_match( '/^\s*<!doctype[^>]*>/i', $content, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$end = $match[0][1] + strlen( $match[0][0] );
+			return substr( $content, 0, $end ) . "\n" . $comment . substr( $content, $end );
+		}
+		if ( preg_match( '/<html\b/i', $content, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			return substr( $content, 0, $match[0][1] ) . $comment . substr( $content, $match[0][1] );
+		}
+		return $comment . $content;
+	}
+
+	/** HTML comments cannot carry `--`; the text is informational only. */
+	private static function sanitizeComment( string $line ): string {
+		return str_replace( '--', '- -', str_replace( "\n", ' ', $line ) );
+	}
+
+	/** @param string[] $lines */
+	private static function addLine( array &$lines, string $label, string $value ): void {
+		if ( trim( $value ) !== '' ) {
+			$lines[] = $label . ': ' . trim( $value );
+		}
+	}
+
+	private static function config(): ?EmbeddableContentConfig {
+		try {
+			$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		return $config instanceof EmbeddableContentConfig ? $config : null;
+	}
+
+	private static function registerCacheDependency( Parser $parser, ?EntityId $itemId ): void {
+		if ( $itemId === null ) {
+			return;
+		}
+		$services = MediaWikiServices::getInstance();
+		$title = WikibaseRepo::getEntityTitleStoreLookup( $services )->getTitleForId( $itemId );
+		if ( $title === null || !$title->exists() ) {
+			return;
+		}
+		$revId = LatestRevision::id( WikibaseRepo::getEntityRevisionLookup( $services ), $itemId );
+		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revId );
+	}
+
+	/** @return string[] escaped HTML fragments */
+	private static function entityLinks( Item $item, ?string $propertyId, $linkRenderer ): array {
+		$links = [];
+		foreach ( self::entityIds( $item, $propertyId ) as $id ) {
+			$target = ItemPageTitle::forItem( $id );
+			if ( $target === null || !$target->exists() ) {
+				$target = self::itemTitle( $id );
+			}
+			$label = self::label( $id );
+			if ( $target === null ) {
+				$links[] = htmlspecialchars( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				continue;
+			}
+			$links[] = $linkRenderer->makeKnownLink( $target, $label );
+		}
+		return $links;
+	}
+
+	/** @return string[] plain labels (for the raw comment) */
+	private static function entityPlain( Item $item, ?string $propertyId ): array {
+		$labels = [];
+		foreach ( self::entityIds( $item, $propertyId ) as $id ) {
+			$labels[] = self::label( $id );
+		}
+		return $labels;
+	}
+
+	private static function externalLink( string $url ): string {
+		$safe = htmlspecialchars( $url, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return '<a class="external" rel="nofollow" href="' . $safe . '">' . $safe . '</a>';
+	}
+
+	/** @return string[] */
+	private static function entityIds( Item $item, ?string $propertyId ): array {
+		if ( $propertyId === null || $propertyId === '' ) {
+			return [];
+		}
+		$ids = [];
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( !$snak instanceof PropertyValueSnak ) {
+				continue;
+			}
+			$value = $snak->getDataValue();
+			if ( $value instanceof \Wikibase\DataModel\Entity\EntityIdValue ) {
+				$id = $value->getEntityId()->getSerialization();
+				if ( !in_array( $id, $ids, true ) ) {
+					$ids[] = $id;
+				}
+			}
+		}
+		return $ids;
+	}
+
+	/** @return string[] */
+	private static function stringValues( Item $item, ?string $propertyId ): array {
+		if ( $propertyId === null || $propertyId === '' ) {
+			return [];
+		}
+		$values = [];
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( $snak instanceof PropertyValueSnak && $snak->getDataValue() instanceof StringValue ) {
+				$values[] = (string)$snak->getDataValue()->getValue();
+			}
+		}
+		return $values;
+	}
+
+	private static function firstString( Item $item, ?string $propertyId ): string {
+		return self::stringValues( $item, $propertyId )[0] ?? '';
+	}
+
+	private static function yearOf( Item $item, ?string $propertyId ): ?int {
+		if ( $propertyId === null || $propertyId === '' ) {
+			return null;
+		}
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$value = $statement->getMainSnak()->getDataValue();
+			if ( $value instanceof TimeValue ) {
+				return (int)substr( $value->getTime(), 1, 4 );
+			}
+		}
+		return null;
+	}
+
+	private static function itemTitle( string $itemId ): ?Title {
+		try {
+			return WikibaseRepo::getEntityTitleStoreLookup( MediaWikiServices::getInstance() )
+				->getTitleForId( new ItemId( $itemId ) );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+	}
+
+	private static function label( string $itemId ): string {
+		try {
+			$entity = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $itemId ) );
+		} catch ( \Throwable $e ) {
+			return $itemId;
+		}
+		if ( $entity instanceof Item ) {
+			return EntityLabelText::of( $entity ) ?? $itemId;
+		}
+		return $itemId;
+	}
+
+}

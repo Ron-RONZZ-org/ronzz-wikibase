@@ -735,6 +735,29 @@
                     ]
                 }
             }
+        },
+        "animation": {
+            "kinds": {
+                "animation": {
+                    "fields": [
+                        "page",
+                        "content",
+                        "description",
+                        "attributedTo",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "year",
+                        "license",
+                        "licenseInfo",
+                        "topic"
+                    ],
+                    "requiredOnCreate": [
+                        "page",
+                        "content"
+                    ]
+                }
+            }
         }
     }
 }
