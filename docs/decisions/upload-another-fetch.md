@@ -55,8 +55,17 @@ The destination tab is only a destination; the upload POST is a **same-origin
    same fetch automatically once** (2026-11-05). A second token failure
    refreshes once more and shows the "file still selected" message instead of
    looping. A logged-out response shows a login message instead.
-5. **Recoverable warning** (duplicate/exists): show a “Review” action that
-   re-submits normally so the stock warning page (and its stash key) loads.
+5. **Recoverable warning** (duplicate/exists): **show the stock warning page
+   immediately**. The server has already stashed the file and returned that
+   page; the client re-submits the response's own `#mw-upload-form` (which
+   carries `wpSessionKey`, so no file is re-uploaded) with a hidden
+   `wpUpload` marker. There is no “Review” interstitial and no second click.
+   The former Review button re-submitted the ORIGINAL form: native
+   `form.submit()` omits submit buttons, so the POST sent no `wpUpload`,
+   `SpecialUpload::loadRequest()` saw `$mUploadClicked = false`, and the
+   upload was silently cancelled. If the response has no stash key (the
+   stash itself failed), the original form is re-submitted with a hidden
+   `wpUpload` so the server regenerates the warning page.
 6. **Destination tab blocked or closed**: fall back to navigating the original
    tab on success; failures are always inline.
 

@@ -186,6 +186,14 @@ class AppendSectionEditPage extends EditPage {
 				}
 			}
 		}
+		if ( ( $heading === null || $heading === '' ) && $this->targetSection === 0 ) {
+			// Page-level append with no heading: the block landed at the page
+			// end, so scroll to the last existing section rather than the top.
+			$current = $this->getCurrentContent();
+			if ( $current instanceof TextContent ) {
+				$heading = SectionSummary::lastHeading( $current->getText() );
+			}
+		}
 		if ( $heading === null || $heading === '' ) {
 			return '';
 		}

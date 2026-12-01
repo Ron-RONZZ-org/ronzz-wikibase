@@ -31,9 +31,10 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   Vector 2022 sun/moon quick toggle for the skin's native day/night theme —
   `extensions/ThemeToggle/` — see `docs/decisions/vector-2022-theme-toggle.md`);
   **Animations** (house extension, JS/SVG animations as CONTENT — an HTML
-  document in the `Animation:` namespace served into a sandboxed iframe by
-  `{{#animation:Page}}` — `extensions/Animations/` — see
-  `docs/decisions/animations.md`)
+  document in the `Animation:` namespace shown on its own page in the same
+  sandboxed frame, embedded with `{{#animation:Page}}`, with a copy-embed /
+  download-source toolbar and native-width-capped embeds —
+  `extensions/Animations/` — see `docs/decisions/animations.md`)
 - seed/ (bootstrap orchestrator), tools/, tests/, dev/ (CI stack)
 - `wiki_pages/` — the tracked production `MediaWiki:` / `Template:` page
   mirror (manifest + state + `tools/wiki_pages.py`; see

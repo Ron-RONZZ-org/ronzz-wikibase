@@ -30,7 +30,7 @@ class MathRenderer {
 	 * Surrounding whitespace is trimmed FIRST: a pasted payload commonly
 	 * carries a leading/trailing blank line ("\n$$x$$\n"), which would
 	 * defeat the whole-string wrapper match. The submit path trims before
-	 * calling this, and the live preview (`addmath.js`) mirrors it, so both
+	 * calling this, and the live preview (`contentformpreview.js`) mirrors it, so both
 	 * normalizations stay identical.
 	 */
 	public static function stripDelimiters( string $input ): string {

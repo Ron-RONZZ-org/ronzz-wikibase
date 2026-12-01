@@ -17,8 +17,9 @@
 	width: 100%;
 	height: auto;
 	max-width: 100%;
-	border: 1px solid var(--border-color-base, #c8ccd1);
-	border-radius: var(--border-radius-base, 2px);
+	/* The animation document carries its own chrome; a frame border would
+	 * double it and read as an extra "ugly border". */
+	border: 0;
 	background: transparent;
 }
 

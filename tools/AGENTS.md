@@ -222,19 +222,42 @@ does cover it).
   The transform is deliberately minimal so a re-port stays a small diff: the
   `#cc` logo block (two relative-path images that do not exist here, and the
   frame CSP allows no external images) becomes a text licence badge + text
-  attribution; the `.dbutton` control sprites (`/images/{next,restart,reset}.png`)
-  become inline SVG data URIs — **without that the "next" arrow renders
+  attribution; the `.dbutton` control sprites (`menu,previous,next,restart,
+  start,reset`) become inline SVG data URIs — **without that the "next" arrow renders
   invisible and the page logs a CSP error**, the one defect only a browser
   check catches; `<meta name="animation-viewport">` +
   `<meta name="description">` are added so the embed needs no arguments; and a
-  provenance comment (TLP URL + licence + the changes) is prepended. The SVG
-  and the JavaScript are left byte-for-byte upstream. Upstream drift is an
-  **error, not a warning** (the logo block and the three control rules must
-  each match exactly once), so a changed DoITPoMS page fails loudly instead of
-  producing a subtly broken animation. The size/title/description of the two
-  animations ported on 2026-11-29 are built in (`SPECS`); any other file needs
-  `--title/--description/--viewport`. The patched document is then saved as an
-  `Animation:` page (content model `text`) and embedded with
+  provenance comment (TLP page + URL + licence + the changes) is prepended.
+  Local images the document references (`../imagesT/*.jpg`, `../imagesS/*.jpg`
+  — any `../images<X>/` directory) are inlined as data URIs because the frame
+  CSP is `img-src data:` only: static `src` attributes are replaced directly,
+  and a dynamic load such as `picsrcM.src = "../imagesT/p"+imgNum+".jpg"` is
+  pointed at a generated `ANIMATION_IMAGES` map (the one JavaScript edit). The
+  map carries only dynamically loaded files that a static `src` has not
+  already inlined — repeating those bytes is the usual reason a large port
+  exceeds `Maxarticlesize`. The SVG and the rest of
+  the JavaScript are left byte-for-byte upstream. Upstream drift is an
+  **error, not a warning** (the logo block and the file's declared control
+  rules must each match), so a changed DoITPoMS page fails loudly instead of
+  producing a subtly broken animation. Each `SPECS` entry carries its
+  `controls` set, optional `images` directory, source `page` and `tlp`; the
+  animations ported on 2026-11-29 (two), 2026-11-30 (imagesT) and 2026-12-01
+  (`imagesS`) are built in, plus the two "Brittle Fracture" animations of
+  page "When do atomic bonds break?" (2026-12-01) — those use three further
+  opt-in keys: `replacements` (declared literal `[old, new]` pairs; the
+  brittle-fracture port shows the zero-potential distance as the standard σ
+  instead of the TLP's β; repositions both axes' tick labels to the plotted
+  scale and extends x to the slider's 0.8 nm maximum — they were left over
+  from the Flash graph geometry — shortens the cover headline and hyphenates
+  "Lennard-Jones"; a pair that matches nothing fails as drift),
+  `mathjax_svg` (load MathJax's SVG output, because the frame CSP is
+  `font-src data:` only and CHTML's web fonts would be blocked with a console
+  CSP error) and `extra_script` (a self-contained script appended before
+  `</body>`; the Lennard-Jones port draws σ and ε guides on the graph that
+  follow the sliders). The control set of those two is just `start`.
+  Any other file needs `--title/--description/--viewport` (and a
+  `SPECS` entry when its control set differs). The patched document is then
+  saved as an `Animation:` page (content model `text`) and embedded with
   `{{#animation:Page}}` — **the page is content, so no deploy follows**; see
   `Help:Contributing/animations`. Stdlib only. Unit tests:
   `tools/tests/test_port_doitpoms.py`.

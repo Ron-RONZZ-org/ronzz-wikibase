@@ -41,6 +41,12 @@ plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
   exact-label collision warning + reuse (browser) and the API collision
   result + `collisionAction=duplicate`, and source-only AddQuotation
   author inheritance.
+- **`tests/e2e/run_animations_e2e.py`** — the Animations extension: creates a
+  scratch `Animation:` page, asserts the embed's sandbox/caption/viewport/
+  native-width-cap, the frame document's isolation headers/CSP/revision pin,
+  the `Animation:` page rendering the sandboxed frame (not the raw `<pre>`)
+  with the copy-embed/download-source config, `action=raw`, the `*.js`
+  library raw view and the error path; **self-cleaning**.
 - **`tests/e2e/run_forum_e2e.py`** — DPLforum forum: `Forum:` namespace
   registration (NS 110/111) + a board's `<forum>` listing showing a created
   thread; **self-cleaning** (deletes its scratch board/thread pages).
@@ -129,8 +135,17 @@ plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
   explicit `{{anchor|…}}` section mention/URL, the `User:` subpage H1
   (`<leaf> by @<user>` + author link), and a read-only Main-namespace
   `{{SUBPAGENAME}}` probe (production — the WBS dev stack cannot apply the
-  subpage flag before its `NamespaceInfo` snapshot). Zero tolerance for
-  page/console errors.
+  subpage flag before its `NamespaceInfo` snapshot). The 2026-12 batch adds
+  the duplicate-name upload warning (the stock warning page appears
+  immediately, no Review click) and the section **return** on cancel
+  (core `[edit]`, "Add section below", page-level "Add section", delete
+  cancel/success). Zero tolerance for page/console errors.
+- **`tests/e2e/run_addmath_ux_e2e.mjs`** — Playwright browser UX suite for the
+  shared content-form live preview (manual/production; the Add pages are
+  public and the preview is client-side): the KaTeX delimiter auto-strip /
+  error message / wikitext notes, and the **attributed-to / source** line on
+  AddMath, AddQuotation and AddCodeSnippet (the labels resolve through
+  `action=wbgetentities`). Zero tolerance for page/console errors.
 - **`tests/e2e/run_query_gui_e2e.py`** — HTTP-level acceptance for the
   query.ronzz.org frontend stack (read-only): bare `wd:`/`wdt:` prefixes
   (the store's `prefixes.conf`) and explicit `PREFIX` clauses both return

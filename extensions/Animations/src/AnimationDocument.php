@@ -41,6 +41,29 @@ final class AnimationDocument {
 			: 'text/html; charset=utf-8';
 	}
 
+	/**
+	 * Whether the page text is a complete HTML document (an animation) rather
+	 * than a `.js` library or a plain docs page. Only the head is scanned.
+	 */
+	public static function looksLikeHtml( string $text ): bool {
+		return stripos( substr( $text, 0, self::HEAD_LIMIT ), '<html' ) !== false;
+	}
+
+	/**
+	 * A safe download filename for the page source: the db key with path
+	 * separators and filesystem-illegal characters normalised, plus `.html`
+	 * for an animation document (`*.js` libraries keep their extension).
+	 */
+	public static function downloadName( string $pageDbKey ): string {
+		$name = preg_replace( '~[\\\\/:*?"<>|\x00-\x1F]+~', '_', $pageDbKey ) ?? '';
+		$name = preg_replace( '~_+~', '_', $name ) ?? '';
+		$name = trim( $name, '_' );
+		if ( $name === '' ) {
+			$name = 'animation';
+		}
+		return str_ends_with( strtolower( $pageDbKey ), '.js' ) ? $name : $name . '.html';
+	}
+
 	public static function extractTitle( string $html ): ?string {
 		$head = substr( $html, 0, self::HEAD_LIMIT );
 		if ( preg_match( '~<title\b[^>]*>(.*?)</title>~is', $head, $match ) !== 1 ) {

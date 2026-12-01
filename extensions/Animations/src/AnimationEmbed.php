@@ -79,6 +79,19 @@ final class AnimationEmbed {
 	}
 
 	/**
+	 * The inline style of the embed container (`.animation-embed`).
+	 *
+	 * The iframe is `width:100%`, so on a wide content column it would be
+	 * stretched far past the animation's native size, leaving large empty
+	 * margins around the fixed-size document. Cap the container at the
+	 * resolved width and centre it; on a narrower column the block still
+	 * fills the available width (CSS `max-width:100%`).
+	 */
+	public static function containerStyle( int $width ): string {
+		return 'max-width: ' . $width . 'px; margin-inline: auto;';
+	}
+
+	/**
 	 * Size precedence: an explicit `{{#animation:…|width=/|height=}}` argument,
 	 * then the animation's own `<meta name="animation-viewport">`, then the
 	 * instance defaults. An animation declares its size once, in the page, so

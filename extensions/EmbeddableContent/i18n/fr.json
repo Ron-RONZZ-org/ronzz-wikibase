@@ -523,8 +523,6 @@
 	"embeddablecontent-upload-session-refreshed": "Votre session avait expiré. Le téléversement a été relancé automatiquement, mais il a de nouveau échoué — votre fichier est toujours sélectionné. Veuillez réessayer.",
 	"embeddablecontent-edit-session-retry": "Votre session avait expiré. Le jeton de modification a été actualisé — enregistrement automatique de votre modification…",
 	"embeddablecontent-upload-logged-out": "Vous avez été déconnecté. Connectez-vous et réessayez.",
-	"embeddablecontent-upload-review-warning": "Ce téléversement nécessite une confirmation (par exemple, un fichier du même nom existe déjà). Consultez l'avertissement pour continuer.",
-	"embeddablecontent-upload-review": "Vérifier",
 	"embeddablecontent-upload-close-tab": "Le téléversement a échoué — consultez l'autre onglet.",
 	"embeddablecontent-upload-another-next": "Téléverser une autre image du même auteur",
 	"embeddablecontent-upload-resizing": "Redimensionnement de l'image…",

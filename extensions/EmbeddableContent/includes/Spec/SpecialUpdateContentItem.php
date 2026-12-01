@@ -131,9 +131,7 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 			->showCancel( true )
 			->setCancelTarget( $cancelTarget );
 		$form->show();
-		if ( $this->getKind() === 'math' ) {
-			$this->addMathPreviewBox();
-		}
+		$this->addContentPreviewBox();
 	}
 
 	/**

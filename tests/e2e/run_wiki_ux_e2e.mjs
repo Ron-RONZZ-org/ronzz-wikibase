@@ -388,7 +388,7 @@ async function main() {
 						<div class="wb-entity-confirm"><span class="wb-entity-confirm-line">confirm</span></div>
 						<div class="wb-uploadmeta-preview"><span class="wb-uploadmeta-size">size</span></div>
 						<div class="wb-embed"><span class="wb-embed-footer">footer</span></div>
-						<div class="wb-math-preview-box"><div class="wb-math-preview-title">title</div></div>
+						<div class="wb-form-preview-box"><div class="wb-form-preview-title">title</div></div>
 						<div class="wb-embed-toolbar"><button type="button" class="wb-embed-toolbar-btn">button</button></div>
 						<div class="wb-citation-popup-preview">citation</div>`;
 					document.body.appendChild(host);
@@ -417,7 +417,7 @@ async function main() {
 						['.wb-entity-confirm-line', '.wb-entity-confirm'],
 						['.wb-uploadmeta-size', '.wb-uploadmeta-preview'],
 						['.wb-embed-footer', '.wb-embed'],
-						['.wb-math-preview-title', '.wb-math-preview-box'],
+						['.wb-form-preview-title', '.wb-form-preview-box'],
 						['.wb-embed-toolbar-btn', '.wb-embed-toolbar-btn'],
 						['.wb-citation-popup-preview', '.wb-citation-popup-preview'],
 					];
@@ -1408,12 +1408,78 @@ async function main() {
 				console.log('[ok] blank Summary auto-infers /* Added sub */');
 			}
 
+			// Cancel an "Add section below" edit: the Cancel link returns to
+			// the TARGET section, not the page top.
+			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			const addBelowCancelHref = await page.getAttribute('.mw-editsection #wb-section-addbelow-First_section', 'href');
+			await page.goto(new URL(addBelowCancelHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wpSave', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#First_section');
+			}, { timeout: 15000 }).catch(() => {});
+			await Promise.all([
+				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
+				page.click('#mw-editform-cancel'),
+			]);
+			const addBelowCancelHash = await page.evaluate(() => location.hash);
+			if (addBelowCancelHash !== '#First_section') {
+				failures.push(`Add section below cancel hash ${JSON.stringify(addBelowCancelHash)} != "#First_section"`);
+			} else {
+				console.log('[ok] Add section below cancel returns to the target section');
+			}
+
+			// Cancel a normal section [edit]: the same return anchor.
+			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			const firstEditHref = await page.getAttribute('.mw-editsection a', 'href');
+			await page.goto(new URL(firstEditHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wpTextbox1', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#First_section');
+			}, { timeout: 15000 }).catch(() => {});
+			await Promise.all([
+				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
+				page.click('#mw-editform-cancel'),
+			]);
+			const editCancelHash = await page.evaluate(() => location.hash);
+			if (editCancelHash !== '#First_section') {
+				failures.push(`section [edit] cancel hash ${JSON.stringify(editCancelHash)} != "#First_section"`);
+			} else {
+				console.log('[ok] section [edit] cancel returns to the edited section');
+			}
+
+			// Page-level "Add section" cancel: return to the last existing
+			// section (where the block would have been appended).
+			await page.goto(`${pageUrl}?action=appendsection`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wpSave', { timeout: 15000 });
+			await page.waitForFunction(() => {
+				const a = document.getElementById('mw-editform-cancel');
+				return a && a.href.includes('#Plain_heading');
+			}, { timeout: 15000 }).catch(() => {});
+			await Promise.all([
+				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
+				page.click('#mw-editform-cancel'),
+			]);
+			const pageEndCancelHash = await page.evaluate(() => location.hash);
+			if (pageEndCancelHash !== '#Plain_heading') {
+				failures.push(`page-level Add section cancel hash ${JSON.stringify(pageEndCancelHash)} != "#Plain_heading"`);
+			} else {
+				console.log('[ok] page-level Add section cancel returns to the page end section');
+			}
+
 			// "Delete section": the confirmation shows the text; the save
 			// removes the whole section.
 			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			const deleteHref = await page.getAttribute('.mw-editsection #wb-section-delete-Second_section', 'href');
 			await page.goto(new URL(deleteHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wb-delete-section-submit', { timeout: 15000 });
+			// The Cancel target returns to the section being deleted.
+			if (await page.locator('a[href*="#Second_section"]').count() === 0) {
+				failures.push('Delete section cancel does not return to the deleted section');
+			} else {
+				console.log('[ok] Delete section cancel returns to the section being deleted');
+			}
 			const confirmText = await page.locator('.wb-deletesection-preview').innerText();
 			if (!confirmText.includes('Body two.')) {
 				failures.push('the delete confirmation does not show the section content');
@@ -1423,6 +1489,26 @@ async function main() {
 				page.click('#wb-delete-section-submit'),
 			]);
 			await page.waitForSelector('#firstHeading', { timeout: 15000 });
+			// The delete redirect scrolls to the section that took the deleted
+			// one's place (the next remaining heading).
+			const deleteSuccessState = await page.evaluate(() => {
+				let id = location.hash.replace(/^#/, '');
+				try {
+					id = decodeURIComponent(id);
+				} catch (e) { /* keep the raw id */ }
+				const el = id ? document.getElementById(id) : null;
+				const rect = el ? el.getBoundingClientRect() : null;
+				return {
+					hash: location.hash,
+					found: !!el,
+					inView: !!rect && rect.top >= -5 && rect.top < window.innerHeight,
+				};
+			});
+			if (!deleteSuccessState.hash || !deleteSuccessState.found || !deleteSuccessState.inView) {
+				failures.push(`Delete section success did not scroll to a remaining section (${JSON.stringify(deleteSuccessState)})`);
+			} else {
+				console.log(`[ok] Delete section success scrolls to a remaining section (${deleteSuccessState.hash})`);
+			}
 			bodyText = await page.locator('#mw-content-text').innerText();
 			if (bodyText.includes('Body two.')) {
 				failures.push('"Delete section" did not remove the section');
@@ -2080,6 +2166,74 @@ async function main() {
 		if (popup && !popup.isClosed()) {
 			await popup.close().catch(() => {});
 		}
+		// --- Duplicate-name warning: the stock warning page appears
+		// immediately. The old "Review" interstitial re-submitted the original
+		// form without wpUpload, so the server treated it as a fresh GET and
+		// the upload was silently cancelled.
+		if (await page.locator('#mw-upload-form').count() === 0) {
+			await page.goto(`${BASE_URL}/wiki/Special:Upload`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#mw-upload-form', { timeout: 15000 });
+		}
+		await page.evaluate(async (name) => {
+			const canvas = document.createElement('canvas');
+			canvas.width = 2;
+			canvas.height = 2;
+			canvas.getContext('2d').fillRect(0, 0, 2, 2);
+			const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+			const dt = new DataTransfer();
+			dt.items.add(new File([blob], name, { type: 'image/png' }));
+			const fileRadio = document.querySelector('#wpSourceTypeFile');
+			fileRadio.checked = true;
+			fileRadio.dispatchEvent(new Event('change', { bubbles: true }));
+			const input = document.querySelector('#wpUploadFile');
+			input.disabled = false;
+			input.files = dt.files;
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+			const author = document.querySelector('#wpUploadAuthor');
+			if (author) author.value = 'E2E';
+			const license = document.querySelector('#mw-input-wpLicense input');
+			if (license) {
+				license.value = 'All rights reserved';
+				license.dispatchEvent(new Event('input', { bubbles: true }));
+				license.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+		}, retryFileName);
+		await page.waitForFunction(() => {
+			const btn = document.querySelector('input[name="wpUpload"]');
+			return btn && !btn.disabled;
+		}, { timeout: 15000 }).catch(() => {});
+		// Let core's async destination check settle, then clear its ack so the
+		// SERVER returns the stock warning page (the client-side ack would make
+		// core skip the redundant "exists" warning).
+		await page.waitForTimeout(1000);
+		await page.evaluate(() => {
+			const ack = document.getElementById('wpDestFileWarningAck');
+			if (ack) ack.value = '';
+		});
+		await page.click('input[name="wpUpload"]');
+		let warningShown = false;
+		try {
+			await page.waitForSelector('.mw-destfile-warning, input[name="wpUploadIgnoreWarning"]', { timeout: 30000 });
+			warningShown = true;
+		} catch (e) { /* reported below */ }
+		const warningState = await page.evaluate(() => ({
+			url: location.href,
+			reviewButton: document.querySelectorAll('#wb-upload-error .wb-upload-review-btn').length,
+			sessionKey: (document.querySelector('input[name="wpSessionKey"]') || {}).value || '',
+			warningBox: !!document.querySelector('.mw-destfile-warning'),
+			form: !!document.querySelector('#mw-upload-form'),
+		}));
+		if (!warningShown || !warningState.warningBox || !warningState.form) {
+			failures.push(`a duplicate-name upload did not show the stock warning page immediately (${JSON.stringify(warningState)})`);
+		} else if (warningState.reviewButton !== 0) {
+			failures.push('the old "Review" interstitial is still rendered on a warning');
+		} else if (!warningState.sessionKey) {
+			failures.push('the stock warning page carries no stash key (wpSessionKey)');
+		} else {
+			console.log('[ok] a duplicate-name upload shows the stock warning page immediately (no Review click)');
+		}
+		await page.goto(`${BASE_URL}/wiki/Special:Upload`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+
 		// Best-effort cleanup: the retried upload created File:<retryFileName>.
 		await page.evaluate(async (title) => {
 			await new Promise((r) => mw.loader.using('mediawiki.api', r));

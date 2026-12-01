@@ -557,6 +557,9 @@ class Hooks {
 		) {
 			return;
 		}
+		// Section edits return to the section they edited when the user
+		// CANCELS (the save path is core's own sectionanchor redirect).
+		self::wireSectionReturnAnchor( $editor, $out );
 		$title = $editor->getTitle();
 		if ( $title === null || $title->getNamespace() !== NS_FILE ) {
 			return;
@@ -577,6 +580,73 @@ class Hooks {
 			. '</div>';
 		$out->addHTML( $html );
 		$out->addModules( 'ext.embeddableContent.fileeditbanner' );
+	}
+
+	/**
+	 * Resolve the section a pending edit belongs to and expose its anchor so
+	 * resources/sectionreturn.js can point the Cancel link (and the Read tab)
+	 * back at that section. Covers:
+	 *  - a core section edit (`action=edit&section=N`),
+	 *  - "Add section below" (`action=appendsection&wbsection=N` — the target
+	 *    section, where the new block is being inserted),
+	 *  - the page-level "Add section" (`action=appendsection`, no wbsection —
+	 *    the page end, approximated by the last existing heading).
+	 *
+	 * The save side already scrolls (core's sectionanchor for a section edit;
+	 * AppendSectionEditPage::addedSectionAnchor for the append flows); only the
+	 * Cancel path needed the fragment.
+	 */
+	private static function wireSectionReturnAnchor(
+		\MediaWiki\EditPage\EditPage $editor,
+		OutputPage $out
+	): void {
+		$request = $editor->getContext()->getRequest();
+		$action = (string)$request->getVal( 'action', '' );
+		$section = 0;
+		$pageEnd = false;
+		if ( $action === 'appendsection' ) {
+			$section = max( 0, $request->getInt( 'wbsection', 0 ) );
+			$pageEnd = $section === 0;
+		} elseif ( is_string( $editor->section )
+			&& $editor->section !== '' && $editor->section !== 'new'
+		) {
+			$section = (int)$editor->section;
+		}
+
+		$heading = null;
+		if ( $pageEnd ) {
+			$content = $editor->getArticle()->getPage()->getContent();
+			if ( $content instanceof \MediaWiki\Content\TextContent ) {
+				$heading = \EmbeddableContent\Spec\SectionSummary::lastHeading( $content->getText() );
+			}
+		} elseif ( $section > 0 ) {
+			$content = $editor->getArticle()->getPage()->getContent();
+			if ( $content instanceof \MediaWiki\Content\TextContent ) {
+				$sectionContent = $content->getSection( $section );
+				if ( $sectionContent instanceof \MediaWiki\Content\TextContent ) {
+					$heading = \EmbeddableContent\Spec\SectionSummary::topmostHeading(
+						$sectionContent->getText()
+					);
+				}
+			}
+		}
+		if ( $heading === null || $heading === '' ) {
+			return;
+		}
+		$name = MediaWikiServices::getInstance()
+			->getParserFactory()
+			->getMainInstance()
+			->guessSectionNameFromWikiText( $heading );
+		if ( $name === '' ) {
+			return;
+		}
+		// Match core's post-edit redirect encoding (Chrome double-escapes an
+		// unencoded fragment).
+		$out->addJsConfigVars(
+			'wbSectionReturnAnchor',
+			'#' . urlencode( mb_substr( $name, 1 ) )
+		);
+		$out->addModules( 'ext.embeddableContent.sectionreturn' );
 	}
 
 	public static function onBeforePageDisplay( OutputPage $out, $skin ): void {
@@ -1076,6 +1146,7 @@ class Hooks {
 	private static function wirePrintModule( OutputPage $out, \MediaWiki\Title\Title $title ): void {
 		if ( !$title->exists() || $title->isSpecialPage()
 			|| $title->getNamespace() === NS_FILE
+			|| ( defined( 'NS_ANIMATION' ) && $title->getNamespace() === NS_ANIMATION )
 			|| self::isEntityNamespace( $title->getNamespace() )
 		) {
 			return;
@@ -1353,6 +1424,13 @@ class Hooks {
 			return false;
 		}
 		$namespace = $title->getNamespace();
+		// Animation: is a code namespace (content model `text`), not a
+		// classic article: the Animations extension owns its page view and
+		// toolbar. Do not add "Add section", section controls or the generic
+		// article layout there.
+		if ( defined( 'NS_ANIMATION' ) && $namespace === NS_ANIMATION ) {
+			return false;
+		}
 		if ( $namespace === NS_FILE || $namespace === NS_CATEGORY
 			|| $namespace === NS_TEMPLATE || $namespace === NS_MEDIAWIKI
 			|| ( defined( 'NS_MODULE' ) && $namespace === NS_MODULE )
