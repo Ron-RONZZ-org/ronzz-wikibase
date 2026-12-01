@@ -248,13 +248,14 @@ does cover it).
   brittle-fracture port shows the zero-potential distance as the standard σ
   instead of the TLP's β; repositions both axes' tick labels to the plotted
   scale and extends x to the slider's 0.8 nm maximum — they were left over
-  from the Flash graph geometry — shortens the cover headline and hyphenates
-  "Lennard-Jones"; a pair that matches nothing fails as drift),
+  from the Flash graph geometry — raises the opening σ to 0.4 nm, shortens the
+  cover headline and hyphenates "Lennard-Jones"; a pair that matches nothing
+  fails as drift),
   `mathjax_svg` (load MathJax's SVG output, because the frame CSP is
   `font-src data:` only and CHTML's web fonts would be blocked with a console
   CSP error) and `extra_script` (a self-contained script appended before
   `</body>`; the Lennard-Jones port draws σ and ε guides on the graph that
-  follow the sliders). The control set of those two is just `start`.
+  follow the sliders and auto-scales the force graph in pN per bond). The control set of those two is just `start`.
   Any other file needs `--title/--description/--viewport` (and a
   `SPECS` entry when its control set differs). The patched document is then
   saved as an `Animation:` page (content model `text`) and embedded with
