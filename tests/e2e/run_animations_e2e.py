@@ -397,6 +397,51 @@ def check_animation_page_source_raw(ctx: Context) -> None:
         raise FlowError(f"action=raw responded {status}: {body[:300]!r}")
     if "animation probe marker" not in body:
         raise FlowError(f"action=raw did not return the animation source: {body[:200]!r}")
+    # The generated provenance comment is prepended to the DOWNLOAD source
+    # (action=raw), after the doctype so it cannot trigger quirks mode.
+    if body.find("<!--") < body.find("<!DOCTYPE"):
+        raise FlowError("the provenance comment was not inserted after the doctype")
+    for expected in ("Animation: E2E", "Authorship information: not recorded", "Page: "):
+        if expected not in body:
+            raise FlowError(f"action=raw lacks the provenance line {expected!r}: {body[:400]!r}")
+
+
+def check_animation_item_and_banner(ctx: Context) -> None:
+    """A new Animation: page auto-creates its item; the missing-author/licence
+    banner + Edit metadata link point at Special:UpdateAnimationInfo."""
+    result = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "sites": "wikibase",
+        "titles": f"Animation:{ANIMATION_NAME}",
+        "props": "labels|sitelinks", "format": "json",
+    })
+    entities = result.get("entities", {})
+    if not entities:
+        raise FlowError("a new Animation: page did not create a sitelinked item")
+    entity_id, entity = next(iter(entities.items()))
+    label = (entity.get("labels", {}).get("en", {}) or {}).get("value", "")
+    if label != "E2E (Animation)":
+        raise FlowError(f"the animation item label is {label!r}, expected 'E2E (Animation)'")
+    status, html = fetch_page(f"{ctx.base}/wiki/Animation:{ANIMATION_NAME}")
+    if status != 200:
+        raise FlowError(f"the Animation: page responded {status}: {html[:300]!r}")
+    if "wb-animation-facts-banner" not in html:
+        raise FlowError("the missing-authorship banner is absent on the Animation: page")
+    if "Special:UpdateAnimationInfo" not in html:
+        raise FlowError("the banner/actions do not link to Special:UpdateAnimationInfo")
+    if "ca-wb-animation-metadata" not in html:
+        raise FlowError("the 'Edit metadata' view action is absent")
+
+
+def check_update_animation_info_page(ctx: Context) -> None:
+    status, html = fetch_page(
+        f"{ctx.base}/wiki/Special:UpdateAnimationInfo/Animation:{ANIMATION_NAME}"
+    )
+    if status != 200:
+        raise FlowError(f"Special:UpdateAnimationInfo responded {status}: {html[:300]!r}")
+    if "wb-update-animation-info" not in html:
+        raise FlowError("Special:UpdateAnimationInfo did not render its form")
+    if "E2E (Animation)" in html or "Animation metadata" not in html:
+        raise FlowError("Special:UpdateAnimationInfo did not render its legend")
 
 
 def check_library_page_stays_raw(ctx: Context) -> None:
@@ -502,6 +547,7 @@ def cleanup(ctx: Context) -> None:
         print("kept scratch pages (--keep)")
         return
     delete_linked_item(ctx.op, ctx.api, ARTICLE_TITLE, ctx.csrf)
+    delete_linked_item(ctx.op, ctx.api, f"Animation:{ANIMATION_NAME}", ctx.csrf)
     for title in (ARTICLE_TITLE, f"Animation:{ANIMATION_NAME}", f"Animation:{LIB_NAME}"):
         delete(ctx.op, ctx.api, ctx.csrf, title)
 
@@ -511,7 +557,9 @@ CHECKS = [
     ("embed uses the declared viewport (no size arguments)", check_embed_defaults),
     ("embed never upscales past the native width", check_embed_caps_at_native_width),
     ("Animation: page renders the sandboxed frame", check_animation_page_renders_frame),
-    ("action=raw still serves the source", check_animation_page_source_raw),
+    ("action=raw still serves the source + provenance comment", check_animation_page_source_raw),
+    ("a new Animation: page auto-creates its item + missing banner", check_animation_item_and_banner),
+    ("Special:UpdateAnimationInfo renders the facts form", check_update_animation_info_page),
     ("*.js library pages keep the raw view", check_library_page_stays_raw),
     ("caption carries title + description", check_caption),
     ("explicit width/height override the viewport", check_explicit_size),
