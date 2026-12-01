@@ -401,7 +401,7 @@ def check_animation_page_source_raw(ctx: Context) -> None:
     # (action=raw), after the doctype so it cannot trigger quirks mode.
     if body.find("<!--") < body.find("<!DOCTYPE"):
         raise FlowError("the provenance comment was not inserted after the doctype")
-    for expected in ("Animation: E2E", "Authorship information: not recorded", "Page: "):
+    for expected in ("Animation: E2E", "Author: not recorded.", "Page: "):
         if expected not in body:
             raise FlowError(f"action=raw lacks the provenance line {expected!r}: {body[:400]!r}")
 

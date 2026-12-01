@@ -154,12 +154,20 @@ final class AnimationCredit {
 			if ( $freeAuthor !== '' ) {
 				$authors[] = $freeAuthor;
 			}
-			self::addLine( $lines, 'Author', implode( '; ', array_unique( $authors ) ) );
+			$authors = array_values( array_unique( $authors ) );
+			self::addLine( $lines, 'Author', implode( '; ', $authors ) );
+			if ( $authors === [] ) {
+				$lines[] = 'Author: not recorded.';
+			}
 			self::addLine( $lines, 'Source', implode( '; ', self::entityPlain( $item, $provenance['source'] ?? null ) ) );
 			self::addLine( $lines, 'Source URL', self::firstString( $item, $provenance['sourceUrl'] ?? null ) );
 			$year = self::yearOf( $item, $provenance['date'] ?? null );
 			self::addLine( $lines, 'Year', $year !== null ? (string)$year : '' );
-			self::addLine( $lines, 'License', implode( '; ', self::entityPlain( $item, $imageProps['license'] ?? null ) ) );
+			$licenses = self::entityPlain( $item, $imageProps['license'] ?? null );
+			self::addLine( $lines, 'License', implode( '; ', $licenses ) );
+			if ( $licenses === [] ) {
+				$lines[] = 'License: not recorded.';
+			}
 			self::addLine( $lines, 'Additional information', self::firstString( $item, $imageProps['imageLicenseInfo'] ?? null ) );
 			self::addLine( $lines, 'Topic', implode( '; ', self::entityPlain( $item, $config->topicPropertyId() ) ) );
 		} else {
