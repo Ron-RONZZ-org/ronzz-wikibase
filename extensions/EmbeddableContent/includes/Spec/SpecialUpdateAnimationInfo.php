@@ -206,13 +206,19 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 		}
 		$record = [ 'page' => $title->getPrefixedText() ];
 		foreach ( [
-			'description', 'author', 'authorEntity', 'source', 'sourceUrl',
+			'description', 'author', 'source', 'sourceUrl',
 			'year', 'license', 'licenseInfo', 'topic',
 		] as $field ) {
 			$value = trim( (string)( $data[$field] ?? '' ) );
 			if ( $value !== '' ) {
 				$record[$field] = $value;
 			}
+		}
+		// The FORM field is named authorEntity (the Update* form vocabulary);
+		// the flow/API field is attributedTo.
+		$authorEntity = trim( (string)( $data['authorEntity'] ?? '' ) );
+		if ( $authorEntity !== '' ) {
+			$record['attributedTo'] = $authorEntity;
 		}
 
 		$clearFields = [];
@@ -229,6 +235,10 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 				$snapshot,
 				static fn ( string $field ): bool => array_key_exists( $field, $data )
 					&& trim( (string)$data[$field] ) === ''
+			);
+			$clearFields = array_map(
+				static fn ( string $field ): string => $field === 'authorEntity' ? 'attributedTo' : $field,
+				$clearFields
 			);
 		}
 

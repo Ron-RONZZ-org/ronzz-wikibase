@@ -1232,7 +1232,10 @@ class Hooks {
 		$language = $out->getLanguage();
 		$subpagesLabel = wfMessage( 'embeddablecontent-subpages' )
 			->inLanguage( $language )->text();
-		$references = wfMessage( 'references' )->inLanguage( $language );
+		// The page HEADING is written in the content language (the article
+		// text), not the reader's UI language — match the content-language
+		// label so a French reader of an English page still finds == References ==.
+		$references = wfMessage( 'references' )->inContentLanguage();
 		$referencesLabel = $references->exists() ? $references->text() : 'References';
 		$text = \EmbeddableContent\Spec\SubpagesSection::inject(
 			$text,
