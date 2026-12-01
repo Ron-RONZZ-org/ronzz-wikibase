@@ -1244,8 +1244,6 @@
 				"embeddablecontent-upload-failed-generic",
 				"embeddablecontent-upload-session-refreshed",
 				"embeddablecontent-upload-logged-out",
-				"embeddablecontent-upload-review-warning",
-				"embeddablecontent-upload-review",
 				"embeddablecontent-upload-close-tab",
 				"embeddablecontent-upload-url-wait"
 			],

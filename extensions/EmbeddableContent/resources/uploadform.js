@@ -24,7 +24,9 @@
  *     hand-off resets THIS tab to a fresh prefilled form for the next image.
  *     Failure closes the destination tab and shows the server's error inline
  *     here; a stale CSRF token is refreshed so the user can retry immediately.
- *     A duplicate/exists warning falls back to the normal warning page.
+ *     A duplicate/exists warning SHOWS the stock warning page immediately:
+ *     the response already carries the stashed file's form, which is
+ *     re-submitted in this tab. There is no separate "Review" click.
  *
  *     uploadmeta.js's Wikimedia URL → browser-blob conversion calls the
  *     shared mw.embeddableContent.upload.submitConverted() hook instead of
@@ -327,27 +329,62 @@
 	}
 
 	/**
-	 * A recoverable warning needs the stock warning page (it carries the
-	 * stash key). Re-submit normally: the file is still in the form, and the
-	 * server has already stashed it, so nothing is lost.
+	 * Add a hidden control unless one already exists, replacing its value.
+	 * Native form.submit() does NOT include submit buttons, so the core
+	 * `wpUpload` / `wpUploadIgnoreWarning` marker must be a hidden field.
 	 */
-	function warningContent() {
-		var $box = makeMessageBox( mw.msg( 'embeddablecontent-upload-review-warning' ) );
-		var $review = $( '<button>' )
-			.attr( 'type', 'button' )
-			.addClass( 'wb-upload-review-btn' )
-			.text( mw.msg( 'embeddablecontent-upload-review' ) )
-			.on( 'click', function () {
-				clearError();
-				hideLoading();
-				$form.attr( 'target', '_self' );
-				// Native submit() bypasses fetch/uploadmeta: the file is
-				// already stashed server-side, so the warning page loads
-				// without re-fetching or re-converting anything.
-				$form[ 0 ].submit();
-			} );
-		$box.find( '.cdx-message__content' ).append( $review );
-		return $box;
+	function addHidden( form, name, value ) {
+		if ( !form || !name ) {
+			return null;
+		}
+		var existing = form.querySelector( 'input[type="hidden"][name="' + name + '"]' );
+		if ( existing ) {
+			existing.value = value;
+			return existing;
+		}
+		var input = document.createElement( 'input' );
+		input.type = 'hidden';
+		input.name = name;
+		input.value = value;
+		form.appendChild( input );
+		return input;
+	}
+
+	/**
+	 * A recoverable warning (duplicate/exists): SHOW the stock warning page
+	 * immediately. The server has already stashed the file and returned that
+	 * page; there is nothing to confirm in an interstitial. Re-submitting the
+	 * response's own form carries the stash key, so the warning page renders
+	 * in this tab without re-uploading the file. (The old "Review" button
+	 * re-submitted the ORIGINAL form instead: a native submit omits submit
+	 * buttons, so it sent no `wpUpload` and the server treated it as a fresh
+	 * GET — the upload was silently cancelled.)
+	 */
+	function showWarningPage( doc ) {
+		uploadInProgress = false;
+		conversionInProgress = false;
+		fetchInProgress = false;
+		hideLoading();
+		setStatus( '' );
+		closeDestination();
+
+		var warningForm = doc ? doc.querySelector( '#mw-upload-form' ) : null;
+		var stashKey = warningForm ?
+			warningForm.querySelector( 'input[name="wpSessionKey"]' ) : null;
+
+		if ( warningForm && stashKey && String( stashKey.value || '' ) !== '' ) {
+			addHidden( warningForm, 'wpUpload', '1' );
+			warningForm.style.display = 'none';
+			document.body.appendChild( warningForm );
+			warningForm.submit();
+			return;
+		}
+
+		// No stash key (the stash itself failed): re-process the original
+		// form so the server produces the warning page, keeping the file.
+		$form.attr( 'target', '_self' );
+		addHidden( $form[ 0 ], 'wpUpload', '1' );
+		$form[ 0 ].submit();
 	}
 
 	/** Handle the parsed response document of a failed fetch POST. */
@@ -395,7 +432,7 @@
 			return;
 		}
 		if ( isWarningPage( doc ) ) {
-			finishFailure( warningContent() );
+			showWarningPage( doc );
 			return;
 		}
 		var errorHtml = errorHtmlFrom( doc );

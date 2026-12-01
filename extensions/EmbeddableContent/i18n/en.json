@@ -536,8 +536,6 @@
 	"embeddablecontent-upload-session-refreshed": "Your session had expired. The upload was retried automatically, but it still failed — your file is still selected. Please try again.",
 	"embeddablecontent-edit-session-retry": "Your session had expired. The edit token was refreshed — saving your edit again…",
 	"embeddablecontent-upload-logged-out": "You have been logged out. Please log in and try again.",
-	"embeddablecontent-upload-review-warning": "This upload needs confirmation (for example, a file with the same name exists). Review the warning to continue.",
-	"embeddablecontent-upload-review": "Review",
 	"embeddablecontent-upload-close-tab": "Upload failed — see the other tab.",
 	"embeddablecontent-upload-another-next": "Upload another from same author",
 	"embeddablecontent-upload-resizing": "Resizing the image…",
