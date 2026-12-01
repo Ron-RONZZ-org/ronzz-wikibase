@@ -3600,6 +3600,14 @@ def flow_uploadform_module_source(op, base: str) -> None:
         raise FlowError("uploadform module: automatic CSRF-token retry missing")
     if "wb-upload-error" not in body:
         raise FlowError("uploadform module: inline error display missing")
+    # A duplicate/exists warning shows the stock warning page immediately: the
+    # response's stash form (wpSessionKey) is re-submitted. The old "Review"
+    # interstitial re-submitted the original form without wpUpload and
+    # cancelled the upload, so it must be gone.
+    if "showWarningPage" not in body or "wpSessionKey" not in body:
+        raise FlowError("uploadform module: stock warning page submission missing")
+    if "warningContent" in body or "upload-review-warning" in body:
+        raise FlowError("uploadform module: stale Review interstitial still present")
     if "wpUploadAnother" not in body or "window.open" not in body:
         raise FlowError("uploadform module: upload-another destination-tab wiring missing")
     if "wb-upload-loading" not in body or "armLoadingTimer" not in body or "LOADING_DELAY_MS" not in body:
@@ -3614,6 +3622,20 @@ def flow_uploadform_module_source(op, base: str) -> None:
     # (it binds before uploadmeta/uploadimage finish loading).
     if "$( document ).on( 'paste'" in body:
         raise FlowError("uploadform module: stale clipboard intake (moved to uploadpaste)")
+
+
+def flow_preview_and_sectionreturn_module_source(op, base: str) -> None:
+    """The shared content-form live preview and the section-return wiring are
+    JS-side; assert the served modules carry the contract."""
+    _, body = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.contentformpreview&lang=en&skin=vector&debug=true")
+    for needle in ("wbContentPreviewKind", "wbgetentities", "attributedTo", "wb-form-preview"):
+        if needle not in body:
+            raise FlowError(f"contentformpreview module: {needle} missing")
+    _, body = page_get(op, base,
+        "/load.php?modules=ext.embeddableContent.sectionreturn&lang=en&skin=vector&debug=true")
+    if "wbSectionReturnAnchor" not in body or "mw-editform-cancel" not in body:
+        raise FlowError("sectionreturn module: anchor wiring missing")
 
 
 def flow_uploadpaste_module_source(op, base: str) -> None:
@@ -5116,17 +5138,17 @@ def flow_attributed_to_scope(op, base: str, api: str) -> None:
 
 
 def flow_addmath_preview_wiring(op, base: str) -> None:
-    """Special:AddMath renders the KaTeX live-preview box and loads the
-    addmath module (delimiter auto-strip + the renderer's error message).
-    The client-side rendering itself is covered by
+    """Special:AddMath renders the shared content-form live-preview box and
+    loads the contentformpreview module (delimiter auto-strip + the
+    renderer's error message). The client-side rendering itself is covered by
     tests/e2e/run_addmath_ux_e2e.mjs (Playwright, manual/production)."""
     url, body = page_get(op, base, "/wiki/Special:AddMath")
-    for needle in ("wb-math-preview-box", "wb-math-preview-content"):
+    for needle in ("wb-form-preview-box", "wb-form-preview-content"):
         if needle not in body:
             raise FlowError(f"Special:AddMath does not render {needle}: " + find_error(body))
-    if "ext.embeddableContent.addmath" not in body:
-        raise FlowError("Special:AddMath does not load the addmath module: " + find_error(body))
-    print("[ok] Special:AddMath renders the KaTeX preview box + addmath module")
+    if "ext.embeddableContent.contentformpreview" not in body:
+        raise FlowError("Special:AddMath does not load the contentformpreview module: " + find_error(body))
+    print("[ok] Special:AddMath renders the preview box + contentformpreview module")
 
 
 def flow_add_more(op, base: str, api: str, person_qid: str, source_url: str) -> tuple[str, str]:
@@ -7351,7 +7373,11 @@ def main() -> int:
         print("[ok] imageeditor module source: vendored editor + telemetry-off reachable")
         flow_uploadform_module_source(op, base)
         print("[ok] uploadform module source: file-source gating, empty-field warning, "
-              "same-origin fetch submission, inline error + automatic token retry")
+              "same-origin fetch submission, inline error + automatic token retry, "
+              "stock warning page on a duplicate")
+        flow_preview_and_sectionreturn_module_source(op, base)
+        print("[ok] contentformpreview + sectionreturn module source: preview by kind with "
+              "attributed-to/source, cancel returns to the edited section")
         flow_uploadpaste_module_source(op, base)
         print("[ok] uploadpaste module source: dependency-free document paste/drop intake, "
               "items fallback, explicit file-input enable, pre-parse queue")

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * UX E2E for the Special:AddMath KaTeX live preview — Playwright browser
- * suite. The preview renders CLIENT-SIDE (vendored KaTeX), which the
- * curl-based suites cannot see; this suite loads the real page and asserts:
+ * UX E2E for the content-form live preview (Add/Update Math, Quotation and
+ * CodeSnippet) — Playwright browser suite. The preview renders CLIENT-SIDE
+ * (vendored KaTeX / highlight.js / action=parse), which the curl-based suites
+ * cannot see; this suite loads the real pages and asserts:
  *
  *   - the Preview button exists and window.katex is loaded
  *   - the delimiter auto-strip works for $…$, $$…$$, \(…\) and \[…\] —
@@ -10,6 +11,9 @@
  *     trailing blank line), matching the server-side submit normalization
  *   - a malformed expression shows the TeX renderer's own error message
  *     (throwOnError) instead of a silently blank/stale box
+ *   - the attributed-to / source labels appear in the preview on all three
+ *     kinds (the embed-footer shape for math/code, the quotation attribution
+ *     line for a quotation),
  *   - zero tolerance for page errors and console errors
  *
  * No login is needed: page loads are open and the preview is client-side
@@ -60,14 +64,14 @@ const INPUT = '#mw-input-wppayload textarea, #mw-input-wppayload input';
 async function preview(page, tex) {
 	const input = page.locator(INPUT).first();
 	await input.fill(tex);
-	await page.click('#wb-math-preview');
+	await page.click('#wb-form-preview');
 	await page.waitForTimeout(400);
 	return page.evaluate(() => {
-		const box = document.getElementById('wb-math-preview-box');
-		const content = document.getElementById('wb-math-preview-content');
+		const box = document.getElementById('wb-form-preview-box');
+		const content = document.getElementById('wb-form-preview-content');
 		return {
 			hidden: box.hidden,
-			isError: box.classList.contains('wb-math-preview-error'),
+			isError: box.classList.contains('wb-form-preview-error'),
 			html: content.innerHTML,
 			text: content.textContent,
 		};
@@ -86,7 +90,7 @@ async function main() {
 
 	try {
 		await page.goto(`${BASE_URL}/wiki/Special:AddMath`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-		await page.waitForSelector('#wb-math-preview', { timeout: 30000 });
+		await page.waitForSelector('#wb-form-preview', { timeout: 30000 });
 
 		const katex = await page.evaluate(() => typeof window.katex !== 'undefined');
 		if (!katex) {
@@ -156,7 +160,7 @@ async function main() {
 
 		const bad = await preview(page, '$\\frac{1}{$');
 		if (!bad.isError) {
-			failures.push('malformed TeX: expected the error state (.wb-math-preview-error)');
+			failures.push('malformed TeX: expected the error state (.wb-form-preview-error)');
 		}
 		if (!/parse error|parseerror|undefined control sequence/i.test(bad.text)) {
 			failures.push(`malformed TeX: no renderer error message shown (${bad.text.slice(0, 160)})`);
@@ -179,20 +183,20 @@ async function main() {
 			}
 		});
 		await page.locator(INPUT).first().fill('$a^2 + b^2 = c^2$');
-		await page.click('#wb-math-preview');
+		await page.click('#wb-form-preview');
 		// The note HTML arrives asynchronously (action=parse).
 		await page.waitForFunction(() => {
-			const note = document.getElementById('wb-math-preview-note');
-			const pre = document.getElementById('wb-math-preview-prenote');
+			const note = document.getElementById('wb-form-preview-note');
+			const pre = document.getElementById('wb-form-preview-prenote');
 			return note && note.textContent.includes('constant')
 				&& pre && pre.textContent.includes('above');
 		}, { timeout: 15000 });
 		const noteState = await page.evaluate(() => {
-			const wrap = document.getElementById('wb-math-preview-note-wrap');
-			const note = document.getElementById('wb-math-preview-note');
-			const preWrap = document.getElementById('wb-math-preview-prenote-wrap');
-			const pre = document.getElementById('wb-math-preview-prenote');
-			const content = document.getElementById('wb-math-preview-content');
+			const wrap = document.getElementById('wb-form-preview-note-wrap');
+			const note = document.getElementById('wb-form-preview-note');
+			const preWrap = document.getElementById('wb-form-preview-prenote-wrap');
+			const pre = document.getElementById('wb-form-preview-prenote');
+			const content = document.getElementById('wb-form-preview-content');
 			const follows = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 			return {
 				hidden: wrap ? wrap.hidden : true,
@@ -242,13 +246,13 @@ async function main() {
 			}
 		});
 		await page.locator(INPUT).first().fill('$x^2$');
-		await page.click('#wb-math-preview');
+		await page.click('#wb-form-preview');
 		await page.waitForFunction(() => {
-			const note = document.getElementById('wb-math-preview-note');
+			const note = document.getElementById('wb-form-preview-note');
 			return note && note.querySelectorAll('.katex').length >= 2;
 		}, { timeout: 15000 });
 		const noteDelims = await page.evaluate(() => {
-			const note = document.getElementById('wb-math-preview-note');
+			const note = document.getElementById('wb-form-preview-note');
 			return {
 				text: note ? note.textContent : '',
 				display: note ? note.querySelectorAll('.katex-display').length : 0,
@@ -260,6 +264,136 @@ async function main() {
 			failures.push(`note $$…$$ left a literal $ in the preview (${JSON.stringify(noteDelims.text)})`);
 		} else {
 			console.log('[ok] note $$…$$ renders as display math with no literal $');
+		}
+		// --- attributed-to / source in the live preview ----------------
+		// The embed shows the provenance; the form preview now does too.
+		const dogfoodIds = await page.evaluate(async () => {
+			await new Promise((r) => mw.loader.using('mediawiki.api', r));
+			const api = new mw.Api();
+			async function find(term) {
+				const r = await api.get({ action: 'wbsearchentities', search: term, language: 'en', format: 'json', limit: 1 });
+				return r.search && r.search[0] ? r.search[0].id : null;
+			}
+			return {
+				author: await find('Ada Lovelace'),
+				source: await find('Notes by the Translator'),
+			};
+		});
+		if (!dogfoodIds.author || !dogfoodIds.source) {
+			failures.push(`dogfood author/source entities not found (${JSON.stringify(dogfoodIds)})`);
+		} else {
+			async function setField(name, value) {
+				await page.evaluate(({ fieldName, fieldValue }) => {
+					const wrapper = document.getElementById('mw-input-wp' + fieldName);
+					const combo = wrapper ? wrapper.querySelector('.oo-ui-comboBoxInputWidget') : null;
+					if (combo) {
+						try {
+							OO.ui.ComboBoxInputWidget.static.infuse(combo).setValue(fieldValue);
+							return;
+						} catch (e) { /* fall through */ }
+					}
+					const el = wrapper
+						? wrapper.querySelector('input, textarea')
+						: document.querySelector('[name="wp' + fieldName + '"]');
+					if (!el) {
+						return;
+					}
+					el.value = fieldValue;
+					el.dispatchEvent(new Event('input', { bubbles: true }));
+					el.dispatchEvent(new Event('change', { bubbles: true }));
+				}, { fieldName: name, fieldValue: value });
+			}
+
+			// AddMath: author + source in the footer.
+			await setField('attributedTo', dogfoodIds.author);
+			await setField('source', dogfoodIds.source);
+			await page.locator(INPUT).first().fill('$e^{i\\pi}+1=0$');
+			await page.click('#wb-form-preview');
+			await page.waitForFunction(() => {
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return prov && !prov.hidden && prov.textContent.includes('Ada Lovelace');
+			}, { timeout: 15000 }).catch(() => {});
+			const mathProv = await page.evaluate(() => {
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return {
+					hidden: prov ? prov.hidden : true,
+					text: prov ? prov.textContent : '',
+					author: !!(prov && prov.querySelector('.wb-embed-author')),
+					source: !!(prov && prov.querySelector('.wb-embed-source')),
+				};
+			});
+			if (mathProv.hidden || !mathProv.text.includes('Ada Lovelace') || !mathProv.text.includes('Notes by the Translator')) {
+				failures.push(`AddMath preview missing attributed-to/source (${JSON.stringify(mathProv)})`);
+			} else if (!mathProv.author || !mathProv.source) {
+				failures.push('AddMath preview provenance is not the embed footer shape');
+			} else {
+				console.log('[ok] AddMath preview shows attributed-to + source');
+			}
+
+			// AddQuotation: the parsed blockquote + the attribution line.
+			await page.goto(`${BASE_URL}/wiki/Special:AddQuotation`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wb-form-preview', { timeout: 30000 });
+			await setField('payload', 'The Analytical Engine has no pretensions whatever to originate anything.');
+			await setField('language', 'en');
+			await setField('attributedTo', dogfoodIds.author);
+			await setField('source', dogfoodIds.source);
+			await page.click('#wb-form-preview');
+			await page.waitForFunction(() => {
+				const content = document.getElementById('wb-form-preview-content');
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return content && content.querySelector('blockquote.wb-embed-quotation')
+					&& prov && prov.textContent.includes('Ada Lovelace');
+			}, { timeout: 15000 }).catch(() => {});
+			const quotePreview = await page.evaluate(() => {
+				const content = document.getElementById('wb-form-preview-content');
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return {
+					quote: !!(content && content.querySelector('blockquote.wb-embed-quotation')),
+					text: content ? content.textContent : '',
+					prov: prov ? prov.textContent : '',
+					sourceItalic: !!(prov && prov.querySelector('.wb-form-preview-source')),
+				};
+			});
+			if (!quotePreview.quote || !quotePreview.text.includes('Analytical Engine')) {
+				failures.push(`AddQuotation preview did not render the quotation (${JSON.stringify(quotePreview)})`);
+			} else if (!quotePreview.prov.includes('Ada Lovelace') || !quotePreview.prov.includes('Notes by the Translator')) {
+				failures.push(`AddQuotation preview missing attribution/source (${JSON.stringify(quotePreview)})`);
+			} else if (!quotePreview.sourceItalic) {
+				failures.push('AddQuotation preview source is not italic');
+			} else {
+				console.log('[ok] AddQuotation preview shows the quotation + attribution/source');
+			}
+
+			// AddCodeSnippet: the highlighted <pre> + the provenance footer.
+			await page.goto(`${BASE_URL}/wiki/Special:AddCodeSnippet`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wb-form-preview', { timeout: 30000 });
+			await setField('payload', 'factorial = lambda n: 1 if n <= 1 else n * factorial(n - 1)');
+			await setField('lexer', 'python');
+			await setField('attributedTo', dogfoodIds.author);
+			await setField('source', dogfoodIds.source);
+			await page.click('#wb-form-preview');
+			await page.waitForFunction(() => {
+				const content = document.getElementById('wb-form-preview-content');
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return content && content.querySelector('pre.wb-embed-code')
+					&& prov && prov.textContent.includes('Ada Lovelace');
+			}, { timeout: 15000 }).catch(() => {});
+			const codePreview = await page.evaluate(() => {
+				const pre = document.querySelector('#wb-form-preview-content pre.wb-embed-code');
+				const prov = document.getElementById('wb-form-preview-provenance');
+				return {
+					pre: !!pre,
+					text: pre ? pre.textContent : '',
+					prov: prov ? prov.textContent : '',
+				};
+			});
+			if (!codePreview.pre || !codePreview.text.includes('factorial')) {
+				failures.push(`AddCodeSnippet preview did not render the code (${JSON.stringify(codePreview)})`);
+			} else if (!codePreview.prov.includes('Ada Lovelace') || !codePreview.prov.includes('Notes by the Translator')) {
+				failures.push(`AddCodeSnippet preview missing attribution/source (${JSON.stringify(codePreview)})`);
+			} else {
+				console.log('[ok] AddCodeSnippet preview shows the code + attribution/source');
+			}
 		}
 	} finally {
 		await browser.close();
