@@ -192,10 +192,10 @@ report). See `SimpleMathJax/VENDORED.md`.
   code language combobox, math KaTeX preview + delimiter auto-strip,
   redirect-to-created-item). The AddMath preview strips delimiters
   IDENTICALLY to the submit path: `MathRenderer::stripDelimiters` (and the
-  `addmath.js` mirror) trim surrounding whitespace before the whole-string
+  `contentformpreview.js` mirror) trim surrounding whitespace before the whole-string
   wrapper match, and the preview renders with `throwOnError: true` so a
   malformed expression shows the TeX renderer's error message
-  (`.wb-math-preview-error`) instead of a red span whose message is only a
+  (`.wb-form-preview-error`) instead of a red span whose message is only a
   tooltip.
 - **Issue #7 external authorities** (`includes/Fetch/`): provider layer
   (Wikidata hub + dblp SPARQL, OpenAlex, Crossref, Open Library, ORCID —
@@ -1475,7 +1475,11 @@ report). See `SimpleMathJax/VENDORED.md`.
   stale CSRF token is refreshed; the same fetch is **retried automatically
   once** after the refresh (2026-11-05), and a second failure shows the
   "file still selected" message instead of looping (ADR
-  `docs/decisions/upload-another-fetch.md`).
+  `docs/decisions/upload-another-fetch.md`). A **duplicate/exists warning
+  shows the stock warning page immediately**: the response's own stash form
+  (`wpSessionKey`) is re-submitted in this tab with a hidden `wpUpload`; the
+  old "Review" interstitial re-submitted the ORIGINAL form (no submit
+  button → no `wpUpload`, so core cancelled the upload) and was removed.
   **Clipboard-blocked copy fallback (2026-09-28):** a page-load
   clipboard write is not allowed without a user gesture (Firefox rejects it,
   Chromium only auto-grants a focused tab), so `filepage.js` attempts the
@@ -1539,7 +1543,7 @@ report). See `SimpleMathJax/VENDORED.md`.
   (unit-tested). Embed surfaces (`Special:Embed`/`action=embed`/
   `Special:QuotationsOf`) keep their framed chrome.
   (b) **AddMath note** — the math-only `note` field now sits directly BELOW
-  the Content field, and the live preview (`addmath.js`) shows both the
+  the Content field, and the live preview (`contentformpreview.js`) shows both the
   KaTeX expression and the note (inline `$…$` typeset by the same KaTeX).
   (c) **Upload image tools** — new shared `resources/uploadimage.js`
   (Special:Upload + Add\*/Update\* portrait/logo, discovered from the file
@@ -1665,7 +1669,7 @@ report). See `SimpleMathJax/VENDORED.md`.
 
 - **Content preview + conditional infobox rows + Person quotations (ADR
   `docs/decisions/content-preview-and-infobox-rows.md`)**:
-  (a) **AddMath Note preview renders wikitext** — `resources/addmath.js`
+  (a) **Content-form live preview** — `resources/contentformpreview.js`
   parses the Note through `action=parse` (injecting the HTML) and typesets
   inline `$…$` over the parsed text nodes; a latest-wins guard + a
   plain-text fallback keep the preview robust. `mediawiki.api` joined the
@@ -1846,7 +1850,7 @@ report). See `SimpleMathJax/VENDORED.md`.
   `typesetInlineMath` now matches delimiters LONGEST-FIRST (`$$…$$`/`\[…\]`
   display before `$…$`/`\(…\)` inline; an unbalanced opener is skipped whole),
   fixing the note where the inner `$…$` was rendered and the outer `$` left
-  literal (`addmath.js` `renderNotePlain` and `contentpreview.js` share the
+  literal (`contentformpreview.js` `renderNotePlain` and `contentpreview.js` share the
   helper). (b) **Date fields** — `UpdateExternalEntityFlow::timeValueForProperty`
   normalizes year/month `00`→`01` (matching the harvest). The
   `resources/datefields.js` date-widget normalizer of this batch was
@@ -1923,6 +1927,14 @@ report). See `SimpleMathJax/VENDORED.md`.
   Views menu and substitutes a title-bar button heading to core
   `section=new`. The section controls now prefer an explicit `{{anchor|…}}`
   empty span over the generated heading id (`resources/sectionactions.js`).
+  **Return-to-section (2026-12):** saving already jumps to the edited /
+  added section (core's `sectionanchor`; `AppendSectionEditPage` for the
+  append flows); cancelling now does too — `Hooks::wireSectionReturnAnchor`
+  resolves the anchor server-side and `resources/sectionreturn.js` points
+  the Cancel link and Read tab at it. The page-level "Add section" returns
+  to the last existing heading; "Delete section" cancels to the deleted
+  section and redirects (after the save) to the next remaining heading (else
+  the previous one).
 
 - **Userspace subpage titles (ADR `docs/decisions/userspace-title.md`)**:
   `User:<name>/<subpage>` renders its H1 as `<subpage> by @<name>`
@@ -2444,6 +2456,18 @@ report). See `SimpleMathJax/VENDORED.md`.
   `X-Robots-Tag: noindex`) — `robots.txt` already disallows `/wiki/Special/`,
   and a frame document is not article text; the embedding article carries the
   prose that ranks. The caption exists for humans, accessibility and that text.
+- **The Animation: page shows the animation itself (2026-12).**
+  `Hooks::onArticleViewHeader` renders the document in the same sandboxed
+  frame and suppresses the raw-text `<pre>`; the source stays on **Edit** /
+  `action=raw`. `resources/page.js|css` (module `ext.animations.page`) adds
+  "Copy internal embed code" (`{{#animation:Page}}`) and "Download source"
+  (`action=raw`, named from the db key). There is **no external-embed
+  flavour** — `frame-ancestors` lists the wiki origin only. Embeds are
+  capped at the declared native width (`AnimationEmbed::containerStyle`,
+  centred) so a wide column no longer stretches a fixed-size document; the
+  iframe's decorative border is gone. The generic EmbeddableContent article
+  chrome (Add section, section controls, PDF/HTML/wikitext Download) excludes
+  `NS_ANIMATION` (`isClassicArticleTitle` / `wirePrintModule`).
 - No DB/seed/manifest/config-map surface. See `Animations/AGENTS.md`.
 
 ## Constraints and Invariants
