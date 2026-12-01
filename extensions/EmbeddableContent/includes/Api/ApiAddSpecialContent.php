@@ -96,6 +96,17 @@ class ApiAddSpecialContent extends ApiBase {
 		if ( $error !== null ) {
 			$this->dieWithError( new RawMessage( $error ), 'invalid_input' );
 		}
+		if ( $kind === 'math' && isset( $record['describes'] ) ) {
+			$fileItems = \EmbeddableContent\Media\FileEntity::fileItemIds( (string)$record['describes'] );
+			if ( $fileItems !== [] ) {
+				$this->dieWithError(
+					new RawMessage(
+						'describes cannot point to a File: entity: ' . implode( ', ', $fileItems ) . '.'
+					),
+					'file_entity_describes'
+				);
+			}
+		}
 
 		$user = $this->getUser();
 		$summary = $params['summary'];

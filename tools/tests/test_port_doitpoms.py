@@ -343,6 +343,9 @@ FRACTURE_SPEC = {
         ],
         ['y="23" x="304"', 'y="49" x="304"'],
         ["Lennard Jones Potential", "Lennard-Jones Potential"],
+        ["var b = 10;", "var b = 40;"],
+        ['document.getElementById("b_sb").value = 100;',
+         'document.getElementById("b_sb").value = 400;'],
     ],
     "notation_note": "the zero-potential distance is shown as σ, not β;",
     "extra_script": "<script>/* sigma marker */</script>",
@@ -380,6 +383,8 @@ MathJax = {
     <div id="txt1">The Lennard-Jones Potential and how it is used to calculate
         the theoretical ultimate tensile strength of a chain of atoms.</div>
     <text id="yy1" font-family="sans-serif" font-size="12" text-anchor="end" y="23" x="304"  fill="#009">5000</text>
+    <script>var b = 10;</script>
+    <script>document.getElementById("b_sb").value = 100;</script>
     <div id="txt22">Lennard Jones Potential</div>
     <i>&beta;</i><br>
     <style>#txt25 { top: 183px; left: 412px; width:120px; }</style>
@@ -423,6 +428,11 @@ class ReplacementAndMathJaxTest(unittest.TestCase):
     def test_y_axis_tick_is_aligned_to_the_plotted_scale(self) -> None:
         self.assertIn('y="49" x="304"', self.out)
         self.assertNotIn('y="23" x="304"', self.out)
+
+    def test_default_sigma_is_raised_so_the_well_is_visible(self) -> None:
+        self.assertIn("var b = 40;", self.out)
+        self.assertNotIn("var b = 10;", self.out)
+        self.assertIn('document.getElementById("b_sb").value = 400;', self.out)
 
     def test_the_provenance_names_the_tlp_and_the_notation_change(self) -> None:
         self.assertIn("Package 'Brittle Fracture'", self.out)

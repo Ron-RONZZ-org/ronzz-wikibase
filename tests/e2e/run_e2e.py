@@ -135,6 +135,24 @@ def check(args: argparse.Namespace) -> int:
             expect(not missing,
                    f"{module}: discovery advertises field(s) the write module does not accept: {missing}")
 
+        # The animation flow advertises a FLAT field list (there is one kind).
+        status, body, _ = http_get(
+            f"{api}?{urllib.parse.urlencode({'action': 'addanimation-fields', 'format': 'json', 'formatversion': '2'})}"
+        )
+        expect(status == 200, f"addanimation-fields: HTTP {status}")
+        announced = json.loads(body.decode("utf-8", "replace")).get("fields", [])
+        expect(bool(announced), "addanimation-fields: no fields")
+        status, body, _ = http_get(
+            f"{api}?{urllib.parse.urlencode({'action': 'paraminfo', 'modules': 'addanimation', 'format': 'json', 'formatversion': '2'})}"
+        )
+        expect(status == 200, f"paraminfo(addanimation): HTTP {status}")
+        modules = json.loads(body.decode("utf-8", "replace")).get("paraminfo", {}).get("modules", [])
+        expect(bool(modules), "paraminfo(addanimation): module not found")
+        accepted = {p["name"] for p in modules[0].get("parameters", [])}
+        missing = sorted(set(announced) - accepted)
+        expect(not missing,
+               f"addanimation: discovery advertises field(s) the write module does not accept: {missing}")
+
     def embed_html(entity: str, **extra) -> str:
         params = {"action": "embed", "entity": entity, "output": "html", "format": "json", **extra}
         status, body, _ = http_get(f"{api}?{urllib.parse.urlencode(params)}")

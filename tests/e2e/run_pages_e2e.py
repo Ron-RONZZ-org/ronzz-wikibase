@@ -254,6 +254,17 @@ def resolve_label(op, api: str, label: str, entity_type: str) -> str | None:
     return None
 
 
+def author_name_prop_id(op, api: str) -> str:
+    """The free-text author property: 'author name' after the 2026-12
+    generalisation; a migrated instance still answers through the legacy
+    'image author' alias."""
+    qid = resolve_label(op, api, "author name", "property") \
+        or resolve_label(op, api, "image author", "property")
+    if not qid:
+        raise FlowError("vocabulary label not found: author name/image author")
+    return qid
+
+
 def entity_claims(op, api: str, qid: str) -> dict:
     r = api_call(op, api, {"action": "wbgetentities", "ids": qid,
                            "props": "labels|claims", "format": "json"})
@@ -3189,7 +3200,7 @@ def assert_semantic_image_item(op, base: str, api: str, consumer_qid: str, label
     claims, _ = entity_claims(op, api, consumer_qid)
     image_prop = resolve("image", "property")
     license_prop = resolve("license", "property")
-    author_prop = resolve("image author", "property")
+    author_prop = author_name_prop_id(op, api)
     info_prop = resolve("additional license information", "property")
     image_url = str(first_value(claims, image_prop) or "")
     assert file_title.replace(" ", "_") in image_url.replace(" ", "_"), \
@@ -3890,7 +3901,7 @@ def flow_upload_special_item(op, base: str, api: str, license_qid: str) -> str:
     instance_of_prop = resolve("instance of", "property")
     image_prop = resolve("image", "property")
     license_prop = resolve("license", "property")
-    author_prop = resolve("image author", "property")
+    author_prop = author_name_prop_id(op, api)
     info_prop = resolve("additional license information", "property")
     assert first_value(claims, instance_of_prop) == image_class, \
         f"{qid} instance-of != image class ({first_value(claims, instance_of_prop)})"
@@ -4972,6 +4983,70 @@ def delete_page_and_item(op, api: str, title: str) -> None:
         print(f"  ! cleanup failed for {title}: {exc}")
 
 
+def flow_animation_api(op, api: str) -> None:
+    """action=addanimation: create an Animation: page + its sitelinked item,
+    then update the facts, check the item label and the raw provenance
+    comment, and clean both up."""
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
+    page = f"Animation:Tests/Api E2E {int(time.time())}"
+    document = (
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+        "<title>API E2E animation</title>"
+        "<meta name=\"description\" content=\"An API-only animation probe.\">"
+        "</head><body><p>api probe</p></body></html>"
+    )
+    created = api_call(op, api, {
+        "action": "addanimation", "page": page, "content": document,
+        "author": "E2E Author", "token": token, "format": "json",
+    }, post=True)
+    if "error" in created:
+        raise FlowError(f"addanimation create failed: {created['error']}")
+    content = created["content"]
+    entity_id = content.get("entityId")
+    if not entity_id:
+        raise FlowError(f"addanimation did not create an item: {content}")
+    if content.get("missingAuthorship") not in ("1", True):
+        raise FlowError("addanimation should report missingAuthorship (no licence yet)")
+    try:
+        entity = api_call(op, api, {
+            "action": "wbgetentities", "ids": entity_id,
+            "props": "labels|sitelinks", "format": "json", "formatversion": "2",
+        })["entities"][entity_id]
+        label = entity.get("labels", {}).get("en", {}).get("value", "")
+        if not label.endswith("(Animation)"):
+            raise FlowError(f"animation item label {label!r} lacks the (Animation) suffix")
+        link = entity.get("sitelinks", {}).get("wikibase", {}).get("title", "")
+        if link != page:
+            raise FlowError(f"animation item sitelink {link!r} != {page!r}")
+
+        license_qid = resolve_label(op, api, "CC BY-NC-SA 4.0", "item")
+        if not license_qid:
+            raise FlowError("vocabulary label not found: CC BY-NC-SA 4.0")
+        updated = api_call(op, api, {
+            "action": "addanimation", "update": "1", "page": page,
+            "license": license_qid, "author": "E2E Author",
+            "token": token, "format": "json",
+        }, post=True)
+        if "error" in updated:
+            raise FlowError(f"addanimation update failed: {updated['error']}")
+        if updated["content"].get("missingAuthorship") in ("1", True):
+            raise FlowError("addanimation still reports missingAuthorship after author+licence")
+
+        raw_url = f"{api.rsplit('/api.php', 1)[0]}/wiki/{urllib.parse.quote(page.replace(' ', '_'))}?action=raw"
+        status, body = fetch_response(op, raw_url)
+        if status != 200:
+            raise FlowError(f"animation action=raw responded {status}")
+        if body.find("<!--") < body.find("<!DOCTYPE"):
+            raise FlowError("the animation provenance comment was not inserted after the doctype")
+        for expected in ("Animation: Api E2E", "Page: "):
+            if expected not in body:
+                raise FlowError(f"animation action=raw lacks {expected!r}")
+        print(f"[ok] action=addanimation -> {entity_id}: item + facts + raw provenance comment")
+    finally:
+        delete_page_and_item(op, api, page)
+
+
 def scratch_local_title(title: str) -> str:
     """The title without a namespace prefix (E2E names are namespace-local)."""
     return title.split(":", 1)[-1] if ":" in title else title
@@ -5751,7 +5826,11 @@ def main() -> int:
     scholarly_class = resolve("scholarly article", "item")
     quotation_class = resolve("quotation content", "item")
     math_class = resolve("mathematical expression", "item")
-    describes_prop = resolve("describes", "property")
+    # The property is labelled "topic" after the generalisation; an instance
+    # migrated from the old name still answers through the "describes" alias.
+    describes_prop = resolve_label(op, api, "topic", "property")         or resolve_label(op, api, "describes", "property")
+    if not describes_prop:
+        raise FlowError("vocabulary label not found: topic/describes")
     wikidata_id_prop = resolve("Wikidata ID", "property")
     doi_prop = resolve("DOI", "property")
     # Class-first AddSource vocabulary (issue follow-up).
@@ -5807,6 +5886,9 @@ def main() -> int:
                                "publisher", [publisher_class, organization_class])
     flow_entity_scope_contains(op, base, "/wiki/Special:AddSource/scholarlyArticle/manual",
                                "journal", [journal_class, website_class])
+
+    # action=addanimation: the animation page + item + facts API.
+    flow_animation_api(op, api)
 
     created: list[str] = []
     created_pages: list[str] = []
@@ -7060,7 +7142,7 @@ def main() -> int:
         # posted license/author values are ignored in existing mode).
         assert first_value(claims, resolve("license", "property")) is None, \
             f"{collective_reuse} must NOT gain a license statement in reuse mode"
-        assert first_value(claims, resolve("image author", "property")) is None, \
+        assert first_value(claims, author_name_prop_id(op, api)) is None, \
             f"{collective_reuse} must NOT gain an image-author statement in reuse mode"
         assert first_value(claims, resolve("additional license information", "property")) is None, \
             f"{collective_reuse} must NOT gain an additional-license-info statement in reuse mode"

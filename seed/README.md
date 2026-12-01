@@ -56,6 +56,15 @@ loaded with the config map, and before the dogfood-based acceptance checks
 run. The nginx `/embed/` rewrite and the citation sidecar-free setup are
 documented in `docs/` at deployment time (D6).
 
+## Vocabulary renames (2026-12)
+
+The manifests now label the subject property **`topic`** (was `describes`) and
+the free-text author property **`author name`** (was `image author`); the old
+labels remain aliases. On an instance seeded before the rename, run
+`extensions/EmbeddableContent/maintenance/renameVocabularyTerms.php --apply`
+BEFORE the importers / the seed: the vocabulary import is create-only and
+would otherwise create a duplicate property under the new label.
+
 ## Note on the removed Node sidecar
 
 Issue #6 originally proposed a Node sidecar (`127.0.0.1:8181`) for citation

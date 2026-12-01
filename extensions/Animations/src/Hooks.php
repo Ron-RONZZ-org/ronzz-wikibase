@@ -86,6 +86,7 @@ final class Hooks {
 			(string)$this->config->get( 'AnimationSandbox' ),
 			$description !== null ? $caption . ' — ' . $description : $caption
 		) );
+		$credit = self::creditHtml( $title, null );
 		$output = $article->getContext()->getOutput();
 		$output->addHTML( Html::rawElement(
 			'div',
@@ -93,7 +94,7 @@ final class Hooks {
 				'class' => 'animation-embed animation-page-frame',
 				'style' => AnimationEmbed::containerStyle( $width ),
 			],
-			$iframe
+			$iframe . ( $credit !== '' ? Html::rawElement( 'p', [ 'class' => 'animation-credit-line' ], $credit ) : '' )
 		) );
 		$output->addModuleStyles( 'ext.animations' );
 		$output->addModules( 'ext.animations.page' );
@@ -220,6 +221,13 @@ final class Hooks {
 			],
 			$parser->msg( 'animations-caption-fullsize' )->text()
 		);
+		// The sitelinked item's authorship credit (author · licence · source),
+		// the same line the image embeds carry. Optional: EmbeddableContent
+		// owns the item; a wiki without it renders the embed unchanged.
+		$credit = self::creditHtml( $title, $parser );
+		if ( $credit !== '' ) {
+			$captionHtml .= ' ' . $credit;
+		}
 
 		$html = Html::rawElement(
 			'div',
@@ -253,6 +261,17 @@ final class Hooks {
 
 		$title = Title::newFromText( $pageArg, $namespaceId );
 		return ( $title !== null && $title->getNamespace() === $namespaceId ) ? $title : null;
+	}
+
+	/**
+	 * The animation item's credit line, or '' when EmbeddableContent is not
+	 * loaded / the item has no facts.
+	 */
+	private static function creditHtml( Title $title, ?Parser $parser ): string {
+		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
+			return '';
+		}
+		return \EmbeddableContent\Media\AnimationCredit::creditHtml( $title, $parser );
 	}
 
 	/**

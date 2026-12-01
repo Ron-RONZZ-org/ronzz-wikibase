@@ -39,16 +39,17 @@ Three opt-in SPECS keys cover the cases a wiki-specific reason forces:
 * `replacements` — literal `[old, new]` pairs applied to the document (the
   brittle-fracture port shows the displayed zero-potential distance as the
   standard `σ` instead of the TLP's `β`, aligns the graph's tick labels to the
-  plotted scale, shortens the cover headline and hyphenates "Lennard-Jones");
-  each `old` that matches nothing is upstream drift and raises. An optional
-  `notation_note` supplies the wording the provenance comment uses.
+  plotted scale, raises the opening `σ` to 0.4 nm so the well is visible,
+  shortens the cover headline and hyphenates "Lennard-Jones"); each `old` that
+  matches nothing is upstream drift and raises. An optional `notation_note`
+  supplies the wording the provenance comment uses.
 * `mathjax_svg` — switch the MathJax bundle from CHTML to SVG output. The frame
   CSP is `font-src data:` only, so CHTML's web fonts are blocked (and log a
   CSP error); SVG output draws glyphs as paths and needs no font download.
 * `extra_script` — a self-contained script appended just before `</body>` for
   a wiki-side addition (the brittle-fracture port draws σ and ε guides on the
-  graph that follow the sliders). Optional `extra_script_note` words the
-  provenance entry.
+  graph that follow the sliders, and auto-scales the force graph to its curve
+  in pN per bond). Optional `extra_script_note` words the provenance entry.
 
 The SVG and the rest of the JavaScript are left byte-for-byte upstream.
 
@@ -193,6 +194,11 @@ SPECS: dict[str, dict[str, object]] = {
                 '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="428.8"  fill="#009">0.7</text>\n'
                 '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="446.2"  fill="#009">0.8</text>\n',
             ],
+            # The animation opened with σ = 0.1 nm, squeezing the well against
+            # the left edge of the 0-1 nm axis; start at 0.4 nm instead.
+            ["var b = 10;", "var b = 40;"],
+            ['document.getElementById("b_sb").value = 100;',
+             'document.getElementById("b_sb").value = 400;'],
             # The axis title still sat at the old label centre; centre it on the
             # graph (307..481 -> 394; width 120 -> left 334).
             ["left: 412px;", "left: 334px;"],
@@ -213,12 +219,12 @@ SPECS: dict[str, dict[str, object]] = {
             "  cover headline was shortened to 'Lennard-Jones Potential' and the\n"
             "  remaining spellings were hyphenated; the graph's x-axis tick labels\n"
             "  were repositioned to the plotted scale and extended to 0.8 nm, the\n"
-            "  y-axis tick labels were aligned to the plotted scale, and the axis\n"
-            "  title centred;"
+            "  y-axis tick labels were aligned to the plotted scale, the axis title\n"
+            "  centred, and the opening σ raised from 0.1 to 0.4 nm;"
         ),
         # Mark σ on the energy/force graph, following the b slider.
         "extra_script": """<script>
-/* Wiki port: mark \u03c3 (zero-potential separation) and \u03b5 (well depth) on the graph. */
+/* Wiki port: mark \u03c3 and \u03b5, and scale the force graph to its curve. */
 (function () {
   var svg = document.querySelector('#p2 svg');
   if (!svg) return;
@@ -244,7 +250,7 @@ SPECS: dict[str, dict[str, object]] = {
   var capTop = el('line', { stroke: '#080', 'stroke-width': 1 });
   var capBot = el('line', { stroke: '#080', 'stroke-width': 1 });
   var epsLabel = el('text', { id: 'epsilon-label', 'font-family': 'sans-serif',
-    'font-size': 12, 'font-style': 'italic', fill: '#080' });
+    'font-size': 12, 'font-style': 'italic', 'text-anchor': 'middle', fill: '#080' });
   epsLabel.textContent = '\u03b5';
   group.appendChild(vert);
   group.appendChild(capTop);
@@ -273,30 +279,81 @@ SPECS: dict[str, dict[str, object]] = {
     capBot.setAttribute('x2', xm + 4);
     capBot.setAttribute('y1', y1);
     capBot.setAttribute('y2', y1);
-    epsLabel.setAttribute('x', xm + 6);
-    epsLabel.setAttribute('y', Math.max((y0 + y1) / 2 + 4, 192));
+    epsLabel.setAttribute('x', xm);
+    epsLabel.setAttribute('y', Math.max(y1 + 12, 212));
   }
+
+  /* The force curve is dU/dx in kJ mol-1 per 0.01 nm; the graph plots it
+     against a fixed yMax of 5, so it hugs the axis and the upstream
+     5000..-5000 ticks are meaningless. Scale the axis to the curve and label
+     it per bond: 1 kJ mol-1 nm-1 = 1.6605 pN per bond, so F_pN = 166.054*y
+     and the maximum is 397.9*a/b pN. The top tick (0.8 of the half-range)
+     is that maximum. */
+  var ENERGY_YMAX = Number(yMax);
+
+  function niceStep(x) {
+    var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10));
+    var m = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 10];
+    for (var i = 0; i < c.length; i++) if (m <= c[i]) return c[i] * p;
+    return 10 * p;
+  }
+
+  function forceScale() {
+    var fmax = 397.9 * Number(a) / Number(b);   // pN per bond
+    var step = niceStep(fmax / 5);
+    var top = 5 * step;
+    yMax = 2.5 * top / 166.054;                 // code units for +/-top pN
+    return { step: step, top: top };
+  }
+
+  function setForceLabels(sc) {
+    for (var i = 1; i <= 11; i++) {
+      document.getElementById('yy' + i).textContent = String(+((6 - i) * sc.step).toFixed(2));
+    }
+    document.getElementById('scale_mc').innerHTML = 'Force /pN per bond';
+  }
+
   place();
 
-  function wrap(name) {
-    var original = window[name];
-    window[name] = function (v) { original(v); place(); };
+  function afterSlider() {
+    if (gchoice == 1) {
+      var sc = forceScale();
+      doForceGraph();
+      setForceLabels(sc);
+    }
+    place();
   }
-  wrap('bsb_sb_change');
-  wrap('asb_sb_change');
 
-  /* \u03b5 is a well depth: only the energy graph has one. */
+  function wrapSlider(name) {
+    var original = window[name];
+    window[name] = function (v) { original(v); afterSlider(); };
+  }
+  wrapSlider('bsb_sb_change');
+  wrapSlider('asb_sb_change');
+
   function showEps(show) { group.style.display = show ? '' : 'none'; }
   var energy = window.energy_btn_onRelease;
-  window.energy_btn_onRelease = function () { energy(); showEps(true); };
+  window.energy_btn_onRelease = function () {
+    yMax = ENERGY_YMAX;
+    energy();
+    place();
+    showEps(true);
+  };
   var force = window.force_btn_onRelease;
-  window.force_btn_onRelease = function () { force(); showEps(false); };
+  window.force_btn_onRelease = function () {
+    var sc = forceScale();
+    force();
+    setForceLabels(sc);
+    showEps(false);
+  };
   showEps(true);
 })();
 </script>""",
         "extra_script_note": (
             "a small appended script marks the zero-potential separation \u03c3 and\n"
-            "  the well depth \u03b5 on the graph (guides that follow the sliders);"
+            "  the well depth \u03b5 on the graph (guides that follow the sliders), and\n"
+            "  auto-scales the force graph to its curve in pN per bond;"
         ),
         # The frame CSP is font-src data: only, so CHTML web fonts are blocked.
         "mathjax_svg": True,

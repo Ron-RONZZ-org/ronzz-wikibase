@@ -1021,6 +1021,134 @@ async function main() {
 			}, layoutTitle).catch(() => {});
 		}
 
+		// --- Subpages section + tall-figure grouping across hidden blocks ---
+		// The parent lists its children in an auto-appended == Subpages ==
+		// section before References, with the Practice tree in its own
+		// subsection. Two tall figures in two separate collapsible blocks
+		// must each stay in their OWN block (they used to be merged into the
+		// first block's figure row, anchor=null in both).
+		const subpageParent = `Subpage UX ${Date.now()}`;
+		const subpageChild = `${subpageParent}/Child`;
+		const practiceChild = `${subpageParent}/Practice/Exercise A`;
+		const subpageFigure = `[[File:${creditFile}|thumb|right|${longCaption}]]`;
+		const subpageText = [
+			'Intro.',
+			'== First block ==',
+			'{{Hidden solution}}',
+			subpageFigure,
+			'{{End hidden}}',
+			'== Second block ==',
+			'{{Hidden solution}}',
+			subpageFigure,
+			'{{End hidden}}',
+			'== References ==',
+			'<references />',
+		].join('\n');
+		await page.evaluate(async ([parent, child, practice, text]) => {
+			await new Promise((r) => mw.loader.using('mediawiki.api', r));
+			const api = new mw.Api();
+			for (const [title, body] of [
+				[child, 'Child page.'],
+				[practice, 'Practice page.'],
+				[parent, text],
+			]) {
+				await api.postWithToken('csrf', { action: 'edit', title, text: body, createonly: true });
+			}
+		}, [subpageParent, subpageChild, practiceChild, subpageText]);
+		try {
+			await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(subpageParent.replace(/ /g, '_'))}`,
+				{ waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#mw-content-text figure', { timeout: 15000 });
+			const subpageState = await page.evaluate(() => {
+				const subpagesHeading = document.getElementById('Subpages');
+				const practiceHeading = document.getElementById('Practice');
+				const references = document.getElementById('References');
+				const links = [ ...document.querySelectorAll('.wb-subpages a') ]
+					.map((a) => a.textContent.trim());
+				return {
+					hasSubpages: !!subpagesHeading,
+					hasPractice: !!practiceHeading,
+					beforeReferences: !!subpagesHeading && !!references
+						&& (subpagesHeading.compareDocumentPosition(references)
+							& Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+					links,
+				};
+			});
+			if (!subpageState.hasSubpages || !subpageState.hasPractice) {
+				failures.push(`Subpages section missing (subpages=${subpageState.hasSubpages}, practice=${subpageState.hasPractice})`);
+			} else if (!subpageState.beforeReferences) {
+				failures.push('the Subpages section is not before the References heading');
+			} else if (!subpageState.links.includes('Child') || !subpageState.links.includes('Exercise A')) {
+				failures.push(`Subpages links wrong: ${JSON.stringify(subpageState.links)}`);
+			} else {
+				console.log('[ok] Subpages section lists the child + Practice leaf before References');
+			}
+
+			// Expand both collapsibles, then re-run the layout pass: each
+			// figure must land in its own block's row.
+			await page.evaluate(() => {
+				document.querySelectorAll('.mw-collapsible .mw-collapsible-toggle').forEach((t) => t.click());
+			});
+			await page.waitForTimeout(300);
+			const figureState = await page.evaluate(() => {
+				if (mw.embeddableContent?.contentLayout?.layoutTallFigures) {
+					mw.embeddableContent.contentLayout.layoutTallFigures();
+				}
+				const blocks = [ ...document.querySelectorAll('#mw-content-text .mw-collapsible') ];
+				const figures = blocks.map((b) => b.querySelector('figure')).filter(Boolean);
+				return {
+					blocks: blocks.length,
+					figures: figures.length,
+					ownBlocks: figures.map((f) => blocks.indexOf(f.closest('.mw-collapsible'))),
+					rowSizes: figures.map((f) => {
+						const row = f.closest('.wb-figure-row');
+						return row ? row.querySelectorAll('figure').length : 0;
+					}),
+					rowParents: figures.map((f) => {
+						const row = f.closest('.wb-figure-row');
+						return row ? blocks.indexOf(row.closest('.mw-collapsible')) : -1;
+					}),
+				};
+			});
+			if (figureState.figures !== 2) {
+				failures.push(`expected 2 tall figures in the hidden blocks, found ${figureState.figures}`);
+			} else if (figureState.ownBlocks.join(',') !== '0,1') {
+				failures.push(`a figure left its own collapsible: ${JSON.stringify(figureState.ownBlocks)}`);
+			} else if (figureState.rowSizes.some((n) => n !== 1)) {
+				failures.push(`figures from different blocks share a row: ${JSON.stringify(figureState.rowSizes)}`);
+			} else if (figureState.rowParents.join(',') !== '0,1') {
+				failures.push(`a figure row was moved into the other block: ${JSON.stringify(figureState.rowParents)}`);
+			} else {
+				console.log('[ok] tall figures in separate hidden blocks stay in their own rows');
+			}
+		} finally {
+			await page.evaluate(async ([parent, child, practice]) => {
+				await new Promise((r) => mw.loader.using('mediawiki.api', r));
+				const api = new mw.Api();
+				for (const title of [child, practice, parent]) {
+					try {
+						await api.postWithToken('csrf', { action: 'delete', title, format: 'json' });
+					} catch (e) { /* best-effort cleanup */ }
+				}
+			}, [subpageParent, subpageChild, practiceChild]).catch(() => {});
+		}
+
+		// Read-only check on a real parent page: Ordinary derivative has a
+		// /Practice/ tree but no page of its own, so the group heading is the
+		// only link to it.
+		await page.goto(`${BASE_URL}/wiki/Ordinary_derivative`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		const ordinarySubpages = await page.evaluate(() => ({
+			subpages: !!document.getElementById('Subpages'),
+			practice: !!document.getElementById('Practice'),
+			link: [ ...document.querySelectorAll('.wb-subpages a') ]
+				.some((a) => (a.getAttribute('href') || '').includes('Calculation_and_plotting')),
+		}));
+		if (!ordinarySubpages.subpages || !ordinarySubpages.practice || !ordinarySubpages.link) {
+			failures.push(`Ordinary derivative Subpages section wrong: ${JSON.stringify(ordinarySubpages)}`);
+		} else {
+			console.log('[ok] Ordinary derivative lists its /Practice/ tree under === Practice ===');
+		}
+
 		// --- Selection interlinking: toolbar + #wb-sel= arrival highlight --
 		// Select text in a classic page paragraph: two icon buttons appear
 		// (link / share). The link copies a bare [[Page#wb-sel=…]] and that

@@ -24,9 +24,11 @@ PROPERTY_KINDS = {
     "source URL": ("provenance", "sourceUrl"),
     "source": ("provenance", "source"),
     "date": ("provenance", "date"),
-    # Issue follow-up: content-subject properties (math 'describes', code
-    # 'implementation of'); both align to Wikidata main subject (P921).
-    "describes": ("describes", None),
+    # Content-subject properties: the generalized 'topic' (formerly
+    # 'describes' — same property id; math expressions and animations both
+    # use it) and code 'implementation of'; both align to Wikidata main
+    # subject (P921).
+    "topic": ("describes", None),
     "implementation of": ("implementationOf", None),
     # Math accompanying note (rich wikitext rendered below the expression).
     "note": ("note", None),
@@ -100,7 +102,7 @@ PERSON_PROPERTY_KINDS = {
     # Image attribution (upload enhancements): free-text author + license
     # notes on the portrait/logo, stored as item statements (P2093-aligned
     # author name string + unaligned license info).
-    "image author": "imageAuthor",
+    "author name": "imageAuthor",
     "additional license information": "imageLicenseInfo",
 }
 
@@ -138,7 +140,7 @@ COLLECTIVE_PROPERTY_KINDS = {
     "license": "license",
     # Image attribution (upload enhancements): shared with the person/software
     # image facts (same property ids).
-    "image author": "imageAuthor",
+    "author name": "imageAuthor",
     "additional license information": "imageLicenseInfo",
 }
 
@@ -312,7 +314,7 @@ FOSS_PROPERTY_KINDS = {
     "image": "image",
     # Image attribution (upload enhancements): shared with the person
     # portrait vocabulary (same property ids).
-    "image author": "imageAuthor",
+    "author name": "imageAuthor",
     "additional license information": "imageLicenseInfo",
 }
 
@@ -344,6 +346,12 @@ IMAGE_CLASS_KINDS = {
     "image": "image",
 }
 
+# Animations: the class of an Animation: page's item (the entity carries the
+# authorship/licence/topic facts and is sitelinked to the page).
+ANIMATION_CLASS_KINDS = {
+    "animation": "animation",
+}
+
 # Access files (PDF/EPUB/HTML/…) uploaded through the AddSource access
 # editor are itemized like uploads: a sitelinked `access file` item carries
 # the File: URL + license, and the source links via `has access file`.
@@ -354,7 +362,7 @@ ACCESS_FILE_CLASS_KINDS = {
 IMAGE_PROPERTY_KINDS = {
     "image": "image",
     "license": "license",
-    "image author": "imageAuthor",
+    "author name": "imageAuthor",
     "image source": "imageSource",
     "additional license information": "imageLicenseInfo",
     "rights basis": "rightsBasis",
@@ -489,6 +497,11 @@ def build_config(
         if label in class_ids:
             access_file_classes[kind] = class_ids[label]
 
+    animation_classes: dict[str, str] = {}
+    for label, kind in ANIMATION_CLASS_KINDS.items():
+        if label in class_ids:
+            animation_classes[kind] = class_ids[label]
+
     image_props: dict[str, str] = {}
     for label, kind in IMAGE_PROPERTY_KINDS.items():
         if label in property_ids:
@@ -618,6 +631,7 @@ def build_config(
         "softwareClasses": software_classes,
         "imageClasses": image_classes,
         "imageProperties": image_props,
+        "animationClasses": animation_classes,
         "accessFileClasses": access_file_classes,
         "fictionalCharacterClasses": fictional_character_classes,
         "fictionalCharacterProperties": fictional_character_props,

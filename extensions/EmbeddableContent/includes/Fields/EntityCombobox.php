@@ -18,7 +18,9 @@ use EmbeddableContent\EmbeddableContentConfig;
  *  - the `data-wb-classes` scope (see OOUIComboboxField + entitysuggest.js)
  *    is set consistently, and
  *  - the multi-value marker (`wb-entity-combobox-multi`) is set from one
- *    flag instead of by string concatenation.
+ *    flag instead of by string concatenation, and
+ *  - the File-item exclusion (`wbExcludeFileItems`) rides the same widget
+ *    spec, so a field opting out of File: entities cannot lose the flag.
  *
  * @license GPL-2.0-or-later
  */
@@ -42,6 +44,7 @@ final class EntityCombobox {
 			'cssclass' => 'wb-entity-combobox' . ( $multi ? ' wb-entity-combobox-multi' : '' ),
 			'class' => OOUIComboboxField::class,
 			'wbClasses' => array_values( array_filter( $classIds ) ),
+			'wbExcludeFileItems' => false,
 		], $extra );
 	}
 

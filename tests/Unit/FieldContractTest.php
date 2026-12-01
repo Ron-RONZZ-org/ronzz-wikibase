@@ -37,7 +37,7 @@ class FieldContractTest extends TestCase {
 		$this->assertIsArray( $contract );
 		$this->assertSame( FieldContract::VERSION, $contract['version'] );
 		$this->assertSame(
-			[ 'special-content', 'citation-source', 'semantic-entity' ],
+			[ 'special-content', 'citation-source', 'semantic-entity', 'animation' ],
 			array_keys( $contract['flows'] )
 		);
 		// Every entry carries a field list and a required-on-create list.

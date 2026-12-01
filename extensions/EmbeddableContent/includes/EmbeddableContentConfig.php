@@ -70,6 +70,16 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * The generalized subject property — `topic` (the property formerly
+	 * labelled `describes`, used by math expressions, animations and works).
+	 * Falls back to the legacy config key for an instance whose config map
+	 * predates the rename.
+	 */
+	public function topicPropertyId(): ?string {
+		return $this->optionalString( 'topic' ) ?? $this->describesPropertyId();
+	}
+
+	/**
 	 * Content-subject property for code snippets ('implementation of').
 	 * Nullable: absent on instances seeded before this property existed.
 	 */
@@ -245,6 +255,15 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * The free-text author-name property (the property formerly labelled
+	 * `image author`, now shared by images and animations). Null when the
+	 * instance was seeded without it.
+	 */
+	public function authorNamePropertyId(): ?string {
+		return $this->optionalStringMap( 'imageProperties' )['imageAuthor'] ?? null;
+	}
+
+	/**
 	 * Rights-basis combobox options (label => item id), seeded as
 	 * `rights basis`-class items. Empty when the instance was seeded
 	 * without the rights-basis vocabulary.
@@ -284,6 +303,16 @@ class EmbeddableContentConfig {
 	 */
 	public function accessFileClasses(): array {
 		return $this->requireStringMap( 'accessFileClasses', [ 'accessFile' ] );
+	}
+
+	/**
+	 * Animation class ids (the class of an Animation: page's item). Empty on
+	 * an instance seeded before the animation class existed.
+	 *
+	 * @return array<string,string> canonical key => item id
+	 */
+	public function animationClasses(): array {
+		return $this->optionalStringMap( 'animationClasses' );
 	}
 
 	/**

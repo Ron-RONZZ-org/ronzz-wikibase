@@ -114,6 +114,11 @@ class Hooks {
 			return;
 		}
 
+		// The Animation: page's "Edit metadata" action, next to Edit.
+		if ( $title->getNamespace() === self::animationNamespace() ) {
+			self::addAnimationMetadataAction( $skin, $title, $links );
+		}
+
 		// The "Add section" page action on every classic article page.
 		if ( self::isClassicArticleTitle( $title ) ) {
 			self::addSectionAction( $skin, $title, $links );
@@ -259,6 +264,14 @@ class Hooks {
 			\MediaWiki\Context\RequestContext::getMain()->getTitle()
 		);
 		\EmbeddableContent\Flow\PageItemCreator::handle(
+			$wikiPage,
+			$user,
+			$flags
+		);
+		// A new Animation: page (a complete HTML document) gets its semantic
+		// item automatically; the facts are filled from the page banner /
+		// Special:UpdateAnimationInfo.
+		\EmbeddableContent\Flow\AnimationItemCreator::handle(
 			$wikiPage,
 			$user,
 			$flags
@@ -653,6 +666,10 @@ class Hooks {
 		$title = $out->getTitle();
 		if ( $title === null ) {
 			return;
+		}
+
+		if ( $out->isArticle() && $title->getNamespace() === self::animationNamespace() ) {
+			self::wireAnimationFacts( $out, $title );
 		}
 
 		// Source:<label>/archivedText: the automatic-archive disclaimer
@@ -1179,6 +1196,59 @@ class Hooks {
 	}
 
 	/**
+	 * The auto-appended `== Subpages ==` section on a classic article page.
+	 *
+	 * OutputPageBeforeHTML (not ParserAfterTidy) because the list depends on
+	 * OTHER pages: a parser-cache entry would go stale the moment a subpage
+	 * is created or deleted, while this pass runs per view on the cached
+	 * article HTML. The section is inserted immediately before the page's
+	 * References heading (or appended when it has none).
+	 *
+	 * The translation copies (`/fr`, `/eo`, …) and the Source access
+	 * archive (`/archivedText`) are not content children and are skipped.
+	 */
+	public static function onOutputPageBeforeHTML( OutputPage $out, string &$text ): void {
+		if ( !$out->isArticle() || $out->getRequest()->getInt( 'diff' ) !== 0 ) {
+			return;
+		}
+		$title = $out->getTitle();
+		if ( $title === null || !self::isClassicArticleTitle( $title ) ) {
+			return;
+		}
+		$subpages = [];
+		foreach ( $title->getSubpages() ?? [] as $subpage ) {
+			if ( $subpage instanceof \MediaWiki\Title\Title ) {
+				$subpages[] = $subpage->getPrefixedText();
+			}
+		}
+		if ( $subpages === [] ) {
+			return;
+		}
+		$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
+		$excluded = $config instanceof \EmbeddableContent\EmbeddableContentConfig
+			? $config->fallbackLanguages()
+			: [ 'en', 'fr', 'eo' ];
+		$excluded[] = 'archivedText';
+		$language = $out->getLanguage();
+		$subpagesLabel = wfMessage( 'embeddablecontent-subpages' )
+			->inLanguage( $language )->text();
+		// The page HEADING is written in the content language (the article
+		// text), not the reader's UI language — match the content-language
+		// label so a French reader of an English page still finds == References ==.
+		$references = wfMessage( 'references' )->inContentLanguage();
+		$referencesLabel = $references->exists() ? $references->text() : 'References';
+		$text = \EmbeddableContent\Spec\SubpagesSection::inject(
+			$text,
+			$title->getPrefixedText(),
+			$subpages,
+			$subpagesLabel,
+			$referencesLabel,
+			$excluded,
+			static fn ( string $prefixed ): string => Title::newFromText( $prefixed )?->getLocalURL() ?? ''
+		);
+	}
+
+	/**
 	 * Adds the automatic section anchors to the parsed HTML: a heading whose
 	 * generated id contains math or an illegal fragment character gets an
 	 * empty `<span id="…">` derived by Spec\SectionAnchor, so the per-section
@@ -1410,6 +1480,102 @@ class Hooks {
 			}
 		}
 		return false;
+	}
+
+	/** The Animation: namespace id (defined by the instance LocalSettings). */
+	private static function animationNamespace(): int {
+		return defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
+	}
+
+	/**
+	 * The missing-authorship banner on an Animation: page: no item, or an
+	 * item without an author or a licence. The Fix button opens
+	 * Special:UpdateAnimationInfo for the page.
+	 */
+	private static function wireAnimationFacts( OutputPage $out, Title $title ): void {
+		$fixUrl = SpecialPage::getTitleFor(
+			'UpdateAnimationInfo',
+			$title->getPrefixedText()
+		)->getFullURL();
+		$item = \EmbeddableContent\Media\AnimationCredit::itemForTitle( $title );
+		if ( $item === null ) {
+			$message = wfMessage( 'embeddablecontent-animation-no-item' );
+		} elseif ( \EmbeddableContent\Media\AnimationCredit::missingAuthorship( $title ) ) {
+			$message = wfMessage( 'embeddablecontent-animation-banner' );
+		} else {
+			return;
+		}
+		$html = '<div id="wb-animation-facts-banner" class="wb-animation-facts-banner">'
+			. Html::warningBox(
+				'<p>' . $message->escaped() . '</p>'
+				. '<p><a class="mw-ui-button mw-ui-progressive" href="'
+				. htmlspecialchars( $fixUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) . '">'
+				. wfMessage( 'embeddablecontent-animation-banner-fix' )->escaped()
+				. '</a></p>'
+			)
+			. '</div>';
+		$out->prependHTML( $html );
+	}
+
+	/**
+	 * The "Edit metadata" view action next to Edit (the Animation page's
+	 * facts live on its sitelinked item; Special:UpdateAnimationInfo edits
+	 * them with a diff against the item's current statements).
+	 *
+	 * @param array<string,array<string,mixed>> &$links
+	 */
+	private static function addAnimationMetadataAction(
+		SkinTemplate $skin,
+		Title $title,
+		array &$links
+	): void {
+		if ( !isset( $links['views'] ) ) {
+			return;
+		}
+		$action = [
+			'class' => 'ca-wb-animation-metadata',
+			'text' => $skin->msg( 'embeddablecontent-animation-editmetadata' )->text(),
+			'href' => SpecialPage::getTitleFor(
+				'UpdateAnimationInfo',
+				$title->getPrefixedText()
+			)->getFullURL(),
+		];
+		$views = [];
+		$placed = false;
+		foreach ( $links['views'] as $key => $value ) {
+			$views[$key] = $value;
+			if ( $key === 'edit' ) {
+				$views['animationmetadata'] = $action;
+				$placed = true;
+			}
+		}
+		if ( !$placed ) {
+			$views['animationmetadata'] = $action;
+		}
+		$links['views'] = $views;
+	}
+
+	/**
+	 * `action=raw` on an Animation: page carries the generated provenance
+	 * comment at the top (after the doctype — a comment BEFORE the doctype
+	 * triggers quirks mode). This is the "Download source" content; the
+	 * Edit form reads the database text and never sees the comment.
+	 */
+	public static function onRawPageViewBeforeOutput( $rawPage, string &$text ): void {
+		if ( !is_object( $rawPage ) || !method_exists( $rawPage, 'getTitle' ) ) {
+			return;
+		}
+		$title = $rawPage->getTitle();
+		if ( $title === null || $title->getNamespace() !== self::animationNamespace() ) {
+			return;
+		}
+		if ( !\EmbeddableContent\Spec\AnimationContent::looksLikeHtml( $text ) ) {
+			return;
+		}
+		$text = \EmbeddableContent\Media\AnimationCredit::prependComment(
+			$text,
+			\EmbeddableContent\Media\AnimationCredit::commentForTitle( $title )
+		);
 	}
 
 	/**

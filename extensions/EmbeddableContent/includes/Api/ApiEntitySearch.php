@@ -52,7 +52,15 @@ class ApiEntitySearch extends ApiBase {
 		$limit = (int)min( $params['limit'], self::MAX_LIMIT );
 
 		$classIds = EntityClassFilter::parseItemIds( (string)$params['classes'] );
-		$entries = $this->search->search( $term, (string)$params['language'], $limit, $classIds );
+		// `exclude=file` drops File: page items (image/access-file entities).
+		$excludeFileItems = (string)$params['exclude'] === 'file';
+		$entries = $this->search->search(
+			$term,
+			(string)$params['language'],
+			$limit,
+			$classIds,
+			$excludeFileItems
+		);
 
 		$this->getResult()->addValue( null, 'searchinfo', [ 'search' => $term ] );
 		$this->getResult()->addValue( null, 'search', $entries );
@@ -79,6 +87,14 @@ class ApiEntitySearch extends ApiBase {
 				self::PARAM_REQUIRED => false,
 				self::PARAM_DFLT => '',
 				self::PARAM_MAX_BYTES => 2000,
+			],
+			// `file` drops items representing File: pages (the AddMath
+			// `describes` combobox); absent/empty = no exclusion.
+			'exclude' => [
+				self::PARAM_TYPE => 'string',
+				self::PARAM_REQUIRED => false,
+				self::PARAM_DFLT => '',
+				self::PARAM_MAX_BYTES => 20,
 			],
 			'limit' => [
 				self::PARAM_TYPE => 'limit',

@@ -6,6 +6,7 @@ namespace EmbeddableContent\Upload;
 
 use DataValues\StringValue;
 use EmbeddableContent\EmbeddableContentConfig;
+use EmbeddableContent\Spec\FileLabelSuffix;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -94,7 +95,7 @@ final class AccessFileItemCreator {
 		}
 
 		$item = new Item();
-		$item->setLabel( 'en', $title->getText() );
+		$item->setLabel( 'en', FileLabelSuffix::apply( $title->getText() ) );
 		if ( $description !== '' ) {
 			$item->setDescription( 'en', mb_substr( $description, 0, 2000 ) );
 		}
