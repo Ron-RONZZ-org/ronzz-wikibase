@@ -8,6 +8,7 @@ use DataValues\StringValue;
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\EntityClassFilter;
 use EmbeddableContent\ItemIdentityPolicy;
+use EmbeddableContent\Spec\FileLabelSuffix;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -54,7 +55,8 @@ use Wikimedia\Rdbms\DBError;
 final class ImageItemCreator {
 
 	/**
-	 * @param string $label item label (the file name without extension)
+	 * @param string $label item label (the file name without extension); the
+	 *  ` (File)` disambiguation suffix is appended on create
 	 * @param string $filePageName "File:Example.jpg" (prefixed, space-normalized)
 	 * @param string|null $license license item id ("Q42"), or null
 	 * @param bool $replaceExistingFacts replace the provided facts on an existing item
@@ -92,10 +94,12 @@ final class ImageItemCreator {
 		if ( $label === '' ) {
 			return null;
 		}
+		$legacyLabel = $label;
+		$label = FileLabelSuffix::apply( $label );
 
 		$existing = self::findSitelinkedItemId( $filePageName );
 		if ( $existing === null ) {
-			$existing = self::findReusableLabelMatch( $label, $filePageName, $config );
+			$existing = self::findReusableLabelMatch( $label, $legacyLabel, $filePageName, $config );
 		}
 		if ( $existing !== null ) {
 			self::assertSitelink( $existing, $filePageName, $user, $editSummary );
@@ -473,10 +477,17 @@ final class ImageItemCreator {
 	 */
 	private static function findReusableLabelMatch(
 		string $label,
+		string $legacyLabel,
 		string $filePageName,
 		EmbeddableContentConfig $config
 	): ?string {
 		$candidate = self::findItemIdByLabel( $label );
+		// Items created before the ` (File)` suffix (or before the backfill
+		// ran) still carry the bare label; identity (not label) decides the
+		// reuse, so the legacy label is a valid lookup key too.
+		if ( $candidate === null && $legacyLabel !== $label ) {
+			$candidate = self::findItemIdByLabel( $legacyLabel );
+		}
 		if ( $candidate === null ) {
 			return null;
 		}
