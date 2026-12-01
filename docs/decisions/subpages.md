@@ -56,6 +56,15 @@ titles contained `/` at the switch (`French Literature/fr`,
    the parent page is ordinary content, not configuration. The breadcrumb
    appears on a child once its parent page exists.
 
+## The auto-appended `== Subpages ==` section (2026-12)
+
+The title-derived hierarchy is now visible on the PARENT too: classic article
+pages get an auto-appended `== Subpages ==` section (before References), with
+the `/Practice/` tree in a `=== Practice ===` subsection with leaf labels.
+Translation copies and `/archivedText` are skipped; the section is injected in
+`OutputPageBeforeHTML` (not the parser) so a new subpage shows immediately.
+See `docs/decisions/classic-page-subpages-section.md`.
+
 ## Consequences
 
 - Breadcrumbs appear on the existing subpages once the parent page exists;

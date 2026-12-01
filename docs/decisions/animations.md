@@ -112,6 +112,19 @@ add script/style origins inside the iframe, nothing else on the wiki may load
 from a CDN. The frame's CSP still keeps `connect-src 'none'`, so an allowlisted
 CDN can serve code but no data can be posted out.
 
+### Semantic item, credits and provenance (2026-12)
+
+Each complete-HTML `Animation:` page now gets a sitelinked item
+(`<leaf title> (Animation)`, `instance of animation`) holding the authorship
+facts (author entities or free text, source/source URL, year, licence,
+additional licence information, topic). `action=addanimation` and the MCP
+`animation-create`/`animation-update` tools create/update the page and the item
+together; `Special:UpdateAnimationInfo` edits the facts with the page-open
+snapshot diff; a banner names a missing author or licence. The embed caption
+and page view carry the `author · licence · source` credit, and `action=raw`
+gets a generated provenance comment after the doctype (never before it — that
+would trigger quirks mode). See `docs/decisions/animation-entities.md`.
+
 ## Consequences
 
 - New animations are page edits (history, diffs, watchlists, protection,

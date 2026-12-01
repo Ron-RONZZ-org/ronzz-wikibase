@@ -105,6 +105,14 @@ fullscreen. The glyphs are OOUI SVGs used as CSS masks (theme `currentColor`).
   it into view and wraps it in `.wb-sel-highlight`. The highlight persists
   until a click or Esc.
 
+## Follow-up: figures inside separate collapsed blocks (2026-12)
+
+The tall-figure grouping keyed only on the next run break. Two figures inside
+two `{{Hidden solution}}` blocks each have no following sibling (`anchor=null`),
+so the second block's figure was moved into the FIRST block's centred row. The
+grouping now requires BOTH the same run break and the same parent container.
+See `extensions/EmbeddableContent/resources/contentlayout.js`.
+
 ## Consequences
 
 - **Server output changed** (`FileOpenLink` skips images): a parser-cache

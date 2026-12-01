@@ -2692,9 +2692,12 @@ report). See `SimpleMathJax/VENDORED.md`.
   - **Tall figures** — `contentlayout.js` measures the text lines beside a
     float (Range client rects in the float's vertical band) and moves the
     figure below the text into ONE centred `.wb-figure-row` when the text
-    ends >100 px above the figure's bottom; consecutive qualifying figures
-    share the row. Original positions are restored from a placeholder
-    comment before every debounced resize re-measure.
+    ends >100 px above the figure's bottom; qualifying figures share a row
+    only when they share BOTH the next run break and the parent container (a
+    figure inside a collapsed block has no following sibling — grouping on
+    the null anchor alone merged figures from different blocks). Original
+    positions are restored from a placeholder comment before every debounced
+    resize re-measure.
   - **Selection interlinking** — `ext.embeddableContent.selectionlinks`
     (`resources/selectionlinks.js|css`) shows a two-button toolbar on a text
     selection (link / share; the copy-wikitext action was dropped — the
@@ -2705,3 +2708,39 @@ report). See `SimpleMathJax/VENDORED.md`.
     (`{t,p,s,h}`), finds the text (whitespace/case-normalized, context- and
     heading-scored), scrolls it into view and wraps it in
     `.wb-sel-highlight` until a click or Esc.
+
+## 2026-12 batch: File labels, classic-page subpages, animation entities
+
+- **File: item labels** carry a ` (File)` suffix (`Spec/FileLabelSuffix`;
+  `ImageItemCreator` / `AccessFileItemCreator`), with
+  `maintenance/backfillFileItemLabels.php` (`--dry-run`/`--apply`/`--verify`)
+  for the existing items. Identity stays the File: page sitelink; the label
+  lookup also tries the legacy un-suffixed label.
+- **`Special:AddMath`'s subject field excludes File entities**: the combobox
+  sends `action=entitysearch&exclude=file` (`EntityTermSearch` skips items
+  sitelinked to a File: page, or `instance of` the image class), and the web /
+  API / MCP write paths reject a File id (`Media/FileEntity`). The property
+  formerly labelled `describes` is now **topic** (alias `describes`);
+  `maintenance/renameVocabularyTerms.php` performs the production rename
+  before re-seeding, and the AddMath field is labelled Topic.
+- **Classic pages list their subpages** in an auto-appended `== Subpages ==`
+  section before References (`Spec/SubpagesSection` +
+  `Hooks::onOutputPageBeforeHTML`). Direct subpages keep their relative path;
+  `/Practice/*` descendants go under `=== Practice ===` with leaf labels;
+  translation copies and `/archivedText` are skipped.
+- **Animation entities**: every complete-HTML `Animation:` page gets a
+  sitelinked item (`<leaf> (Animation)`, `instance of animation`) holding the
+  authorship facts (author free text/entities, source/source URL, year,
+  licence, additional licence information, topic). The layer is in
+  EmbeddableContent: `Flow/AnimationItemWriter`, `Flow/AnimationFlowService`,
+  `Api/ApiAddAnimation` (`action=addanimation` + `-fields`, in the canonical
+  field contract), `Spec/SpecialUpdateAnimationInfo` (snapshot diff + blank
+  clears), `Media/AnimationCredit` (the credit line and the `action=raw`
+  provenance comment, inserted after the doctype), the missing-authorship
+  banner + Edit metadata action in `Hooks`, and
+  `maintenance/backfillAnimationItems.php` for the existing pages. The
+  Animations extension renders the credit in the embed caption and the page
+  view (guarded `class_exists`). See `docs/decisions/animation-entities.md`.
+- **Author name**: the free-text author property (`image author`) is now
+  labelled **author name** with `image author` as an alias, shared by image
+  and animation facts (same rename script; config key `imageAuthor`).
