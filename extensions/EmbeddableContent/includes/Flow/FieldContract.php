@@ -62,6 +62,7 @@ final class FieldContract {
 						static fn ( string $kind ): array => AnimationFieldMap::ALL_FIELDS,
 						static fn ( string $kind ): array => AnimationFieldMap::requiredOnCreate()
 					),
+					'clearableFields' => AnimationFieldMap::CLEARABLE_FIELDS,
 				],
 			],
 		];

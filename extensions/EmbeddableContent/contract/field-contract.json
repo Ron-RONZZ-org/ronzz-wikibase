@@ -757,7 +757,17 @@
                         "content"
                     ]
                 }
-            }
+            },
+            "clearableFields": [
+                "attributedTo",
+                "author",
+                "source",
+                "sourceUrl",
+                "year",
+                "license",
+                "licenseInfo",
+                "topic"
+            ]
         }
     }
 }
