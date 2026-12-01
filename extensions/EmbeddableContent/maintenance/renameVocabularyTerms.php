@@ -8,6 +8,7 @@ namespace EmbeddableContent\Maintenance;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\Property;
+use Wikibase\DataModel\Entity\PropertyId;
 use Wikibase\Lib\Store\MatchingTermsLookup;
 use Wikibase\Lib\TermIndexEntry;
 use Wikibase\Repo\WikibaseRepo;
@@ -100,7 +101,7 @@ class RenameVocabularyTerms extends Maintenance {
 				$problems++;
 				continue;
 			}
-			$property = WikibaseRepo::getEntityLookup()->getEntity( $id );
+			$property = WikibaseRepo::getEntityLookup()->getEntity( new PropertyId( $id ) );
 			if ( !$property instanceof Property ) {
 				$this->error( "Entity {$id} is not a property.\n" );
 				$problems++;
