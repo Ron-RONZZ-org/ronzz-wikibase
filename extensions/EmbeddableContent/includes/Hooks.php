@@ -1179,6 +1179,56 @@ class Hooks {
 	}
 
 	/**
+	 * The auto-appended `== Subpages ==` section on a classic article page.
+	 *
+	 * OutputPageBeforeHTML (not ParserAfterTidy) because the list depends on
+	 * OTHER pages: a parser-cache entry would go stale the moment a subpage
+	 * is created or deleted, while this pass runs per view on the cached
+	 * article HTML. The section is inserted immediately before the page's
+	 * References heading (or appended when it has none).
+	 *
+	 * The translation copies (`/fr`, `/eo`, …) and the Source access
+	 * archive (`/archivedText`) are not content children and are skipped.
+	 */
+	public static function onOutputPageBeforeHTML( OutputPage $out, string &$text ): void {
+		if ( !$out->isArticle() || $out->getRequest()->getInt( 'diff' ) !== 0 ) {
+			return;
+		}
+		$title = $out->getTitle();
+		if ( $title === null || !self::isClassicArticleTitle( $title ) ) {
+			return;
+		}
+		$subpages = [];
+		foreach ( $title->getSubpages() ?? [] as $subpage ) {
+			if ( $subpage instanceof \MediaWiki\Title\Title ) {
+				$subpages[] = $subpage->getPrefixedText();
+			}
+		}
+		if ( $subpages === [] ) {
+			return;
+		}
+		$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
+		$excluded = $config instanceof \EmbeddableContent\EmbeddableContentConfig
+			? $config->fallbackLanguages()
+			: [ 'en', 'fr', 'eo' ];
+		$excluded[] = 'archivedText';
+		$language = $out->getLanguage();
+		$subpagesLabel = wfMessage( 'embeddablecontent-subpages' )
+			->inLanguage( $language )->text();
+		$references = wfMessage( 'references' )->inLanguage( $language );
+		$referencesLabel = $references->exists() ? $references->text() : 'References';
+		$text = \EmbeddableContent\Spec\SubpagesSection::inject(
+			$text,
+			$title->getPrefixedText(),
+			$subpages,
+			$subpagesLabel,
+			$referencesLabel,
+			$excluded,
+			static fn ( string $prefixed ): string => Title::newFromText( $prefixed )?->getLocalURL() ?? ''
+		);
+	}
+
+	/**
 	 * Adds the automatic section anchors to the parsed HTML: a heading whose
 	 * generated id contains math or an illegal fragment character gets an
 	 * empty `<span id="…">` derived by Spec\SectionAnchor, so the per-section

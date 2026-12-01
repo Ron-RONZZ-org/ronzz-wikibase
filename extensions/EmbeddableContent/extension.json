@@ -339,6 +339,7 @@
 	"Hooks": {
 		"MediaWikiServices": "main",
 		"BeforePageDisplay": "main",
+		"OutputPageBeforeHTML": "main",
 		"SkinPageReadyConfig": "main",
 		"BeforePageRedirect": "main",
 		"SkinTemplateNavigation::Universal": "main",

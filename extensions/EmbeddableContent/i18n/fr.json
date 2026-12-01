@@ -44,6 +44,7 @@
 	"embeddablecontent-add-error-config": "La carte de configuration du contenu intégrable est incomplète ; exécuter le seed.",
 	"embeddablecontent-add-error-baditemid": "Identifiant d'élément invalide pour « $1 ».",
 	"embeddablecontent-add-error-badurl": "URL de source invalide (http/https uniquement).",
+	"embeddablecontent-subpages": "Sous-pages",
 	"embeddablecontent-add-error-file-describes": "Le champ Sujet ne peut pas pointer vers une entité File: ($1). Indiquer le concept dont l'expression traite.",
 	"embeddablecontent-add-error-anon": "Les utilisateurs anonymes ne peuvent pas créer d'éléments de contenu.",
 	"embeddablecontent-add-error-save": "Échec de l'enregistrement ; vérifier la saisie et réessayer.",
