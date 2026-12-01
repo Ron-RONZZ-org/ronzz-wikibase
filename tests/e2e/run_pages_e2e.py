@@ -5751,7 +5751,11 @@ def main() -> int:
     scholarly_class = resolve("scholarly article", "item")
     quotation_class = resolve("quotation content", "item")
     math_class = resolve("mathematical expression", "item")
-    describes_prop = resolve("describes", "property")
+    # The property is labelled "topic" after the generalisation; an instance
+    # migrated from the old name still answers through the "describes" alias.
+    describes_prop = resolve_label(op, api, "topic", "property")         or resolve_label(op, api, "describes", "property")
+    if not describes_prop:
+        raise FlowError("vocabulary label not found: topic/describes")
     wikidata_id_prop = resolve("Wikidata ID", "property")
     doi_prop = resolve("DOI", "property")
     # Class-first AddSource vocabulary (issue follow-up).
