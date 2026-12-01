@@ -271,7 +271,7 @@ class ConfigBuilderTest(unittest.TestCase):
                 "instance of": "P31",
                 "image": "P32",
                 "license": "P34",
-                "image author": "P70",
+                "author name": "P70",
                 "additional license information": "P71",
                 "parent organization": "P72",
             },
