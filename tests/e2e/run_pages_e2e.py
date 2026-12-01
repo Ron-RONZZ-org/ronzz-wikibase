@@ -254,6 +254,17 @@ def resolve_label(op, api: str, label: str, entity_type: str) -> str | None:
     return None
 
 
+def author_name_prop_id(op, api: str) -> str:
+    """The free-text author property: 'author name' after the 2026-12
+    generalisation; a migrated instance still answers through the legacy
+    'image author' alias."""
+    qid = resolve_label(op, api, "author name", "property") \
+        or resolve_label(op, api, "image author", "property")
+    if not qid:
+        raise FlowError("vocabulary label not found: author name/image author")
+    return qid
+
+
 def entity_claims(op, api: str, qid: str) -> dict:
     r = api_call(op, api, {"action": "wbgetentities", "ids": qid,
                            "props": "labels|claims", "format": "json"})
@@ -3189,7 +3200,7 @@ def assert_semantic_image_item(op, base: str, api: str, consumer_qid: str, label
     claims, _ = entity_claims(op, api, consumer_qid)
     image_prop = resolve("image", "property")
     license_prop = resolve("license", "property")
-    author_prop = resolve("image author", "property")
+    author_prop = author_name_prop_id(op, api)
     info_prop = resolve("additional license information", "property")
     image_url = str(first_value(claims, image_prop) or "")
     assert file_title.replace(" ", "_") in image_url.replace(" ", "_"), \
@@ -3890,7 +3901,7 @@ def flow_upload_special_item(op, base: str, api: str, license_qid: str) -> str:
     instance_of_prop = resolve("instance of", "property")
     image_prop = resolve("image", "property")
     license_prop = resolve("license", "property")
-    author_prop = resolve("image author", "property")
+    author_prop = author_name_prop_id(op, api)
     info_prop = resolve("additional license information", "property")
     assert first_value(claims, instance_of_prop) == image_class, \
         f"{qid} instance-of != image class ({first_value(claims, instance_of_prop)})"
@@ -7131,7 +7142,7 @@ def main() -> int:
         # posted license/author values are ignored in existing mode).
         assert first_value(claims, resolve("license", "property")) is None, \
             f"{collective_reuse} must NOT gain a license statement in reuse mode"
-        assert first_value(claims, resolve("image author", "property")) is None, \
+        assert first_value(claims, author_name_prop_id(op, api)) is None, \
             f"{collective_reuse} must NOT gain an image-author statement in reuse mode"
         assert first_value(claims, resolve("additional license information", "property")) is None, \
             f"{collective_reuse} must NOT gain an additional-license-info statement in reuse mode"

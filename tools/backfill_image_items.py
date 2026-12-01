@@ -165,7 +165,11 @@ def backfill(args) -> int:
     image_class_id = find_entity_by_label(api, IMAGE_CLASS_LABEL, "item", language)
     image_prop_id = find_entity_by_label(api, IMAGE_PROP_LABEL, "property", language)
     license_prop_id = find_entity_by_label(api, LICENSE_PROP_LABEL, "property", language)
-    author_prop_id = find_entity_by_label(api, IMAGE_AUTHOR_PROP_LABEL, "property", language)
+    # The property was labelled 'image author' before the 2026-12
+    # generalisation; the current label is 'author name' (the old one is an
+    # alias on a migrated instance).
+    author_prop_id = find_entity_by_label(api, "author name", "property", language) \
+        or find_entity_by_label(api, IMAGE_AUTHOR_PROP_LABEL, "property", language)
     info_prop_id = find_entity_by_label(api, LICENSE_INFO_PROP_LABEL, "property", language)
     source_url_prop_id = find_entity_by_label(api, SOURCE_URL_PROP_LABEL, "property", language)
     if not all([instance_of_id, image_class_id, image_prop_id, license_prop_id,
