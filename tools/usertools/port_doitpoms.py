@@ -16,20 +16,39 @@ easier a re-port):
    here, and the animation frame's CSP allows no external images) becomes a
    text licence badge (hover still reveals the CC notice) plus a text
    attribution;
-2. the `.dbutton` control sprites (`/images/{previous,next,restart,start,
-   reset}.png`, same problem — without this the "next" arrow renders invisible
-   and the page logs a CSP error) become inline SVG data URIs. Each file's
-   expected control set is declared in SPECS (or defaults to next/restart/
-   reset) and a mismatch fails loudly;
-3. local images the document references (`../imagesT/*.jpg`) become data URIs,
-   because the frame CSP is `img-src data:` only. Static `src` attributes are
-   replaced directly; a dynamic expression such as
-   `picsrcM.src = "../imagesT/p"+imgNum+".jpg"` is pointed at a generated
-   `ANIMATION_IMAGES` map. This is the one place the JavaScript is edited;
+2. the `.dbutton` control sprites (`/images/{menu,previous,next,restart,
+   start,reset}.png`, same problem — without this the "next" arrow renders
+   invisible and the page logs a CSP error) become inline SVG data URIs. Each
+   file's expected control set is declared in SPECS (or defaults to next/
+   restart/reset) and a mismatch fails loudly;
+3. local images the document references (`../imagesT/*.jpg`, `../imagesS/*.jpg`
+   — any `../images<X>/` directory) become data URIs, because the frame CSP is
+   `img-src data:` only. Static `src` attributes are replaced directly; a
+   dynamic expression such as `picsrcM.src = "../imagesT/p"+imgNum+".jpg"` is
+   pointed at a generated `ANIMATION_IMAGES` map. This is the one place the
+   JavaScript is edited. The map carries only files that are *not* already
+   inlined in a static `src` (otherwise the same bytes would be stored twice,
+   which can push a large port past `Maxarticlesize`);
 4. `<meta name="animation-viewport">` and `<meta name="description">` are added,
    so the embed needs no size arguments and gets a proper caption;
 5. a provenance comment (TLP page + source URL + licence + the changes) is
    prepended.
+
+Three opt-in SPECS keys cover the cases a wiki-specific reason forces:
+
+* `replacements` — literal `[old, new]` pairs applied to the document (the
+  brittle-fracture port shows the displayed zero-potential distance as the
+  standard `σ` instead of the TLP's `β`, aligns the graph's tick labels to the
+  plotted scale, shortens the cover headline and hyphenates "Lennard-Jones");
+  each `old` that matches nothing is upstream drift and raises. An optional
+  `notation_note` supplies the wording the provenance comment uses.
+* `mathjax_svg` — switch the MathJax bundle from CHTML to SVG output. The frame
+  CSP is `font-src data:` only, so CHTML's web fonts are blocked (and log a
+  CSP error); SVG output draws glyphs as paths and needs no font download.
+* `extra_script` — a self-contained script appended just before `</body>` for
+  a wiki-side addition (the brittle-fracture port draws σ and ε guides on the
+  graph that follow the sliders). Optional `extra_script_note` words the
+  provenance entry.
 
 The SVG and the rest of the JavaScript are left byte-for-byte upstream.
 
@@ -38,7 +57,8 @@ Usage::
     # 1. download the animation's HTML file(s) from the TLP page's HTML5/ dir
     mkdir -p ~/tmp/polymerbasics && cd ~/tmp/polymerbasics
     curl -O https://www.doitpoms.ac.uk/tlplib/polymerbasics/HTML5/newman4.html
-    #    and, when the animation uses images, the imagesT/ directory too
+    #    and, when the animation uses images, its image directory too
+    #    (the TLP uses imagesT/ and imagesS/; mirror whichever the markup names)
     mkdir -p imagesT
     curl -O https://www.doitpoms.ac.uk/tlplib/polymerbasics/imagesT/it0001.jpg ...
 
@@ -52,8 +72,10 @@ Usage::
     #      {{#animation:PolymerBasics/Butane Newman projection}}
 
 The animations ported on 2026-11-29 (the TLP "Polymer Basics", page
-"Shape, size & structure I") and 2026-11-30 (page "Polymer identification")
-are in SPECS; pass --title/--description/--viewport for any other file.
+"Shape, size & structure I"), 2026-11-30 (page "Polymer identification"),
+2026-12-01 (page "Synthesis") and the two "Brittle Fracture" animations of
+page "When do atomic bonds break?" are in SPECS; pass --title/--description/
+--viewport for any other file.
 
 Requires the standard library only. The pure transform is covered by
 tools/tests/test_port_doitpoms.py.
@@ -111,7 +133,194 @@ SPECS: dict[str, dict[str, object]] = {
         "controls": ["previous", "next", "start", "restart"],
         "images": "imagesT",
     },
+    "synthesis.html": {
+        "viewport": "580x420",
+        "title": "Polymerisation mechanisms",
+        "description": (
+            "Follow chain growth and step growth polymerisation, stage by stage."
+        ),
+        "page": "Synthesis",
+        "source_url": "https://www.doitpoms.ac.uk/tlplib/polymerbasics/synthesis.php",
+        "controls": ["menu", "next", "previous", "start"],
+        "images": "imagesS",
+    },
+    "LJ_potential.html": {
+        "viewport": "590x450",
+        "title": "Lennard-Jones potential",
+        "description": (
+            "Vary the bond energy \u03b5 and the zero-potential separation \u03c3 "
+            "(the equilibrium separation is 2^(1/6)\u03c3 \u2248 1.12\u03c3) to see the "
+            "Lennard-Jones energy and force curves and the theoretical breaking "
+            "stress."
+        ),
+        "page": "When do atomic bonds break?",
+        "tlp": "Brittle Fracture",
+        "source_url": "https://www.doitpoms.ac.uk/tlplib/brittle_fracture/bond_break.php",
+        "controls": ["start"],
+        # The TLP calls the zero-potential distance β; the standard symbol is σ.
+        "replacements": [
+            [r"\beta ^{12}", r"\sigma ^{12}"],
+            [r"\beta ^{6}", r"\sigma ^{6}"],
+            ["<i>&beta;</i>", "<i>&sigma;</i>"],
+            # The x-tick labels are left over from the Flash graph geometry and
+            # do not match the plotted scale (the SVG width is 174 px for 1 nm,
+            # so 0.1-0.8 nm sit at 324.4 .. 446.2 px in 17.4 px steps, which is
+            # the σ slider's range). 9 px keeps them from touching at that pitch.
+            ['font-size="12" text-anchor="end" y="178" x="340"', 'font-size="9" text-anchor="middle" y="178" x="324.4"'],
+            ['font-size="12" text-anchor="end" y="178" x="377"', 'font-size="9" text-anchor="middle" y="178" x="341.8"'],
+            ['font-size="12" text-anchor="end" y="178" x="414"', 'font-size="9" text-anchor="middle" y="178" x="359.2"'],
+            ['font-size="12" text-anchor="end" y="178" x="451"', 'font-size="9" text-anchor="middle" y="178" x="376.6"'],
+            ['font-size="12" text-anchor="end" y="178" x="488"', 'font-size="9" text-anchor="middle" y="178" x="394.0"'],
+            # The y-tick labels are spaced for the original ±5000 scale; align
+            # them to the plotted energy scale (y = 161 - 58*U): 2 -> 49 ... -2
+            # -> 281 (baseline, 4 px below the visual centre).
+            ['y="23" x="304"', 'y="49" x="304"'],
+            ['y="52" x="304"', 'y="72" x="304"'],
+            ['y="81" x="304"', 'y="95" x="304"'],
+            ['y="110" x="304"', 'y="119" x="304"'],
+            ['y="139" x="304"', 'y="142" x="304"'],
+            ['y="168" x="304"', 'y="165" x="304"'],
+            ['y="197" x="304"', 'y="188" x="304"'],
+            ['y="226" x="304"', 'y="211" x="304"'],
+            ['y="255" x="304"', 'y="235" x="304"'],
+            ['y="284" x="304"', 'y="258" x="304"'],
+            ['y="313" x="304"', 'y="281" x="304"'],
+            # Extend the labelled range to the σ slider's maximum (0.8 nm).
+            [
+                '>0.5</text>\n',
+                '>0.5</text>\n'
+                '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="411.4"  fill="#009">0.6</text>\n'
+                '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="428.8"  fill="#009">0.7</text>\n'
+                '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="446.2"  fill="#009">0.8</text>\n',
+            ],
+            # The axis title still sat at the old label centre; centre it on the
+            # graph (307..481 -> 394; width 120 -> left 334).
+            ["left: 412px;", "left: 334px;"],
+            # The cover page headline repeated the whole explanation; the TLP's
+            # own short title is enough.
+            [
+                "The Lennard-Jones Potential and how it is used to calculate\n"
+                "        the theoretical ultimate tensile strength of a chain of atoms.",
+                "Lennard Jones Potential",
+            ],
+            # The TLP spells the name without a hyphen in three places; the
+            # page uses the correct hyphenated form throughout.
+            ["Lennard Jones Potential", "Lennard-Jones Potential"],
+        ],
+        "notation_note": (
+            "the displayed zero-potential distance was relabelled \u03c3 instead of\n"
+            "  \u03b2, so the animation matches standard Lennard-Jones notation; the\n"
+            "  cover headline was shortened to 'Lennard-Jones Potential' and the\n"
+            "  remaining spellings were hyphenated; the graph's x-axis tick labels\n"
+            "  were repositioned to the plotted scale and extended to 0.8 nm, the\n"
+            "  y-axis tick labels were aligned to the plotted scale, and the axis\n"
+            "  title centred;"
+        ),
+        # Mark σ on the energy/force graph, following the b slider.
+        "extra_script": """<script>
+/* Wiki port: mark \u03c3 (zero-potential separation) and \u03b5 (well depth) on the graph. */
+(function () {
+  var svg = document.querySelector('#p2 svg');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  /* \u03c3: vertical guide at r = \u03c3, where U = 0 */
+  var sigma = el('line', { id: 'sigma-guide', stroke: '#c00', 'stroke-width': 1,
+    'stroke-dasharray': '4,3', 'stroke-opacity': 0.7, y1: 17, y2: 307 });
+  var sigmaLabel = el('text', { id: 'sigma-label', 'font-family': 'sans-serif',
+    'font-size': 12, 'text-anchor': 'middle', y: 322, fill: '#c00' });
+  sigmaLabel.textContent = '\u03c3';
+  svg.appendChild(sigma);
+  svg.appendChild(sigmaLabel);
+
+  /* \u03b5: dimension at r = 2^(1/6)\u03c3, from U = 0 down to the well minimum */
+  var group = el('g', { id: 'epsilon-marker' });
+  var vert = el('line', { id: 'epsilon-line', stroke: '#080', 'stroke-width': 1 });
+  var capTop = el('line', { stroke: '#080', 'stroke-width': 1 });
+  var capBot = el('line', { stroke: '#080', 'stroke-width': 1 });
+  var epsLabel = el('text', { id: 'epsilon-label', 'font-family': 'sans-serif',
+    'font-size': 12, 'font-style': 'italic', fill: '#080' });
+  epsLabel.textContent = '\u03b5';
+  group.appendChild(vert);
+  group.appendChild(capTop);
+  group.appendChild(capBot);
+  group.appendChild(epsLabel);
+  svg.appendChild(group);
+
+  function place() {
+    var xs = Number(graph_mc_x) + Number(b) * graph_mc_width / xMax;
+    sigma.setAttribute('x1', xs);
+    sigma.setAttribute('x2', xs);
+    sigmaLabel.setAttribute('x', xs);
+
+    var xm = Number(graph_mc_x) + Math.pow(2, 1 / 6) * Number(b) * graph_mc_width / xMax;
+    var y0 = Number(graph_mc_y) + Number(graph_mc_height) * 0.5 - 1;
+    var y1 = y0 + Number(a) * Number(graph_mc_height) / Number(yMax);
+    vert.setAttribute('x1', xm);
+    vert.setAttribute('x2', xm);
+    vert.setAttribute('y1', y0);
+    vert.setAttribute('y2', y1);
+    capTop.setAttribute('x1', xm - 4);
+    capTop.setAttribute('x2', xm + 4);
+    capTop.setAttribute('y1', y0);
+    capTop.setAttribute('y2', y0);
+    capBot.setAttribute('x1', xm - 4);
+    capBot.setAttribute('x2', xm + 4);
+    capBot.setAttribute('y1', y1);
+    capBot.setAttribute('y2', y1);
+    epsLabel.setAttribute('x', xm + 6);
+    epsLabel.setAttribute('y', Math.max((y0 + y1) / 2 + 4, 192));
+  }
+  place();
+
+  function wrap(name) {
+    var original = window[name];
+    window[name] = function (v) { original(v); place(); };
+  }
+  wrap('bsb_sb_change');
+  wrap('asb_sb_change');
+
+  /* \u03b5 is a well depth: only the energy graph has one. */
+  function showEps(show) { group.style.display = show ? '' : 'none'; }
+  var energy = window.energy_btn_onRelease;
+  window.energy_btn_onRelease = function () { energy(); showEps(true); };
+  var force = window.force_btn_onRelease;
+  window.force_btn_onRelease = function () { force(); showEps(false); };
+  showEps(true);
+})();
+</script>""",
+        "extra_script_note": (
+            "a small appended script marks the zero-potential separation \u03c3 and\n"
+            "  the well depth \u03b5 on the graph (guides that follow the sliders);"
+        ),
+        # The frame CSP is font-src data: only, so CHTML web fonts are blocked.
+        "mathjax_svg": True,
+    },
+    "planecrack.html": {
+        "viewport": "590x450",
+        "title": "Plane crack",
+        "description": (
+            "Break a whole plane of bonds at once, then watch a crack break "
+            "successive bonds — and why real breaking stresses are far lower."
+        ),
+        "page": "When do atomic bonds break?",
+        "tlp": "Brittle Fracture",
+        "source_url": "https://www.doitpoms.ac.uk/tlplib/brittle_fracture/bond_break.php",
+        "controls": ["start"],
+    },
 }
+
+#: The TLP a SPECS entry belongs to, when it does not name one.
+DEFAULT_TLP = "Polymer Basics"
+
+#: The MathJax combined components: CHTML (external fonts) and SVG (paths).
+MATHJAX_CHTML_URL = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+MATHJAX_SVG_URL = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
 
 #: The default control set for a file whose SPECS entry does not list one.
 DEFAULT_CONTROLS = ("next", "restart", "reset")
@@ -126,12 +335,16 @@ IMAGE_MIME = {
     ".webp": "image/webp",
 }
 
-#: `src="../imagesT/name.ext"` in the markup (single or double quotes).
-IMAGE_SRC = re.compile(r'(\bsrc\s*=\s*)(["\'])(\.\./imagesT/[^"\']+)\2')
+#: `src="../imagesT/name.ext"` / `src="../imagesS/name.ext"` in the markup
+#: (single or double quotes, any `images<X>/` directory).
+IMAGE_SRC = re.compile(
+    r'(\bsrc\s*=\s*)(["\'])(\.\./images[A-Za-z0-9_]*/[^"\']+)\2'
+)
 
-#: `picsrcM.src = "../imagesT/p"+imgNum+".jpg"` in the script.
+#: `picsrcM.src = "../imagesT/p"+imgNum+".jpg"` or
+#: `pic2 = "../imagesS/Synthesis0"+n+".jpg"` in the script (any image dir).
 DYNAMIC_IMAGE = re.compile(
-    r'"\.\./imagesT/([^"]*)"\s*\+\s*([A-Za-z_$][\w$]*)\s*\+\s*"([^"]*)"'
+    r'"\.\./images[A-Za-z0-9_]*/([^"]*)"\s*\+\s*([A-Za-z_$][\w$]*)\s*\+\s*"([^"]*)"'
 )
 
 #: The `#cc` block: the CC badge + the DoITPoMS (Roo) logo, both relative paths.
@@ -154,6 +367,7 @@ NEW_LOGOS = (
 
 #: `.dbutton` background sprites: label shown on the button, and its CSS width.
 CONTROL_IMAGES: dict[str, tuple[str, int]] = {
+    "menu": ("Menu", 84),
     "previous": ("\u25c0 Previous", 115),
     "next": ("Next \u25b6", 75),
     "restart": ("\u21ba Restart", 98),
@@ -162,22 +376,49 @@ CONTROL_IMAGES: dict[str, tuple[str, int]] = {
 }
 
 
-def provenance(page: str, source_url: str) -> str:
+def provenance(tlp: str, page: str, source_url: str, spec: Mapping[str, object]) -> str:
     """The attribution comment prepended to a ported document."""
+    changes = [
+        "the two external logo images became text (relative paths that do not\n"
+        "  exist here, and the frame CSP allows no external images);",
+        "the control-button CSS sprites became inline SVG data URIs;",
+        "local images became data URIs (the frame CSP is img-src data: only;\n"
+        "  a dynamic image load points at the generated ANIMATION_IMAGES map);",
+    ]
+    if spec.get("mathjax_svg"):
+        changes.append(
+            "MathJax was switched to its SVG output (the frame CSP is\n"
+            "  font-src data: only, so CHTML's external web fonts are blocked);"
+        )
+    if spec.get("replacements"):
+        changes.append(
+            str(
+                spec.get(
+                    "notation_note",
+                    "declared literal text substitutions were applied where the\n"
+                    "  article's notation differs from the TLP's;",
+                )
+            )
+        )
+    if spec.get("extra_script"):
+        changes.append(
+            str(
+                spec.get(
+                    "extra_script_note",
+                    "a small appended script adds the wiki-side annotation;",
+                )
+            )
+        )
+    changes.append("and the size/description metadata below was added.")
     return (
         "<!--\n"
-        "  Ported from the DoITPoMS Teaching and Learning Package 'Polymer Basics',\n"
+        f"  Ported from the DoITPoMS Teaching and Learning Package '{tlp}',\n"
         f"  page '{page}' (University of Cambridge, Department of\n"
         "  Materials Science & Metallurgy):\n"
         f"    {source_url}\n"
         "  Licensed CC BY-NC-SA 4.0 -- the same licence as this wiki. Changes made\n"
-        "  for the wiki port: the two external logo images became text (relative\n"
-        "  paths that do not exist here, and the frame CSP allows no external\n"
-        "  images); the control-button CSS sprites became inline SVG data URIs;\n"
-        "  local images became data URIs (the frame CSP is img-src data: only;\n"
-        "  a dynamic image load points at the generated ANIMATION_IMAGES map); and\n"
-        "  the size/description metadata below was added. The SVG and the rest of\n"
-        "  the JavaScript are unmodified.\n"
+        "  for the wiki port: " + "\n  ".join(changes) + "\n"
+        "  The SVG and the rest of the JavaScript are unmodified.\n"
         "-->\n"
     )
 
@@ -257,14 +498,19 @@ def image_data_uri(name: str, data: bytes) -> str:
 def embed_images(html: str, images: Mapping[str, bytes]) -> tuple[str, int]:
     """Inline the local images the document references as data URIs.
 
-    The frame CSP is `img-src data:` only, so a relative `../imagesT/…` path
+    The frame CSP is `img-src data:` only, so a relative `../imagesX/…` path
     never loads. Static `src` attributes are replaced; a dynamic expression
     such as `"../imagesT/p"+imgNum+".jpg"` is rewritten to read the generated
     `ANIMATION_IMAGES` map. `images` maps a bare filename to its bytes.
+
+    A file that a static `src` already inlines is left out of the map: the
+    bytes are already on the page, and repeating them in the map is the usual
+    reason a large port exceeds `Maxarticlesize`.
     """
     if not images:
         raise ValueError("embed_images needs a non-empty image mapping")
     missing: list[str] = []
+    static_names: set[str] = set()
 
     def lookup(name: str) -> str | None:
         base = pathlib.PurePosixPath(name).name
@@ -275,9 +521,11 @@ def embed_images(html: str, images: Mapping[str, bytes]) -> tuple[str, int]:
         return image_data_uri(base, data)
 
     def replace_src(match: re.Match[str]) -> str:
+        base = pathlib.PurePosixPath(match.group(3)).name
         uri = lookup(match.group(3))
         if uri is None:
             return match.group(0)
+        static_names.add(base)
         return f"{match.group(1)}{match.group(2)}{uri}{match.group(2)}"
 
     # Rewrite the dynamic expression first: `picsrcM.src = "../imagesT/p"+…`
@@ -300,12 +548,14 @@ def embed_images(html: str, images: Mapping[str, bytes]) -> tuple[str, int]:
         )
 
     if dynamic_specs:
-        # The map carries only the dynamically loaded files; statically
-        # referenced images are already inlined in their `src` attribute.
+        # The map carries only the dynamically loaded files that a static
+        # `src` did not already inline — duplicating those bytes is the usual
+        # reason a large port exceeds Maxarticlesize.
         mapping = {
             name: image_data_uri(name, data)
             for name, data in sorted(images.items())
-            if any(name.startswith(prefix) and name.endswith(suffix) for prefix, _, suffix in dynamic_specs)
+            if name not in static_names
+            and any(name.startswith(prefix) and name.endswith(suffix) for prefix, _, suffix in dynamic_specs)
         }
         prelude = (
             "<script>\nvar ANIMATION_IMAGES = "
@@ -317,6 +567,61 @@ def embed_images(html: str, images: Mapping[str, bytes]) -> tuple[str, int]:
         patched = patched.replace("</head>", prelude + "</head>", 1)
 
     return patched, len(images)
+
+
+def switch_mathjax_to_svg(html: str) -> str:
+    """Load MathJax's SVG output instead of CHTML.
+
+    The frame CSP is `font-src data:` only, so CHTML's web fonts never load
+    (and log a CSP violation). SVG output carries the glyphs as paths. The
+    config key `chtml:` is renamed to `svg:` so `displayAlign` still applies.
+    """
+    urls = html.count(MATHJAX_CHTML_URL)
+    if urls != 1:
+        raise ValueError(
+            f"the MathJax CHTML bundle URL matched {urls} times, expected 1 — "
+            "upstream changed; re-check the source file"
+        )
+    config = html.count("chtml: {")
+    if config != 1:
+        raise ValueError(
+            f"the MathJax `chtml: {{` config key matched {config} times, expected 1 — "
+            "upstream changed; re-check the source file"
+        )
+    return html.replace(MATHJAX_CHTML_URL, MATHJAX_SVG_URL, 1).replace("chtml: {", "svg: {", 1)
+
+
+def apply_replacements(html: str, replacements: object) -> str:
+    """Apply the declared literal substitutions, failing on upstream drift.
+
+    Every `[old, new]` pair must match at least once; a pair that matches
+    nothing means the upstream wording changed, so the port would silently
+    keep the old notation.
+    """
+    patched = html
+    for old, new in replacements:  # type: ignore[misc]
+        if old not in patched:
+            raise ValueError(
+                f"text replacement {old!r} matched nothing — upstream changed; "
+                "re-check the source file"
+            )
+        patched = patched.replace(old, new)
+    return patched
+
+
+def append_extra_script(html: str, script: str) -> str:
+    """Insert a declared per-animation script just before `</body>`.
+
+    Used sparingly, for a wiki-side addition the article needs (the
+    brittle-fracture port marks σ on its graph). The script is self-contained
+    and must fail loudly if the anchor moved.
+    """
+    if html.count("</body>") != 1:
+        raise ValueError(
+            f"the `</body>` anchor matched {html.count('</body>')} times, expected 1 — "
+            "upstream markup changed; re-check the source file"
+        )
+    return html.replace("</body>", script + "\n</body>", 1)
 
 
 def patch_document(
@@ -334,6 +639,13 @@ def patch_document(
         )
 
     patched, _, _ = replace_control_images(patched, spec.get("controls"))
+
+    if spec.get("mathjax_svg"):
+        patched = switch_mathjax_to_svg(patched)
+    if spec.get("replacements"):
+        patched = apply_replacements(patched, spec["replacements"])
+    if spec.get("extra_script"):
+        patched = append_extra_script(patched, str(spec["extra_script"]))
 
     if images is not None:
         patched, embedded = embed_images(patched, images)
@@ -365,7 +677,13 @@ def patch_document(
         raise ValueError("not a complete HTML document (no <!DOCTYPE html>)")
     return patched.replace(
         "<!DOCTYPE html>",
-        "<!DOCTYPE html>\n" + provenance(str(spec.get("page", "Polymer Basics")), source_url),
+        "<!DOCTYPE html>\n"
+        + provenance(
+            str(spec.get("tlp", DEFAULT_TLP)),
+            str(spec.get("page", "Polymer Basics")),
+            source_url,
+            spec,
+        ),
         1,
     )
 

@@ -217,6 +217,246 @@ class EmbedImagesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             port.patch_document(drifted, IMAGE_SPEC, images=IMAGES)
 
+    def test_a_file_both_static_and_dynamic_is_not_duplicated_in_the_map(self) -> None:
+        # p1 is inlined by the static `src`; the map must not carry it again.
+        html = IMAGE_FIXTURE.replace('src="../imagesT/a.jpg"', 'src="../imagesT/p1.jpg"')
+        out = port.patch_document(html, IMAGE_SPEC, "https://example.org/tlp", IMAGES)
+        map_line = next(line for line in out.splitlines() if "var ANIMATION_IMAGES" in line)
+        self.assertNotIn('"p1.jpg"', map_line)
+        self.assertIn('"p2.jpg"', map_line)
+
+
+#: The switchable-page shape used by DoITPoMS "Synthesis": a menu control, an
+#: `imagesS/` directory, a static page image and a (here dead) sequence loader.
+SYNTHESIS_SPEC = {
+    "viewport": "580x420",
+    "title": "Polymerisation mechanisms",
+    "description": "Follow chain growth and step growth polymerisation.",
+    "page": "Synthesis",
+    "controls": ["menu", "next", "previous", "start"],
+}
+
+SYNTHESIS_FIXTURE = """<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>upstream title</title>
+		<style>
+		#menu1, #menu2 {
+			width: 84px;
+			background-image:  url("../../../images/menu.png");
+		}
+		#next2, #next3 {
+			width: 74px;
+			background-image:  url("../../../images/../images/next.png");
+		}
+		#previous1 {
+			width: 115px;
+			background-image:  url("../../../images/previous.png");
+		}
+		#start1, #start2 {
+			width: 76px;
+			background-image:  url("../../../images/start.png");
+		}
+		</style>
+	</head>
+	<body>
+<div id="kanvas">
+    <div id="cc" > <img src = "../../../images/by-nc-sa.svg" alt="creative commons" height=40 width=120 />
+      <img src = "../../../images/roo.png" alt="DoITPoMS logo" height=40 width=180 style="float:right"; />
+    </div>
+    <img id="picsrc2" src="../imagesS/Synthesis0002.jpg" width="540" height="363">
+    <script>
+pic2 = "../imagesS/Synthesis0"+n+".jpg";
+    </script>
+</div>
+</body>
+</html>
+"""
+
+SYNTHESIS_IMAGES = {
+    "Synthesis0002.jpg": b"\xff\xd8static-and-dynamic",
+    "Synthesis0003.jpg": b"\xff\xd8dynamic-only",
+    "Synthesis0010.jpg": b"\xff\xd8dynamic-only-too",
+}
+
+
+class MenuAndImagesSTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.out = port.patch_document(
+            SYNTHESIS_FIXTURE, SYNTHESIS_SPEC, "https://example.org/tlp", SYNTHESIS_IMAGES
+        )
+
+    def test_menu_is_a_known_control(self) -> None:
+        self.assertEqual(self.out.count("background-image: url(data:image/svg+xml;base64,"), 4)
+
+    def test_imagesS_static_src_becomes_a_data_uri(self) -> None:
+        self.assertIn('src="data:image/jpeg;base64,', self.out)
+        self.assertNotIn("../imagesS/Synthesis0002.jpg", self.out)
+
+    def test_imagesS_dynamic_load_uses_the_generated_map(self) -> None:
+        self.assertIn('pic2 = ANIMATION_IMAGES["Synthesis0" + n + ".jpg"];', self.out)
+
+    def test_map_holds_dynamic_only_files(self) -> None:
+        map_line = next(line for line in self.out.splitlines() if "var ANIMATION_IMAGES" in line)
+        self.assertNotIn('"Synthesis0002.jpg"', map_line)
+        self.assertIn('"Synthesis0003.jpg"', map_line)
+        self.assertIn('"Synthesis0010.jpg"', map_line)
+
+    def test_map_is_empty_when_every_dynamic_candidate_is_static(self) -> None:
+        out = port.patch_document(
+            SYNTHESIS_FIXTURE,
+            SYNTHESIS_SPEC,
+            "https://example.org/tlp",
+            {"Synthesis0002.jpg": b"\xff\xd8only"},
+        )
+        self.assertIn("var ANIMATION_IMAGES = {};", out)
+
+
+#: The Lennard-Jones animation shape: CHTML MathJax, a `start` button, the
+#: zero-potential distance shown as β (the port relabels it σ), and an appended
+#: script that marks σ on the graph.
+FRACTURE_SPEC = {
+    "viewport": "590x450",
+    "title": "Lennard-Jones potential",
+    "description": "A fixture with MathJax.",
+    "page": "When do atomic bonds break?",
+    "tlp": "Brittle Fracture",
+    "controls": ["start"],
+    "mathjax_svg": True,
+    "replacements": [
+        [r"\beta ^{12}", r"\sigma ^{12}"],
+        ["<i>&beta;</i>", "<i>&sigma;</i>"],
+        ['font-size="12" text-anchor="end" y="178" x="340"', 'font-size="9" text-anchor="middle" y="178" x="324.4"'],
+        ['font-size="12" text-anchor="end" y="178" x="377"', 'font-size="9" text-anchor="middle" y="178" x="341.8"'],
+        ['font-size="12" text-anchor="end" y="178" x="488"', 'font-size="9" text-anchor="middle" y="178" x="394.0"'],
+        [
+            ">0.5</text>\n",
+            ">0.5</text>\n"
+            '      <text font-family="sans-serif" font-size="9" text-anchor="middle" y="178" x="446.2"  fill="#009">0.8</text>\n',
+        ],
+        ["left: 412px;", "left: 334px;"],
+        [
+            "The Lennard-Jones Potential and how it is used to calculate\n"
+            "        the theoretical ultimate tensile strength of a chain of atoms.",
+            "Lennard Jones Potential",
+        ],
+        ['y="23" x="304"', 'y="49" x="304"'],
+        ["Lennard Jones Potential", "Lennard-Jones Potential"],
+    ],
+    "notation_note": "the zero-potential distance is shown as σ, not β;",
+    "extra_script": "<script>/* sigma marker */</script>",
+    "extra_script_note": "a marker script was appended;",
+}
+
+FRACTURE_FIXTURE = """<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>upstream title</title>
+		<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+<script>
+MathJax = {
+  chtml: { displayAlign: 'left' }
+};
+</script>
+		<style>
+		#start {
+			width: 76px;
+			background-image: url('../../../images/start.png');
+		}
+		</style>
+	</head>
+	<body>
+<div id="kanvas">
+    <div id="cc" > <img src = "../../../images/by-nc-sa.svg" alt="creative commons" height=40 width=120 />
+      <img src = "../../../images/roo.png" alt="DoITPoMS logo" height=40 width=180 style="float:right"; />
+    </div>
+    <div>\\[ U(r)=\\frac{\\beta ^{12}}{r^{12}} \\]</div>
+      <text font-family="sans-serif" font-size="12" text-anchor="end" y="178" x="340"  fill="#009">0.1</text>
+      <text font-family="sans-serif" font-size="12" text-anchor="end" y="178" x="377"  fill="#009">0.2</text>
+      <text font-family="sans-serif" font-size="12" text-anchor="end" y="178" x="488"  fill="#009">0.5</text>
+    <div id="txt1">The Lennard-Jones Potential and how it is used to calculate
+        the theoretical ultimate tensile strength of a chain of atoms.</div>
+    <text id="yy1" font-family="sans-serif" font-size="12" text-anchor="end" y="23" x="304"  fill="#009">5000</text>
+    <div id="txt22">Lennard Jones Potential</div>
+    <i>&beta;</i><br>
+    <style>#txt25 { top: 183px; left: 412px; width:120px; }</style>
+</div>
+</body>
+</html>
+"""
+
+
+class ReplacementAndMathJaxTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.out = port.patch_document(FRACTURE_FIXTURE, FRACTURE_SPEC, "https://example.org/tlp")
+
+    def test_mathjax_loads_the_svg_bundle_and_config(self) -> None:
+        self.assertIn(port.MATHJAX_SVG_URL, self.out)
+        self.assertNotIn("tex-mml-chtml.js", self.out)
+        self.assertIn("svg: { displayAlign: 'left' }", self.out)
+        self.assertNotIn("chtml: {", self.out)
+
+    def test_replacements_relabel_the_zero_potential_distance(self) -> None:
+        self.assertIn(r"\frac{\sigma ^{12}}{r^{12}}", self.out)
+        self.assertIn("<i>&sigma;</i>", self.out)
+        self.assertNotIn(r"\beta", self.out)
+        self.assertNotIn("&beta;", self.out)
+
+    def test_x_axis_ticks_are_centred_on_the_plotted_scale(self) -> None:
+        self.assertIn('font-size="9" text-anchor="middle" y="178" x="324.4"', self.out)
+        self.assertIn('font-size="9" text-anchor="middle" y="178" x="341.8"', self.out)
+        self.assertNotIn('y="178" x="340"', self.out)
+        self.assertNotIn('y="178" x="377"', self.out)
+        self.assertIn("left: 334px;", self.out)
+        self.assertNotIn("left: 412px;", self.out)
+        self.assertIn('x="446.2"  fill="#009">0.8</text>', self.out)
+
+    def test_the_cover_headline_is_shortened_and_hyphenated(self) -> None:
+        self.assertIn('<div id="txt1">Lennard-Jones Potential</div>', self.out)
+        self.assertNotIn("ultimate tensile strength of a chain of atoms", self.out)
+        self.assertIn('<div id="txt22">Lennard-Jones Potential</div>', self.out)
+        self.assertNotIn("Lennard Jones", self.out)
+
+    def test_y_axis_tick_is_aligned_to_the_plotted_scale(self) -> None:
+        self.assertIn('y="49" x="304"', self.out)
+        self.assertNotIn('y="23" x="304"', self.out)
+
+    def test_the_provenance_names_the_tlp_and_the_notation_change(self) -> None:
+        self.assertIn("Package 'Brittle Fracture'", self.out)
+        self.assertIn("page 'When do atomic bonds break?'", self.out)
+        self.assertIn("shown as σ, not β", self.out)
+        self.assertIn("a marker script was appended", self.out)
+        self.assertIn("SVG output", self.out)
+
+    def test_a_replacement_that_matches_nothing_is_an_error(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            port.apply_replacements("nothing here", [[r"\beta ^{12}", "r_0"]])
+        self.assertIn("matched nothing", str(ctx.exception))
+
+    def test_a_missing_mathjax_bundle_is_an_error(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            port.switch_mathjax_to_svg("<html><head></head></html>")
+        self.assertIn("MathJax", str(ctx.exception))
+
+    def test_the_extra_script_is_appended_before_body(self) -> None:
+        self.assertIn("</script>\n</body>", self.out)
+        self.assertTrue(self.out.index("/* sigma marker */") < self.out.index("</body>"))
+
+    def test_a_missing_body_anchor_is_an_error(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            port.append_extra_script("<html></html>", "<script></script>")
+        self.assertIn("body", str(ctx.exception))
+
+    def test_a_plain_file_carries_no_mathjax_or_replacement_notice(self) -> None:
+        out = port.patch_document(FIXTURE, SPEC, "https://example.org/tlp")
+        self.assertNotIn("SVG output", out)
+        self.assertNotIn("zero-potential distance", out)
+        self.assertNotIn("marker script", out)
+        self.assertIn("Package 'Polymer Basics'", out)
+
 
 if __name__ == "__main__":
     unittest.main()
