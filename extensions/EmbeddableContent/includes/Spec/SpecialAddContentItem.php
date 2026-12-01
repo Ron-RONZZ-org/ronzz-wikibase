@@ -62,9 +62,7 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			->setSubmitCallback( [ $this, 'onSubmit' ] )
 			->setSubmitID( 'wb-embed-add-form' );
 		$form->show();
-		if ( $this->getKind() === 'math' ) {
-			$this->addMathPreviewBox();
-		}
+		$this->addContentPreviewBox();
 		$this->maybeWireAddMorePopup();
 	}
 
@@ -175,32 +173,38 @@ abstract class SpecialAddContentItem extends SpecialPage {
 	}
 
 	/**
-	 * The KaTeX live-preview box (math pages): the module wires the Preview
-	 * button to the vendored KaTeX, rendering the delimiter-stripped
-	 * payload. Shared by the Add* and the Update* math pages.
+	 * The shared live-preview box for the three content forms (math,
+	 * quotation, code snippet). The module renders the typed content by kind
+	 * and appends the item's `attributed to` / `source` labels, so the
+	 * contributor sees the same content + provenance the saved item will
+	 * render. The math notes keep their ABOVE / BELOW placement; the other
+	 * kinds simply have no note fields and the wrappers stay hidden.
 	 */
-	protected function addMathPreviewBox(): void {
-		$this->getOutput()->addModules( 'ext.embeddableContent.addmath' );
-		// The preview shows the PRE-content Note (above), the rendered Content
-		// (KaTeX), then the POST-content Note (below) — mirroring the render
-		// order of `{{#content:}}` and the embed surfaces. Each note block
-		// stays hidden until a note is present.
+	protected function addContentPreviewBox(): void {
+		$this->getOutput()->addModules( 'ext.embeddableContent.contentformpreview' );
+		$this->getOutput()->addJsConfigVars( 'wbContentPreviewKind', $this->getKind() );
+		// The preview shows the PRE-content Note (above), the rendered Content,
+		// then the POST-content Note (below) — mirroring the render order of
+		// `{{#content:}}` and the embed surfaces. Each note block stays hidden
+		// until a note is present.
 		$this->getOutput()->addHTML(
-			'<div id="wb-math-preview-box" class="wb-math-preview-box" hidden>'
-			. '<div class="wb-math-preview-title">'
+			'<div id="wb-form-preview-box" class="wb-form-preview-box" hidden>'
+			. '<div class="wb-form-preview-title">'
 			. $this->msg( 'embeddablecontent-add-math-preview-label' )->escaped()
 			. '</div>'
-			. '<div id="wb-math-preview-prenote-wrap" class="wb-math-preview-note-wrap" hidden>'
-			. '<div class="wb-math-preview-note-title">'
+			. '<div id="wb-form-preview-prenote-wrap" class="wb-form-preview-note-wrap" hidden>'
+			. '<div class="wb-form-preview-note-title">'
 			. $this->msg( 'embeddablecontent-add-prenote' )->escaped()
-			. '</div><div id="wb-math-preview-prenote" class="wb-math-preview-note"></div>'
+			. '</div><div id="wb-form-preview-prenote" class="wb-form-preview-note"></div>'
 			. '</div>'
-			. '<div id="wb-math-preview-content" class="wb-math-preview-content"></div>'
-			. '<div id="wb-math-preview-note-wrap" class="wb-math-preview-note-wrap" hidden>'
-			. '<div class="wb-math-preview-note-title">'
+			. '<div id="wb-form-preview-content" class="wb-form-preview-content"></div>'
+			. '<div id="wb-form-preview-note-wrap" class="wb-form-preview-note-wrap" hidden>'
+			. '<div class="wb-form-preview-note-title">'
 			. $this->msg( 'embeddablecontent-add-note' )->escaped()
-			. '</div><div id="wb-math-preview-note" class="wb-math-preview-note"></div>'
-			. '</div></div>'
+			. '</div><div id="wb-form-preview-note" class="wb-form-preview-note"></div>'
+			. '</div>'
+			. '<div id="wb-form-preview-provenance" class="wb-form-preview-provenance" hidden></div>'
+			. '</div>'
 		);
 	}
 

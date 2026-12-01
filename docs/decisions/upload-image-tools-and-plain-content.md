@@ -52,7 +52,7 @@ on-wiki parser function is unformatted.
 
 `SpecialAddContentItem::buildFields()` inserts the `note` field directly
 after the `payload` field (Add + Update share it). The live preview
-(`resources/addmath.js`) renders the KaTeX expression and, below it, the
+(`resources/contentformpreview.js`) renders the KaTeX expression and, below it, the
 note's text with inline `$…$` typeset by the same KaTeX.
 
 ### 3. Upload: local preview + client-side resize + extension auto-correct

@@ -116,28 +116,29 @@ body.skin-embedskin .printfooter {
 	color: var(--color-subtle, #72777d);
 }
 
-/* Special:AddMath live-preview box (issue follow-up). The `hidden` attribute
-   keeps it invisible until the first Preview click. */
-.wb-math-preview-box {
+/* Content-form live-preview box (Special:Add/UpdateMath, -Quotation,
+   -CodeSnippet). The `hidden` attribute keeps it invisible until the first
+   Preview click. */
+.wb-form-preview-box {
 	margin: 0.8em 0;
 	padding: 0.5em 1em;
 	background: var(--background-color-neutral-subtle, #f8f9fa);
 	border-left: 3px solid var(--color-progressive, #36c);
 }
 
-.wb-math-preview-title {
+.wb-form-preview-title {
 	margin-bottom: 0.4em;
 	font-size: 0.85em;
 	color: var(--color-subtle, #72777d);
 }
 
-.wb-math-preview-content {
+.wb-form-preview-content {
 	overflow-x: auto;
 }
 
 /* The accompanying note in the preview (wikitext; inline $…$ typeset by the
    same KaTeX). */
-.wb-math-preview-note-wrap {
+.wb-form-preview-note-wrap {
 	margin-top: 0.6em;
 	padding-top: 0.5em;
 	border-top: 1px solid var(--border-color-subtle, #eaecf0);
@@ -145,7 +146,7 @@ body.skin-embedskin .printfooter {
 
 /* The preview's PRE-content note sits ABOVE the expression: the separating
    rule goes below it instead of above. */
-#wb-math-preview-prenote-wrap {
+#wb-form-preview-prenote-wrap {
 	margin-top: 0;
 	margin-bottom: 0.6em;
 	padding-top: 0;
@@ -154,25 +155,37 @@ body.skin-embedskin .printfooter {
 	border-bottom: 1px solid var(--border-color-subtle, #eaecf0);
 }
 
-.wb-math-preview-note-title {
+.wb-form-preview-note-title {
 	margin-bottom: 0.25em;
 	font-size: 0.82em;
 	color: var(--color-subtle, #72777d);
 }
 
-.wb-math-preview-note {
+.wb-form-preview-note {
 	white-space: pre-wrap;
 }
 
 /* A malformed expression: the preview box shows the TeX renderer's error
    message instead of a rendered formula. */
-.wb-math-preview-error .wb-math-preview-content {
+.wb-form-preview-error .wb-form-preview-content {
 	color: var(--color-error, #b32424);
 	font-family: monospace, monospace;
 	white-space: pre-wrap;
 }
 
+/* The attributed-to / source line: the same information the saved item's
+   embed footer (math/code) or quotation attribution line shows. */
+.wb-form-preview-provenance {
+	margin-top: 0.5em;
+	font-size: 0.9em;
+	color: var(--color-subtle, #54595d);
+}
+
+.wb-form-preview-provenance .wb-form-preview-source {
+	font-style: italic;
+}
+
 /* The injected Preview button sits above the form's submit button. */
-.wb-math-preview-btn {
+.wb-form-preview-btn {
 	margin-inline-end: 0.5em;
 }

@@ -560,17 +560,19 @@
 				"mobile"
 			]
 		},
-		"ext.embeddableContent.addmath": {
+		"ext.embeddableContent.contentformpreview": {
 			"scripts": [
-				"addmath.js"
+				"contentformpreview.js"
 			],
 			"styles": [
 				"embed.css"
 			],
 			"dependencies": [
-				"ext.embeddableContent.katex",
+				"ext.embeddableContent.embed",
 				"ext.embeddableContent.inlinekatex",
+				"ext.embeddableContent.katex",
 				"mediawiki.api",
+				"mediawiki.util",
 				"oojs-ui"
 			],
 			"messages": [

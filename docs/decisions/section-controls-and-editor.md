@@ -78,7 +78,7 @@ editor gets the same wikitext toolbar as the ordinary edit page, with no core
 injects a **Preview** button and box into the form; the preview renders the
 boxed wikitext through `action=parse` (the server is the renderer — links,
 media and templates behave as on the page), the same primitive used by
-`addmath.js` / `addsource-labelpreview.js`.
+`contentformpreview.js` / `addsource-labelpreview.js`.
 
 `dev/config/Extensions.php` loads WikiEditor (guarded by `is_dir`) so the
 dev/CI stack matches production (which already loads it — see siteinfo).
