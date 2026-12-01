@@ -433,9 +433,16 @@ def check_animation_item_and_banner(ctx: Context) -> None:
 
 
 def check_update_animation_info_page(ctx: Context) -> None:
-    status, html = fetch_page(
-        f"{ctx.base}/wiki/Special:UpdateAnimationInfo/Animation:{ANIMATION_NAME}"
-    )
+    # The metadata form is login-gated like Special:UpdateFile: fetch it with
+    # the suite's authenticated opener (fetch_page is anonymous).
+    with ctx.op.open(
+        urllib.request.Request(
+            f"{ctx.base}/wiki/Special:UpdateAnimationInfo/Animation:{ANIMATION_NAME}",
+            headers={"User-Agent": UA},
+        ),
+        timeout=90,
+    ) as resp:
+        status, html = resp.status, resp.read().decode("utf-8", "replace")
     if status != 200:
         raise FlowError(f"Special:UpdateAnimationInfo responded {status}: {html[:300]!r}")
     if "wb-update-animation-info" not in html:
