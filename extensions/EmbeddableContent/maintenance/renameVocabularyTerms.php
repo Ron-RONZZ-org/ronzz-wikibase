@@ -158,14 +158,14 @@ class RenameVocabularyTerms extends Maintenance {
 				}
 			}
 		}
-		foreach ( $rename['aliases'] as $language => $aliases ) {
-			$aliases = $property->getAliasGroups();
-			$existing = $aliases->hasGroupForLanguage( $language )
-				? $aliases->getByLanguage( $language )->getAliases()
+		foreach ( $rename['aliases'] as $language => $newAliases ) {
+			$groups = $property->getAliasGroups();
+			$existing = $groups->hasGroupForLanguage( $language )
+				? $groups->getByLanguage( $language )->getAliases()
 				: [];
 			$merged = $existing;
 			$seen = array_map( 'strtolower', $existing );
-			foreach ( $aliases as $alias ) {
+			foreach ( $newAliases as $alias ) {
 				if ( !in_array( strtolower( $alias ), $seen, true ) ) {
 					$merged[] = $alias;
 					$seen[] = strtolower( $alias );
