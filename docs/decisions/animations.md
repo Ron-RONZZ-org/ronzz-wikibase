@@ -72,6 +72,35 @@ animations as content.
     disallows `/wiki/Special/`; a frame document is a document, not article
     prose, and the embedding article carries the text that ranks.
 
+### Page view, toolbar and sizing (2026-12)
+
+1. **The `Animation:` page shows the animation, not its source.** The
+   `ArticleViewHeader` hook renders the document in the same
+   `sandbox="allow-scripts"` frame the embeds use and suppresses the raw-text
+   `<pre>` (`$outputDone = true`). The source is still reachable through
+   **Edit** and `action=raw`. Only a complete HTML document is treated this
+   way (`AnimationDocument::looksLikeHtml`); `.js` libraries and plain docs
+   pages keep the raw view.
+2. **The page toolbar** offers "Copy internal embed code"
+   (`{{#animation:Page}}`) and "Download source" (the raw document, named
+   from the page db key). There is **no external-embed flavour**: the frame
+   CSP's `frame-ancestors` lists the wiki origin only, so a third-party page
+   cannot frame the document. Relaxing that is a deliberate, security-relevant
+   CSP change, not a client-side option.
+3. **Embeds never upscale past the native width.** The embed container is
+   capped at the resolved animation width and centred
+   (`AnimationEmbed::containerStyle`), so a wide content column no longer
+   stretches the fixed-size document into a mostly-empty frame. The iframe's
+   decorative 1px border was removed; the documents carry their own chrome.
+4. The generic `EmbeddableContent` article chrome (the "Add section" action,
+   per-section controls, the PDF/HTML/wikitext Download menu) is **not**
+   applied to `NS_ANIMATION` (`EmbeddableContent\Hooks::isClassicArticleTitle`
+   and `wirePrintModule` exclude it) — the Animations extension owns the page
+   view and toolbar.
+
+Deploy: extension rsync + php-fpm restart + message/objectcache purge (new
+toolbar messages) + parser-cache purge (the embed container markup changed).
+
 ### Policy exception: CDN origins for animation libraries
 
 The instance's rule is *never a runtime CDN* (`$wgSmjUseCdn = false` for

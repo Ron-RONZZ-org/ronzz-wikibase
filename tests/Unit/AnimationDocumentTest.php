@@ -122,6 +122,26 @@ final class AnimationDocumentTest extends TestCase {
 		);
 	}
 
+	public function testLooksLikeHtmlDetectsACompleteDocument(): void {
+		$this->assertTrue( AnimationDocument::looksLikeHtml( '<!DOCTYPE html><html><body>x</body></html>' ) );
+		$this->assertTrue( AnimationDocument::looksLikeHtml( '<HTML>' ) );
+		$this->assertFalse( AnimationDocument::looksLikeHtml( 'window.x = 1;' ) );
+		$this->assertFalse( AnimationDocument::looksLikeHtml( 'Just a docs page.' ) );
+	}
+
+	public function testDownloadNameNormalisesTheDbKey(): void {
+		$this->assertSame(
+			'PolymerBasics_Synthesis.html',
+			AnimationDocument::downloadName( 'PolymerBasics/Synthesis' )
+		);
+		$this->assertSame(
+			'Lib_gsap-1.19.0.js',
+			AnimationDocument::downloadName( 'Lib/gsap-1.19.0.js' )
+		);
+		$this->assertSame( 'Foo.html', AnimationDocument::downloadName( 'Foo' ) );
+		$this->assertSame( 'animation.html', AnimationDocument::downloadName( '' ) );
+	}
+
 	public function testMetadataBeyondTheHeadLimitIsIgnored(): void {
 		$padding = str_repeat( 'x', AnimationDocument::HEAD_LIMIT );
 		$this->assertNull(

@@ -36,6 +36,29 @@ same licence as this wiki) keep their markup untouched.
 - `Special:AnimationFrame/<page>` (`SpecialAnimationFrame`) serves the page
   text as its own document with the isolation headers
   (`AnimationCsp::build`).
+- **The `Animation:` page renders the animation itself** (2026-12): the
+  `ArticleViewHeader` hook (`Hooks::onArticleViewHeader`) replaces the raw
+  source `<pre>` with the same sandboxed frame the embeds use, and sets
+  `$outputDone = true`. The source stays available through **Edit** and
+  `action=raw` (unchanged). Only a complete HTML document is treated this
+  way (`AnimationDocument::looksLikeHtml`); a `.js` library and a plain docs
+  page keep the normal raw view.
+- **The page toolbar** (`ext.animations.page`, `resources/page.js|css`) adds
+  "Copy internal embed code" (`{{#animation:Page}}`) and "Download source"
+  (the raw document through `action=raw`, named by
+  `AnimationDocument::downloadName`). It is standalone (no
+  EmbeddableContent ResourceLoader dependency) and uses the same theme
+  tokens/button shape.
+- **Embeds never upscale past the declared native width.** The container
+  carries `max-width: <resolved width>px; margin-inline: auto;`
+  (`AnimationEmbed::containerStyle`), so a wide content column shows the
+  animation at its native size (centred) instead of a stretched iframe with
+  large empty margins. The frame's own decorative 1px border was removed
+  (the documents carry their own chrome).
+- **No external embed flavour**: the frame CSP's `frame-ancestors` lists the
+  wiki origin only, so the toolbar offers only the internal
+  `{{#animation:…}}` snippet. Off-wiki framing would require a deliberate
+  CSP change (security-relevant), not a client-side button.
 - The revision is pinned into the iframe `src` (`?rev=<id>`) and registered as
   a parser dependency (`ParserOutput::addTemplate`), so editing an animation
   purges every article that embeds it.
@@ -81,7 +104,9 @@ same licence as this wiki) keep their markup untouched.
   allowlist, explicit `frame-ancestors`, no `'self'`, origin validation.
 - `tests/e2e/run_animations_e2e.py` (CI integration job) — creates a scratch
   animation page, embeds it, asserts the sandbox/caption/viewport/CSP/MIME/
-  revision-pin/error paths, then deletes everything.
+  revision-pin/error paths, the native-width cap, the Animation-page view
+  (sandboxed frame, no raw `<pre>`, toolbar config), `action=raw` and the
+  `.js`-page raw view, then deletes everything.
 
 ## Deployment
 
@@ -104,6 +129,9 @@ $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudfl
 `$wgNamespacesWithSubpages` must be set before the `NamespaceInfo` service is
 constructed — put the block with the other namespace blocks, never in a late
 hook. Deploy = extension rsync + `LocalSettings.php` change (`php -l`) +
-php-fpm restart; no DB, seed or config-map step. After deploy, verify
-`Special:AnimationFrame/<page>` returns 200 with the CSP header and that
-`{{#animation:...}}` renders the iframe.
+php-fpm restart + a message/objectcache purge (the new toolbar i18n keys) +
+a parser-cache purge (the embed markup gained the container max-width); no
+DB, seed or config-map step. After deploy, verify
+`Special:AnimationFrame/<page>` returns 200 with the CSP header,
+`{{#animation:...}}` renders the capped iframe, and the `Animation:` page
+itself shows the frame (not the raw source) with the toolbar.

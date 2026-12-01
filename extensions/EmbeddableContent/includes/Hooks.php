@@ -1146,6 +1146,7 @@ class Hooks {
 	private static function wirePrintModule( OutputPage $out, \MediaWiki\Title\Title $title ): void {
 		if ( !$title->exists() || $title->isSpecialPage()
 			|| $title->getNamespace() === NS_FILE
+			|| ( defined( 'NS_ANIMATION' ) && $title->getNamespace() === NS_ANIMATION )
 			|| self::isEntityNamespace( $title->getNamespace() )
 		) {
 			return;
@@ -1423,6 +1424,13 @@ class Hooks {
 			return false;
 		}
 		$namespace = $title->getNamespace();
+		// Animation: is a code namespace (content model `text`), not a
+		// classic article: the Animations extension owns its page view and
+		// toolbar. Do not add "Add section", section controls or the generic
+		// article layout there.
+		if ( defined( 'NS_ANIMATION' ) && $namespace === NS_ANIMATION ) {
+			return false;
+		}
 		if ( $namespace === NS_FILE || $namespace === NS_CATEGORY
 			|| $namespace === NS_TEMPLATE || $namespace === NS_MEDIAWIKI
 			|| ( defined( 'NS_MODULE' ) && $namespace === NS_MODULE )

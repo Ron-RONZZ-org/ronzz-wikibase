@@ -1,0 +1,27 @@
+/*
+ * Animation: page toolbar (resources/page.js): the same visual language as
+ * the EmbeddableContent page toolbars, self-contained so the Animations
+ * extension keeps no cross-extension ResourceLoader dependency.
+ */
+.animation-page-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 4px 0 12px;
+}
+
+.animation-toolbar-btn {
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	border-radius: 2px;
+	padding: 4px 12px;
+	font-family: inherit;
+	font-size: 0.9em;
+	cursor: pointer;
+}
+
+.animation-toolbar-btn:hover {
+	background: var(--background-color-base, #ffffff);
+	border-color: var(--border-color-base, #72777d);
+}

@@ -35,6 +35,75 @@ final class Hooks {
 	}
 
 	/**
+	 * Show the animation ON ITS OWN PAGE (action=view): render the document
+	 * in the same sandboxed frame the embeds use, instead of the raw source
+	 * as a <pre>. The source stays available through "Edit" and action=raw.
+	 *
+	 * Only a complete HTML document is treated this way; a `.js` library page
+	 * and a plain docs page keep the normal raw view.
+	 *
+	 * @param \MediaWiki\Page\Article $article
+	 * @param mixed &$outputDone set to true to suppress the normal article body
+	 * @param mixed &$pcache
+	 */
+	public function onArticleViewHeader( $article, &$outputDone, &$pcache ): void {
+		if ( !$article instanceof \MediaWiki\Page\Article ) {
+			return;
+		}
+		$title = $article->getTitle();
+		if ( $title === null || $title->getNamespace() !== AnimationNamespaces::id() ) {
+			return;
+		}
+		$page = $article->getPage();
+		$revision = $page->getRevisionRecord();
+		$content = $page->getContent();
+		if ( $revision === null || !$content instanceof TextContent ) {
+			return;
+		}
+		$text = $content->getText();
+		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
+			return;
+		}
+
+		[ $width, $height ] = AnimationEmbed::resolveSize(
+			null,
+			null,
+			AnimationDocument::extractViewport( $text ),
+			(int)$this->config->get( 'AnimationDefaultWidth' ),
+			(int)$this->config->get( 'AnimationDefaultHeight' )
+		);
+		$frameUrl = AnimationEmbed::frameSrc(
+			SpecialPage::getTitleFor( 'AnimationFrame' )->getLocalURL(),
+			$title->getDBkey(),
+			$revision->getId()
+		);
+		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
+		$description = AnimationDocument::extractDescription( $text );
+		$iframe = Html::element( 'iframe', AnimationEmbed::iframeAttributes(
+			$frameUrl,
+			$width,
+			$height,
+			(string)$this->config->get( 'AnimationSandbox' ),
+			$description !== null ? $caption . ' — ' . $description : $caption
+		) );
+		$output = $article->getContext()->getOutput();
+		$output->addHTML( Html::rawElement(
+			'div',
+			[
+				'class' => 'animation-embed animation-page-frame',
+				'style' => AnimationEmbed::containerStyle( $width ),
+			],
+			$iframe
+		) );
+		$output->addModuleStyles( 'ext.animations' );
+		$output->addModules( 'ext.animations.page' );
+		$output->addJsConfigVars( 'wbAnimationEmbedSnippet', '{{#animation:' . $title->getText() . '}}' );
+		$output->addJsConfigVars( 'wbAnimationSourceUrl', $title->getLocalURL( [ 'action' => 'raw' ] ) );
+		$output->addJsConfigVars( 'wbAnimationDownloadName', AnimationDocument::downloadName( $title->getDBkey() ) );
+		$outputDone = true;
+	}
+
+	/**
 	 * Render `{{#animation:Page|width=720|height=520}}`.
 	 *
 	 * @param string ...$args the page name, then any named arguments
@@ -154,7 +223,10 @@ final class Hooks {
 
 		$html = Html::rawElement(
 			'div',
-			[ 'class' => 'animation-embed' ],
+			[
+				'class' => 'animation-embed',
+				'style' => AnimationEmbed::containerStyle( $width ),
+			],
 			$iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml )
 		);
 

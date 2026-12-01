@@ -17,5 +17,9 @@
 	"animations-frame-no-page": "Neniu animaĵa paĝo estis indikita.",
 	"animations-frame-not-found": "Ne ekzistas animaĵa paĝo nomata \"$1\".",
 	"animations-frame-forbidden": "Vi ne rajtas legi ĉi tiun animaĵon.",
-	"animations-frame-model": "La animaĵa paĝo uzas la enhavmodelon \"$1\"; ĝi devas esti simpla teksto."
+	"animations-frame-model": "La animaĵa paĝo uzas la enhavmodelon \"$1\"; ĝi devas esti simpla teksto.",
+	"animations-copyembed": "Kopii internan enkorpigan kodon",
+	"animations-copied": "La enkorpiga kodo estis kopiita al la tondujo.",
+	"animations-copyfailed": "Ne eblis kopii la enkorpigan kodon.",
+	"animations-downloadsource": "Elŝuti la fonton"
 }
