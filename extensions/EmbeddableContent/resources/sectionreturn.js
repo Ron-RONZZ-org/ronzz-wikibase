@@ -31,9 +31,15 @@
 	}
 
 	function wire() {
+		// OOUI renders the Cancel ButtonWidget as a wrapper carrying the id,
+		// with an <a> holding the href; older/plain markup puts the id on the
+		// <a> itself. Handle both.
 		var cancel = document.getElementById( 'mw-editform-cancel' );
-		if ( cancel && cancel.tagName === 'A' ) {
-			cancel.href = withAnchor( cancel.href );
+		if ( cancel ) {
+			var link = cancel.tagName === 'A' ? cancel : cancel.querySelector( 'a' );
+			if ( link ) {
+				link.href = withAnchor( link.href );
+			}
 		}
 		var read = document.querySelector( '#ca-view a' );
 		if ( read ) {
