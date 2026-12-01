@@ -1052,6 +1052,15 @@
 				"mobile"
 			]
 		},
+		"ext.embeddableContent.sectionreturn": {
+			"scripts": [
+				"sectionreturn.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.embeddableContent.userpagetitle": {
 			"scripts": [
 				"userpagetitle.js"

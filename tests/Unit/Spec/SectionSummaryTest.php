@@ -56,6 +56,21 @@ final class SectionSummaryTest extends TestCase {
 		$this->assertNull( SectionSummary::topmostHeading( '' ) );
 	}
 
+	public function testLastHeadingReturnsTheHeadingNearestThePageEnd(): void {
+		$this->assertSame(
+			'Last section',
+			SectionSummary::lastHeading( "== First ==\n\nA.\n\n== Last section ==\n\nB.\n" )
+		);
+		// A nested subsection after the last plain section is still the last
+		// heading in document order.
+		$this->assertSame(
+			'Nested',
+			SectionSummary::lastHeading( "== First ==\n\n=== Nested ===\n" )
+		);
+		$this->assertNull( SectionSummary::lastHeading( "Just prose.\n" ) );
+		$this->assertNull( SectionSummary::lastHeading( '' ) );
+	}
+
 	public function testMismatchedEqualsFollowsCoreGrammar(): void {
 		// Core's grammar backtracks the opening run, so `== A =` is an H1
 		// whose text is `= A` (verified against action=parse). The inferred

@@ -112,6 +112,28 @@ used as before; Copy URL URL-encodes the fragment.
   summary,watch,submit,required,error,below-legend,below-desc,missing-section}`
   keys are dropped; `-title`, `-below-title` and `-summary-default` remain.
 
+### 5. Return to the edited section (2026-12)
+
+Saving a section edit already returned to the section: core puts
+`sectionanchor` in the post-save redirect, and `AppendSectionEditPage`
+reproduces it for the append flows. **Cancelling** did not (core's Cancel
+link and Read tab point at the page root). Added:
+
+- `Hooks::onEditPage__showEditForm_initial` → `wireSectionReturnAnchor()`
+  resolves the target section's anchor (core section edit, or the `wbsection`
+  target of `action=appendsection`) from the current content with
+  `SectionSummary::topmostHeading()` + `Parser::guessSectionNameFromWikiText`
+  (urlencoded like core's redirect), and exposes
+  `wbSectionReturnAnchor` + `ext.embeddableContent.sectionreturn`.
+- `resources/sectionreturn.js` points `#mw-editform-cancel` and the
+  `#ca-view` tab at that anchor.
+- The page-level "Add section" has no target section: it returns to the
+  **last existing heading** (`SectionSummary::lastHeading()`), and a save
+  without a heading uses that heading as its redirect anchor.
+- `DeleteSectionAction` sets its cancel target to the deleted section's
+  anchor, and its success redirect to the next remaining heading's anchor
+  (else the previous one).
+
 ## Consequences
 
 - Editors get the same controls on every classic page, and the Add-section
