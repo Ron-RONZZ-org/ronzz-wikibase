@@ -8,6 +8,7 @@ namespace EmbeddableContent\Maintenance;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\Property;
+use Wikibase\DataModel\Entity\NumericPropertyId;
 use Wikibase\Lib\Store\MatchingTermsLookup;
 use Wikibase\Lib\TermIndexEntry;
 use Wikibase\Repo\WikibaseRepo;
@@ -100,7 +101,7 @@ class RenameVocabularyTerms extends Maintenance {
 				$problems++;
 				continue;
 			}
-			$property = WikibaseRepo::getEntityLookup()->getEntity( $id );
+			$property = WikibaseRepo::getEntityLookup()->getEntity( new NumericPropertyId( $id ) );
 			if ( !$property instanceof Property ) {
 				$this->error( "Entity {$id} is not a property.\n" );
 				$problems++;
@@ -157,11 +158,14 @@ class RenameVocabularyTerms extends Maintenance {
 				}
 			}
 		}
-		foreach ( $rename['aliases'] as $language => $aliases ) {
-			$existing = $property->getAliases()->getByLanguage( $language )?->getAliases() ?? [];
+		foreach ( $rename['aliases'] as $language => $newAliases ) {
+			$groups = $property->getAliasGroups();
+			$existing = $groups->hasGroupForLanguage( $language )
+				? $groups->getByLanguage( $language )->getAliases()
+				: [];
 			$merged = $existing;
 			$seen = array_map( 'strtolower', $existing );
-			foreach ( $aliases as $alias ) {
+			foreach ( $newAliases as $alias ) {
 				if ( !in_array( strtolower( $alias ), $seen, true ) ) {
 					$merged[] = $alias;
 					$seen[] = strtolower( $alias );
@@ -181,9 +185,12 @@ class RenameVocabularyTerms extends Maintenance {
 		if ( $label !== $rename['labels']['en'] ) {
 			return false;
 		}
+		$groups = $property->getAliasGroups();
 		$aliases = array_map(
 			'strtolower',
-			$property->getAliases()->getByLanguage( 'en' )?->getAliases() ?? []
+			$groups->hasGroupForLanguage( 'en' )
+				? $groups->getByLanguage( 'en' )->getAliases()
+				: []
 		);
 		foreach ( $rename['aliases']['en'] as $alias ) {
 			if ( !in_array( strtolower( $alias ), $aliases, true ) ) {
