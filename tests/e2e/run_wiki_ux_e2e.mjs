@@ -1415,12 +1415,13 @@ async function main() {
 			await page.goto(new URL(addBelowCancelHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
 			await page.waitForFunction(() => {
-				const a = document.getElementById('mw-editform-cancel');
+				const root = document.getElementById('mw-editform-cancel');
+				const a = root && (root.tagName === 'A' ? root : root.querySelector('a'));
 				return a && a.href.includes('#First_section');
 			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
-				page.click('#mw-editform-cancel'),
+				page.click('#mw-editform-cancel a'),
 			]);
 			const addBelowCancelHash = await page.evaluate(() => location.hash);
 			if (addBelowCancelHash !== '#First_section') {
@@ -1435,12 +1436,13 @@ async function main() {
 			await page.goto(new URL(firstEditHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpTextbox1', { timeout: 15000 });
 			await page.waitForFunction(() => {
-				const a = document.getElementById('mw-editform-cancel');
+				const root = document.getElementById('mw-editform-cancel');
+				const a = root && (root.tagName === 'A' ? root : root.querySelector('a'));
 				return a && a.href.includes('#First_section');
 			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
-				page.click('#mw-editform-cancel'),
+				page.click('#mw-editform-cancel a'),
 			]);
 			const editCancelHash = await page.evaluate(() => location.hash);
 			if (editCancelHash !== '#First_section') {
@@ -1454,12 +1456,13 @@ async function main() {
 			await page.goto(`${pageUrl}?action=appendsection`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
 			await page.waitForFunction(() => {
-				const a = document.getElementById('mw-editform-cancel');
+				const root = document.getElementById('mw-editform-cancel');
+				const a = root && (root.tagName === 'A' ? root : root.querySelector('a'));
 				return a && a.href.includes('#Plain_heading');
 			}, { timeout: 15000 }).catch(() => {});
 			await Promise.all([
 				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
-				page.click('#mw-editform-cancel'),
+				page.click('#mw-editform-cancel a'),
 			]);
 			const pageEndCancelHash = await page.evaluate(() => location.hash);
 			if (pageEndCancelHash !== '#Plain_heading') {
