@@ -942,5 +942,17 @@
 	"embeddablecontent-law-oj-note": "Text as published in the Official Journal. Later amendments are not applied; use EUR-Lex for the consolidated text.",
 	"embeddablecontent-law-preamble": "Preamble",
 	"embeddablecontent-law-annex-label": "Annex $1",
-	"embeddablecontent-law-col-jurisdiction": "Jurisdiction"
+	"embeddablecontent-law-col-jurisdiction": "Jurisdiction",
+	"embeddablecontent-media-banner": "This page is missing authorship information (an author or a license). Add it so the credit line is complete.",
+	"embeddablecontent-media-banner-fix": "Fix",
+	"embeddablecontent-media-no-item": "This page has no metadata item yet.",
+	"embeddablecontent-media-editmetadata": "Edit metadata",
+	"embeddablecontent-updatemediainfo-title": "Update media information",
+	"embeddablecontent-updatemediainfo-legend": "Media metadata",
+	"embeddablecontent-updatemediainfo-submit": "Save",
+	"embeddablecontent-updatemediainfo-anon": "You must be logged in to edit media metadata.",
+	"embeddablecontent-updatemediainfo-missing-page": "No media page was named, or it does not exist.",
+	"embeddablecontent-updatemediainfo-notfound": "The media page's metadata item no longer exists.",
+	"embeddablecontent-updatemediainfo-error": "Saving the media metadata failed.",
+	"embeddablecontent-updatemediainfo-summary": "Update media metadata"
 }

@@ -352,6 +352,12 @@ ANIMATION_CLASS_KINDS = {
     "animation": "animation",
 }
 
+# GeoGebra: the class of a GeoGebra: page's item (raw command construction;
+# the entity carries the shared authorship/licence/topic facts).
+GEOGEBRA_CLASS_KINDS = {
+    "GeoGebra worksheet": "geogebraWorksheet",
+}
+
 # Access files (PDF/EPUB/HTML/…) uploaded through the AddSource access
 # editor are itemized like uploads: a sitelinked `access file` item carries
 # the File: URL + license, and the source links via `has access file`.
@@ -502,6 +508,15 @@ def build_config(
         if label in class_ids:
             animation_classes[kind] = class_ids[label]
 
+    geogebra_classes: dict[str, str] = {}
+    for label, kind in GEOGEBRA_CLASS_KINDS.items():
+        if label in class_ids:
+            geogebra_classes[kind] = class_ids[label]
+
+    media_classes: dict[str, str] = dict(animation_classes)
+    if "geogebraWorksheet" in geogebra_classes:
+        media_classes["geogebra"] = geogebra_classes["geogebraWorksheet"]
+
     image_props: dict[str, str] = {}
     for label, kind in IMAGE_PROPERTY_KINDS.items():
         if label in property_ids:
@@ -632,6 +647,8 @@ def build_config(
         "imageClasses": image_classes,
         "imageProperties": image_props,
         "animationClasses": animation_classes,
+        "geogebraClasses": geogebra_classes,
+        "mediaClasses": media_classes,
         "accessFileClasses": access_file_classes,
         "fictionalCharacterClasses": fictional_character_classes,
         "fictionalCharacterProperties": fictional_character_props,

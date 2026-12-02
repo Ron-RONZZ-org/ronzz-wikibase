@@ -23,7 +23,7 @@ namespace EmbeddableContent\Flow;
  *
  * @license GPL-2.0-or-later
  */
-final class AnimationFieldMap {
+class AnimationFieldMap {
 
 	public const ALL_FIELDS = [
 		'page',

@@ -909,5 +909,17 @@
 	"embeddablecontent-law-oj-note": "Teksto kiel publikigita en la Oficiala Gazeto. Postaj ŝanĝoj ne estas aplikataj; uzu EUR-Lex por la konsolidita teksto.",
 	"embeddablecontent-law-preamble": "Antaŭparolo",
 	"embeddablecontent-law-annex-label": "Aldono $1",
-	"embeddablecontent-law-col-jurisdiction": "Jurisdikcio"
+	"embeddablecontent-law-col-jurisdiction": "Jurisdikcio",
+	"embeddablecontent-media-banner": "Ĉi tiu paĝo mankas aŭtorecon (aŭtoron aŭ permesilon). Aldonu ĝin por kompletigi la kreditan linion.",
+	"embeddablecontent-media-banner-fix": "Ripari",
+	"embeddablecontent-media-no-item": "Ĉi tiu paĝo ankoraŭ havas neniun metadatenan eron.",
+	"embeddablecontent-media-editmetadata": "Redakti metadatenojn",
+	"embeddablecontent-updatemediainfo-title": "Ĝisdatigi amaskomunikilajn informojn",
+	"embeddablecontent-updatemediainfo-legend": "Amaskomunikilaj metadatenoj",
+	"embeddablecontent-updatemediainfo-submit": "Konservi",
+	"embeddablecontent-updatemediainfo-anon": "Vi devas esti ensalutinta por redakti amaskomunikilajn metadatenojn.",
+	"embeddablecontent-updatemediainfo-missing-page": "Neniu amaskomunikila paĝo estis indikita, aŭ ĝi ne ekzistas.",
+	"embeddablecontent-updatemediainfo-notfound": "La metadatenoj de la amaskomunikila paĝo ne plu ekzistas.",
+	"embeddablecontent-updatemediainfo-error": "Konservado de la amaskomunikilaj metadatenoj malsukcesis.",
+	"embeddablecontent-updatemediainfo-summary": "Ĝisdatigi amaskomunikilajn metadatenojn"
 }

@@ -30,12 +30,33 @@
 	"Hooks": {
 		"MimeMagicInit": "main",
 		"MimeMagicImproveFromExtension": "main",
-		"ParserFirstCallInit": "main"
+		"ParserFirstCallInit": "main",
+		"ArticleViewHeader": "main",
+		"MovePageIsValidMove": "main"
 	},
 	"ResourceModules": {
 		"ext.geogebra.styles": {
 			"styles": [
 				"resources/ext.geogebra.css"
+			]
+		},
+		"ext.geogebra.page": {
+			"scripts": [
+				"resources/page.js"
+			],
+			"styles": [
+				"resources/page.css"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"geogebra-page-copied",
+				"geogebra-page-copyfailed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
 			]
 		}
 	},
@@ -71,7 +92,25 @@
 		"GeoGebraCommandMaxLength": {
 			"value": 20000,
 			"description": "Maximum byte length of the raw GeoGebra commands accepted by the <geogebra> tag (0 = unlimited). Longer input renders an error notice instead of an iframe."
+		},
+		"GeoGebraCommandsMaxUrlLength": {
+			"value": 7500,
+			"description": "Reject a player URL longer than this many bytes (nginx 414s an 8k request line). The page commands travel via Special:GeoGebraCommands, so this only bounds the per-embed extras."
 		}
 	},
-	"manifest_version": 2
+	"manifest_version": 2,
+	"SpecialPages": {
+		"GeoGebraCommands": {
+			"class": "MediaWiki\\Extension\\GeoGebra\\SpecialGeoGebraCommands",
+			"services": [
+				"PermissionManager",
+				"MainConfig",
+				"RevisionLookup",
+				"UserFactory"
+			]
+		}
+	},
+	"ExtensionMessagesFiles": {
+		"GeoGebraMagic": "i18n/GeoGebra.i18n.magic.php"
+	}
 }

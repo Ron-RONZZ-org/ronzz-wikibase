@@ -78,6 +78,37 @@ final class GeoGebraEmbedTest extends TestCase {
 		$this->assertArrayNotHasKey( 'file', $query );
 	}
 
+	public function testCommandUrlPlayerSrcCarriesTheSourceAndExtras(): void {
+		$commandsUrl = 'https://wikibase.ronzz.org/wiki/Special:GeoGebraCommands/ActivationFunctions/Sigmoid?rev=42';
+		$src = GeoGebraEmbed::commandUrlPlayerSrc( self::PLAYER, $commandsUrl, 'ShowLabel(S, false)', 640, 480, 'graphing' );
+
+		parse_str( (string)parse_url( $src, PHP_URL_QUERY ), $query );
+		$this->assertSame( $commandsUrl, $query['commandsUrl'] );
+		$this->assertSame( 'ShowLabel(S, false)', $query['commands'] );
+		$this->assertSame( '640', $query['w'] );
+		$this->assertSame( '480', $query['h'] );
+		$this->assertSame( 'graphing', $query['app'] );
+	}
+
+	public function testCommandPlayerSrcCarriesTheViewWhenGiven(): void {
+		$src = GeoGebraEmbed::commandPlayerSrc( self::PLAYER, 'Sigmoid(x)=1/(1+exp(-x))', 720, 480, 'graphing', '-5,5,-1.5,4' );
+		parse_str( (string)parse_url( $src, PHP_URL_QUERY ), $query );
+		$this->assertSame( '-5,5,-1.5,4', $query['view'] );
+	}
+
+	public function testCommandUrlPlayerSrcOmitsEmptyExtras(): void {
+		$src = GeoGebraEmbed::commandUrlPlayerSrc( self::PLAYER, 'https://example.org/x', '', 800, 600, 'classic' );
+		parse_str( (string)parse_url( $src, PHP_URL_QUERY ), $query );
+		$this->assertArrayHasKey( 'commandsUrl', $query );
+		$this->assertArrayNotHasKey( 'commands', $query );
+	}
+
+	public function testSafeSrcLengthBoundsTheUrl(): void {
+		$this->assertTrue( GeoGebraEmbed::isSafeSrcLength( str_repeat( 'a', 7500 ), 7500 ) );
+		$this->assertFalse( GeoGebraEmbed::isSafeSrcLength( str_repeat( 'a', 7501 ), 7500 ) );
+		$this->assertTrue( GeoGebraEmbed::isSafeSrcLength( str_repeat( 'a', 9000 ), 0 ) );
+	}
+
 	public function testCommandIframeAttributesCarryTheIsolationContract(): void {
 		$attribs = GeoGebraEmbed::commandIframeAttributes(
 			self::PLAYER,

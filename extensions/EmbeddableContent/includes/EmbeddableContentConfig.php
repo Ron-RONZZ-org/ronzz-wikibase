@@ -316,6 +316,35 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * Media item class ids per media namespace type (animation, geogebra, …).
+	 * Falls back to the legacy animationClasses/geogebraClasses keys on an
+	 * instance seeded before the generic mediaNamespaces config existed.
+	 *
+	 * @return array<string,string> type => item id
+	 */
+	public function mediaClasses(): array {
+		$media = $this->optionalStringMap( 'mediaClasses' );
+		if ( $media !== [] ) {
+			return $media;
+		}
+		$media = $this->animationClasses();
+		$geogebra = $this->geogebraClasses();
+		if ( isset( $geogebra['geogebraWorksheet'] ) ) {
+			$media['geogebra'] = $geogebra['geogebraWorksheet'];
+		}
+		return $media;
+	}
+
+	/**
+	 * GeoGebra media class ids (`geogebraWorksheet`).
+	 *
+	 * @return array<string,string>
+	 */
+	public function geogebraClasses(): array {
+		return $this->optionalStringMap( 'geogebraClasses' );
+	}
+
+	/**
 	 * Issue #7: source/work class ids (Special:AddSource class picker).
 	 *
 	 * @return array<string,string> canonical key => item id

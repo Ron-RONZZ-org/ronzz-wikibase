@@ -253,6 +253,23 @@ $wgExtraNamespaces[NS_ANIMATION_TALK] = 'Animation_talk';
 $wgNamespacesWithSubpages[NS_ANIMATION] = true; // Animation:PolymerBasics/Newman
 $wgNamespaceContentModels[NS_ANIMATION] = 'text';
 
+// ---- GeoGebra namespace ({{#geogebra:}}, extensions/GeoGebra) ----
+// A GeoGebra: page holds raw GeoGebra commands (content model `text`), one
+// per line. {{#geogebra:Page}} embeds it; Special:GeoGebraCommands serves the
+// commands to the cookie-less player origin. The namespace is not a content
+// namespace and is not searchable — the article that embeds it carries the
+// prose. The branded spelling is canonical; `Geogebra:` is an alias.
+// No $wgNamespaceProtection (the sandbox is the security boundary; a custom
+// right would lock bot passwords out, as with Animation:).
+define( 'NS_GEOGEBRA', 2022 ); // free constant id
+define( 'NS_GEOGEBRA_TALK', 2023 );
+$wgExtraNamespaces[NS_GEOGEBRA] = 'GeoGebra';
+$wgExtraNamespaces[NS_GEOGEBRA_TALK] = 'GeoGebra_talk';
+$wgNamespacesWithSubpages[NS_GEOGEBRA] = true; // GeoGebra:ActivationFunctions/Sigmoid
+$wgNamespaceContentModels[NS_GEOGEBRA] = 'text';
+$wgNamespaceAliases['Geogebra'] = NS_GEOGEBRA;
+$wgNamespaceAliases['Geogebra_talk'] = NS_GEOGEBRA_TALK;
+
 // ---- Forum namespace (DPLforum, discussion forum) ----
 // Mirrors the production block in LocalSettings.php (see
 // RonzzIT:Deployment/Wikibase on the instance). DPLforum's extension.json

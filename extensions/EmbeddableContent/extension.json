@@ -75,6 +75,15 @@
 				"EmbeddableContent.AnimationItemWriter"
 			]
 		},
+		"UpdateMediaInfo": {
+			"class": "EmbeddableContent\\Spec\\SpecialUpdateMediaInfo",
+			"services": [
+				"EmbeddableContent.Config",
+				"EmbeddableContent.MediaFlowService",
+				"EmbeddableContent.MediaItemWriter",
+				"EmbeddableContent.MediaNamespaceRegistry"
+			]
+		},
 		"Embed": {
 			"class": "EmbeddableContent\\Spec\\SpecialEmbed",
 			"services": [
@@ -292,6 +301,22 @@
 			"class": "EmbeddableContent\\Api\\ApiAddAnimationFields",
 			"services": [
 				"EmbeddableContent.Config"
+			]
+		},
+		"addmediainfo": {
+			"class": "EmbeddableContent\\Api\\ApiAddMediaInfo",
+			"services": [
+				"EmbeddableContent.MediaFlowService",
+				"EmbeddableContent.MediaItemWriter",
+				"EmbeddableContent.Config",
+				"EmbeddableContent.MediaNamespaceRegistry"
+			]
+		},
+		"addmediainfo-fields": {
+			"class": "EmbeddableContent\\Api\\ApiAddMediaInfoFields",
+			"services": [
+				"EmbeddableContent.Config",
+				"EmbeddableContent.MediaNamespaceRegistry"
 			]
 		},
 		"addsemanticentity": {

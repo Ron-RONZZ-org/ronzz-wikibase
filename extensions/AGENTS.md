@@ -129,6 +129,17 @@ report). See `SimpleMathJax/VENDORED.md`.
 
 ### EmbeddableContent
 
+- **Media namespaces (2026-12)**: the `Animation:` item/credit machinery is
+  now descriptor-driven. `Media/MediaNamespace` + `MediaNamespaceRegistry`
+  describe each media namespace (`animation`, `geogebra`); `Media/MediaCredit`,
+  `Flow/MediaItemWriter|MediaItemCreator|MediaPageMover|MediaFlowService|MediaFieldMap`,
+  `Spec/SpecialUpdateMediaInfo` and `Api/ApiAddMediaInfo|ApiAddMediaInfoFields`
+  implement the generic layer. The legacy `Animation*` classes are thin
+  compatibility wrappers/subclasses, and `Special:UpdateAnimationInfo` /
+  `action=addanimation` keep working. The seed emits `mediaClasses`
+  (`animation`/`geogebra`) + `geogebraClasses` and adds the
+  `GeoGebra worksheet` class; `animationClasses` remains for older instances.
+  See `../docs/decisions/media-namespace-registry.md`.
 - **Entity-mode API modules (the MCP contract, `includes/Flow/` + `includes/Api/`)**: the
   Add* flows are also exposed as write API modules for machine clients (bot sessions,
   the MCP embeddable tools): `action=addsource` (citation sources), `action=addspecialcontent`
@@ -2340,6 +2351,20 @@ report). See `SimpleMathJax/VENDORED.md`.
   error notice). `GeoGebraEmbed::commandPlayerSrc`/`commandIframeAttributes`
   are the pure builders (unit-tested). No DB/seed/manifest change; deploy =
   rsync + php-fpm + message/objectcache purge.
+
+- **Reusable `GeoGebra:` pages + `{{#geogebra:}}` (2026-12)**: a page in the
+  `GeoGebra:` namespace (2022; `Geogebra:` alias; content model `text`) holds
+  raw commands. `{{#geogebra:Page|width=|height=|app=|view=|command=|commands=}}`
+  reads the page, serves it through `Special:GeoGebraCommands/<page>?rev=<id>`
+  (text/plain, CORS for the player origin, revision-pinned, noindex) and emits
+  the sandboxed player iframe with `commandsUrl`; `command=` (repeatable) and
+  `commands=` (newline block) are per-embed extras evaluated after the page
+  commands, and `view=` sets the graphics view. `player.js` fetches the
+  endpoint cross-origin and pins the applet language to English. The page
+  view renders the applet + copy-embed toolbar; Edit/action=raw keep the
+  commands. The generic media registry creates the `GeoGebra worksheet`
+  item + credit (raw commands are not decorated with a comment). See
+  `../docs/decisions/geogebra-namespace.md`.
 
 ### CSVTable
 
