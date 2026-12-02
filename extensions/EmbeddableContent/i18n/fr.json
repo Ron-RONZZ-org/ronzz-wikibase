@@ -533,6 +533,7 @@
 	"embeddablecontent-animation-banner-fix": "Corriger",
 	"embeddablecontent-animation-no-item": "Cette animation n'a pas encore d'élément de métadonnées.",
 	"embeddablecontent-animation-editmetadata": "Modifier les métadonnées",
+	"embeddablecontent-animation-move-summary": "Élément d’animation mis à jour après le déplacement de la page vers $1",
 	"embeddablecontent-imagecredit-prefix": "Image",
 	"embeddablecontent-upload-attribution-sourceurl": "URL de la source",
 	"embeddablecontent-upload-licenseinfo": "Informations supplémentaires sur la licence",

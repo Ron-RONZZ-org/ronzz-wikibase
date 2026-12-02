@@ -337,6 +337,53 @@ class Hooks {
 	}
 
 	/**
+	 * An Animation: page renamed WITHIN its namespace: keep the sitelinked
+	 * item on the page (Flow/AnimationPageMover). The sitelink is the
+	 * identity — the item is found by the OLD title's sitelink, never by a
+	 * title/label match — and a page that had no item gets one created, as a
+	 * new animation would. Cross-namespace moves are blocked by the
+	 * Animations extension's MovePageIsValidMove guard.
+	 *
+	 * Best-effort: the page move must succeed even when the item cannot be
+	 * updated (the mover logs a warning).
+	 *
+	 * @param mixed $old old LinkTarget
+	 * @param mixed $new new LinkTarget
+	 * @param mixed $user UserIdentity who moved the page
+	 * @param mixed $pageid page id
+	 * @param mixed $redirid redirect page id
+	 * @param mixed $reason move reason
+	 * @param mixed $revision RevisionRecord created by the move
+	 */
+	public static function onPageMoveComplete(
+		$old,
+		$new,
+		$user,
+		$pageid,
+		$redirid,
+		$reason,
+		$revision
+	): void {
+		if ( !$old instanceof \MediaWiki\Linker\LinkTarget
+			|| !$new instanceof \MediaWiki\Linker\LinkTarget
+			|| !$user instanceof \MediaWiki\User\UserIdentity
+		) {
+			return;
+		}
+		$oldTitle = \MediaWiki\Title\Title::newFromText( $old->getPrefixedText() );
+		$newTitle = \MediaWiki\Title\Title::newFromText( $new->getPrefixedText() );
+		if ( $oldTitle === null || $newTitle === null ) {
+			return;
+		}
+		\EmbeddableContent\Flow\AnimationPageMover::handle(
+			$oldTitle,
+			$newTitle,
+			$user,
+			$revision instanceof \MediaWiki\Revision\RevisionRecord ? $revision : null
+		);
+	}
+
+	/**
 	 * Main-namespace page deletion: remove the auto-created item when the
 	 * page was its only content (no statements/descriptions/aliases, and the
 	 * deleted page is its only sitelink). The item created by PageItemCreator
@@ -1576,6 +1623,13 @@ class Hooks {
 			$text,
 			\EmbeddableContent\Media\AnimationCredit::commentForTitle( $title )
 		);
+		// "Download source" (download=1) centres the document on screen; the
+		// plain action=raw source (agents, diffs) stays uncentred.
+		if ( \MediaWiki\Context\RequestContext::getMain()->getRequest()->getBool( 'download' )
+			&& class_exists( \MediaWiki\Extension\Animations\AnimationDocument::class )
+		) {
+			$text = \MediaWiki\Extension\Animations\AnimationDocument::withCenteringStyle( $text );
+		}
 	}
 
 	/**

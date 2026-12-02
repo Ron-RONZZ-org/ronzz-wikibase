@@ -27,7 +27,8 @@
 	},
 	"Hooks": {
 		"ParserFirstCallInit": "main",
-		"ArticleViewHeader": "main"
+		"ArticleViewHeader": "main",
+		"MovePageIsValidMove": "main"
 	},
 	"HookHandlers": {
 		"main": {

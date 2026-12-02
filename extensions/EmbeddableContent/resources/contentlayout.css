@@ -147,6 +147,17 @@
 .wb-table-block.wb-fullscreen-active .wb-table-scroll {
 	flex: 1 1 auto;
 	overflow: auto;
+	/* Centre a table that fits; `safe` keeps a table larger than the
+	 * viewport anchored at the start edge instead of clipping it. */
+	display: flex;
+	justify-content: safe center;
+	align-items: safe center;
+}
+
+.wb-table-block.wb-fullscreen-active .wb-table-scroll > table.wikitable {
+	/* A flex item would otherwise shrink to the viewport and lose scrolling. */
+	flex: none;
+	margin: 0;
 }
 
 @media print {

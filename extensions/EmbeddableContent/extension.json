@@ -382,6 +382,7 @@
 		"UploadVerifyUpload": "upload",
 		"UploadComplete": "upload",
 		"PageSaveComplete": "main",
+		"PageMoveComplete": "main",
 		"PageDeleteComplete": "main",
 		"FileDeleteComplete": "main",
 		"FileUndeleteComplete": "main",
