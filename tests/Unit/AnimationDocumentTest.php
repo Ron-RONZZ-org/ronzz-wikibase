@@ -142,6 +142,29 @@ final class AnimationDocumentTest extends TestCase {
 		$this->assertSame( 'animation.html', AnimationDocument::downloadName( '' ) );
 	}
 
+	public function testCenteringStyleIsInsertedBeforeTheHeadEnd(): void {
+		$html = '<!DOCTYPE html><html><head><title>x</title></head><body>x</body></html>';
+		$out = AnimationDocument::withCenteringStyle( $html );
+		$this->assertStringContainsString( 'id="wb-animation-center"', $out );
+		$this->assertLessThan( strpos( $out, '</head>' ), strpos( $out, 'wb-animation-center' ) );
+		$this->assertStringContainsString( AnimationDocument::CENTERING_CSS, $out );
+	}
+
+	public function testCenteringStyleIsIdempotent(): void {
+		$html = '<!DOCTYPE html><html><head></head><body>x</body></html>';
+		$once = AnimationDocument::withCenteringStyle( $html );
+		$this->assertSame( $once, AnimationDocument::withCenteringStyle( $once ) );
+		$this->assertSame( 1, substr_count( $once, 'id="wb-animation-center"' ) );
+	}
+
+	public function testCenteringStyleFallsBackToAfterBodyOrTheStart(): void {
+		$out = AnimationDocument::withCenteringStyle( '<!DOCTYPE html><html><body>x</body></html>' );
+		$this->assertLessThan( strpos( $out, '>x<' ), strpos( $out, 'wb-animation-center' ) );
+
+		$out = AnimationDocument::withCenteringStyle( '<div>x</div>' );
+		$this->assertStringStartsWith( '<style id="wb-animation-center">', $out );
+	}
+
 	public function testMetadataBeyondTheHeadLimitIsIgnored(): void {
 		$padding = str_repeat( 'x', AnimationDocument::HEAD_LIMIT );
 		$this->assertNull(

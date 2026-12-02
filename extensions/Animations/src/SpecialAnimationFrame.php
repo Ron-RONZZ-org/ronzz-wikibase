@@ -93,7 +93,13 @@ final class SpecialAnimationFrame extends SpecialPage {
 			return;
 		}
 
-		$this->respondDocument( $title, $content->getText(), $revId > 0 );
+		$text = $content->getText();
+		// The full-size tab centres the document on screen; the embed (no
+		// `full` flag) serves the document untouched at its native size.
+		if ( $this->getRequest()->getBool( 'full' ) && AnimationDocument::looksLikeHtml( $text ) ) {
+			$text = AnimationDocument::withCenteringStyle( $text );
+		}
+		$this->respondDocument( $title, $text, $revId > 0 );
 	}
 
 	private function respondDocument( Title $title, string $text, bool $isPinned ): void {

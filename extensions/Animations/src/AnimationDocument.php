@@ -31,6 +31,18 @@ final class AnimationDocument {
 
 	public const DESCRIPTION_LIMIT = 300;
 
+	/** Id of the injected centering stylesheet (also the idempotence marker). */
+	public const CENTERING_STYLE_ID = 'wb-animation-center';
+
+	/**
+	 * Centre the document in the viewport: the browser full-size tab and the
+	 * downloaded source otherwise render it at the top-left of a large window.
+	 * `safe` keeps a document larger than the viewport anchored at the start
+	 * edge instead of clipping it; `flex: none` stops a fixed-width body from
+	 * being shrunk by the flex container.
+	 */
+	public const CENTERING_CSS = 'html{min-height:100%;display:flex;align-items:safe center;justify-content:safe center}body{margin:auto;flex:none}';
+
 	/**
 	 * `*.js` pages are the animation libraries (Animation:Lib/gsap-1.19.0.js);
 	 * everything else is an HTML document.
@@ -62,6 +74,28 @@ final class AnimationDocument {
 			$name = 'animation';
 		}
 		return str_ends_with( strtolower( $pageDbKey ), '.js' ) ? $name : $name . '.html';
+	}
+
+	/**
+	 * Centre the document on screen (the full-size tab and the downloaded
+	 * source). The style is inserted before `</head>`; a document without a
+	 * head gets it after the opening `<body>`, or at the start as a last
+	 * resort. Idempotent: a second call is a no-op.
+	 */
+	public static function withCenteringStyle( string $html ): string {
+		if ( str_contains( $html, self::CENTERING_STYLE_ID ) ) {
+			return $html;
+		}
+		$style = '<style id="' . self::CENTERING_STYLE_ID . '">' . self::CENTERING_CSS . '</style>';
+		$headEnd = stripos( $html, '</head>' );
+		if ( $headEnd !== false ) {
+			return substr_replace( $html, $style, $headEnd, 0 );
+		}
+		if ( preg_match( '~<body\b[^>]*>~i', $html, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$offset = $match[0][1] + strlen( $match[0][0] );
+			return substr_replace( $html, $style, $offset, 0 );
+		}
+		return $style . $html;
 	}
 
 	public static function extractTitle( string $html ): ?string {

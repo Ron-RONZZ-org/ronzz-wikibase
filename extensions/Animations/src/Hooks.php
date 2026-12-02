@@ -10,6 +10,7 @@ use MediaWiki\Html\Html;
 use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\Parser\Parser;
 use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 
 /**
@@ -99,9 +100,46 @@ final class Hooks {
 		$output->addModuleStyles( 'ext.animations' );
 		$output->addModules( 'ext.animations.page' );
 		$output->addJsConfigVars( 'wbAnimationEmbedSnippet', '{{#animation:' . $title->getText() . '}}' );
-		$output->addJsConfigVars( 'wbAnimationSourceUrl', $title->getLocalURL( [ 'action' => 'raw' ] ) );
+		// `download=1` lets EmbeddableContent's raw hook centre the downloaded
+		// document; the plain action=raw source stays uncentred.
+		$output->addJsConfigVars(
+			'wbAnimationSourceUrl',
+			$title->getLocalURL( [ 'action' => 'raw', 'download' => '1' ] )
+		);
 		$output->addJsConfigVars( 'wbAnimationDownloadName', AnimationDocument::downloadName( $title->getDBkey() ) );
 		$outputDone = true;
+	}
+
+	/**
+	 * Keep the `Animation:` namespace closed: a page may be renamed WITHIN
+	 * the namespace, but never moved into or out of it.
+	 *
+	 * The sitelinked item is the page's identity (the page title is only its
+	 * address), so a cross-namespace move would strand the item and leave the
+	 * new title without one. A rename inside the namespace is handled by
+	 * EmbeddableContent's `PageMoveComplete` sync.
+	 *
+	 * Covers Special:MovePage, action=move and the MCP move-page tool (all go
+	 * through MovePage::isValidMove).
+	 *
+	 * @param mixed $oldTitle the old Title
+	 * @param mixed $newTitle the new Title
+	 * @param mixed $status Status collecting the error
+	 * @return bool false to abort the move
+	 */
+	public function onMovePageIsValidMove( $oldTitle, $newTitle, $status ): bool {
+		// The hook params are untyped in MW 1.46's interface.
+		if ( !$oldTitle instanceof Title || !$newTitle instanceof Title || !$status instanceof Status ) {
+			return true;
+		}
+		$namespace = AnimationNamespaces::id();
+		$fromAnimation = $oldTitle->getNamespace() === $namespace;
+		$toAnimation = $newTitle->getNamespace() === $namespace;
+		if ( $fromAnimation === $toAnimation ) {
+			return true;
+		}
+		$status->fatal( 'animations-move-outside-namespace' );
+		return false;
 	}
 
 	/**
@@ -211,11 +249,14 @@ final class Hooks {
 		if ( $description !== null ) {
 			$captionHtml .= ' ' . Html::element( 'span', [ 'class' => 'animation-caption-desc' ], $description );
 		}
+		// The full-size tab centres the document (SpecialAnimationFrame adds
+		// the stage style only for `full=1`, so the embed stays untouched).
+		$fullSizeUrl = $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1';
 		$captionHtml .= ' ' . Html::element(
 			'a',
 			[
 				'class' => 'animation-caption-fullsize',
-				'href' => $frameUrl,
+				'href' => $fullSizeUrl,
 				'rel' => 'nofollow noopener noreferrer',
 				'target' => '_blank',
 			],

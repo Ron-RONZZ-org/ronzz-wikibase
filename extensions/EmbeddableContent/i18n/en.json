@@ -546,6 +546,7 @@
 	"embeddablecontent-animation-banner-fix": "Fix",
 	"embeddablecontent-animation-no-item": "This animation has no metadata item yet.",
 	"embeddablecontent-animation-editmetadata": "Edit metadata",
+	"embeddablecontent-animation-move-summary": "Updated the animation item after the page move to $1",
 	"embeddablecontent-imagecredit-prefix": "Image",
 	"embeddablecontent-upload-attribution-sourceurl": "Source URL",
 	"embeddablecontent-upload-licenseinfo": "Additional license information",

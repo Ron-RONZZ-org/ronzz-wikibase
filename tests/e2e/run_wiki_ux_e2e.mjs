@@ -912,6 +912,14 @@ async function main() {
 			'|-',
 			`| [[File:${creditFile}|80px]] || x || x || x || x || x || x || x`,
 			'|}',
+			'',
+			// A narrow table for the fullscreen centring check (the wide one
+			// above must still scroll from the start edge).
+			'{| class="wikitable" style="width:240px;"',
+			'! N1 !! N2',
+			'|-',
+			'| a || b',
+			'|}',
 		].join('\n');
 		await page.waitForFunction(() => window.mw && window.mw.loader && typeof window.mw.loader.using === 'function');
 		await page.evaluate(async ([title, text]) => {
@@ -936,6 +944,26 @@ async function main() {
 				const heading = [ ...document.querySelectorAll('#mw-content-text .mw-heading') ]
 					.find((h) => h.textContent.includes('Heading after a tall float'));
 				const credits = document.querySelector('#mw-content-text .wb-table-credits');
+				// A narrow table centres when the block is fullscreen; the wide
+				// table above must still start at the edge and scroll.
+				const narrowBlock = [ ...document.querySelectorAll('#mw-content-text .wb-table-block') ]
+					.find((candidate) => {
+						const candidateTable = candidate.querySelector('table');
+						return candidateTable && candidateTable.getBoundingClientRect().width < 400;
+					});
+				let narrowGap = null;
+				if (narrowBlock) {
+					narrowBlock.classList.add('wb-fullscreen-active');
+					const narrowScroll = narrowBlock.querySelector('.wb-table-scroll');
+					const narrowTable = narrowBlock.querySelector('table');
+					const scrollRect = narrowScroll.getBoundingClientRect();
+					const tableRect = narrowTable.getBoundingClientRect();
+					narrowGap = {
+						left: tableRect.left - scrollRect.left,
+						right: scrollRect.right - tableRect.right,
+					};
+					narrowBlock.classList.remove('wb-fullscreen-active');
+				}
 				return {
 					hasBlock: !!block,
 					scrolls: !!scroll && scroll.scrollWidth > scroll.clientWidth,
@@ -950,6 +978,7 @@ async function main() {
 					zoomAnchor: !!document.querySelector('#mw-content-text a.wb-media-zoom'),
 					inCentredRow: !!(figure && figure.closest('.wb-figure-row')),
 					tableIcon: !!document.querySelector('.wb-fullscreen-btn .wb-icon-fullscreen'),
+					narrowGap,
 				};
 			});
 			if (!layout.hasBlock || !layout.scrolls) {
@@ -975,6 +1004,13 @@ async function main() {
 				failures.push('the table fullscreen control is not the four-corners icon');
 			} else {
 				console.log('[ok] table fullscreen control uses the four-corners icon');
+			}
+			if (!layout.narrowGap) {
+				failures.push('the narrow wikitable is missing from the fullscreen centring fixture');
+			} else if (Math.abs(layout.narrowGap.left - layout.narrowGap.right) > 2) {
+				failures.push(`a narrow table is not centred in fullscreen (left=${Math.round(layout.narrowGap.left)}, right=${Math.round(layout.narrowGap.right)})`);
+			} else {
+				console.log('[ok] a narrow table is centred in fullscreen');
 			}
 			if (layout.headingTop < layout.figureBottom - 1) {
 				failures.push(`heading overlaps a tall float (heading ${Math.round(layout.headingTop)} < figure bottom ${Math.round(layout.figureBottom)})`);
