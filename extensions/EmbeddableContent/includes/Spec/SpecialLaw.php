@@ -199,7 +199,7 @@ class SpecialLaw extends SpecialPage {
 			return;
 		}
 		$this->getOutput()->addHTML( $this->lawHeader( $law ) );
-		$this->getOutput()->addHTML( $this->languageSwitch( $store, $law, $language ) );
+		$this->getOutput()->addHTML( $this->languageSwitch( $store, $law, $language, $reference ) );
 		$this->getOutput()->addHTML( $this->articleHeader( $law, $article ) );
 
 		$justCited = false;
@@ -411,17 +411,18 @@ class SpecialLaw extends SpecialPage {
 	 *
 	 * @param array<string,mixed> $law
 	 */
-	private function languageSwitch( LawStore $store, array $law, string $current ): string {
+	private function languageSwitch( LawStore $store, array $law, string $current, string $reference = '' ): string {
 		$languages = $store->listLanguages( (string)$law['law_key'] );
 		if ( count( $languages ) <= 1 ) {
 			return '';
 		}
+		$subPage = (string)$law['law_key'] . ( $reference !== '' ? '/' . $reference : '' );
 		$parts = [];
 		foreach ( $languages as $language ) {
 			$label = mb_strtoupper( $language );
 			$parts[] = $language === $current
 				? Html::element( 'strong', [], $label )
-				: $this->link( (string)$law['law_key'], $label, $language );
+				: $this->link( $subPage, $label, $language );
 		}
 		return Html::rawElement( 'div', [ 'class' => 'wb-law-language' ],
 			Html::element( 'span', [ 'class' => 'wb-law-language-label' ],
