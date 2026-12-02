@@ -175,6 +175,40 @@ def delete_linked_item(op, api: str, title: str, token: str) -> None:
         }, post=True)
 
 
+def move(op, api: str, token: str, from_title: str, to_title: str) -> dict:
+    """Move a page without leaving a redirect (the case the item hook covers)."""
+    return api_call(op, api, {
+        "action": "move", "from": from_title, "to": to_title,
+        "reason": "E2E: animation page move", "noredirect": "1",
+        "movetalk": "1", "token": token, "format": "json",
+    }, post=True)
+
+
+def set_label(op, api: str, token: str, qid: str, label: str) -> None:
+    data = json.dumps({"labels": {"en": {"language": "en", "value": label}}})
+    result = api_call(op, api, {
+        "action": "wbeditentity", "id": qid, "data": data,
+        "summary": "E2E: custom animation label", "token": token, "format": "json",
+    }, post=True)
+    if "error" in result:
+        raise FlowError(f"set_label {qid} failed: {result['error']}")
+
+
+def item_for_title(op, api: str, title: str) -> tuple[str | None, dict]:
+    result = api_call(op, api, {
+        "action": "wbgetentities", "sites": "wikibase", "titles": title,
+        "props": "labels|sitelinks", "format": "json",
+    })
+    entities = result.get("entities", {})
+    if not entities:
+        return None, {}
+    return next(iter(entities.items()))
+
+
+def sitelink_title(entity: dict) -> str | None:
+    return (entity.get("sitelinks", {}).get("wikibase", {}) or {}).get("title")
+
+
 def parse_page(api: str, title: str) -> str:
     with urllib.request.urlopen(
         urllib.request.Request(
@@ -237,6 +271,9 @@ class Context:
         self.article_rev = 0
         self.animation_rev = 0
         self.frame_url = ""
+        self.animation_title = f"Animation:{ANIMATION_NAME}"
+        self.cleanup_titles: list[str] = []
+        self.noitem_title = ""
 
 
 def check_extension_loaded(ctx: Context) -> None:
@@ -473,6 +510,8 @@ def check_caption(ctx: Context) -> None:
         raise FlowError("the full-size link does not open in a new tab")
     if "noopener" not in link.group(0):
         raise FlowError("the full-size new-tab link lacks rel=noopener")
+    if "full=1" not in (attr(link.group(0), "href") or ""):
+        raise FlowError("the full-size link does not request the centred stage (full=1)")
 
 
 def check_explicit_size(ctx: Context) -> None:
@@ -549,13 +588,152 @@ def check_missing_animation(ctx: Context) -> None:
         raise FlowError("the error box does not name the missing page")
 
 
+def check_fullsize_centering(ctx: Context) -> None:
+    """The full-size tab centres the document; the embed is untouched."""
+    html = parse_page(ctx.api, ARTICLE_TITLE)
+    link = re.search(r'<a\b[^>]*class="animation-caption-fullsize"[^>]*>', html)
+    if link is None:
+        raise FlowError("the caption has no full-size link")
+    href = attr(link.group(0), "href") or ""
+    if "full=1" not in href:
+        raise FlowError(f"the full-size link lacks full=1: {href!r}")
+    full_url = urllib.parse.urljoin(ctx.base + "/", href.lstrip("/"))
+    status, _headers, body = fetch_frame(full_url)
+    if status != 200:
+        raise FlowError(f"the full-size frame responded {status}: {body[:300]!r}")
+    if 'id="wb-animation-center"' not in body:
+        raise FlowError("the full-size document is not centred (no wb-animation-center style)")
+
+    iframe = only_iframe(html)
+    embed_url = urllib.parse.urljoin(ctx.base + "/", (attr(iframe, "src") or "").lstrip("/"))
+    status, _headers, embed_body = fetch_frame(embed_url)
+    if status != 200:
+        raise FlowError(f"the embed frame responded {status}: {embed_body[:300]!r}")
+    if 'id="wb-animation-center"' in embed_body:
+        raise FlowError("the inline embed gained the centring style (it must stay native-size)")
+
+
+def check_download_centering(ctx: Context) -> None:
+    """The downloaded source is centred; the plain action=raw source is not."""
+    page = f"{ctx.base}/wiki/Animation:{ANIMATION_NAME}"
+    status, _headers, body = fetch_frame(page + "?action=raw&download=1")
+    if status != 200:
+        raise FlowError(f"action=raw&download=1 responded {status}: {body[:300]!r}")
+    if 'id="wb-animation-center"' not in body:
+        raise FlowError("the downloaded source is not centred (no wb-animation-center style)")
+    if "<!--" not in body:
+        raise FlowError("the downloaded source lost its provenance comment")
+
+    status, _headers, plain = fetch_frame(page + "?action=raw")
+    if status != 200:
+        raise FlowError(f"action=raw responded {status}: {plain[:300]!r}")
+    if 'id="wb-animation-center"' in plain:
+        raise FlowError("the plain action=raw source gained the centring style")
+
+
+def check_page_move_syncs_item(ctx: Context) -> None:
+    """An in-namespace rename keeps the sitelinked item on the page."""
+    qid, entity = item_for_title(ctx.op, ctx.api, ctx.animation_title)
+    if qid is None:
+        raise FlowError("the scratch animation has no sitelinked item")
+    leaf = ctx.animation_title.split("/")[-1]
+    label = (entity.get("labels", {}).get("en", {}) or {}).get("value")
+    if label != f"{leaf} (Animation)":
+        raise FlowError(f"unexpected default label before the move: {label!r}")
+
+    moved = f"Animation:{ANIMATION_NAME}-moved"
+    result = move(ctx.op, ctx.api, ctx.csrf, ctx.animation_title, moved)
+    if "error" in result:
+        raise FlowError(f"the in-namespace move failed: {result['error']}")
+    ctx.animation_title = moved
+
+    qid2, entity2 = item_for_title(ctx.op, ctx.api, moved)
+    if qid2 != qid:
+        raise FlowError(f"the move changed the item identity ({qid} -> {qid2})")
+    if sitelink_title(entity2) != moved:
+        raise FlowError(
+            f"the sitelink was not retargeted: {sitelink_title(entity2)!r} != {moved!r}"
+        )
+    moved_leaf = moved.split("/")[-1]
+    label2 = (entity2.get("labels", {}).get("en", {}) or {}).get("value")
+    if label2 != f"{moved_leaf} (Animation)":
+        raise FlowError(f"the default label was not refreshed: {label2!r}")
+
+    # A custom label is conserved across a rename.
+    set_label(ctx.op, ctx.api, ctx.csrf, qid, "Custom E2E label")
+    moved2 = f"Animation:{ANIMATION_NAME}-moved-2"
+    result = move(ctx.op, ctx.api, ctx.csrf, ctx.animation_title, moved2)
+    if "error" in result:
+        raise FlowError(f"the second in-namespace move failed: {result['error']}")
+    ctx.animation_title = moved2
+    qid3, entity3 = item_for_title(ctx.op, ctx.api, moved2)
+    if qid3 != qid or sitelink_title(entity3) != moved2:
+        raise FlowError("the second move did not keep the sitelink on the same item")
+    label3 = (entity3.get("labels", {}).get("en", {}) or {}).get("value")
+    if label3 != "Custom E2E label":
+        raise FlowError(f"a custom label was overwritten: {label3!r}")
+
+    # Cross-namespace moves are blocked in both directions.
+    outbound = move(ctx.op, ctx.api, ctx.csrf, ctx.animation_title, "Animations E2E moved out")
+    if "error" not in outbound:
+        raise FlowError("moving an Animation: page OUT of the namespace was not blocked")
+    inbound = move(ctx.op, ctx.api, ctx.csrf, ARTICLE_TITLE, f"Animation:{ANIMATION_NAME}-inbound")
+    if "error" not in inbound:
+        raise FlowError("moving a page INTO the Animation: namespace was not blocked")
+    status, _html = fetch_page(f"{ctx.base}/wiki/{ctx.animation_title}")
+    if status != 200:
+        raise FlowError("the Animation: page disappeared after the blocked moves")
+
+
+def check_move_creates_missing_item(ctx: Context) -> None:
+    """Moving a page that has no item creates one for the moved page."""
+    title = f"Animation:{ANIMATION_NAME}-noitem"
+    edit(
+        ctx.op, ctx.api, ctx.csrf, title, ANIMATION_DOC,
+        "E2E: scratch animation without an item", contentmodel="text",
+    )
+    qid, _entity = item_for_title(ctx.op, ctx.api, title)
+    if qid is None:
+        raise FlowError("the scratch no-item page did not auto-create its item")
+    delete_linked_item(ctx.op, ctx.api, title, ctx.csrf)
+    if item_for_title(ctx.op, ctx.api, title)[0] is not None:
+        raise FlowError("could not remove the item before the move")
+
+    moved = f"Animation:{ANIMATION_NAME}-noitem-moved"
+    result = move(ctx.op, ctx.api, ctx.csrf, title, moved)
+    if "error" in result:
+        raise FlowError(f"the no-item move failed: {result['error']}")
+    ctx.noitem_title = moved
+    qid2, entity2 = item_for_title(ctx.op, ctx.api, moved)
+    if qid2 is None:
+        raise FlowError("moving a page with no item did not create one")
+    if sitelink_title(entity2) != moved:
+        raise FlowError(f"the created item has no sitelink to {moved!r}")
+    leaf = moved.split("/")[-1]
+    label = (entity2.get("labels", {}).get("en", {}) or {}).get("value")
+    if label != f"{leaf} (Animation)":
+        raise FlowError(f"the created item label is {label!r}, expected {leaf!r} (Animation)")
+
+
 def cleanup(ctx: Context) -> None:
     if ctx.keep:
         print("kept scratch pages (--keep)")
         return
     delete_linked_item(ctx.op, ctx.api, ARTICLE_TITLE, ctx.csrf)
-    delete_linked_item(ctx.op, ctx.api, f"Animation:{ANIMATION_NAME}", ctx.csrf)
-    for title in (ARTICLE_TITLE, f"Animation:{ANIMATION_NAME}", f"Animation:{LIB_NAME}"):
+    delete_linked_item(ctx.op, ctx.api, ctx.animation_title, ctx.csrf)
+    titles = [
+        ARTICLE_TITLE,
+        ctx.animation_title,
+        f"Animation:{ANIMATION_NAME}",
+        f"Animation:{ANIMATION_NAME}-moved",
+        f"Animation:{ANIMATION_NAME}-moved-2",
+        f"Animation:{LIB_NAME}",
+    ]
+    if ctx.noitem_title:
+        delete_linked_item(ctx.op, ctx.api, ctx.noitem_title, ctx.csrf)
+        titles.append(ctx.noitem_title)
+        titles.append(f"Animation:{ANIMATION_NAME}-noitem")
+    for title in titles:
         delete(ctx.op, ctx.api, ctx.csrf, title)
 
 
@@ -574,6 +752,10 @@ CHECKS = [
     ("a foreign revision pin is refused", check_revision_pin_is_page_scoped),
     ("*.js pages are served as text/javascript", check_library_mime),
     ("a missing animation renders an error box", check_missing_animation),
+    ("the full-size tab centres the document, the embed does not", check_fullsize_centering),
+    ("the downloaded source centres, plain action=raw does not", check_download_centering),
+    ("an in-namespace move keeps the sitelinked item", check_page_move_syncs_item),
+    ("a move with no item creates one", check_move_creates_missing_item),
 ]
 
 
