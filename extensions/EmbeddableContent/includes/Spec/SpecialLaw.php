@@ -44,7 +44,6 @@ class SpecialLaw extends SpecialPage {
 	public function execute( $subPage ) {
 		$this->setHeaders();
 		$this->getOutput()->addModuleStyles( [ 'mediawiki.special', 'ext.embeddableContent.law' ] );
-		$this->getOutput()->addHTML( $this->searchForm( $this->getRequest()->getText( 'q', '' ) ) );
 
 		$store = MediaWikiServices::getInstance()->get( 'EmbeddableContent.LawStore' );
 		if ( !$store->schemaExists() ) {
@@ -54,9 +53,16 @@ class SpecialLaw extends SpecialPage {
 			return;
 		}
 
+		$query = $this->getRequest()->getText( 'q', '' );
+		$jurisdiction = trim( $this->getRequest()->getText( 'jurisdiction', '' ) );
+		$language = trim( $this->getRequest()->getText( 'language', '' ) );
+		$this->getOutput()->addHTML(
+			$this->searchForm( $query, $jurisdiction, $language, $store->listAllLanguages() )
+		);
+
 		$subPage = trim( (string)$subPage );
 		if ( $subPage === '' ) {
-			$this->renderSearch( $this->getRequest()->getText( 'q', '' ), $store );
+			$this->renderSearch( $query, $jurisdiction, $language, $store );
 			return;
 		}
 		[ $lawKey, $reference ] = array_pad( explode( '/', $subPage, 2 ), 2, '' );
@@ -69,26 +75,31 @@ class SpecialLaw extends SpecialPage {
 		}
 		$this->getOutput()->setPageTitleMsg( $this->msg( 'embeddablecontent-law-pagetitle', $law['title'] ) );
 		if ( $reference === '' ) {
-			$this->renderLaw( $store, $law );
+			$this->renderLaw( $store, $law, $language );
 			return;
 		}
-		$this->renderArticle( $store, $law, $reference );
+		$this->renderArticle( $store, $law, $reference, $language );
 	}
 
-	private function renderSearch( string $query, LawStore $store ): void {
+	private function renderSearch( string $query, string $jurisdiction, string $language, LawStore $store ): void {
 		$query = trim( $query );
 		if ( $query === '' ) {
-			$this->renderLawList( $store );
+			$this->renderLawList( $store, $jurisdiction, $language );
 			return;
 		}
-		$articles = $store->searchArticles( $query, null, 50 );
-		$laws = $store->searchLaws( $query, null, 20 );
+		$articles = $store->searchArticles( $query, null, 50, $language !== '' ? $language : null );
+		$laws = $store->searchLaws(
+			$query,
+			$jurisdiction !== '' ? $jurisdiction : null,
+			20,
+			$language !== '' ? $language : null
+		);
 		if ( $laws !== [] ) {
 			$this->getOutput()->addHTML( Html::element( 'h2', [], $this->msg( 'embeddablecontent-law-results-laws' )->text() ) );
 			$rows = [];
 			foreach ( $laws as $law ) {
 				$rows[] = Html::rawElement( 'tr', [], Html::rawElement( 'td', [],
-					$this->link( $law['law_key'], (string)$law['title'] ) )
+					$this->link( $law['law_key'], (string)$law['title'], $language ) )
 					. Html::element( 'td', [], (string)( $law['nature'] ?? '' ) )
 					. Html::element( 'td', [], (string)( $law['status'] ?? '' ) ) );
 			}
@@ -103,7 +114,8 @@ class SpecialLaw extends SpecialPage {
 			foreach ( $articles as $article ) {
 				$rows[] = Html::rawElement( 'tr', [], Html::rawElement( 'td', [],
 					$this->link( (string)$article['law_key'] . '/' . (string)$article['reference_code'],
-						( $article['law_title'] ?? '' ) . ' — ' . (string)$article['reference_code'] ) )
+						( $article['law_title'] ?? '' ) . ' — ' . (string)$article['reference_code'],
+						(string)( $article['language'] ?? $language ) ) )
 					. Html::element( 'td', [], (string)( $article['section_path'] ?? '' ) )
 					. Html::element( 'td', [], (string)( $article['status'] ?? '' ) )
 					. Html::element( 'td', [], (string)( $article['item_id'] ?? '' ) ) );
@@ -118,8 +130,14 @@ class SpecialLaw extends SpecialPage {
 		}
 	}
 
-	private function renderLawList( LawStore $store ): void {
-		$laws = $store->listLaws( null, 200 );
+	private function renderLawList( LawStore $store, string $jurisdiction, string $language ): void {
+		$laws = $store->listLaws(
+			$jurisdiction !== '' ? $jurisdiction : null,
+			200,
+			0,
+			null,
+			$language !== '' ? $language : null
+		);
 		if ( $laws === [] ) {
 			$this->getOutput()->addHTML( Html::element( 'p', [], $this->msg( 'embeddablecontent-law-empty' )->text() ) );
 			return;
@@ -128,19 +146,26 @@ class SpecialLaw extends SpecialPage {
 		$rows = [];
 		foreach ( $laws as $law ) {
 			$rows[] = Html::rawElement( 'tr', [], Html::rawElement( 'td', [],
-				$this->link( (string)$law['law_key'], (string)$law['title'] ) )
+				$this->link( (string)$law['law_key'], (string)$law['title'], $language ) )
 				. Html::element( 'td', [], (string)( $law['nature'] ?? '' ) )
+				. Html::element( 'td', [], (string)( $law['jurisdiction'] ?? '' ) )
 				. Html::element( 'td', [], (string)( $law['version_start'] ?? '' ) ) );
 		}
-		$this->getOutput()->addHTML( $this->table( [ 'law', 'nature', 'since' ], $rows ) );
+		$this->getOutput()->addHTML( $this->table( [ 'law', 'nature', 'jurisdiction', 'since' ], $rows ) );
 	}
 
 	/**
 	 * @param array<string,mixed> $law
 	 */
-	private function renderLaw( LawStore $store, array $law ): void {
+	private function renderLaw( LawStore $store, array $law, string $language ): void {
+		$language = $this->resolveLanguage( $law, $language );
 		$this->getOutput()->addHTML( $this->lawHeader( $law ) );
-		$articles = $store->listArticles( (string)$law['law_key'], 500 );
+		$this->getOutput()->addHTML( $this->languageSwitch( $store, $law, $language ) );
+		$articles = $store->listArticles(
+			(string)$law['law_key'],
+			500,
+			$language !== '' ? $language : null
+		);
 		if ( $articles === [] ) {
 			$this->getOutput()->addHTML( Html::element( 'p', [], $this->msg( 'embeddablecontent-law-noarticles' )->text() ) );
 			return;
@@ -149,7 +174,8 @@ class SpecialLaw extends SpecialPage {
 		foreach ( $articles as $article ) {
 			$rows[] = Html::rawElement( 'tr', [], Html::rawElement( 'td', [],
 				$this->link( (string)$law['law_key'] . '/' . (string)$article['reference_code'],
-					$this->articleLabel( $law, (string)$article['reference_code'] ) ) )
+					$this->articleLabel( $law, (string)$article['reference_code'] ),
+					(string)( $article['language'] ?? $language ) ) )
 				. Html::element( 'td', [], (string)( $article['section_path'] ?? '' ) )
 				. Html::element( 'td', [], (string)( $article['status'] ?? '' ) )
 				. Html::element( 'td', [], (string)( $article['item_id'] ?? '' ) ) );
@@ -163,8 +189,9 @@ class SpecialLaw extends SpecialPage {
 	/**
 	 * @param array<string,mixed> $law
 	 */
-	private function renderArticle( LawStore $store, array $law, string $reference ): void {
-		$article = $store->getArticle( (string)$law['law_key'], $reference );
+	private function renderArticle( LawStore $store, array $law, string $reference, string $language ): void {
+		$language = $this->resolveLanguage( $law, $language );
+		$article = $store->getArticle( (string)$law['law_key'], $reference, $language );
 		if ( $article === null ) {
 			$this->getOutput()->addHTML( Html::errorBox(
 				$this->msg( 'embeddablecontent-law-articlenotfound', $reference )->escaped()
@@ -172,11 +199,12 @@ class SpecialLaw extends SpecialPage {
 			return;
 		}
 		$this->getOutput()->addHTML( $this->lawHeader( $law ) );
+		$this->getOutput()->addHTML( $this->languageSwitch( $store, $law, $language ) );
 		$this->getOutput()->addHTML( $this->articleHeader( $law, $article ) );
 
 		$justCited = false;
 		if ( $this->getRequest()->wasPosted() && $this->getRequest()->getVal( 'action' ) === 'cite' ) {
-			$justCited = $this->handleCite( $law, $article );
+			$justCited = $this->handleCite( $law, $article, $language );
 		}
 
 		$text = trim( (string)( $article['text'] ?? '' ) );
@@ -190,7 +218,7 @@ class SpecialLaw extends SpecialPage {
 		if ( $itemId !== '' ) {
 			$this->getOutput()->addHTML( $this->refBox( $itemId, false ) );
 		} elseif ( $this->getUser()->isAllowed( 'edit' ) ) {
-			$this->getOutput()->addHTML( $this->citeForm( $law, $article ) );
+			$this->getOutput()->addHTML( $this->citeForm( $law, $article, $language ) );
 		} else {
 			$this->getOutput()->addHTML( Html::warningBox(
 				$this->msg( 'embeddablecontent-law-login-to-cite' )->escaped()
@@ -202,7 +230,7 @@ class SpecialLaw extends SpecialPage {
 	 * @param array<string,mixed> $law
 	 * @param array<string,mixed> $article
 	 */
-	private function handleCite( array $law, array $article ): bool {
+	private function handleCite( array $law, array $article, string $language ): bool {
 		if ( !$this->getUser()->matchEditToken( $this->getRequest()->getVal( 'token', '' ) ) ) {
 			$this->getOutput()->addHTML( Html::errorBox( $this->msg( 'embeddablecontent-law-badtoken' )->escaped() ) );
 			return false;
@@ -213,7 +241,12 @@ class SpecialLaw extends SpecialPage {
 		}
 		try {
 			$result = MediaWikiServices::getInstance()->get( 'EmbeddableContent.LawCiteService' )
-				->cite( (string)$law['law_key'], (string)$article['reference_code'], $this->getUser() );
+				->cite(
+					(string)$law['law_key'],
+					(string)$article['reference_code'],
+					$this->getUser(),
+					$language
+				);
 		} catch ( LawCiteException $e ) {
 			$this->getOutput()->addHTML( Html::errorBox( htmlspecialchars(
 				$e->getErrorCode() . ': ' . $e->getMessage()
@@ -228,7 +261,7 @@ class SpecialLaw extends SpecialPage {
 	 * @param array<string,mixed> $law
 	 * @param array<string,mixed> $article
 	 */
-	private function citeForm( array $law, array $article ): string {
+	private function citeForm( array $law, array $article, string $language ): string {
 		$title = $this->getPageTitle( (string)$law['law_key'] . '/' . (string)$article['reference_code'] );
 		return Html::rawElement( 'form', [
 			'method' => 'post',
@@ -238,6 +271,7 @@ class SpecialLaw extends SpecialPage {
 			Html::hidden( 'action', 'cite' )
 			. Html::hidden( 'law', (string)$law['law_key'] )
 			. Html::hidden( 'article', (string)$article['reference_code'] )
+			. Html::hidden( 'language', $language )
 			. Html::hidden( 'token', $this->getUser()->getEditToken() )
 			. Html::element( 'button', [ 'type' => 'submit' ],
 				$this->msg( 'embeddablecontent-law-cite' )->text() )
@@ -266,8 +300,11 @@ class SpecialLaw extends SpecialPage {
 		foreach ( [
 			'embeddablecontent-law-officialid' => (string)( $law['law_key'] ?? '' ),
 			'embeddablecontent-law-nature' => (string)( $law['nature'] ?? '' ),
+			'embeddablecontent-law-jurisdiction' => (string)( $law['jurisdiction'] ?? '' ),
+			'embeddablecontent-law-language' => (string)( $law['language'] ?? '' ),
 			'embeddablecontent-law-status' => (string)( $law['status'] ?? '' ),
 			'embeddablecontent-law-since' => (string)( $law['version_start'] ?? '' ),
+			'embeddablecontent-law-eli' => (string)( $law['eli'] ?? '' ),
 		] as $message => $value ) {
 			if ( $value !== '' ) {
 				$rows[] = Html::rawElement( 'tr', [],
@@ -281,10 +318,14 @@ class SpecialLaw extends SpecialPage {
 				Html::element( 'th', [], $this->msg( 'embeddablecontent-law-officialtext' )->text() )
 				. Html::rawElement( 'td', [], Html::element( 'a', [ 'href' => $url ], $url ) ) );
 		}
-		return Html::rawElement( 'div', [ 'class' => 'wb-law-header' ],
+		$html = Html::rawElement( 'div', [ 'class' => 'wb-law-header' ],
 			Html::element( 'h2', [], (string)( $law['title'] ?? '' ) )
 			. Html::rawElement( 'table', [ 'class' => 'wikitable wb-law-facts' ], implode( '', $rows ) )
 		);
+		if ( (string)( $law['source'] ?? '' ) === 'eurlex' ) {
+			$html .= Html::warningBox( $this->msg( 'embeddablecontent-law-oj-note' )->escaped() );
+		}
+		return $html;
 	}
 
 	/**
@@ -319,7 +360,14 @@ class SpecialLaw extends SpecialPage {
 	 */
 	private function articleLabel( array $law, string $reference ): string {
 		$source = (string)( $law['source'] ?? 'legi' );
-		if ( $source === 'legi' ) {
+		if ( $source === 'legi' || $source === 'eurlex' ) {
+			$lower = mb_strtolower( $reference );
+			if ( $lower === 'preamble' ) {
+				return $this->msg( 'embeddablecontent-law-preamble' )->text();
+			}
+			if ( preg_match( '/^annex\s*(.*)$/iu', $reference, $matches ) === 1 ) {
+				return $this->msg( 'embeddablecontent-law-annex-label', $matches[1] )->text();
+			}
 			return $this->msg( 'embeddablecontent-law-article-label', $reference )->text();
 		}
 		if ( ctype_digit( $reference ) ) {
@@ -333,6 +381,7 @@ class SpecialLaw extends SpecialPage {
 			'avis' => 'embeddablecontent-law-avis',
 			'ordonnance' => 'embeddablecontent-law-ordonnance',
 			'décision' => 'embeddablecontent-law-decision',
+			'decision' => 'embeddablecontent-law-decision',
 			'dispositif' => 'embeddablecontent-law-dispositif',
 			'visas' => 'embeddablecontent-law-visas',
 			default => null,
@@ -340,7 +389,64 @@ class SpecialLaw extends SpecialPage {
 		return $key !== null ? $this->msg( $key )->text() : ucfirst( $reference );
 	}
 
-	private function searchForm( string $query ): string {
+	/**
+	 * The language a page renders in: the URL parameter, else the law's own
+	 * stored language, else French (the original corpus default).
+	 *
+	 * @param array<string,mixed> $law
+	 */
+	private function resolveLanguage( array $law, string $language ): string {
+		if ( $language !== '' ) {
+			return $language;
+		}
+		$stored = trim( (string)( $law['language'] ?? '' ) );
+		return $stored !== '' ? $stored : 'fr';
+	}
+
+	/**
+	 * The language switch for a law that has rows in more than one language.
+	 *
+	 * @param array<string,mixed> $law
+	 */
+	private function languageSwitch( LawStore $store, array $law, string $current ): string {
+		$languages = $store->listLanguages( (string)$law['law_key'] );
+		if ( count( $languages ) <= 1 ) {
+			return '';
+		}
+		$parts = [];
+		foreach ( $languages as $language ) {
+			$label = mb_strtoupper( $language );
+			$parts[] = $language === $current
+				? Html::element( 'strong', [], $label )
+				: $this->link( (string)$law['law_key'], $label, $language );
+		}
+		return Html::rawElement( 'div', [ 'class' => 'wb-law-language' ],
+			Html::element( 'span', [ 'class' => 'wb-law-language-label' ],
+				$this->msg( 'embeddablecontent-law-language' )->text() . ': ' )
+			. implode( ' · ', $parts )
+		);
+	}
+
+	private function searchForm( string $query, string $jurisdiction, string $language, array $languages ): string {
+		$jurisdictionOptions = Html::element( 'option',
+			[ 'value' => '' ] + ( $jurisdiction === '' ? [ 'selected' => 'selected' ] : [] ),
+			$this->msg( 'embeddablecontent-law-all' )->text() )
+			. Html::element( 'option',
+				[ 'value' => 'FR' ] + ( $jurisdiction === 'FR' ? [ 'selected' => 'selected' ] : [] ),
+				$this->msg( 'embeddablecontent-law-france' )->text() )
+			. Html::element( 'option',
+				[ 'value' => 'EU' ] + ( $jurisdiction === 'EU' ? [ 'selected' => 'selected' ] : [] ),
+				$this->msg( 'embeddablecontent-law-eu' )->text() );
+
+		$languageOptions = Html::element( 'option',
+			[ 'value' => '' ] + ( $language === '' ? [ 'selected' => 'selected' ] : [] ),
+			$this->msg( 'embeddablecontent-law-all' )->text() );
+		foreach ( $languages as $available ) {
+			$languageOptions .= Html::element( 'option',
+				[ 'value' => $available ] + ( $language === $available ? [ 'selected' => 'selected' ] : [] ),
+				mb_strtoupper( $available ) );
+		}
+
 		return Html::rawElement( 'form', [
 			'method' => 'get',
 			'action' => $this->getPageTitle()->getLocalURL(),
@@ -353,6 +459,14 @@ class SpecialLaw extends SpecialPage {
 				'placeholder' => $this->msg( 'embeddablecontent-law-search-placeholder' )->text(),
 				'class' => 'wb-law-search-input',
 			] )
+			. Html::rawElement( 'label', [ 'for' => 'wb-law-jurisdiction' ],
+				$this->msg( 'embeddablecontent-law-jurisdiction' )->text() )
+			. Html::rawElement( 'select', [ 'name' => 'jurisdiction', 'id' => 'wb-law-jurisdiction' ],
+				$jurisdictionOptions )
+			. Html::rawElement( 'label', [ 'for' => 'wb-law-language' ],
+				$this->msg( 'embeddablecontent-law-language' )->text() )
+			. Html::rawElement( 'select', [ 'name' => 'language', 'id' => 'wb-law-language' ],
+				$languageOptions )
 			. Html::element( 'button', [ 'type' => 'submit' ],
 				$this->msg( 'embeddablecontent-law-search' )->text() )
 		);
@@ -373,9 +487,10 @@ class SpecialLaw extends SpecialPage {
 		);
 	}
 
-	private function link( string $subPage, string $label ): string {
+	private function link( string $subPage, string $label, string $language = '' ): string {
+		$query = $language !== '' ? [ 'language' => $language ] : [];
 		return Html::element( 'a', [
-			'href' => $this->getPageTitle( $subPage )->getLocalURL(),
+			'href' => $this->getPageTitle( $subPage )->getLocalURL( $query ),
 		], $label );
 	}
 }

@@ -932,5 +932,15 @@
 	"embeddablecontent-law-ordonnance": "Order",
 	"embeddablecontent-law-decision": "Decision",
 	"embeddablecontent-law-dispositif": "Operative part",
-	"embeddablecontent-law-visas": "Visas"
+	"embeddablecontent-law-visas": "Visas",
+	"embeddablecontent-law-jurisdiction": "Jurisdiction",
+	"embeddablecontent-law-language": "Language",
+	"embeddablecontent-law-all": "All",
+	"embeddablecontent-law-france": "France",
+	"embeddablecontent-law-eu": "European Union",
+	"embeddablecontent-law-eli": "ELI",
+	"embeddablecontent-law-oj-note": "Text as published in the Official Journal. Later amendments are not applied; use EUR-Lex for the consolidated text.",
+	"embeddablecontent-law-preamble": "Preamble",
+	"embeddablecontent-law-annex-label": "Annex $1",
+	"embeddablecontent-law-col-jurisdiction": "Jurisdiction"
 }

@@ -27,9 +27,10 @@ class ApiLawCite extends ApiBase {
 		$params = $this->extractRequestParams();
 		$lawKey = trim( (string)$params['law'] );
 		$articleRef = trim( (string)$params['article'] );
+		$language = trim( (string)$params['language'] );
 		try {
 			$result = MediaWikiServices::getInstance()->get( 'EmbeddableContent.LawCiteService' )
-				->cite( $lawKey, $articleRef, $this->getUser() );
+				->cite( $lawKey, $articleRef, $this->getUser(), $language );
 		} catch ( LawCiteException $e ) {
 			$this->dieWithError(
 				new RawMessage( $e->getErrorCode() . ': ' . $e->getMessage() ),
@@ -43,6 +44,7 @@ class ApiLawCite extends ApiBase {
 		return [
 			'law' => [ self::PARAM_TYPE => 'string', self::PARAM_REQUIRED => true, self::PARAM_MAX_BYTES => 64 ],
 			'article' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 191 ],
+			'language' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 20 ],
 		];
 	}
 
