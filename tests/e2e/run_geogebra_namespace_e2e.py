@@ -57,8 +57,10 @@ def check_namespace(op, api: str) -> None:
         "siprop": "namespaces|namespacealiases", "format": "json",
     })
     namespaces = r["query"]["namespaces"]
-    if NS_ID not in namespaces or namespaces[NS_ID].get("name") != "GeoGebra":
-        raise FlowError(f"GeoGebra: namespace missing (got {namespaces.get(NS_ID)!r})")
+    namespace = namespaces.get(NS_ID) or {}
+    name = namespace.get("name") or namespace.get("*") or namespace.get("canonical")
+    if name != "GeoGebra":
+        raise FlowError(f"GeoGebra: namespace missing (got {namespace!r})")
     aliases = {
         (a.get("*") or a.get("alias") or "").lower(): a.get("id")
         for a in r["query"].get("namespacealiases", [])
