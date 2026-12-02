@@ -24,6 +24,19 @@ use XMLReader;
 final class EurlexParser {
 
 	/**
+	 * Common short names that are not in the official title. They are
+	 * appended to the short title so the FULLTEXT index can find "GDPR"
+	 * as well as "General Data Protection Regulation".
+	 */
+	private const SHORT_NAME_ALIASES = [
+		'32016R0679' => 'GDPR',
+		'32022R2065' => 'DSA',
+		'32022R1925' => 'DMA',
+		'32022L2555' => 'NIS2',
+		'32024R1689' => 'AI Act',
+	];
+
+	/**
 	 * @param array<int,array{path:string,xml:string}> $documents the work's XML files
 	 * @param array<string,mixed> $meta celex/eli/in_force from the Cellar metadata
 	 * @return array{law:array<string,mixed>,sections:array<int,array<string,mixed>>,articles:array<int,array<string,mixed>>}|null
@@ -52,7 +65,7 @@ final class EurlexParser {
 		}
 		$articles = $parsed['articles'];
 		if ( $parsed['preamble'] !== '' ) {
-			$articles[] = $this->row( $celex, 'preamble', 'preamble', $parsed['preamble'], $parsed['law'] );
+			$articles[] = $this->row( $celex, 'preamble', $celex . '#preamble', $parsed['preamble'], $parsed['law'] );
 		}
 		$annexNumber = 0;
 		foreach ( $annexes as $annex ) {
@@ -200,6 +213,10 @@ final class EurlexParser {
 					break;
 				}
 			}
+		}
+		$alias = self::SHORT_NAME_ALIASES[$celex] ?? '';
+		if ( $alias !== '' && stripos( $shortTitle, $alias ) === false ) {
+			$shortTitle = trim( $shortTitle . ' (' . $alias . ')' );
 		}
 		$inForce = $meta['in_force'] ?? true;
 		$inForce = !in_array( $inForce, [ false, 0, '0', 'false', '' ], true );

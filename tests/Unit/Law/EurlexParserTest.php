@@ -34,7 +34,7 @@ class EurlexParserTest extends TestCase {
 		$this->assertSame( 'eurlex', $law['source'] );
 		$this->assertSame( 'REGULATION', $law['nature'] );
 		$this->assertSame( '2016-04-27', $law['version_start'] );
-		$this->assertSame( 'General Data Protection Regulation', $law['short_title'] );
+		$this->assertSame( 'General Data Protection Regulation (GDPR)', $law['short_title'] );
 		$this->assertSame( 'in_force', $law['status'] );
 	}
 
@@ -51,6 +51,7 @@ class EurlexParserTest extends TestCase {
 		$this->assertStringContainsString( '1. This Regulation lays down rules.', $byReference['1']['text'] );
 		$this->assertStringContainsString( '(a) first item;', $byReference['1']['text'] );
 		$this->assertStringContainsString( 'Recital 1. Recital text one.', $byReference['preamble']['text'] );
+		$this->assertSame( '32016R0679#preamble', $byReference['preamble']['article_id'] );
 		$this->assertStringContainsString( 'First entry.', $byReference['annex I']['text'] );
 		$this->assertSame( '32016R0679#art-001', $byReference['1']['article_id'] );
 	}
