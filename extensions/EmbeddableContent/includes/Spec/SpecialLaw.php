@@ -365,6 +365,9 @@ class SpecialLaw extends SpecialPage {
 			if ( $lower === 'preamble' ) {
 				return $this->msg( 'embeddablecontent-law-preamble' )->text();
 			}
+			if ( $lower === 'decision' ) {
+				return $this->msg( 'embeddablecontent-law-decision' )->text();
+			}
 			if ( preg_match( '/^annex\s*(.*)$/iu', $reference, $matches ) === 1 ) {
 				return $this->msg( 'embeddablecontent-law-annex-label', $matches[1] )->text();
 			}
