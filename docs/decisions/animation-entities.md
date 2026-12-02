@@ -63,6 +63,24 @@ attribution.
   the API result carries `missingAuthorship`.
 - The item label differs from the page title; the sitelink is the identity.
 
+## Amendment (Dec 2026): the item follows an in-namespace rename
+
+- The `Animation:` namespace is **closed**: `MovePageIsValidMove`
+  (`Animations\Hooks::onMovePageIsValidMove`) refuses a move into or out of it.
+  The sitelink is the item's identity, so a cross-namespace move would strand
+  it.
+- A rename WITHIN the namespace keeps the item on the page
+  (`Flow/AnimationPageMover` on `PageMoveComplete`). The item is found by the
+  OLD title's sitelink — the same `SiteLinkStore` identity the Main-namespace
+  `Flow/PageItemCreator` uses, never a title/label match. The sitelink is
+  re-pointed; the `<leaf> (Animation)` label is refreshed only while it is
+  still the default derived from the OLD title, otherwise a custom label is
+  conserved. A page with no sitelinked item gets one created from the moved
+  page's source exactly as a new animation would, so the identity is never
+  lost.
+- The sitelink update is synchronous, so the credit/banner keep resolving
+  during the move (the queued Wikibase `UpdateRepoOnMove` job then no-ops).
+
 ## References
 
 - `extensions/EmbeddableContent/includes/Flow/AnimationItemWriter.php`

@@ -2740,7 +2740,14 @@ report). See `SimpleMathJax/VENDORED.md`.
   banner + Edit metadata action in `Hooks`, and
   `maintenance/backfillAnimationItems.php` for the existing pages. The
   Animations extension renders the credit in the embed caption and the page
-  view (guarded `class_exists`). See `docs/decisions/animation-entities.md`.
+  view (guarded `class_exists`). A rename WITHIN `Animation:` keeps the item
+  on the page (`Flow/AnimationPageMover` via `PageMoveComplete`): the item is
+  found by the OLD title's sitelink (never a title/label match), the sitelink
+  is re-pointed, and the `<leaf> (Animation)` label is refreshed only while it
+  is still the default for the old title (a custom label is conserved); a page
+  with no sitelinked item gets one created as a new animation would. A move
+  into or out of the namespace is refused by the Animations extension's
+  `MovePageIsValidMove` guard. See `docs/decisions/animation-entities.md`.
 - **Author name**: the free-text author property (`image author`) is now
   labelled **author name** with `image author` as an alias, shared by image
   and animation facts (same rename script; config key `imageAuthor`).

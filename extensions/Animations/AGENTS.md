@@ -32,7 +32,16 @@ same licence as this wiki) keep their markup untouched.
   ~100 px tall. The ratio is derived from the resolved size, so the CSS only
   makes the frame fill the column.
 - The "open full size" caption link opens in a **new tab**
-  (`target="_blank"` + `rel="noopener noreferrer"`).
+  (`target="_blank"` + `rel="noopener noreferrer"`). The link carries
+  `full=1`; `Special:AnimationFrame` then injects a centering stylesheet
+  (`AnimationDocument::withCenteringStyle`) so the document is centred in the
+  tab instead of sitting at the top-left. The inline embed (no `full`) is
+  served untouched at its native size.
+- **The namespace is closed (2026-12).** `MovePageIsValidMove`
+  (`Hooks::onMovePageIsValidMove`) rejects any move into or out of
+  `Animation:`; a rename within the namespace is handled by
+  EmbeddableContent's `PageMoveComplete` sync, which keeps the sitelinked
+  item on the page (see `docs/decisions/animation-entities.md`).
 - `Special:AnimationFrame/<page>` (`SpecialAnimationFrame`) serves the page
   text as its own document with the isolation headers
   (`AnimationCsp::build`).
@@ -114,8 +123,12 @@ same licence as this wiki) keep their markup untouched.
 - `tests/e2e/run_animations_e2e.py` (CI integration job) — creates a scratch
   animation page, embeds it, asserts the sandbox/caption/viewport/CSP/MIME/
   revision-pin/error paths, the native-width cap, the Animation-page view
-  (sandboxed frame, no raw `<pre>`, toolbar config), `action=raw` and the
-  `.js`-page raw view, then deletes everything.
+  (sandboxed frame, no raw `<pre>`, toolbar config), `action=raw`, the
+  `.js`-page raw view, the `full=1` full-size centering (the embed stays
+  untouched), the `download=1` centering (plain `action=raw` stays
+  untouched), the in-namespace move item sync (default label refreshed, a
+  custom label conserved), the create-on-move when no item is sitelinked,
+  the cross-namespace move guard (both directions), then deletes everything.
 
 ## Deployment
 

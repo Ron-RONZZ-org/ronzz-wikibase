@@ -145,6 +145,27 @@ would trigger quirks mode). See `docs/decisions/animation-entities.md`.
   (`$wgGrantPermissions['editanimation']` including `editanim`), not a bare
   custom right — otherwise every bot password loses the right by design.
 
+### Centring the full-size view and the downloaded source (2026-12)
+
+The "Open full size" tab and the downloaded source showed the document at the
+top-left of a large window (some documents fill the width; the fixed-size
+ports sit in a ~720 px box at the top). `Special:AnimationFrame` injects
+`AnimationDocument::withCenteringStyle` when the link carries `full=1`, and
+EmbeddableContent's raw hook injects the same style when the Download button
+requests `download=1`. The inline embed (no `full`) and the plain
+`action=raw` source stay untouched. The style is
+
+```css
+html{min-height:100%;display:flex;align-items:safe center;justify-content:safe center}
+body{margin:auto;flex:none}
+```
+
+`safe` keeps a document larger than the viewport anchored at the start edge
+(no clipping), and `flex:none` stops a fixed-width body from shrinking.
+
+Wikitable fullscreen gets the same treatment: a table that fits is centred on
+both axes, and a larger table keeps its scroll from the start edge.
+
 ## Alternatives considered
 
 - **Extension:Widgets** — zero code, but inline raw JS: full wiki XSS surface
