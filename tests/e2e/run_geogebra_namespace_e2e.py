@@ -268,8 +268,11 @@ def main() -> int:
             (f"{{#geogebra:{slug}|bogus=1}}", "bad-arg"),
             (f"{{#geogebra:{slug}|width=abc}}", "bad-size"),
         ]:
-            if not ERROR_RE.search(parse_render(op, args.api_url, wikitext)):
-                raise FlowError(f"{{#geogebra:}} did not render an error for {label_}")
+            rendered = parse_render(op, args.api_url, wikitext)
+            if not ERROR_RE.search(rendered):
+                raise FlowError(
+                    f"{{#geogebra:}} did not render an error for {label_}: {rendered[:800]}"
+                )
         print("[ok] parser-function error paths render the error span")
     finally:
         if args.keep:
