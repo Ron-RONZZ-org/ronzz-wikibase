@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ACT xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<BIB.INSTANCE><DATE ISO="20160427">20160427</DATE></BIB.INSTANCE>
+<TITLE><TI><P><HT TYPE="UC">Regulation</HT> (EU) 2016/679 of the European Parliament and of the Council</P><P>on the protection of natural persons (General Data Protection Regulation)</P></TI></TITLE>
+<PREAMBLE>
+<CONSID><P>Recital text one.</P></CONSID>
+<CONSID><P>Recital text two.</P></CONSID>
+</PREAMBLE>
+<ARTICLE IDENTIFIER="001"><TI.ART>Article 1</TI.ART><STI.ART>Subject-matter</STI.ART>
+<PARAG IDENTIFIER="001.001"><NO.PARAG>1.</NO.PARAG><ALINEA>This Regulation lays down rules.</ALINEA></PARAG>
+<PARAG IDENTIFIER="001.002"><NO.PARAG>2.</NO.PARAG><ALINEA><P>It applies to:</P><LIST TYPE="alpha"><ITEM><NP><NO.P>(a)</NO.P><TXT>first item;</TXT></NP></ITEM><ITEM><NP><NO.P>(b)</NO.P><TXT>second item.</TXT></NP></ITEM></LIST></ALINEA></PARAG>
+</ARTICLE>
+<ARTICLE IDENTIFIER="002"><TI.ART>Article 2</TI.ART>
+<PARAG><NO.PARAG>1.</NO.PARAG><ALINEA>Second article.</ALINEA></PARAG>
+</ARTICLE>
+</ACT>
