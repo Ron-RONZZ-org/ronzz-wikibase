@@ -909,5 +909,17 @@
 	"embeddablecontent-law-oj-note": "Texte tel que publié au Journal officiel. Les modifications ultérieures ne sont pas appliquées ; utilisez EUR-Lex pour le texte consolidé.",
 	"embeddablecontent-law-preamble": "Préambule",
 	"embeddablecontent-law-annex-label": "Annexe $1",
-	"embeddablecontent-law-col-jurisdiction": "Juridiction"
+	"embeddablecontent-law-col-jurisdiction": "Juridiction",
+	"embeddablecontent-media-banner": "Cette page n’indique pas la paternité (un auteur ou une licence). Ajoutez-la pour compléter la ligne de crédit.",
+	"embeddablecontent-media-banner-fix": "Corriger",
+	"embeddablecontent-media-no-item": "Cette page n’a pas encore d’élément de métadonnées.",
+	"embeddablecontent-media-editmetadata": "Modifier les métadonnées",
+	"embeddablecontent-updatemediainfo-title": "Mettre à jour les informations du média",
+	"embeddablecontent-updatemediainfo-legend": "Métadonnées du média",
+	"embeddablecontent-updatemediainfo-submit": "Enregistrer",
+	"embeddablecontent-updatemediainfo-anon": "Vous devez être connecté pour modifier les métadonnées du média.",
+	"embeddablecontent-updatemediainfo-missing-page": "Aucune page média n’a été indiquée, ou elle n’existe pas.",
+	"embeddablecontent-updatemediainfo-notfound": "L’élément de métadonnées de la page média n’existe plus.",
+	"embeddablecontent-updatemediainfo-error": "L’enregistrement des métadonnées du média a échoué.",
+	"embeddablecontent-updatemediainfo-summary": "Mettre à jour les métadonnées du média"
 }

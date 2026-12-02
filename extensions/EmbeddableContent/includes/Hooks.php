@@ -114,9 +114,9 @@ class Hooks {
 			return;
 		}
 
-		// The Animation: page's "Edit metadata" action, next to Edit.
-		if ( $title->getNamespace() === self::animationNamespace() ) {
-			self::addAnimationMetadataAction( $skin, $title, $links );
+		// A media-namespace page's "Edit metadata" action, next to Edit.
+		if ( self::mediaNamespaceFor( $title ) !== null ) {
+			self::addMediaMetadataAction( $skin, $title, $links );
 		}
 
 		// The "Add section" page action on every classic article page.
@@ -268,10 +268,10 @@ class Hooks {
 			$user,
 			$flags
 		);
-		// A new Animation: page (a complete HTML document) gets its semantic
-		// item automatically; the facts are filled from the page banner /
-		// Special:UpdateAnimationInfo.
-		\EmbeddableContent\Flow\AnimationItemCreator::handle(
+		// A new media-namespace page (Animation:, GeoGebra:, …) gets its
+		// semantic item automatically; the facts are filled from the page
+		// banner / Special:UpdateMediaInfo.
+		\EmbeddableContent\Flow\MediaItemCreator::handle(
 			$wikiPage,
 			$user,
 			$flags
@@ -375,7 +375,7 @@ class Hooks {
 		if ( $oldTitle === null || $newTitle === null ) {
 			return;
 		}
-		\EmbeddableContent\Flow\AnimationPageMover::handle(
+		\EmbeddableContent\Flow\MediaPageMover::handle(
 			$oldTitle,
 			$newTitle,
 			$user,
@@ -715,8 +715,8 @@ class Hooks {
 			return;
 		}
 
-		if ( $out->isArticle() && $title->getNamespace() === self::animationNamespace() ) {
-			self::wireAnimationFacts( $out, $title );
+		if ( $out->isArticle() && self::mediaNamespaceFor( $title ) !== null ) {
+			self::wireMediaFacts( $out, $title );
 		}
 
 		// Source:<label>/archivedText: the automatic-archive disclaimer
@@ -1210,7 +1210,7 @@ class Hooks {
 	private static function wirePrintModule( OutputPage $out, \MediaWiki\Title\Title $title ): void {
 		if ( !$title->exists() || $title->isSpecialPage()
 			|| $title->getNamespace() === NS_FILE
-			|| ( defined( 'NS_ANIMATION' ) && $title->getNamespace() === NS_ANIMATION )
+			|| self::mediaNamespaceFor( $title ) !== null
 			|| self::isEntityNamespace( $title->getNamespace() )
 		) {
 			return;
@@ -1529,35 +1529,46 @@ class Hooks {
 		return false;
 	}
 
-	/** The Animation: namespace id (defined by the instance LocalSettings). */
-	private static function animationNamespace(): int {
-		return defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
+	/** The media descriptor for a title, or null for a non-media page. */
+	private static function mediaNamespaceFor( Title $title ): ?\EmbeddableContent\Media\MediaNamespace {
+		try {
+			$services = MediaWikiServices::getInstance();
+			if ( !$services->hasService( 'EmbeddableContent.MediaNamespaceRegistry' ) ) {
+				return null;
+			}
+			$registry = $services->get( 'EmbeddableContent.MediaNamespaceRegistry' );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		return $registry instanceof \EmbeddableContent\Media\MediaNamespaceRegistry
+			? $registry->forTitle( $title )
+			: null;
 	}
 
 	/**
-	 * The missing-authorship banner on an Animation: page: no item, or an
-	 * item without an author or a licence. The Fix button opens
-	 * Special:UpdateAnimationInfo for the page.
+	 * The missing-authorship banner on a media page: no item, or an item
+	 * without an author or a licence. The Fix button opens
+	 * Special:UpdateMediaInfo for the page.
 	 */
-	private static function wireAnimationFacts( OutputPage $out, Title $title ): void {
+	private static function wireMediaFacts( OutputPage $out, Title $title ): void {
 		$fixUrl = SpecialPage::getTitleFor(
-			'UpdateAnimationInfo',
+			'UpdateMediaInfo',
 			$title->getPrefixedText()
 		)->getFullURL();
-		$item = \EmbeddableContent\Media\AnimationCredit::itemForTitle( $title );
+		$item = \EmbeddableContent\Media\MediaCredit::itemForTitle( $title );
 		if ( $item === null ) {
-			$message = wfMessage( 'embeddablecontent-animation-no-item' );
-		} elseif ( \EmbeddableContent\Media\AnimationCredit::missingAuthorship( $title ) ) {
-			$message = wfMessage( 'embeddablecontent-animation-banner' );
+			$message = wfMessage( 'embeddablecontent-media-no-item' );
+		} elseif ( \EmbeddableContent\Media\MediaCredit::missingAuthorship( $title ) ) {
+			$message = wfMessage( 'embeddablecontent-media-banner' );
 		} else {
 			return;
 		}
-		$html = '<div id="wb-animation-facts-banner" class="wb-animation-facts-banner">'
+		$html = '<div id="wb-media-facts-banner" class="wb-media-facts-banner">'
 			. Html::warningBox(
 				'<p>' . $message->escaped() . '</p>'
 				. '<p><a class="mw-ui-button mw-ui-progressive" href="'
 				. htmlspecialchars( $fixUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) . '">'
-				. wfMessage( 'embeddablecontent-animation-banner-fix' )->escaped()
+				. wfMessage( 'embeddablecontent-media-banner-fix' )->escaped()
 				. '</a></p>'
 			)
 			. '</div>';
@@ -1565,13 +1576,13 @@ class Hooks {
 	}
 
 	/**
-	 * The "Edit metadata" view action next to Edit (the Animation page's
-	 * facts live on its sitelinked item; Special:UpdateAnimationInfo edits
-	 * them with a diff against the item's current statements).
+	 * The "Edit metadata" view action next to Edit (a media page's facts live
+	 * on its sitelinked item; Special:UpdateMediaInfo edits them with a diff
+	 * against the item's current statements).
 	 *
 	 * @param array<string,array<string,mixed>> &$links
 	 */
-	private static function addAnimationMetadataAction(
+	private static function addMediaMetadataAction(
 		SkinTemplate $skin,
 		Title $title,
 		array &$links
@@ -1580,10 +1591,10 @@ class Hooks {
 			return;
 		}
 		$action = [
-			'class' => 'ca-wb-animation-metadata',
-			'text' => $skin->msg( 'embeddablecontent-animation-editmetadata' )->text(),
+			'class' => 'ca-wb-media-metadata',
+			'text' => $skin->msg( 'embeddablecontent-media-editmetadata' )->text(),
 			'href' => SpecialPage::getTitleFor(
-				'UpdateAnimationInfo',
+				'UpdateMediaInfo',
 				$title->getPrefixedText()
 			)->getFullURL(),
 		];
@@ -1592,12 +1603,12 @@ class Hooks {
 		foreach ( $links['views'] as $key => $value ) {
 			$views[$key] = $value;
 			if ( $key === 'edit' ) {
-				$views['animationmetadata'] = $action;
+				$views['mediametadata'] = $action;
 				$placed = true;
 			}
 		}
 		if ( !$placed ) {
-			$views['animationmetadata'] = $action;
+			$views['mediametadata'] = $action;
 		}
 		$links['views'] = $views;
 	}
@@ -1613,15 +1624,16 @@ class Hooks {
 			return;
 		}
 		$title = $rawPage->getTitle();
-		if ( $title === null || $title->getNamespace() !== self::animationNamespace() ) {
+		$namespace = $title !== null ? self::mediaNamespaceFor( $title ) : null;
+		if ( $namespace === null || !$namespace->prependsRawComment() ) {
 			return;
 		}
 		if ( !\EmbeddableContent\Spec\AnimationContent::looksLikeHtml( $text ) ) {
 			return;
 		}
-		$text = \EmbeddableContent\Media\AnimationCredit::prependComment(
+		$text = \EmbeddableContent\Media\MediaCredit::prependComment(
 			$text,
-			\EmbeddableContent\Media\AnimationCredit::commentForTitle( $title )
+			\EmbeddableContent\Media\MediaCredit::commentForTitle( $title, $namespace )
 		);
 		// "Download source" (download=1) centres the document on screen; the
 		// plain action=raw source (agents, diffs) stays uncentred.
@@ -1644,11 +1656,11 @@ class Hooks {
 			return false;
 		}
 		$namespace = $title->getNamespace();
-		// Animation: is a code namespace (content model `text`), not a
-		// classic article: the Animations extension owns its page view and
-		// toolbar. Do not add "Add section", section controls or the generic
-		// article layout there.
-		if ( defined( 'NS_ANIMATION' ) && $namespace === NS_ANIMATION ) {
+		// A media namespace (Animation:, GeoGebra:, …) is a code namespace
+		// (content model `text`), not a classic article: its extension owns
+		// the page view and toolbar. Do not add "Add section", section
+		// controls or the generic article layout there.
+		if ( self::mediaNamespaceFor( $title ) !== null ) {
 			return false;
 		}
 		if ( $namespace === NS_FILE || $namespace === NS_CATEGORY

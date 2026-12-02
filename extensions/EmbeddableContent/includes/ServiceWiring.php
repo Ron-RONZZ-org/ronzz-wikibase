@@ -13,6 +13,9 @@ use EmbeddableContent\Fetch\RateLimitedHttpClient;
 use EmbeddableContent\Fetch\WikipediaContentProvider;
 use EmbeddableContent\Flow\AnimationFlowService;
 use EmbeddableContent\Flow\AnimationItemWriter;
+use EmbeddableContent\Flow\MediaFlowService;
+use EmbeddableContent\Flow\MediaItemWriter;
+use EmbeddableContent\Media\MediaNamespaceRegistry;
 use EmbeddableContent\Flow\LawCiteService;
 use EmbeddableContent\Flow\LawItemWriter;
 use EmbeddableContent\Search\EntityTermSearch;
@@ -38,12 +41,30 @@ return [
 		);
 	},
 
+	'EmbeddableContent.MediaNamespaceRegistry' => static function ( MediaWikiServices $services ): MediaNamespaceRegistry {
+		return new MediaNamespaceRegistry( $services->get( 'EmbeddableContent.Config' ) );
+	},
+
 	'EmbeddableContent.AnimationFlowService' => static function (): AnimationFlowService {
 		return new AnimationFlowService();
 	},
 
+	'EmbeddableContent.MediaFlowService' => static function (): MediaFlowService {
+		return new MediaFlowService();
+	},
+
 	'EmbeddableContent.AnimationItemWriter' => static function ( MediaWikiServices $services ): AnimationItemWriter {
-		return new AnimationItemWriter( $services->get( 'EmbeddableContent.Config' ) );
+		return new AnimationItemWriter(
+			$services->get( 'EmbeddableContent.Config' ),
+			$services->get( 'EmbeddableContent.MediaNamespaceRegistry' )
+		);
+	},
+
+	'EmbeddableContent.MediaItemWriter' => static function ( MediaWikiServices $services ): MediaItemWriter {
+		return new MediaItemWriter(
+			$services->get( 'EmbeddableContent.Config' ),
+			$services->get( 'EmbeddableContent.MediaNamespaceRegistry' )
+		);
 	},
 
 	'EmbeddableContent.EntityTermSearch' => static function ( MediaWikiServices $services ): EntityTermSearch {
