@@ -51,6 +51,7 @@ class EurlexParserTest extends TestCase {
 		$this->assertStringContainsString( '1. This Regulation lays down rules.', $byReference['1']['text'] );
 		$this->assertStringContainsString( '(a) first item;', $byReference['1']['text'] );
 		$this->assertStringContainsString( 'Recital 1. Recital text one.', $byReference['preamble']['text'] );
+		$this->assertSame( '32016R0679#preamble', $byReference['preamble']['article_id'] );
 		$this->assertStringContainsString( 'First entry.', $byReference['annex I']['text'] );
 		$this->assertSame( '32016R0679#art-001', $byReference['1']['article_id'] );
 	}

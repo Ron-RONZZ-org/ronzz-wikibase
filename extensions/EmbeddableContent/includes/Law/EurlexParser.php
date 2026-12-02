@@ -52,7 +52,7 @@ final class EurlexParser {
 		}
 		$articles = $parsed['articles'];
 		if ( $parsed['preamble'] !== '' ) {
-			$articles[] = $this->row( $celex, 'preamble', 'preamble', $parsed['preamble'], $parsed['law'] );
+			$articles[] = $this->row( $celex, 'preamble', $celex . '#preamble', $parsed['preamble'], $parsed['law'] );
 		}
 		$annexNumber = 0;
 		foreach ( $annexes as $annex ) {
