@@ -1551,24 +1551,38 @@ class Hooks {
 	 * Special:UpdateMediaInfo for the page.
 	 */
 	private static function wireMediaFacts( OutputPage $out, Title $title ): void {
+		$namespace = self::mediaNamespaceFor( $title );
+		if ( $namespace === null ) {
+			return;
+		}
+		// Animation keeps its historical selectors/links; the generic names
+		// are the defaults for every new media namespace.
+		$isAnimation = $namespace->type() === 'animation';
 		$fixUrl = SpecialPage::getTitleFor(
-			'UpdateMediaInfo',
+			$isAnimation ? 'UpdateAnimationInfo' : 'UpdateMediaInfo',
 			$title->getPrefixedText()
 		)->getFullURL();
 		$item = \EmbeddableContent\Media\MediaCredit::itemForTitle( $title );
 		if ( $item === null ) {
-			$message = wfMessage( 'embeddablecontent-media-no-item' );
+			$message = wfMessage(
+				$isAnimation ? 'embeddablecontent-animation-no-item' : 'embeddablecontent-media-no-item'
+			);
 		} elseif ( \EmbeddableContent\Media\MediaCredit::missingAuthorship( $title ) ) {
-			$message = wfMessage( 'embeddablecontent-media-banner' );
+			$message = wfMessage(
+				$isAnimation ? 'embeddablecontent-animation-banner' : 'embeddablecontent-media-banner'
+			);
 		} else {
 			return;
 		}
-		$html = '<div id="wb-media-facts-banner" class="wb-media-facts-banner">'
+		$bannerClass = $isAnimation ? 'wb-animation-facts-banner' : 'wb-media-facts-banner';
+		$html = '<div id="' . $bannerClass . '" class="' . $bannerClass . '">'
 			. Html::warningBox(
 				'<p>' . $message->escaped() . '</p>'
 				. '<p><a class="mw-ui-button mw-ui-progressive" href="'
 				. htmlspecialchars( $fixUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) . '">'
-				. wfMessage( 'embeddablecontent-media-banner-fix' )->escaped()
+				. wfMessage(
+					$isAnimation ? 'embeddablecontent-animation-banner-fix' : 'embeddablecontent-media-banner-fix'
+				)->escaped()
 				. '</a></p>'
 			)
 			. '</div>';
@@ -1590,25 +1604,30 @@ class Hooks {
 		if ( !isset( $links['views'] ) ) {
 			return;
 		}
+		$namespace = self::mediaNamespaceFor( $title );
+		$isAnimation = $namespace?->type() === 'animation';
 		$action = [
-			'class' => 'ca-wb-media-metadata',
-			'text' => $skin->msg( 'embeddablecontent-media-editmetadata' )->text(),
+			'class' => $isAnimation ? 'ca-wb-animation-metadata' : 'ca-wb-media-metadata',
+			'text' => $skin->msg(
+				$isAnimation ? 'embeddablecontent-animation-editmetadata' : 'embeddablecontent-media-editmetadata'
+			)->text(),
 			'href' => SpecialPage::getTitleFor(
-				'UpdateMediaInfo',
+				$isAnimation ? 'UpdateAnimationInfo' : 'UpdateMediaInfo',
 				$title->getPrefixedText()
 			)->getFullURL(),
 		];
 		$views = [];
 		$placed = false;
-		foreach ( $links['views'] as $key => $value ) {
-			$views[$key] = $value;
-			if ( $key === 'edit' ) {
-				$views['mediametadata'] = $action;
+		$key = $isAnimation ? 'animationmetadata' : 'mediametadata';
+		foreach ( $links['views'] as $existingKey => $value ) {
+			$views[$existingKey] = $value;
+			if ( $existingKey === 'edit' ) {
+				$views[$key] = $action;
 				$placed = true;
 			}
 		}
 		if ( !$placed ) {
-			$views['mediametadata'] = $action;
+			$views[$key] = $action;
 		}
 		$links['views'] = $views;
 	}
