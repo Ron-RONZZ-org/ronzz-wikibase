@@ -48,7 +48,8 @@ final class LawItemWriter {
 		if ( $existing !== '' ) {
 			return $existing;
 		}
-		$label = mb_substr( trim( (string)( $law['title'] ?? '' ) ), 0, 250 );
+		$labelSource = trim( (string)( $law['short_title'] ?? '' ) ) ?: trim( (string)( $law['title'] ?? '' ) );
+		$label = mb_substr( $labelSource, 0, 250 );
 		$language = trim( (string)( $law['language'] ?? '' ) ) ?: 'fr';
 		$source = (string)( $law['source'] ?? 'legi' );
 		$isCase = in_array( $source, [ 'constit', 'cass', 'jade' ], true );
@@ -134,6 +135,7 @@ final class LawItemWriter {
 			return null;
 		}
 		$lawTitle = trim( (string)( $law['title'] ?? '' ) );
+		$labelTitle = trim( (string)( $law['short_title'] ?? '' ) ) ?: $lawTitle;
 		$language = (string)( $article['language'] ?? ( $law['language'] ?? 'fr' ) );
 		$labelReference = 'Article ' . $reference;
 		if ( $reference === 'preamble' ) {
@@ -141,7 +143,7 @@ final class LawItemWriter {
 		} elseif ( preg_match( '/^annex\s+(.*)$/iu', $reference, $matches ) === 1 ) {
 			$labelReference = 'Annex ' . $matches[1];
 		}
-		$label = $labelReference . ( $lawTitle !== '' ? ' — ' . $lawTitle : '' );
+		$label = mb_substr( $labelReference . ( $labelTitle !== '' ? ' — ' . $labelTitle : '' ), 0, 250 );
 		$found = $this->findItemByLabel( $label, $class, $language );
 		if ( $found === null && $lawTitle !== '' ) {
 			// Legacy AddSource provision label: "{reference} of {parent}".
@@ -155,9 +157,9 @@ final class LawItemWriter {
 		$item = new Item();
 		$item->setLabel( $language, $label );
 		$item->setDescription( $language === 'en' ? 'en' : 'fr',
-			$language === 'en' ? 'provision of ' . $lawTitle : 'disposition de ' . $lawTitle );
+			$language === 'en' ? 'provision of ' . $labelTitle : 'disposition de ' . $labelTitle );
 		$item->setDescription( $language === 'en' ? 'fr' : 'en',
-			$language === 'en' ? 'disposition de ' . $lawTitle : 'provision of ' . $lawTitle );
+			$language === 'en' ? 'disposition de ' . $labelTitle : 'provision of ' . $labelTitle );
 		$item->getStatements()->addStatement(
 			$this->statement( $this->config->instanceOfPropertyId(), new EntityIdValue( new ItemId( $class ) ) )
 		);

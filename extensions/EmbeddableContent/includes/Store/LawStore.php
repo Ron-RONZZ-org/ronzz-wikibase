@@ -256,7 +256,7 @@ final class LawStore {
 	 */
 	private function fetchArticle( string $lawKey, string $reference, string $language ) {
 		return $this->connections->getReplicaDatabase()->newSelectQueryBuilder()
-			->select( 'a.*, l.title AS law_title, l.nature AS law_nature, l.jurisdiction, l.source_url' )
+			->select( 'a.*, l.title AS law_title, l.nature AS law_nature, l.jurisdiction' )
 			->from( self::PREFIX . 'articles', 'a' )
 			->join( self::PREFIX . 'laws', 'l', 'l.law_key = a.law_key' )
 			->where( [ 'a.law_key' => $lawKey, 'a.reference_code' => $reference, 'a.language' => $language ] )
