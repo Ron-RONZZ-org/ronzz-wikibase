@@ -48,7 +48,10 @@ final class LawItemWriter {
 		if ( $existing !== '' ) {
 			return $existing;
 		}
-		$labelSource = trim( (string)( $law['short_title'] ?? '' ) ) ?: trim( (string)( $law['title'] ?? '' ) );
+		$shortTitle = trim( (string)( $law['short_title'] ?? '' ) );
+		$labelSource = ( (string)( $law['source'] ?? '' ) === 'eurlex' && $shortTitle !== '' )
+			? $shortTitle
+			: trim( (string)( $law['title'] ?? '' ) );
 		$label = mb_substr( $labelSource, 0, 250 );
 		$language = trim( (string)( $law['language'] ?? '' ) ) ?: 'fr';
 		$source = (string)( $law['source'] ?? 'legi' );
@@ -135,7 +138,10 @@ final class LawItemWriter {
 			return null;
 		}
 		$lawTitle = trim( (string)( $law['title'] ?? '' ) );
-		$labelTitle = trim( (string)( $law['short_title'] ?? '' ) ) ?: $lawTitle;
+		$shortTitle = trim( (string)( $law['short_title'] ?? '' ) );
+		$labelTitle = ( (string)( $law['source'] ?? '' ) === 'eurlex' && $shortTitle !== '' )
+			? $shortTitle
+			: $lawTitle;
 		$language = (string)( $article['language'] ?? ( $law['language'] ?? 'fr' ) );
 		$labelReference = 'Article ' . $reference;
 		if ( $reference === 'preamble' ) {
