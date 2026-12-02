@@ -1,0 +1,22 @@
+/* GeoGebra: page toolbar and credit line. */
+.geogebra-page-frame {
+	max-width: 800px;
+	margin-inline: auto;
+}
+
+.geogebra-page-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin: 0.75em 0;
+}
+
+.geogebra-page-toolbar .mw-ui-button {
+	margin: 0;
+}
+
+.geogebra-credit-line {
+	margin: 0.5em 0 0;
+	font-size: 0.9em;
+	opacity: 0.85;
+}

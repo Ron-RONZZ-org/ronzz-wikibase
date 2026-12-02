@@ -13,6 +13,14 @@ A second surface, the **`<geogebra>` parser tag**, renders RAW GeoGebra
 commands (one per line, no upload) through the same sandboxed player iframe —
 see `../../docs/decisions/geogebra-inline-commands.md`.
 
+The third surface is the **`GeoGebra:` namespace** (2022; `Geogebra:` alias;
+content model `text`): a page holds reusable raw commands and
+`{{#geogebra:Page}}` embeds it. The page commands are served by
+`Special:GeoGebraCommands/<page>?rev=<id>` (text/plain, CORS for the player
+origin) and fetched by the player, so the command set is not bounded by the
+player URL. `command=` / `commands=` add per-embed extras and `view=` frames
+the graphics view. See `../../docs/decisions/geogebra-namespace.md`.
+
 Design rationale: `../../docs/decisions/geogebra.md`. App-bundle provenance +
 licence: [`ASSETS.md`](ASSETS.md).
 
@@ -44,11 +52,25 @@ licence: [`ASSETS.md`](ASSETS.md).
    never renders — blank iframe).
 5. **`<geogebra>` tag** (`Hooks::onParserFirstCallInit` + `renderGeoGebra`):
    takes raw GeoGebra commands (one per line) plus optional
-   `width`/`height`/`app` attributes and emits the SAME sandboxed iframe with
-   the commands in the `commands` query parameter. The player evaluates each
-   line via `api.evalCommand()` in `appletOnLoad`. `GeoGebraEmbed::commandPlayerSrc`
+   `width`/`height`/`app`/`view` attributes and emits the SAME sandboxed iframe
+   with the commands in the `commands` query parameter. The player evaluates
+   each line via `api.evalCommand()` in `appletOnLoad`. `GeoGebraEmbed::commandPlayerSrc`
    / `commandIframeAttributes` are the pure builders; `$wgGeoGebraEnableCommands`
    + `$wgGeoGebraCommandMaxLength` bound it.
+6. **`{{#geogebra:Page}}`** (`Hooks::renderGeogebraPage`): reads the
+   `GeoGebra:` page's `TextContent`, checks the command cap, builds
+   `Special:GeoGebraCommands/<dbkey>?rev=<id>` and the player iframe with
+   `commandsUrl`; `command=` (repeatable), `commands=` (newline block) and
+   `view=` are parsed and passed through. `ParserOutput::addTemplate` makes an
+   edit purge every embed. The parser function needs the `geogebra` magic
+   word (`i18n/GeoGebra.i18n.magic.php`).
+7. **`Special:GeoGebraCommands`** (`SpecialGeoGebraCommands`): serves the
+   page commands as `text/plain`, only from `GeoGebra:`, with a revision that
+   belongs to the page, a read check, CORS for the `$wgGeoGebraPlayerUrl`
+   origin, `Cache-Control` immutable only for pinned anonymous reads, and
+   `X-Robots-Tag: noindex`. `ArticleViewHeader` renders the applet on the
+   page itself; `resources/page.js` adds "Copy embed code" and "Open
+   commands". `MovePageIsValidMove` keeps the namespace closed.
 
 ## Constraints and Invariants
 
@@ -70,8 +92,10 @@ licence: [`ASSETS.md`](ASSETS.md).
 ## Input/Output Expectations
 
 - **Input**: an uploaded `.ggb`; `[[File:…]]` options (width/height);
-  `<geogebra>` raw commands + `width`/`height`/`app` attributes.
-- **Output**: a sandboxed player `<iframe>` (HTML).
+  `<geogebra>` raw commands + `width`/`height`/`app`/`view` attributes;
+  `{{#geogebra:Page|width=|height=|app=|view=|command=|commands=}}`.
+- **Output**: a sandboxed player `<iframe>` (HTML); the `GeoGebra:` page view
+  and its `Special:GeoGebraCommands` text/plain source.
 - **Unit-test surface**: `tests/Unit/GeoGebraEmbedTest.php` covers the pure
   `GeoGebraEmbed` builders (file + command modes). The MW-bound paths (MIME
   hooks, handler, the `<geogebra>` tag, rendered iframe) are covered by
@@ -82,6 +106,8 @@ licence: [`ASSETS.md`](ASSETS.md).
 
 - `../../docs/decisions/geogebra.md` — the design decision + security model
 - `../../docs/decisions/geogebra-inline-commands.md` — the `<geogebra>` tag
+- `../../docs/decisions/geogebra-namespace.md` — the `GeoGebra:` namespace,
+  `{{#geogebra:}}`, the source endpoint and the player `commandsUrl` mode
 - `ASSETS.md` — the app-bundle provenance/licence
 - On-wiki: `Help:Contributing/richMediaContent`
 - `RonzzIT:Deployment/Wikibase` + `RonzzIT:Runbook/Wikibase` — instance ops

@@ -54,14 +54,79 @@ final class GeoGebraEmbed {
 		string $commands,
 		int $width,
 		int $height,
-		string $app
+		string $app,
+		string $view = ''
 	): string {
-		return self::playerUrlWith( $playerUrl, [
+		$params = [
 			'commands' => $commands,
 			'w' => $width,
 			'h' => $height,
 			'app' => $app,
-		] );
+		];
+		if ( trim( $view ) !== '' ) {
+			$params['view'] = $view;
+		}
+		return self::playerUrlWith( $playerUrl, $params );
+	}
+
+	/**
+	 * Build the player URL for a page-backed command source
+	 * (`Special:GeoGebraCommands`), plus optional per-embed extra commands.
+	 *
+	 * The page commands stay out of the URL (no request-line limit); the
+	 * small extras ride the `commands` parameter and the player evaluates
+	 * them after the fetched page commands.
+	 */
+	public static function commandUrlPlayerSrc(
+		string $playerUrl,
+		string $commandsUrl,
+		string $extras,
+		int $width,
+		int $height,
+		string $app,
+		string $view = ''
+	): string {
+		$params = [
+			'commandsUrl' => $commandsUrl,
+			'w' => $width,
+			'h' => $height,
+			'app' => $app,
+		];
+		if ( trim( $extras ) !== '' ) {
+			$params['commands'] = $extras;
+		}
+		if ( trim( $view ) !== '' ) {
+			$params['view'] = $view;
+		}
+		return self::playerUrlWith( $playerUrl, $params );
+	}
+
+	/**
+	 * The iframe attributes for a page-backed command source.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function commandUrlIframeAttributes(
+		string $playerUrl,
+		string $commandsUrl,
+		string $extras,
+		int $width,
+		int $height,
+		string $sandbox,
+		string $app,
+		string $view = ''
+	): array {
+		return self::frameAttributes(
+			self::commandUrlPlayerSrc( $playerUrl, $commandsUrl, $extras, $width, $height, $app, $view ),
+			$width,
+			$height,
+			$sandbox
+		);
+	}
+
+	/** Whether the built player URL stays under the host's request-line limit. */
+	public static function isSafeSrcLength( string $src, int $max = 7500 ): bool {
+		return $max <= 0 || strlen( $src ) <= $max;
 	}
 
 	/**
@@ -97,10 +162,11 @@ final class GeoGebraEmbed {
 		int $width,
 		int $height,
 		string $sandbox,
-		string $app
+		string $app,
+		string $view = ''
 	): array {
 		return self::frameAttributes(
-			self::commandPlayerSrc( $playerUrl, $commands, $width, $height, $app ),
+			self::commandPlayerSrc( $playerUrl, $commands, $width, $height, $app, $view ),
 			$width,
 			$height,
 			$sandbox
