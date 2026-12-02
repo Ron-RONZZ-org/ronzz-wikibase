@@ -899,5 +899,15 @@
 	"embeddablecontent-law-ordonnance": "Ordonnance",
 	"embeddablecontent-law-decision": "Décision",
 	"embeddablecontent-law-dispositif": "Dispositif",
-	"embeddablecontent-law-visas": "Visas"
+	"embeddablecontent-law-visas": "Visas",
+	"embeddablecontent-law-jurisdiction": "Juridiction",
+	"embeddablecontent-law-language": "Langue",
+	"embeddablecontent-law-all": "Tous",
+	"embeddablecontent-law-france": "France",
+	"embeddablecontent-law-eu": "Union européenne",
+	"embeddablecontent-law-eli": "ELI",
+	"embeddablecontent-law-oj-note": "Texte tel que publié au Journal officiel. Les modifications ultérieures ne sont pas appliquées ; utilisez EUR-Lex pour le texte consolidé.",
+	"embeddablecontent-law-preamble": "Préambule",
+	"embeddablecontent-law-annex-label": "Annexe $1",
+	"embeddablecontent-law-col-jurisdiction": "Juridiction"
 }

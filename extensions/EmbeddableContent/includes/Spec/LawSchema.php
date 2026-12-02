@@ -19,7 +19,7 @@ namespace EmbeddableContent\Spec;
  */
 final class LawSchema {
 
-	public const VERSION = '1.1';
+	public const VERSION = '1.2';
 
 	public const TABLE_PREFIX = 'wb_law_';
 
@@ -66,7 +66,8 @@ final class LawSchema {
 					'updated_at' => 'DATETIME NOT NULL',
 				],
 				'primary' => 'law_key',
-				'indexes' => [ [ 'jurisdiction' ], [ 'nature' ], [ 'status' ], [ 'item_id' ], [ 'number' ] ],
+				'indexes' => [ [ 'jurisdiction' ], [ 'nature' ], [ 'status' ], [ 'item_id' ], [ 'number' ],
+					[ 'language' ], [ 'source', 'jurisdiction' ], [ 'eli' ] ],
 				'fulltext' => [ 'search_text' ],
 			],
 			'sections' => [
@@ -105,7 +106,8 @@ final class LawSchema {
 				],
 				'primary' => [ 'law_key', 'reference_code', 'language' ],
 				'unique' => [ [ 'article_id' ] ],
-				'indexes' => [ [ 'law_key', 'section_id' ], [ 'item_id' ], [ 'status' ] ],
+				'indexes' => [ [ 'law_key', 'section_id' ], [ 'item_id' ], [ 'status' ],
+					[ 'reference_code' ], [ 'language', 'reference_code' ] ],
 				// No FULLTEXT here: the article body is already in `text`, and
 				// a full-text copy would double the (large) corpus on disk.
 				// `search_text` holds a short searchable snippet only.

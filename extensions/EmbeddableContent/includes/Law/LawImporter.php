@@ -124,6 +124,7 @@ final class LawImporter {
 					continue;
 				}
 				$law = $parsed['law'];
+				$law['search_text'] = LawStore::buildLawSearchText( $law );
 				if ( $codesOnly && ( $law['nature'] ?? '' ) !== 'CODE' ) {
 					$stats['skipped']++;
 					continue;

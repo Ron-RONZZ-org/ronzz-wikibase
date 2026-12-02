@@ -899,5 +899,15 @@
 	"embeddablecontent-law-ordonnance": "Ordo",
 	"embeddablecontent-law-decision": "Decido",
 	"embeddablecontent-law-dispositif": "Dispozicio",
-	"embeddablecontent-law-visas": "Vizoj"
+	"embeddablecontent-law-visas": "Vizoj",
+	"embeddablecontent-law-jurisdiction": "Jurisdikcio",
+	"embeddablecontent-law-language": "Lingvo",
+	"embeddablecontent-law-all": "Ĉiuj",
+	"embeddablecontent-law-france": "Francio",
+	"embeddablecontent-law-eu": "Eŭropa Unio",
+	"embeddablecontent-law-eli": "ELI",
+	"embeddablecontent-law-oj-note": "Teksto kiel publikigita en la Oficiala Gazeto. Postaj ŝanĝoj ne estas aplikataj; uzu EUR-Lex por la konsolidita teksto.",
+	"embeddablecontent-law-preamble": "Antaŭparolo",
+	"embeddablecontent-law-annex-label": "Aldono $1",
+	"embeddablecontent-law-col-jurisdiction": "Jurisdikcio"
 }

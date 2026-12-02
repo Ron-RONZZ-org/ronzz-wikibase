@@ -32,21 +32,22 @@ final class LawCiteService {
 	 * @return array{qid:string,ref:string,created:bool,law_key:string,reference_code:string}
 	 * @throws LawCiteException
 	 */
-	public function cite( string $lawKey, string $reference, UserIdentity $user ): array {
+	public function cite( string $lawKey, string $reference, UserIdentity $user, string $language = '' ): array {
 		$law = $this->store->getLaw( $lawKey );
 		if ( $law === null ) {
 			throw new LawCiteException( LawCiteException::LAW_NOT_FOUND, "law not found: $lawKey" );
 		}
+		if ( $language === '' ) {
+			$language = trim( (string)( $law['language'] ?? '' ) ) ?: 'fr';
+		}
 		$isCase = in_array( (string)( $law['source'] ?? '' ), [ 'constit', 'cass', 'jade' ], true );
 		$article = null;
 		if ( $reference !== '' ) {
-			$article = $this->store->getArticle( $lawKey, $reference );
+			$article = $this->store->getArticle( $lawKey, $reference, $language );
 			if ( $article === null ) {
 				throw new LawCiteException( LawCiteException::ARTICLE_NOT_FOUND, "article not found: $lawKey / $reference" );
 			}
 			$reference = (string)( $article['reference_code'] ?? $reference );
-		} elseif ( !$isCase ) {
-			throw new LawCiteException( LawCiteException::ARTICLE_NOT_FOUND, "article required for a legislative text: $lawKey" );
 		}
 
 		$created = false;
@@ -62,12 +63,14 @@ final class LawCiteService {
 
 		// A court decision is cited as a whole: the decision item is the
 		// citable entity, there is no separate "provision of a law" child.
-		if ( $isCase ) {
-			if ( $article !== null ) {
+		// A legislative act cited without an article (an EU decision, or the
+		// act itself) is the same: the law item is the citable entity.
+		if ( $isCase || $article === null ) {
+			if ( $isCase && $article !== null ) {
 				$this->store->setArticleItemId(
 					$lawKey,
 					$reference,
-					(string)( $article['language'] ?? 'fr' ),
+					(string)( $article['language'] ?? $language ),
 					$lawItemId
 				);
 			}
@@ -76,7 +79,7 @@ final class LawCiteService {
 				'ref' => '<ref>{{#cite:' . $lawItemId . '}}</ref>',
 				'created' => $created,
 				'law_key' => $lawKey,
-				'reference_code' => $reference !== '' ? $reference : 'décision',
+				'reference_code' => $reference !== '' ? $reference : ( $isCase ? 'décision' : '' ),
 			];
 		}
 
@@ -86,7 +89,7 @@ final class LawCiteService {
 			if ( $articleItemId === '' ) {
 				throw new LawCiteException( LawCiteException::ITEM_CREATE_FAILED, "could not create the provision item for $lawKey / $reference" );
 			}
-			$this->store->setArticleItemId( $lawKey, $reference, (string)( $article['language'] ?? 'fr' ), $articleItemId );
+			$this->store->setArticleItemId( $lawKey, $reference, (string)( $article['language'] ?? $language ), $articleItemId );
 			$created = true;
 		}
 

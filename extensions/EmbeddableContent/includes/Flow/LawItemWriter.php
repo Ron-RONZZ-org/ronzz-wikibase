@@ -49,15 +49,16 @@ final class LawItemWriter {
 			return $existing;
 		}
 		$label = mb_substr( trim( (string)( $law['title'] ?? '' ) ), 0, 250 );
+		$language = trim( (string)( $law['language'] ?? '' ) ) ?: 'fr';
 		$source = (string)( $law['source'] ?? 'legi' );
 		$isCase = in_array( $source, [ 'constit', 'cass', 'jade' ], true );
 		$class = $this->config->sourceClasses()[$isCase ? 'legalCase' : 'legislation'] ?? null;
 		if ( $label === '' || $class === null ) {
 			return null;
 		}
-		$found = $this->findItemByLabel( $label, $class );
+		$found = $this->findItemByLabel( $label, $class, $language );
 		if ( $found === null && !$isCase ) {
-			$found = $this->findItemByLabel( $label . ' (Legislation)', $class );
+			$found = $this->findItemByLabel( $label . ' (Legislation)', $class, $language );
 		}
 		if ( $found !== null ) {
 			$this->ensureLegalIdentifier( $found, (string)$law['law_key'], $user );
@@ -68,7 +69,7 @@ final class LawItemWriter {
 		}
 
 		$item = new Item();
-		$item->setLabel( 'fr', $label );
+		$item->setLabel( $language, $label );
 		$item->setDescription( 'fr',
 			( $law['nature'] ?? '' ) === 'CONSTITUTION'
 				? 'texte constitutionnel français'
@@ -99,7 +100,7 @@ final class LawItemWriter {
 				$this->statement( $properties['legislationNumber'], new StringValue( (string)$law['law_key'] ) )
 			);
 		}
-		$this->addJurisdiction( $item );
+		$this->addJurisdiction( $item, $law );
 		$date = $this->config->provenancePropertyIds()['date'] ?? null;
 		$start = (string)( $law['version_start'] ?? '' );
 		if ( $date !== null && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) === 1 ) {
@@ -133,22 +134,30 @@ final class LawItemWriter {
 			return null;
 		}
 		$lawTitle = trim( (string)( $law['title'] ?? '' ) );
-		$label = 'Article ' . $reference . ( $lawTitle !== '' ? ' — ' . $lawTitle : '' );
-		$found = $this->findItemByLabel( $label, $class );
+		$language = (string)( $article['language'] ?? ( $law['language'] ?? 'fr' ) );
+		$labelReference = 'Article ' . $reference;
+		if ( $reference === 'preamble' ) {
+			$labelReference = 'Preamble';
+		} elseif ( preg_match( '/^annex\s+(.*)$/iu', $reference, $matches ) === 1 ) {
+			$labelReference = 'Annex ' . $matches[1];
+		}
+		$label = $labelReference . ( $lawTitle !== '' ? ' — ' . $lawTitle : '' );
+		$found = $this->findItemByLabel( $label, $class, $language );
 		if ( $found === null && $lawTitle !== '' ) {
 			// Legacy AddSource provision label: "{reference} of {parent}".
-			$found = $this->findItemByLabel( $reference . ' of ' . $lawTitle . ' (Legislation)', $class )
-				?? $this->findItemByLabel( $reference . ' of ' . $lawTitle, $class );
+			$found = $this->findItemByLabel( $reference . ' of ' . $lawTitle . ' (Legislation)', $class, $language )
+				?? $this->findItemByLabel( $reference . ' of ' . $lawTitle, $class, $language );
 		}
 		if ( $found !== null ) {
 			return $found;
 		}
 
-		$language = (string)( $article['language'] ?? 'fr' );
 		$item = new Item();
-		$item->setLabel( 'fr', $label );
-		$item->setDescription( 'fr', 'disposition de ' . $lawTitle );
-		$item->setDescription( 'en', 'provision of ' . $lawTitle );
+		$item->setLabel( $language, $label );
+		$item->setDescription( $language === 'en' ? 'en' : 'fr',
+			$language === 'en' ? 'provision of ' . $lawTitle : 'disposition de ' . $lawTitle );
+		$item->setDescription( $language === 'en' ? 'fr' : 'en',
+			$language === 'en' ? 'disposition de ' . $lawTitle : 'provision of ' . $lawTitle );
 		$item->getStatements()->addStatement(
 			$this->statement( $this->config->instanceOfPropertyId(), new EntityIdValue( new ItemId( $class ) ) )
 		);
@@ -164,9 +173,15 @@ final class LawItemWriter {
 		$url = $this->config->sourcePropertyIds()['url'] ?? null;
 		$articleId = trim( (string)( $article['article_id'] ?? '' ) );
 		$articleUrl = trim( (string)( $article['source_url'] ?? '' ) );
+		$lawUrl = trim( (string)( $law['source_url'] ?? '' ) );
+		$lawSource = (string)( $law['source'] ?? 'legi' );
 		if ( $url !== null && $articleUrl !== '' ) {
 			$item->getStatements()->addStatement(
 				$this->statement( $url, new StringValue( $articleUrl ) )
+			);
+		} elseif ( $url !== null && $lawSource === 'eurlex' && $lawUrl !== '' ) {
+			$item->getStatements()->addStatement(
+				$this->statement( $url, new StringValue( $lawUrl . '#art_' . preg_replace( '/[^A-Za-z0-9]+/u', '_', $reference ) ) )
 			);
 		} elseif ( $url !== null && $articleId !== '' ) {
 			$item->getStatements()->addStatement(
@@ -280,8 +295,8 @@ final class LawItemWriter {
 		);
 	}
 
-	private function findItemByLabel( string $label, string $classId ): ?string {
-		foreach ( $this->termSearch->search( $label, 'fr', 10, [ $classId ] ) as $entry ) {
+	private function findItemByLabel( string $label, string $classId, string $language = 'fr' ): ?string {
+		foreach ( $this->termSearch->search( $label, $language, 10, [ $classId ] ) as $entry ) {
 			$candidate = trim( (string)( $entry['label'] ?? '' ) );
 			if ( $candidate !== '' && mb_strtolower( $candidate ) === mb_strtolower( $label ) ) {
 				return (string)$entry['id'];
@@ -290,10 +305,21 @@ final class LawItemWriter {
 		return null;
 	}
 
-	private function addJurisdiction( Item $item ): void {
+	private function addJurisdiction( Item $item, array $law ): void {
 		$properties = $this->config->sourcePropertyIds();
 		$osm = $properties['territorialJurisdictionOsm'] ?? null;
 		$label = $properties['territorialJurisdictionLabel'] ?? null;
+		$jurisdiction = mb_strtoupper( trim( (string)( $law['jurisdiction'] ?? 'FR' ) ) );
+		if ( $jurisdiction === 'EU' ) {
+			// No verified OSM relation for the Union: the label property is
+			// what the citation map reads, so it is sufficient.
+			if ( $label !== null ) {
+				$item->getStatements()->addStatement(
+					$this->statement( $label, new StringValue( 'European Union' ) )
+				);
+			}
+			return;
+		}
 		if ( $osm !== null ) {
 			$item->getStatements()->addStatement(
 				$this->statement( $osm, new StringValue( 'relation/2202162' ) )
