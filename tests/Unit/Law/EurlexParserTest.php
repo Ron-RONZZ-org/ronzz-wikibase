@@ -34,7 +34,7 @@ class EurlexParserTest extends TestCase {
 		$this->assertSame( 'eurlex', $law['source'] );
 		$this->assertSame( 'REGULATION', $law['nature'] );
 		$this->assertSame( '2016-04-27', $law['version_start'] );
-		$this->assertSame( 'General Data Protection Regulation', $law['short_title'] );
+		$this->assertSame( 'General Data Protection Regulation (GDPR)', $law['short_title'] );
 		$this->assertSame( 'in_force', $law['status'] );
 	}
 
