@@ -44,6 +44,9 @@ final class EurlexImporter {
 		} catch ( \JsonException $e ) {
 			throw new LawImportException( 'invalid metadata JSON: ' . $e->getMessage() );
 		}
+		if ( !is_array( $metadata ) ) {
+			throw new LawImportException( 'metadata JSON is not an object' );
+		}
 		$works = is_array( $metadata['works'] ?? null ) ? $metadata['works'] : $metadata;
 		if ( !is_array( $works ) ) {
 			throw new LawImportException( 'metadata JSON has no works map' );

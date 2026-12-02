@@ -135,7 +135,13 @@ final class LawItemWriter {
 		}
 		$lawTitle = trim( (string)( $law['title'] ?? '' ) );
 		$language = (string)( $article['language'] ?? ( $law['language'] ?? 'fr' ) );
-		$label = 'Article ' . $reference . ( $lawTitle !== '' ? ' — ' . $lawTitle : '' );
+		$labelReference = 'Article ' . $reference;
+		if ( $reference === 'preamble' ) {
+			$labelReference = 'Preamble';
+		} elseif ( preg_match( '/^annex\s+(.*)$/iu', $reference, $matches ) === 1 ) {
+			$labelReference = 'Annex ' . $matches[1];
+		}
+		$label = $labelReference . ( $lawTitle !== '' ? ' — ' . $lawTitle : '' );
 		$found = $this->findItemByLabel( $label, $class, $language );
 		if ( $found === null && $lawTitle !== '' ) {
 			// Legacy AddSource provision label: "{reference} of {parent}".
