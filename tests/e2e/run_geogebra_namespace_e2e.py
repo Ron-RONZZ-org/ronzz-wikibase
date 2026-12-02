@@ -94,6 +94,14 @@ def iframe_query(src: str) -> dict[str, list[str]]:
     return urllib.parse.parse_qs(urllib.parse.urlparse(src).query)
 
 
+def local_url(base: str, url: str) -> str:
+    """Rewrite an absolute URL's origin to the test base (the dev stack's
+    $wgServer is an internal hostname the runner cannot resolve)."""
+    parsed = urllib.parse.urlparse(url)
+    query = "?" + parsed.query if parsed.query else ""
+    return base.rstrip("/") + parsed.path + query
+
+
 def create_page(op, api: str, title: str, text: str) -> None:
     token = csrf_token(op, api)
     r = api_call(op, api, {
@@ -192,7 +200,9 @@ def main() -> int:
         print("[ok] {{#geogebra:}} emits a commandsUrl iframe")
 
         endpoint = query["commandsUrl"][0]
-        status, body, headers = fetch_status(op, endpoint, {"Origin": player_origin})
+        status, body, headers = fetch_status(
+            op, local_url(args.base_url, endpoint), {"Origin": player_origin}
+        )
         if status != 200:
             raise FlowError(f"Special:GeoGebraCommands returned HTTP {status}: {body[:200]}")
         if body.strip() != commands:
