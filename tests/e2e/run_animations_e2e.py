@@ -46,10 +46,13 @@ License: GPL-2.0-or-later
 
 from __future__ import annotations
 
+from html import unescape
+
 import argparse
 import http.cookiejar
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -199,10 +202,31 @@ def item_for_title(op, api: str, title: str) -> tuple[str | None, dict]:
         "action": "wbgetentities", "sites": "wikibase", "titles": title,
         "props": "labels|sitelinks", "format": "json",
     })
-    entities = result.get("entities", {})
-    if not entities:
-        return None, {}
-    return next(iter(entities.items()))
+    # A missing sitelink comes back as a pseudo-entity id "-1", not an empty map.
+    for qid, entity in result.get("entities", {}).items():
+        if qid.startswith("Q"):
+            return qid, entity
+    return None, {}
+
+
+def wait_for_item(op, api: str, title: str, timeout: int = 30) -> tuple[str | None, dict]:
+    """The item update runs in a deferred update after the move request."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        qid, entity = item_for_title(op, api, title)
+        if qid is not None:
+            return qid, entity
+        time.sleep(1)
+    return None, {}
+
+
+def wait_for_no_item(op, api: str, title: str, timeout: int = 15) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if item_for_title(op, api, title)[0] is None:
+            return True
+        time.sleep(1)
+    return False
 
 
 def sitelink_title(entity: dict) -> str | None:
@@ -594,7 +618,7 @@ def check_fullsize_centering(ctx: Context) -> None:
     link = re.search(r'<a\b[^>]*class="animation-caption-fullsize"[^>]*>', html)
     if link is None:
         raise FlowError("the caption has no full-size link")
-    href = attr(link.group(0), "href") or ""
+    href = unescape(attr(link.group(0), "href") or "")
     if "full=1" not in href:
         raise FlowError(f"the full-size link lacks full=1: {href!r}")
     full_url = urllib.parse.urljoin(ctx.base + "/", href.lstrip("/"))
@@ -605,7 +629,7 @@ def check_fullsize_centering(ctx: Context) -> None:
         raise FlowError("the full-size document is not centred (no wb-animation-center style)")
 
     iframe = only_iframe(html)
-    embed_url = urllib.parse.urljoin(ctx.base + "/", (attr(iframe, "src") or "").lstrip("/"))
+    embed_url = urllib.parse.urljoin(ctx.base + "/", unescape(attr(iframe, "src") or "").lstrip("/"))
     status, _headers, embed_body = fetch_frame(embed_url)
     if status != 200:
         raise FlowError(f"the embed frame responded {status}: {embed_body[:300]!r}")
@@ -647,7 +671,7 @@ def check_page_move_syncs_item(ctx: Context) -> None:
         raise FlowError(f"the in-namespace move failed: {result['error']}")
     ctx.animation_title = moved
 
-    qid2, entity2 = item_for_title(ctx.op, ctx.api, moved)
+    qid2, entity2 = wait_for_item(ctx.op, ctx.api, moved)
     if qid2 != qid:
         raise FlowError(f"the move changed the item identity ({qid} -> {qid2})")
     if sitelink_title(entity2) != moved:
@@ -666,7 +690,7 @@ def check_page_move_syncs_item(ctx: Context) -> None:
     if "error" in result:
         raise FlowError(f"the second in-namespace move failed: {result['error']}")
     ctx.animation_title = moved2
-    qid3, entity3 = item_for_title(ctx.op, ctx.api, moved2)
+    qid3, entity3 = wait_for_item(ctx.op, ctx.api, moved2)
     if qid3 != qid or sitelink_title(entity3) != moved2:
         raise FlowError("the second move did not keep the sitelink on the same item")
     label3 = (entity3.get("labels", {}).get("en", {}) or {}).get("value")
@@ -696,7 +720,7 @@ def check_move_creates_missing_item(ctx: Context) -> None:
     if qid is None:
         raise FlowError("the scratch no-item page did not auto-create its item")
     delete_linked_item(ctx.op, ctx.api, title, ctx.csrf)
-    if item_for_title(ctx.op, ctx.api, title)[0] is not None:
+    if not wait_for_no_item(ctx.op, ctx.api, title):
         raise FlowError("could not remove the item before the move")
 
     moved = f"Animation:{ANIMATION_NAME}-noitem-moved"
@@ -704,7 +728,7 @@ def check_move_creates_missing_item(ctx: Context) -> None:
     if "error" in result:
         raise FlowError(f"the no-item move failed: {result['error']}")
     ctx.noitem_title = moved
-    qid2, entity2 = item_for_title(ctx.op, ctx.api, moved)
+    qid2, entity2 = wait_for_item(ctx.op, ctx.api, moved)
     if qid2 is None:
         raise FlowError("moving a page with no item did not create one")
     if sitelink_title(entity2) != moved:
