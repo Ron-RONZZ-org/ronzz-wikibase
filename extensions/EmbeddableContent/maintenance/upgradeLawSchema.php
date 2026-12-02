@@ -14,7 +14,7 @@ if ( $IP === false || $IP === '' ) {
 require_once "$IP/maintenance/Maintenance.php";
 
 /**
- * Upgrade an installed law-corpus schema to LawSchema::VERSION (1.1).
+ * Upgrade an installed law-corpus schema to LawSchema::VERSION (1.2).
  *
  *   php maintenance/run.php .../upgradeLawSchema.php [--dry-run]
  *
@@ -62,8 +62,31 @@ class UpgradeLawSchema extends Maintenance {
 				);
 			}
 		}
-		if ( !$dbw->indexExists( $prefix . 'laws', 'i_number', __METHOD__ ) ) {
-			$this->runStatement( $dbw, "ALTER TABLE `{$prefix}laws` ADD KEY `i_number` (`number`)", $dry );
+		$indexes = [
+			'laws' => [
+				'i_number' => [ 'number' ],
+				'i_title' => [ 'title' ],
+				'i_language' => [ 'language' ],
+				'i_source_jurisdiction' => [ 'source', 'jurisdiction' ],
+				'i_eli' => [ 'eli' ],
+			],
+			'articles' => [
+				'i_reference_code' => [ 'reference_code' ],
+				'i_language_reference' => [ 'language', 'reference_code' ],
+			],
+		];
+		foreach ( $indexes as $table => $specs ) {
+			foreach ( $specs as $name => $columns ) {
+				if ( $dbw->indexExists( $prefix . $table, $name, __METHOD__ ) ) {
+					continue;
+				}
+				$columnList = implode( '`, `', $columns );
+				$this->runStatement(
+					$dbw,
+					"ALTER TABLE `{$prefix}{$table}` ADD KEY `$name` (`$columnList`)",
+					$dry
+				);
+			}
 		}
 		if ( !$dry ) {
 			$dbw->update( $prefix . 'laws', [ 'source' => 'legi' ], [ 'source' => 'dila' ], __METHOD__ );

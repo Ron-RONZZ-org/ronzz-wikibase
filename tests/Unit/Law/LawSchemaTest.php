@@ -24,10 +24,20 @@ class LawSchemaTest extends TestCase {
 
 	public function testV11AddsTheLegalColumns(): void {
 		$tables = LawSchema::tables();
-		$this->assertSame( '1.1', LawSchema::VERSION );
+		$this->assertSame( '1.2', LawSchema::VERSION );
 		$this->assertArrayHasKey( 'number', $tables['laws']['columns'] );
 		$this->assertArrayHasKey( 'court', $tables['laws']['columns'] );
 		$this->assertArrayHasKey( 'source_url', $tables['articles']['columns'] );
+	}
+
+	public function testV12AddsTheSearchIndexes(): void {
+		$tables = LawSchema::tables();
+		$this->assertContains( [ 'reference_code' ], $tables['articles']['indexes'] );
+		$this->assertContains( [ 'language', 'reference_code' ], $tables['articles']['indexes'] );
+		$this->assertContains( [ 'title' ], $tables['laws']['indexes'] );
+		$this->assertContains( [ 'language' ], $tables['laws']['indexes'] );
+		$this->assertContains( [ 'source', 'jurisdiction' ], $tables['laws']['indexes'] );
+		$this->assertContains( [ 'eli' ], $tables['laws']['indexes'] );
 	}
 
 	public function testDdlUsesThePrefixAndTheParseKeys(): void {

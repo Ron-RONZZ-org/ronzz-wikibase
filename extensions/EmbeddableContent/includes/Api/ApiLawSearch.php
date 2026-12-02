@@ -23,23 +23,24 @@ class ApiLawSearch extends ApiBase {
 		$q = trim( (string)$params['q'] );
 		$lawKey = trim( (string)$params['law'] );
 		$jurisdiction = trim( (string)$params['jurisdiction'] );
+		$language = trim( (string)$params['language'] );
 		$limit = (int)$params['limit'];
 		$store = MediaWikiServices::getInstance()->get( 'EmbeddableContent.LawStore' );
 
 		$laws = [];
 		$articles = [];
 		if ( $q === '' && $lawKey === '' ) {
-			$laws = $store->listLaws( $jurisdiction !== '' ? $jurisdiction : null, $limit );
+			$laws = $store->listLaws( $jurisdiction !== '' ? $jurisdiction : null, $limit, 0, null, $language !== '' ? $language : null );
 		} elseif ( $q !== '' ) {
-			$articles = $store->searchArticles( $q, $lawKey !== '' ? $lawKey : null, $limit );
+			$articles = $store->searchArticles( $q, $lawKey !== '' ? $lawKey : null, $limit, $language !== '' ? $language : null );
 			if ( $lawKey === '' ) {
-				$laws = $store->searchLaws( $q, $jurisdiction !== '' ? $jurisdiction : null, $limit );
+				$laws = $store->searchLaws( $q, $jurisdiction !== '' ? $jurisdiction : null, $limit, $language !== '' ? $language : null );
 			}
 		} elseif ( $lawKey !== '' ) {
 			$law = $store->getLaw( $lawKey );
 			if ( $law !== null ) {
 				$laws = [ $law ];
-				$articles = $store->listArticles( $lawKey, $limit );
+				$articles = $store->listArticles( $lawKey, $limit, $language !== '' ? $language : null );
 			}
 		}
 
@@ -55,6 +56,7 @@ class ApiLawSearch extends ApiBase {
 			'q' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 500 ],
 			'law' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 64 ],
 			'jurisdiction' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 16 ],
+			'language' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 20 ],
 			'limit' => [ self::PARAM_TYPE => 'integer', self::PARAM_DFLT => 20,
 				self::PARAM_MIN => 1, self::PARAM_MAX => 100 ],
 		];

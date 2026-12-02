@@ -5,10 +5,12 @@ declare( strict_types = 1 );
 namespace EmbeddableContent\Store;
 
 use EmbeddableContent\Spec\LawSchema;
+use MediaWiki\MediaWikiServices;
 use Wikimedia\Rdbms\IConnectionProvider;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\LikeValue;
+use Wikimedia\Rdbms\RawSQLExpression;
 use Wikimedia\Rdbms\RawSQLValue;
 
 /**
@@ -163,7 +165,11 @@ final class LawStore {
 	/**
 	 * @return array<string,mixed>|null
 	 */
-	public function getArticle( string $lawKey, string $reference, string $language = 'fr' ): ?array {
+	public function getArticle( string $lawKey, string $reference, string $language = '' ): ?array {
+		if ( $language === '' ) {
+			$law = $this->getLaw( $lawKey );
+			$language = trim( (string)( $law['language'] ?? '' ) ) ?: 'fr';
+		}
 		$row = $this->fetchArticle( $lawKey, $reference, $language );
 		// Accept the human form ("Article 24", "L 111-1", "L_111-1") as well
 		// as the stored reference code ("24", "L111-1").
@@ -172,12 +178,77 @@ final class LawStore {
 			$row = $this->fetchArticle( $lawKey, $stripped, $language );
 		}
 		if ( $row === false ) {
-			$normalized = preg_replace( '/[\s_]+/u', '', $stripped );
+			$normalized = self::normalizeReference( $stripped );
 			if ( $normalized !== $reference && $normalized !== '' ) {
 				$row = $this->fetchArticle( $lawKey, $normalized, $language );
 			}
 		}
 		return $row === false ? null : (array)$row;
+	}
+
+	/**
+	 * The languages a law is stored in (the Special:Law language switch).
+	 *
+	 * @return string[]
+	 */
+	public function listLanguages( string $lawKey ): array {
+		return $this->connections->getReplicaDatabase()->newSelectQueryBuilder()
+			->select( 'language' )
+			->distinct()
+			->from( self::PREFIX . 'articles' )
+			->where( [ 'law_key' => $lawKey ] )
+			->orderBy( 'language', 'ASC' )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+	}
+
+	/**
+	 * Every language present in the corpus (the Special:Law filter).
+	 *
+	 * @return string[]
+	 */
+	public function listAllLanguages(): array {
+		$cacheKey = $this->cacheKey( 'languages', [] );
+		$cached = $this->cache()->get( $cacheKey );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		$languages = $this->connections->getReplicaDatabase()->newSelectQueryBuilder()
+			->select( 'language' )
+			->distinct()
+			->from( self::PREFIX . 'laws' )
+			->orderBy( 'language', 'ASC' )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+		$languages = array_values( array_map( 'strval', $languages ) );
+		$this->cache()->set( $cacheKey, $languages, 300 );
+		return $languages;
+	}
+
+	/**
+	 * The normalised reference code used for search and lookup: the
+	 * "Article "/"Art. " prefix, spaces and underscores are removed.
+	 */
+	public static function normalizeReference( string $reference ): string {
+		$ref = preg_replace( '/^\s*(?:Article|Art\.)\s*/iu', '', $reference ) ?? $reference;
+		return preg_replace( '/[\s_]+/u', '', trim( $ref ) ) ?? $ref;
+	}
+
+	/**
+	 * The searchable text of a law row (title, short title, official ids).
+	 * The importer writes it; the FULLTEXT index reads it.
+	 *
+	 * @param array<string,mixed> $law
+	 */
+	public static function buildLawSearchText( array $law ): string {
+		$parts = [];
+		foreach ( [ 'title', 'short_title', 'law_key', 'number', 'nor' ] as $column ) {
+			$value = trim( (string)( $law[$column] ?? '' ) );
+			if ( $value !== '' ) {
+				$parts[] = $value;
+			}
+		}
+		return trim( preg_replace( '/\s+/u', ' ', implode( ' ', $parts ) ) ?? implode( ' ', $parts ) );
 	}
 
 	/**
@@ -209,11 +280,11 @@ final class LawStore {
 	/**
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function listArticles( string $lawKey, int $limit = 500 ): array {
+	public function listArticles( string $lawKey, int $limit = 500, ?string $language = null ): array {
 		$dbr = $this->connections->getReplicaDatabase();
-		return $this->rows( $dbr->newSelectQueryBuilder()
+		$qb = $dbr->newSelectQueryBuilder()
 			->select( [
-				'law_key', 'reference_code', 'article_id', 'section_id',
+				'law_key', 'reference_code', 'language', 'article_id', 'section_id',
 				'section_path', 'status', 'version_start', 'version_end', 'item_id',
 				$dbr->buildSubstring( 'text', 1, 300 ) . ' AS snippet',
 			] )
@@ -222,15 +293,19 @@ final class LawStore {
 			->orderBy( 'section_path', 'ASC' )
 			->orderBy( 'reference_code', 'ASC' )
 			->limit( $limit )
-			->caller( __METHOD__ ) );
+			->caller( __METHOD__ );
+		if ( $language !== null && $language !== '' ) {
+			$qb->where( [ 'language' => $language ] );
+		}
+		return $this->rows( $qb );
 	}
 
 	/**
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function listLaws( ?string $jurisdiction = null, int $limit = 200, int $offset = 0, ?string $source = null ): array {
+	public function listLaws( ?string $jurisdiction = null, int $limit = 200, int $offset = 0, ?string $source = null, ?string $language = null ): array {
 		$qb = $this->connections->getReplicaDatabase()->newSelectQueryBuilder()
-			->select( 'law_key, jurisdiction, title, short_title, nature, number, status, version_start, item_id, source' )
+			->select( 'law_key, jurisdiction, language, title, short_title, nature, number, status, version_start, item_id, source' )
 			->from( self::PREFIX . 'laws' )
 			->orderBy( 'title', 'ASC' )
 			->limit( $limit )
@@ -242,43 +317,78 @@ final class LawStore {
 		if ( $source !== null && $source !== '' ) {
 			$qb->where( [ 'source' => $source ] );
 		}
+		if ( $language !== null && $language !== '' ) {
+			$qb->where( [ 'language' => $language ] );
+		}
 		return $this->rows( $qb );
 	}
 
 	/**
-	 * Law search over the human title, the short title (the reviewed law of
-	 * a decision), the official key, the official number and the NOR. An
-	 * agent can therefore search `85-197`, `RGPD`, `LEGITEXT…` or a title.
+	 * Law search over the official ids, the title prefix and the FULLTEXT
+	 * search text. No leading-wildcard scan: the index is the fast path.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function searchLaws( string $query, ?string $jurisdiction = null, int $limit = 50 ): array {
-		$dbr = $this->connections->getReplicaDatabase();
-		$like = new LikeValue( $dbr->anyString(), $query, $dbr->anyString() );
-		// Title matches first: a law search for "Constitution" must return the
-		// Constitution, not the 20 Conseil constitutionnel decisions whose
-		// reviewed-law short title happens to contain the word. The other
-		// fields (number, key, short title, NOR) are the fallback for an
-		// official-number search such as "85-197".
-		$prefix = new LikeValue( $query, $dbr->anyString() );
-		$rows = $this->queryLaws( $dbr, $dbr->expr( 'title', IExpression::LIKE, $prefix ), $jurisdiction, $limit );
-		if ( $rows !== [] ) {
-			return $rows;
+	public function searchLaws( string $query, ?string $jurisdiction = null, int $limit = 50, ?string $language = null ): array {
+		$query = trim( $query );
+		if ( $query === '' ) {
+			return $this->listLaws( $jurisdiction, $limit, 0, null, $language );
 		}
-		$match = $dbr->expr( 'title', IExpression::LIKE, $like )
-			->or( 'short_title', IExpression::LIKE, $like )
-			->or( 'law_key', IExpression::LIKE, $like )
-			->or( 'number', IExpression::LIKE, $like )
-			->or( 'nor', IExpression::LIKE, $like );
-		return $this->queryLaws( $dbr, $match, $jurisdiction, $limit );
+		$cacheKey = $this->cacheKey( 'laws', [ $query, $jurisdiction, $language, $limit ] );
+		$cached = $this->cache()->get( $cacheKey );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		$dbr = $this->connections->getReplicaDatabase();
+		$exact = $dbr->expr( 'law_key', '=', $query )
+			->or( 'number', '=', $query )
+			->or( 'eli', '=', $query );
+		$rows = $this->queryLaws( $dbr, $exact, $jurisdiction, $language, $limit );
+		if ( $rows === [] ) {
+			$prefix = new LikeValue( $query, $dbr->anyString() );
+			$rows = $this->queryLaws(
+				$dbr,
+				$dbr->expr( 'title', IExpression::LIKE, $prefix ),
+				$jurisdiction,
+				$language,
+				$limit
+			);
+		}
+		if ( $rows === [] ) {
+			$boolean = $this->booleanSearchQuery( $query );
+			if ( $boolean !== '' ) {
+				$rows = $this->queryLaws(
+					$dbr,
+					new RawSQLExpression(
+						'MATCH(' . $dbr->addIdentifierQuotes( 'search_text' ) . ') AGAINST ('
+						. $dbr->addQuotes( $boolean ) . ' IN BOOLEAN MODE)'
+					),
+					$jurisdiction,
+					$language,
+					$limit
+				);
+			}
+		}
+		if ( $rows === [] ) {
+			// Last resort for a substring the token index cannot see (a short
+			// token or a piece of a word). Bounded to the laws table.
+			$like = new LikeValue( $dbr->anyString(), $query, $dbr->anyString() );
+			$match = $dbr->expr( 'title', IExpression::LIKE, $like )
+				->or( 'short_title', IExpression::LIKE, $like )
+				->or( 'number', IExpression::LIKE, $like )
+				->or( 'nor', IExpression::LIKE, $like );
+			$rows = $this->queryLaws( $dbr, $match, $jurisdiction, $language, $limit );
+		}
+		$this->cache()->set( $cacheKey, $rows, 300 );
+		return $rows;
 	}
 
 	/**
 	 * @return array<int,array<string,mixed>>
 	 */
-	private function queryLaws( IDatabase $dbr, IExpression $match, ?string $jurisdiction, int $limit ): array {
+	private function queryLaws( IDatabase $dbr, IExpression $match, ?string $jurisdiction, ?string $language, int $limit ): array {
 		$qb = $dbr->newSelectQueryBuilder()
-			->select( 'law_key, jurisdiction, title, short_title, nature, number, status, version_start, item_id' )
+			->select( 'law_key, jurisdiction, language, title, short_title, nature, number, status, version_start, item_id, source' )
 			->from( self::PREFIX . 'laws' )
 			->where( $match )
 			->orderBy( 'title', 'ASC' )
@@ -287,7 +397,43 @@ final class LawStore {
 		if ( $jurisdiction !== null && $jurisdiction !== '' ) {
 			$qb->where( [ 'jurisdiction' => $jurisdiction ] );
 		}
+		if ( $language !== null && $language !== '' ) {
+			$qb->where( [ 'language' => $language ] );
+		}
 		return $this->rows( $qb );
+	}
+
+	/**
+	 * A MySQL FULLTEXT boolean query: every token of 3+ characters is a
+	 * required prefix. Operators are stripped so user input cannot inject
+	 * boolean syntax.
+	 */
+	private function booleanSearchQuery( string $query ): string {
+		$clean = preg_replace( '/[+\-><()~*"@]+/u', ' ', $query ) ?? $query;
+		$terms = preg_split( '/\s+/u', trim( $clean ) ) ?: [];
+		$parts = [];
+		foreach ( $terms as $term ) {
+			if ( mb_strlen( $term ) >= 3 ) {
+				$parts[] = '+' . $term . '*';
+			}
+		}
+		return implode( ' ', array_slice( $parts, 0, 8 ) );
+	}
+
+	private function cache() {
+		return MediaWikiServices::getInstance()->getMainObjectStash();
+	}
+
+	/**
+	 * @param array<int,mixed> $params
+	 */
+	private function cacheKey( string $kind, array $params ): string {
+		return $this->cache()->makeKey(
+			'EmbeddableContent',
+			'law-search',
+			$kind,
+			sha1( (string)json_encode( $params ) )
+		);
 	}
 
 	/**
@@ -338,31 +484,119 @@ final class LawStore {
 	}
 
 	/**
-	 * Article search. A reference-code prefix is the fast path; the section
-	 * path and the text are the fallback.
+	 * Article search. The reference code is searched as an index prefix
+	 * (never as a leading-wildcard scan), then the law titles and snippets
+	 * are fetched for the matches only.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function searchArticles( string $query, ?string $lawKey = null, int $limit = 50 ): array {
-		$dbr = $this->connections->getReplicaDatabase();
-		$like = new LikeValue( $dbr->anyString(), $query, $dbr->anyString() );
-		$qb = $dbr->newSelectQueryBuilder()
-			->select( [
-				'a.law_key', 'a.reference_code', 'a.article_id', 'a.section_id',
-				'a.section_path', 'a.status', 'a.item_id', 'l.title AS law_title',
-				'l.jurisdiction', $dbr->buildSubstring( 'a.text', 1, 300 ) . ' AS snippet',
-			] )
-			->from( self::PREFIX . 'articles', 'a' )
-			->join( self::PREFIX . 'laws', 'l', 'l.law_key = a.law_key' )
-			->where( $dbr->expr( 'a.reference_code', IExpression::LIKE, $like ) )
-			->orderBy( 'l.title', 'ASC' )
-			->orderBy( 'a.reference_code', 'ASC' )
-			->limit( $limit )
-			->caller( __METHOD__ );
-		if ( $lawKey !== null && $lawKey !== '' ) {
-			$qb->where( [ 'a.law_key' => $lawKey ] );
+	public function searchArticles( string $query, ?string $lawKey = null, int $limit = 50, ?string $language = null ): array {
+		$query = trim( $query );
+		if ( $query === '' ) {
+			return [];
 		}
-		return $this->rows( $qb );
+		$cacheKey = $this->cacheKey( 'articles', [ $query, $lawKey, $language, $limit ] );
+		$cached = $this->cache()->get( $cacheKey );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		$dbr = $this->connections->getReplicaDatabase();
+		$makeBase = static function () use ( $dbr, $lawKey, $language, $limit ) {
+			$base = $dbr->newSelectQueryBuilder()
+				->select( [
+					'a.law_key', 'a.reference_code', 'a.language', 'a.article_id',
+					'a.section_id', 'a.section_path', 'a.status', 'a.item_id',
+				] )
+				->from( self::PREFIX . 'articles', 'a' )
+				->orderBy( 'a.reference_code', 'ASC' )
+				->limit( $limit )
+				->caller( __METHOD__ );
+			if ( $lawKey !== null && $lawKey !== '' ) {
+				$base->where( [ 'a.law_key' => $lawKey ] );
+			}
+			if ( $language !== null && $language !== '' ) {
+				$base->where( [ 'a.language' => $language ] );
+			}
+			return $base;
+		};
+		$rows = [];
+		foreach ( $this->referenceCandidates( $query ) as $candidate ) {
+			$rows = $this->rows( $makeBase()->where( [ 'a.reference_code' => $candidate ] ) );
+			if ( $rows === [] ) {
+				$rows = $this->rows( $makeBase()->where( [
+					$dbr->expr( 'a.reference_code', IExpression::LIKE, new LikeValue( $candidate, $dbr->anyString() ) ),
+				] ) );
+			}
+			if ( $rows !== [] ) {
+				break;
+			}
+		}
+		$rows = $this->enrichArticles( $dbr, $rows );
+		$this->cache()->set( $cacheKey, $rows, 300 );
+		return $rows;
+	}
+
+	/**
+	 * The reference forms a human may type, in priority order.
+	 *
+	 * @return string[]
+	 */
+	private function referenceCandidates( string $query ): array {
+		$stripped = preg_replace( '/^\s*(?:Article|Art\.)\s*/iu', '', $query ) ?? $query;
+		$stripped = trim( $stripped );
+		$compact = self::normalizeReference( $stripped );
+		$out = [];
+		foreach ( [ $stripped, $compact ] as $candidate ) {
+			if ( $candidate !== '' && !in_array( $candidate, $out, true ) ) {
+				$out[] = $candidate;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Adds the law title/jurisdiction and the text snippet to article
+	 * search rows without joining the text table in the search query.
+	 *
+	 * @param array<int,array<string,mixed>> $rows
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function enrichArticles( IDatabase $dbr, array $rows ): array {
+		if ( $rows === [] ) {
+			return $rows;
+		}
+		$lawKeys = array_values( array_unique( array_filter( array_column( $rows, 'law_key' ) ) ) );
+		$laws = [];
+		if ( $lawKeys !== [] ) {
+			foreach ( $dbr->newSelectQueryBuilder()
+				->select( [ 'law_key', 'title', 'jurisdiction' ] )
+				->from( self::PREFIX . 'laws' )
+				->where( [ 'law_key' => $lawKeys ] )
+				->caller( __METHOD__ )
+				->fetchResultSet() as $law ) {
+				$laws[(string)$law->law_key] = (array)$law;
+			}
+		}
+		$articleIds = array_values( array_unique( array_filter( array_column( $rows, 'article_id' ) ) ) );
+		$snippets = [];
+		if ( $articleIds !== [] ) {
+			foreach ( $dbr->newSelectQueryBuilder()
+				->select( [ 'article_id', $dbr->buildSubstring( 'text', 1, 300 ) . ' AS snippet' ] )
+				->from( self::PREFIX . 'articles' )
+				->where( [ 'article_id' => $articleIds ] )
+				->caller( __METHOD__ )
+				->fetchResultSet() as $article ) {
+				$snippets[(string)$article->article_id] = (string)$article->snippet;
+			}
+		}
+		foreach ( $rows as &$row ) {
+			$law = $laws[(string)$row['law_key']] ?? [];
+			$row['law_title'] = (string)( $law['title'] ?? '' );
+			$row['jurisdiction'] = (string)( $law['jurisdiction'] ?? '' );
+			$row['snippet'] = $snippets[(string)$row['article_id']] ?? '';
+		}
+		unset( $row );
+		return $rows;
 	}
 
 	public function setLawItemId( string $lawKey, string $itemId ): void {

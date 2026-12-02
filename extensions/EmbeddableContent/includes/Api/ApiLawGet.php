@@ -22,7 +22,7 @@ class ApiLawGet extends ApiBase {
 		$params = $this->extractRequestParams();
 		$lawKey = trim( (string)$params['law'] );
 		$articleRef = trim( (string)$params['article'] );
-		$language = trim( (string)$params['language'] ) ?: 'fr';
+		$language = trim( (string)$params['language'] );
 		$store = MediaWikiServices::getInstance()->get( 'EmbeddableContent.LawStore' );
 
 		$law = $store->getLaw( $lawKey );
@@ -42,7 +42,7 @@ class ApiLawGet extends ApiBase {
 			}
 			$result['article'] = $article;
 		} else {
-			$result['articles'] = $store->listArticles( $lawKey, 500 );
+			$result['articles'] = $store->listArticles( $lawKey, 500, $language !== '' ? $language : null );
 		}
 		$this->getResult()->addValue( null, 'lawget', $result );
 	}
@@ -51,7 +51,7 @@ class ApiLawGet extends ApiBase {
 		return [
 			'law' => [ self::PARAM_TYPE => 'string', self::PARAM_REQUIRED => true, self::PARAM_MAX_BYTES => 64 ],
 			'article' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 191 ],
-			'language' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => 'fr', self::PARAM_MAX_BYTES => 20 ],
+			'language' => [ self::PARAM_TYPE => 'string', self::PARAM_DFLT => '', self::PARAM_MAX_BYTES => 20 ],
 		];
 	}
 
