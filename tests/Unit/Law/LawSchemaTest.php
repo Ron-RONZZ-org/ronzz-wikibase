@@ -34,7 +34,6 @@ class LawSchemaTest extends TestCase {
 		$tables = LawSchema::tables();
 		$this->assertContains( [ 'reference_code' ], $tables['articles']['indexes'] );
 		$this->assertContains( [ 'language', 'reference_code' ], $tables['articles']['indexes'] );
-		$this->assertContains( [ 'title' ], $tables['laws']['indexes'] );
 		$this->assertContains( [ 'language' ], $tables['laws']['indexes'] );
 		$this->assertContains( [ 'source', 'jurisdiction' ], $tables['laws']['indexes'] );
 		$this->assertContains( [ 'eli' ], $tables['laws']['indexes'] );

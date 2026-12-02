@@ -32,13 +32,13 @@ joined title and selected `SUBSTRING(text)` in the same query. `laws.search_text
 had a FULLTEXT index that no importer populated.
 
 Schema 1.2 adds the search indexes (`articles.reference_code`,
-`articles(language, reference_code)`, `laws.title`, `laws.language`,
+`articles(language, reference_code)`, `laws.language`,
 `laws(source, jurisdiction)`, `laws.eli`). The queries now use:
 
 - `searchArticles()`: a normalised reference-code prefix (index range), no
   join, no text; law titles and snippets are fetched for the final rows only.
-- `searchLaws()`: official-id equality → title prefix → `MATCH(search_text)`
-  FULLTEXT; the substring scan is a bounded last resort.
+- `searchLaws()`: official-id equality → `MATCH(search_text)` FULLTEXT → a
+  title-prefix scan; the substring scan is the bounded last resort.
 - `laws.search_text` is written by the importer and backfilled by
   `backfillLawSearchText.php`; results are cached for 5 minutes.
 

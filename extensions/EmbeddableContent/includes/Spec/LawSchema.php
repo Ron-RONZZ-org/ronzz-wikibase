@@ -67,7 +67,7 @@ final class LawSchema {
 				],
 				'primary' => 'law_key',
 				'indexes' => [ [ 'jurisdiction' ], [ 'nature' ], [ 'status' ], [ 'item_id' ], [ 'number' ],
-					[ 'title' ], [ 'language' ], [ 'source', 'jurisdiction' ], [ 'eli' ] ],
+					[ 'language' ], [ 'source', 'jurisdiction' ], [ 'eli' ] ],
 				'fulltext' => [ 'search_text' ],
 			],
 			'sections' => [

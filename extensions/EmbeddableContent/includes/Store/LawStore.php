@@ -345,16 +345,6 @@ final class LawStore {
 			->or( 'eli', '=', $query );
 		$rows = $this->queryLaws( $dbr, $exact, $jurisdiction, $language, $limit );
 		if ( $rows === [] ) {
-			$prefix = new LikeValue( $query, $dbr->anyString() );
-			$rows = $this->queryLaws(
-				$dbr,
-				$dbr->expr( 'title', IExpression::LIKE, $prefix ),
-				$jurisdiction,
-				$language,
-				$limit
-			);
-		}
-		if ( $rows === [] ) {
 			$boolean = $this->booleanSearchQuery( $query );
 			if ( $boolean !== '' ) {
 				$rows = $this->queryLaws(
@@ -368,6 +358,16 @@ final class LawStore {
 					$limit
 				);
 			}
+		}
+		if ( $rows === [] ) {
+			$prefix = new LikeValue( $query, $dbr->anyString() );
+			$rows = $this->queryLaws(
+				$dbr,
+				$dbr->expr( 'title', IExpression::LIKE, $prefix ),
+				$jurisdiction,
+				$language,
+				$limit
+			);
 		}
 		if ( $rows === [] ) {
 			// Last resort for a substring the token index cannot see (a short

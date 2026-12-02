@@ -65,7 +65,6 @@ class UpgradeLawSchema extends Maintenance {
 		$indexes = [
 			'laws' => [
 				'i_number' => [ 'number' ],
-				'i_title' => [ 'title' ],
 				'i_language' => [ 'language' ],
 				'i_source_jurisdiction' => [ 'source', 'jurisdiction' ],
 				'i_eli' => [ 'eli' ],
