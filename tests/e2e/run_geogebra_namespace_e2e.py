@@ -264,9 +264,9 @@ def main() -> int:
 
         for wikitext, label_ in [
             ("{{#geogebra:}}", "no-page"),
-            (f"{{#geogebra:Missing {stamp}}}", "missing-page"),
-            (f"{{#geogebra:{slug}|bogus=1}}", "bad-arg"),
-            (f"{{#geogebra:{slug}|width=abc}}", "bad-size"),
+            ("{{#geogebra:Missing " + str(stamp) + "}}", "missing-page"),
+            ("{{#geogebra:" + slug + "|bogus=1}}", "bad-arg"),
+            ("{{#geogebra:" + slug + "|width=abc}}", "bad-size"),
         ]:
             rendered = parse_render(op, args.api_url, wikitext)
             if not ERROR_RE.search(rendered):
