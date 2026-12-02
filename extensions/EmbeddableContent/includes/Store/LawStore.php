@@ -345,6 +345,20 @@ final class LawStore {
 			->or( 'eli', '=', $query );
 		$rows = $this->queryLaws( $dbr, $exact, $jurisdiction, $language, $limit );
 		if ( $rows === [] ) {
+			// Short names such as "AI Act" or "GDPR" are not words the token
+			// index can always see ("AI" is below the minimum token length).
+			// A bounded substring match on the short title is the reliable
+			// path; it stays on the laws table.
+			$substring = new LikeValue( $dbr->anyString(), $query, $dbr->anyString() );
+			$rows = $this->queryLaws(
+				$dbr,
+				$dbr->expr( 'short_title', IExpression::LIKE, $substring ),
+				$jurisdiction,
+				$language,
+				$limit
+			);
+		}
+		if ( $rows === [] ) {
 			$boolean = $this->booleanSearchQuery( $query );
 			if ( $boolean !== '' ) {
 				$rows = $this->queryLaws(
