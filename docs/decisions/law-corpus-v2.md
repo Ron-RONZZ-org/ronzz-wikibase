@@ -116,7 +116,6 @@ a hand-created case composes `authority, n° <number>, du <date>, <title>`.
 
 ## Out of scope
 
-- EU corpus: waits for the full EUR-Lex sector-3 dump (EU Login). The Cellar
-  fallback is verified (`Accept: application/xml;type=fmx4`) but no curated
-  set is imported, per the 2026-11-23 decision.
+- EU corpus: superseded by `law-corpus-eu.md` (v3) — the English sector-3
+  dump is imported; consolidated versions and treaties remain out of scope.
 - JADE `inedit` (5.9 GB): deferred to a second volume.
