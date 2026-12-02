@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ACT xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<BIB.INSTANCE><DATE ISO="20200715">20200715</DATE></BIB.INSTANCE>
+<TITLE><TI><P><HT TYPE="UC">Council Decision</HT> (EU) 2020/1234 of 15 July 2020</P></TI></TITLE>
+<PREAMBLE><CONSID><P>Having regard to the Treaty, and whereas an appointment is required.</P></CONSID></PREAMBLE>
+<ENACTING.TERMS><P>Mr Example is hereby appointed as a member.</P><P>This Decision shall enter into force on the day of its adoption.</P></ENACTING.TERMS>
+</ACT>

@@ -54,4 +54,19 @@ class EurlexParserTest extends TestCase {
 		$this->assertStringContainsString( 'First entry.', $byReference['annex I']['text'] );
 		$this->assertSame( '32016R0679#art-001', $byReference['1']['article_id'] );
 	}
+
+	public function testDecisionWithoutArticles(): void {
+		$parser = new EurlexParser();
+		$parsed = $parser->parseWork( [
+			[ 'path' => 'decision.xml', 'xml' => (string)file_get_contents( __DIR__ . '/../../fixtures/eurlex/decision.xml' ) ],
+		], [ 'celex' => '32020D1234', 'in_force' => true ] );
+		$this->assertNotNull( $parsed );
+		$byReference = [];
+		foreach ( $parsed['articles'] as $article ) {
+			$byReference[$article['reference_code']] = $article;
+		}
+		$this->assertArrayHasKey( 'decision', $byReference );
+		$this->assertStringContainsString( 'Mr Example is hereby appointed', $byReference['decision']['text'] );
+		$this->assertSame( 'DECISION', $parsed['law']['nature'] );
+	}
 }

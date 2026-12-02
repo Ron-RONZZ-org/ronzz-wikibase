@@ -114,11 +114,24 @@ final class EurlexParser {
 		if ( $title === '' ) {
 			return null;
 		}
+		$celex = (string)$meta['celex'];
+		$law = $this->lawRow( $celex, $meta, $title, $date );
+		if ( $articles === [] ) {
+			// Individual decisions have no ARTICLE elements: the operative
+			// part is the citable unit.
+			$doc = $this->loadDom( $xml );
+			$text = $this->normalize( $this->childrenText(
+				$doc->documentElement,
+				[ 'BIB.INSTANCE', 'TITLE', 'PREAMBLE', 'CONTENTS' ]
+			) );
+			if ( $text !== '' ) {
+				$articles[] = $this->row( $celex, 'decision', $celex . '#decision', $text, $law );
+			}
+		}
 		$recitals = '';
 		foreach ( $preamble as $index => $text ) {
 			$recitals .= ( $index > 0 ? "\n\n" : '' ) . 'Recital ' . ( $index + 1 ) . '. ' . $text;
 		}
-		$law = $this->lawRow( (string)$meta['celex'], $meta, $title, $date );
 		return [ 'law' => $law, 'preamble' => $recitals, 'articles' => $articles ];
 	}
 
