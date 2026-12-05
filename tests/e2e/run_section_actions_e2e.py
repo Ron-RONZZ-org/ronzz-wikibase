@@ -409,12 +409,27 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
             op, api, title,
             '{| class="wikitable"\n{{#statement-row:Instance of|instance of}}\n|}',
         )
+        # Source: pages are NOT auto-itemized by PageItemCreator (that hook is
+        # Main-only), so create the item + sitelink the way the AddSource flow
+        # does, then the implicit {{#statement-row:}} resolution has its item.
+        token = csrf_token(op, api)
+        created = api_call(op, api, {
+            "action": "wbeditentity", "new": "item",
+            "data": json.dumps({"labels": {"en": {"language": "en", "value": title}}}),
+            "token": token, "format": "json",
+        }, post=True)
+        qid = created.get("entity", {}).get("id")
+        if not qid:
+            raise FlowError(f"could not create the scratch item: {created!r}")
+        api_call(op, api, {
+            "action": "wbsetsitelink", "id": qid, "linksite": "wikibase",
+            "linktitle": title, "token": token, "format": "json",
+        }, post=True)
         html = page_get(op, base, rendered_path(title))
         if "Instance of" in html:
             raise FlowError(
                 "{{#statement-row}} rendered before the item had the property "
-                "(the auto-created item is supposed to be empty)")
-        qid = item_for_title(op, api, title)
+                "(the scratch item is supposed to be empty)")
         add_item_claim(op, api, qid, prop, value)
         html = page_get(op, base, rendered_path(title))
         if "Instance of" not in html:
