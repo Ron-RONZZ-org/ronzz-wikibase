@@ -10,6 +10,7 @@ use EmbeddableContent\Upload\ImageItemCreator;
 use EmbeddableContent\Upload\RightsBasisNotice;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Language\RawMessage;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 /**
@@ -132,6 +133,26 @@ class ApiImageFacts extends ApiBase {
 
 		if ( $rightsBasis !== null ) {
 			RightsBasisNotice::apply( $this->config, $title, $rightsBasis, $this->getUser() );
+		}
+
+		// An API upload saves (and parser-caches) the File page before this
+		// module runs, so a page that already carries {{#image-facts:}} was
+		// rendered without the item/sitelink and is cached empty. Purge it so
+		// the block reflects the facts just written. Best-effort: the API
+		// result must not fail because a cache purge did.
+		if ( $title->getArticleID() > 0 ) {
+			try {
+				$services = MediaWikiServices::getInstance();
+				$page = $services->getWikiPageFactory()->newFromTitle( $title );
+				$page->doPurge();
+				// page_touched alone is not enough on every cache backend.
+				$services->getParserCache()->deleteOptionsKey( $page );
+			} catch ( \Throwable $e ) {
+				\MediaWiki\Logger\LoggerFactory::getInstance( 'EmbeddableContent' )->warning(
+					'Image-facts page purge failed for {title}: {error}',
+					[ 'title' => $title->getPrefixedText(), 'error' => $e->getMessage() ]
+				);
+			}
 		}
 
 		$this->getResult()->addValue( null, 'imagefacts', [
