@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -186,8 +187,12 @@ def edit_preview(op, base: str, api: str, title: str, text: str) -> str:
     }
     body = urllib.parse.urlencode({k: v for k, v in fields.items() if v != ""}).encode()
     req = urllib.request.Request(base + path, data=body, headers={"User-Agent": UA})
-    with op.open(req, timeout=90) as resp:
-        return resp.read().decode("utf-8", "replace")
+    try:
+        with op.open(req, timeout=90) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")
+        raise FlowError(f"preview HTTP {e.code}: {detail[:1200]}") from e
 
 
 def main() -> int:

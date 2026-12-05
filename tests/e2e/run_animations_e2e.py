@@ -489,8 +489,12 @@ def edit_preview(ctx: Context, title: str, text: str) -> str:
     }
     body = urllib.parse.urlencode({k: v for k, v in fields.items() if v != ""}).encode()
     req = urllib.request.Request(ctx.base + path, data=body, headers={"User-Agent": UA})
-    with ctx.op.open(req, timeout=90) as resp:
-        return resp.read().decode("utf-8", "replace")
+    try:
+        with ctx.op.open(req, timeout=90) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")
+        raise FlowError(f"preview HTTP {e.code}: {detail[:1200]}") from e
 
 
 def check_edit_preview_renders_frame(ctx: Context) -> None:
