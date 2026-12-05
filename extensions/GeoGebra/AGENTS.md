@@ -121,3 +121,15 @@ licence: [`ASSETS.md`](ASSETS.md).
   same-origin iframe or an inline applet (that removes the sandbox).
 - Update `tools/install-geogebra.sh` (version + three sha256 values) and
   `ASSETS.md` together when bumping the bundle.
+
+## 2026-12: title toolbar, full tab, edit preview
+
+- The `GeoGebra:` page toolbar is server-rendered next to the applet and
+  moved inline into `#firstHeading` by `resources/page.js` (no-JS readers
+  keep it below the applet).
+- **Open in new tab** opens the player with `full=1`; `resources/player/
+  player.js` sizes the applet to the viewport and follows resizes
+  (`api.setSize`).
+- `EditPageGetPreviewContent` replaces a `GeoGebra:` preview with the
+  `<geogebra>` tag, so "Show preview" renders the worksheet instead of the
+  raw command source.

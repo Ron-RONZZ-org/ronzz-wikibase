@@ -28,7 +28,8 @@
 	"Hooks": {
 		"ParserFirstCallInit": "main",
 		"ArticleViewHeader": "main",
-		"MovePageIsValidMove": "main"
+		"MovePageIsValidMove": "main",
+		"EditPageGetPreviewContent": "main"
 	},
 	"HookHandlers": {
 		"main": {
@@ -68,6 +69,7 @@
 				"mediawiki.notification"
 			],
 			"messages": [
+				"animations-opennewtab",
 				"animations-copied",
 				"animations-copyfailed",
 				"animations-copyembed",

@@ -3517,6 +3517,7 @@ def flow_mediaopen_module_source(op, base: str) -> None:
         "/load.php?modules=ext.embeddableContent.mediaopen&lang=en&skin=vector&debug=true")
     for needle in ["wbEmbeddedFiles", "wb-media-open", "wb-media-details",
                    "wb-gallery-credits", "wb-table-credit-item", "tableCredit",
+                   "wb-image-credits-toggle", "embeddablecontent-imagecredits-show",
                    "data-wb-media-url", "isImage"]:
         if needle not in body:
             raise FlowError(f"mediaopen module: missing {needle}")

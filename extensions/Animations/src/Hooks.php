@@ -25,6 +25,14 @@ use MediaWiki\Title\Title;
  */
 final class Hooks {
 
+	/**
+	 * True while an edit-page preview is being rendered. The
+	 * `<animation-preview>` tag is internal to the preview (set by
+	 * onEditPageGetPreviewContent); a page that writes the tag directly gets
+	 * nothing.
+	 */
+	private static bool $previewActive = false;
+
 	public function __construct(
 		private readonly Config $config,
 		private readonly WikiPageFactory $wikiPageFactory
@@ -33,6 +41,95 @@ final class Hooks {
 
 	public function onParserFirstCallInit( Parser $parser ): void {
 		$parser->setFunctionHook( 'animation', [ $this, 'renderAnimation' ] );
+		// A TAG, not a #function: the tag body is the raw unsaved document,
+		// so it needs no magic word and cannot be confused with wikitext.
+		$parser->setHook( 'animation-preview', [ $this, 'renderAnimationPreview' ] );
+	}
+
+	/**
+	 * Make "Show preview" render the animation instead of its source. The
+	 * Animation: content model is plain text, so core's preview would show
+	 * the raw HTML. Replace the preview content with the internal
+	 * `<animation-preview>` tag; it renders the body in a sandboxed `srcdoc`
+	 * frame carrying the SAME CSP the real frame gets from
+	 * Special:AnimationFrame.
+	 *
+	 * @param mixed $editPage
+	 * @param mixed $content Content (replaced with WikitextContent)
+	 */
+	public function onEditPageGetPreviewContent( $editPage, &$content ): void {
+		if ( !$editPage instanceof \MediaWiki\EditPage\EditPage ) {
+			return;
+		}
+		$title = $editPage->getTitle();
+		if ( $title === null || $title->getNamespace() !== AnimationNamespaces::id() ) {
+			return;
+		}
+		if ( !$content instanceof TextContent ) {
+			return;
+		}
+		$text = $content->getText();
+		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
+			return;
+		}
+		self::$previewActive = true;
+		try {
+			$content = new \MediaWiki\Content\WikitextContent(
+				'<animation-preview>' . $text . '</animation-preview>'
+			);
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'Animations preview content failed: ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * `<animation-preview>raw document</animation-preview>` → the sandboxed
+	 * preview frame. Only valid during an edit-page preview.
+	 *
+	 * @param string|null $input the unsaved HTML document
+	 * @param array<string,string> $args unused
+	 * @param Parser $parser
+	 * @param mixed $frame unused
+	 * @return string HTML
+	 */
+	public function renderAnimationPreview( $input, array $args, Parser $parser, $frame ): string {
+		if ( !self::$previewActive ) {
+			return '';
+		}
+		$text = (string)$input;
+		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
+			return '';
+		}
+		try {
+		[ $width, $height ] = AnimationEmbed::resolveSize(
+			null,
+			null,
+			AnimationDocument::extractViewport( $text ),
+			(int)$this->config->get( 'AnimationDefaultWidth' ),
+			(int)$this->config->get( 'AnimationDefaultHeight' )
+		);
+		$csp = AnimationCsp::forConfigValues(
+			(string)$this->config->get( 'Server' ),
+			(array)$this->config->get( 'AnimationScriptSources' ),
+			(array)$this->config->get( 'AnimationStyleSources' )
+		);
+		$document = AnimationDocument::withCspMeta( $text, $csp );
+		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
+		return Html::element( 'iframe', [
+			'class' => 'animation-frame animation-preview-frame',
+			'srcdoc' => $document,
+			'width' => (string)$width,
+			'height' => (string)$height,
+			'style' => 'aspect-ratio: ' . $width . ' / ' . $height,
+			'sandbox' => (string)$this->config->get( 'AnimationSandbox' ),
+			'referrerpolicy' => 'no-referrer',
+			'frameborder' => '0',
+			'title' => 'Animation preview',
+		] );
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'Animations preview render failed: ' . $e->getMessage() );
+			return Html::errorBox( 'Animation preview failed: ' . $e->getMessage() );
+		}
 	}
 
 	/**
@@ -107,6 +204,12 @@ final class Hooks {
 			$title->getLocalURL( [ 'action' => 'raw', 'download' => '1' ] )
 		);
 		$output->addJsConfigVars( 'wbAnimationDownloadName', AnimationDocument::downloadName( $title->getDBkey() ) );
+		// The full-size frame (`full=1`) the embed caption's "Open full size"
+		// link uses — the page toolbar opens the same view in a new tab.
+		$output->addJsConfigVars(
+			'wbAnimationOpenUrl',
+			$frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1'
+		);
 		$outputDone = true;
 	}
 

@@ -19,6 +19,7 @@
 	"animations-frame-forbidden": "Vi ne rajtas legi ĉi tiun animaĵon.",
 	"animations-frame-model": "La animaĵa paĝo uzas la enhavmodelon \"$1\"; ĝi devas esti simpla teksto.",
 	"animations-move-outside-namespace": "Paĝo ne povas esti movita en aŭ el la nomspaco Animation:. Renomu ĝin ene de la nomspaco anstataŭe.",
+	"animations-opennewtab": "Malfermi en nova langeto",
 	"animations-copyembed": "Kopii internan enkorpigan kodon",
 	"animations-copied": "La enkorpiga kodo estis kopiita al la tondujo.",
 	"animations-copyfailed": "Ne eblis kopii la enkorpigan kodon.",

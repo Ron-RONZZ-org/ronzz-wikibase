@@ -7,20 +7,22 @@
  * page's data (Hooks sets wbAnimationEmbedSnippet / wbAnimationSourceUrl /
  * wbAnimationDownloadName):
  *
+ *   - "Open in new tab" — opens the full-size frame (the same `full=1`
+ *     view the embed caption uses) in a new tab;
  *   - "Copy internal embed code" — copies `{{#animation:Page}}` (paste it on
  *     any wiki page to embed the animation);
  *   - "Download source" — downloads the page's raw source (the complete HTML
  *     document) through action=raw.
  *
- * The row joins the page below the title, immediately before #mw-content-text
- * (the same placement the EmbeddableContent page toolbars use; Vector 2022's
- * titlebar is a flex row, so the row must not live inside #firstHeading).
+ * The row joins the Vector 2022 title bar INLINE (the File:/classic
+ * content-page placement), not as a block below the title.
  */
 ( function () {
 	'use strict';
 
 	var snippet = mw.config.get( 'wbAnimationEmbedSnippet' );
 	var sourceUrl = mw.config.get( 'wbAnimationSourceUrl' );
+	var openUrl = mw.config.get( 'wbAnimationOpenUrl' );
 	var downloadName = mw.config.get( 'wbAnimationDownloadName' ) || 'animation.html';
 
 	/** Copy `text`, resolving true on success and false on failure. */
@@ -88,10 +90,28 @@
 		return button;
 	}
 
-	/** The toolbar row: before #mw-content-text (inside #bodyContent). */
+	/** An external link styled as a toolbar button (opens in a new tab). */
+	function makeLink( id, messageKey, href ) {
+		var link = document.createElement( 'a' );
+		link.id = id;
+		link.className = 'animation-toolbar-btn';
+		link.href = href;
+		link.target = '_blank';
+		link.rel = 'noopener noreferrer';
+		link.textContent = mw.msg( messageKey );
+		return link;
+	}
+
+	/** The toolbar row: inline in the title bar (fallback: before content). */
 	function toolbarRow() {
-		var row = document.createElement( 'div' );
+		var row = document.createElement( 'span' );
 		row.className = 'animation-page-toolbar';
+		var heading = document.getElementById( 'firstHeading' );
+		if ( heading ) {
+			row.classList.add( 'animation-title-toolbar' );
+			heading.appendChild( row );
+			return row;
+		}
 		var contentText = document.getElementById( 'mw-content-text' );
 		if ( contentText && contentText.parentNode ) {
 			contentText.parentNode.insertBefore( row, contentText );
@@ -107,7 +127,7 @@
 	}
 
 	function init() {
-		if ( !snippet || !sourceUrl ) {
+		if ( !snippet && !sourceUrl && !openUrl ) {
 			return;
 		}
 		mw.loader.using( 'mediawiki.notification' ).then( function () {
@@ -115,16 +135,27 @@
 				return;
 			}
 			var row = toolbarRow();
-			row.appendChild( makeButton(
-				'ca-wb-animation-copyembed',
-				'animations-copyembed',
-				function () { copyText( snippet ); }
-			) );
-			row.appendChild( makeButton(
-				'ca-wb-animation-download',
-				'animations-downloadsource',
-				downloadSource
-			) );
+			if ( openUrl ) {
+				row.appendChild( makeLink(
+					'ca-wb-animation-open',
+					'animations-opennewtab',
+					openUrl
+				) );
+			}
+			if ( snippet ) {
+				row.appendChild( makeButton(
+					'ca-wb-animation-copyembed',
+					'animations-copyembed',
+					function () { copyText( snippet ); }
+				) );
+			}
+			if ( sourceUrl ) {
+				row.appendChild( makeButton(
+					'ca-wb-animation-download',
+					'animations-downloadsource',
+					downloadSource
+				) );
+			}
 		} );
 	}
 

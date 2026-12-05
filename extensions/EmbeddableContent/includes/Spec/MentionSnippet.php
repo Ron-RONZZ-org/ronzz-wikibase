@@ -32,6 +32,28 @@ final class MentionSnippet {
 	public const PROPER_NAME_CATEGORY = 'Proper name';
 
 	/**
+	 * The ancestors of a title, nearest first: "A/B/C" → ["A/B", "A"];
+	 * "Help:Contributing/links" → ["Help:Contributing"]. The namespace prefix
+	 * is preserved verbatim, so each entry is a valid prefixed title. Pure
+	 * string work — the caller resolves the categories.
+	 *
+	 * @return string[]
+	 */
+	public static function ancestorPrefixedTitles( string $prefixedText ): array {
+		$text = trim( $prefixedText );
+		$ancestors = [];
+		while ( $text !== '' && ( $slash = strrpos( $text, '/' ) ) !== false ) {
+			$text = rtrim( substr( $text, 0, $slash ) );
+			// A namespace prefix ("Help:") is never a page ancestor.
+			if ( $text === '' || str_ends_with( $text, ':' ) ) {
+				break;
+			}
+			$ancestors[] = $text;
+		}
+		return $ancestors;
+	}
+
+	/**
 	 * @param string $prefixedText the page's prefixed title (e.g. "Main Page",
 	 *  "Help:Contributing")
 	 * @param bool $isMainNamespace whether the page lives in the Main namespace

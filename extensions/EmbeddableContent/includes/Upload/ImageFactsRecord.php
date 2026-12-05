@@ -39,7 +39,8 @@ final class ImageFactsRecord {
 	 *   sourceUrl:string,
 	 *   authorEntity:string,
 	 *   sourceEntity:string,
-	 *   rightsBasis:string
+	 *   rightsBasis:string,
+	 *   describes:string
 	 * }
 	 */
 	public static function fromItem( EmbeddableContentConfig $config, Item $item ): array {
@@ -58,6 +59,10 @@ final class ImageFactsRecord {
 			),
 			'sourceEntity' => self::firstEntityId( $item, $provenance['source'] ?? null ),
 			'rightsBasis' => self::firstEntityId( $item, $props['rightsBasis'] ?? null ),
+			'describes' => implode(
+				', ',
+				self::entityIds( $item, $config->describesPropertyId() )
+			),
 		];
 	}
 

@@ -171,6 +171,37 @@
 	}
 
 	/**
+	 * Collapse a credit block behind a text button. The credits are hidden
+	 * by default (a table/gallery otherwise carries a wall of attribution);
+	 * the button toggles them and updates its label/aria state.
+	 */
+	function creditToggle( $content ) {
+		var $wrapper = $( '<div>' ).addClass( 'wb-image-credits' );
+		var $button = $( '<button>' )
+			.attr( 'type', 'button' )
+			.addClass( 'wb-image-credits-toggle' )
+			.attr( 'aria-expanded', 'false' )
+			.text( mw.msg( 'embeddablecontent-imagecredits-show' ) );
+		var $body = $( '<div>' )
+			.addClass( 'wb-image-credits-body' )
+			.attr( 'hidden', '' )
+			.append( $content );
+		$button.on( 'click', function () {
+			var expanded = $button.attr( 'aria-expanded' ) === 'true';
+			$button.attr( 'aria-expanded', expanded ? 'false' : 'true' )
+				.text( mw.msg( expanded
+					? 'embeddablecontent-imagecredits-show'
+					: 'embeddablecontent-imagecredits-hide' ) );
+			if ( expanded ) {
+				$body.attr( 'hidden', '' );
+			} else {
+				$body.removeAttr( 'hidden' );
+			}
+		} );
+		return $wrapper.append( $button ).append( $body );
+	}
+
+	/**
 	 * One gallery credit paragraph (no open/File-page links — gallery images
 	 * open the fullscreen viewer, whose right-click card carries them). The
 	 * paragraph is NOT noprint: attribution belongs on the printed page.
@@ -199,12 +230,14 @@
 			return;
 		}
 		var $paragraph = $( '<div>' ).addClass( 'wb-gallery-credits' );
+		var $items = $( '<div>' );
 		parts.forEach( function ( $part, index ) {
 			if ( index > 0 ) {
-				$paragraph.append( ' · ' );
+				$items.append( ' · ' );
 			}
-			$paragraph.append( $part );
+			$items.append( $part );
 		} );
+		$paragraph.append( creditToggle( $items ) );
 		$gallery.after( $paragraph );
 	}
 
@@ -299,7 +332,9 @@
 				}
 				$paragraph.append( $part );
 			} );
-			$block.after( $( '<div>' ).addClass( 'wb-table-credits' ).append( $paragraph ) );
+			$block.after(
+				$( '<div>' ).addClass( 'wb-table-credits' ).append( creditToggle( $paragraph ) )
+			);
 		} );
 	}
 

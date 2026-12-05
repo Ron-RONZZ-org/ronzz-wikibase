@@ -19,6 +19,7 @@
 	"animations-frame-forbidden": "You are not allowed to read this animation.",
 	"animations-frame-model": "The animation page uses the content model \"$1\"; it must be plain text.",
 	"animations-move-outside-namespace": "A page cannot be moved into or out of the Animation: namespace. Rename it within the namespace instead.",
+	"animations-opennewtab": "Open in new tab",
 	"animations-copyembed": "Copy internal embed code",
 	"animations-copied": "Embed code copied to the clipboard.",
 	"animations-copyfailed": "Could not copy the embed code.",

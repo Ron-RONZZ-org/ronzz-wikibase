@@ -28,6 +28,7 @@
 	"geogebra-commands-frame-forbidden": "Vi ne rajtas legi ĉi tiun GeoGebra-paĝon.",
 	"geogebra-commands-frame-model": "La GeoGebra-paĝa enhavmodelo \"$1\" ne estas teksto.",
 	"geogebra-commands-frame-too-long": "La GeoGebra-komandoj tro longas (limo: $1 bajtoj).",
+	"geogebra-page-opennewtab": "Malfermi en nova langeto",
 	"geogebra-page-copyembed": "Kopii enkorpigan kodon",
 	"geogebra-page-opencommands": "Malfermi komandojn",
 	"geogebra-page-copied": "Enkorpiga kodo kopiita.",

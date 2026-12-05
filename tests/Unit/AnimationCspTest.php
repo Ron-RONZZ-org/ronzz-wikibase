@@ -105,6 +105,19 @@ final class AnimationCspTest extends TestCase {
 		$this->assertSame( $expected, AnimationCsp::sanitizeOrigin( $origin ) );
 	}
 
+	public function testForConfigValuesUsesTheWikiOriginAndAllowlists(): void {
+		$csp = AnimationCsp::forConfigValues(
+			'https://wikibase.ronzz.org',
+			[ 'https://cdn.jsdelivr.net' ],
+			[ 'https://cdn.jsdelivr.net' ]
+		);
+		$this->assertStringContainsString(
+			"script-src 'unsafe-inline' 'unsafe-eval' https://wikibase.ronzz.org https://cdn.jsdelivr.net",
+			$csp
+		);
+		$this->assertStringContainsString( 'frame-ancestors https://wikibase.ronzz.org', $csp );
+	}
+
 	/** @return array<string,array{0:string,1:?string}> */
 	public static function originProvider(): array {
 		return [
