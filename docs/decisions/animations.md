@@ -145,6 +145,22 @@ would trigger quirks mode). See `docs/decisions/animation-entities.md`.
   (`$wgGrantPermissions['editanimation']` including `editanim`), not a bare
   custom right — otherwise every bot password loses the right by design.
 
+### Title toolbar, open-in-new-tab and edit preview (2026-12)
+
+1. **The page toolbar is inline in the title bar.** `resources/page.js`
+   appends the action row to `#firstHeading` (fallback: below the title) —
+   the File:/classic content-page placement, not a block below the article.
+2. **Open in new tab** links to the same `full=1` view the embed caption's
+   "Open full size" uses (`Hooks` sets `wbAnimationOpenUrl`).
+3. **Show preview renders the animation.** `EditPageGetPreviewContent`
+   replaces the `text` preview with a `{{#animation-preview}}` marker; the
+   function renders the unsaved document in a sandboxed `srcdoc` iframe with
+   the frame CSP injected as a `<meta>` (`AnimationDocument::withCspMeta`,
+   `AnimationCsp::forConfigValues`, shared with Special:AnimationFrame). The
+   marker renders an error outside a preview request.
+
+Deploy: extension rsync + php-fpm restart + message/objectcache purge.
+
 ### Centring the full-size view and the downloaded source (2026-12)
 
 The "Open full size" tab and the downloaded source showed the document at the

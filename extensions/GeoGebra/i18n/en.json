@@ -28,6 +28,7 @@
 	"geogebra-commands-frame-forbidden": "You cannot read this GeoGebra page.",
 	"geogebra-commands-frame-model": "The GeoGebra page content model \"$1\" is not text.",
 	"geogebra-commands-frame-too-long": "The GeoGebra commands are too long (limit: $1 bytes).",
+	"geogebra-page-opennewtab": "Open in new tab",
 	"geogebra-page-copyembed": "Copy embed code",
 	"geogebra-page-opencommands": "Open commands",
 	"geogebra-page-copied": "Embed code copied.",

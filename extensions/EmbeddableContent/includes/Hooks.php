@@ -43,6 +43,9 @@ use Wikibase\Repo\WikibaseRepo;
  */
 class Hooks {
 
+	/** @var array<string,bool> request-local Category:Proper name resolution cache */
+	private static array $properNameCache = [];
+
 	/**
 	 * Make Wikibase's term-fallback chains include the instance's configured
 	 * `fallbackLanguages` (`['fr','en','eo']`), so an item labelled only in a
@@ -288,6 +291,58 @@ class Hooks {
 		// page (its {{#source-archive:}} row depends on the subpage's
 		// existence, which is not a template dependency).
 		\EmbeddableContent\SourceArchive\SourceArchive::onPageSaved( $wikiPage );
+		// An Item: save changes the data behind {{#statement-row:}}; purge the
+		// classic page immediately instead of waiting for a job-queue
+		// RefreshLinks pass.
+		self::purgeStatementRowDependents( $wikiPage );
+	}
+
+	/**
+	 * Invalidate the pages whose {{#statement-row:}} output depends on a
+	 * just-saved item: the sitelinked classic page (the primary consumer) and
+	 * the Item:Q title itself (StatementRow registers it as a template
+	 * dependency, so invalidating it refreshes every other embedder).
+	 *
+	 * Runs from PageSaveComplete, which Wikibase also calls for entity saves
+	 * (the commit path that changes a statement). No-op for other pages.
+	 */
+	private static function purgeStatementRowDependents( $wikiPage ): void {
+		if ( !$wikiPage instanceof \MediaWiki\Page\WikiPage ) {
+			return;
+		}
+		$title = $wikiPage->getTitle();
+		if ( $title === null ) {
+			return;
+		}
+		try {
+			$namespaceLookup = WikibaseRepo::getEntityNamespaceLookup();
+			$itemNamespace = $namespaceLookup->getEntityNamespace( Item::ENTITY_TYPE );
+			if ( $itemNamespace === false || $title->getNamespace() !== $itemNamespace ) {
+				return;
+			}
+			$itemId = self::parseItemId( $title->getText() );
+			if ( $itemId === null ) {
+				return;
+			}
+			$id = $itemId->getSerialization();
+			$classic = \EmbeddableContent\Spec\ItemPageTitle::forItem( $id );
+			if ( $classic !== null && $classic->exists() ) {
+				// doPurge() is the explicit page purge (parser + HTML cache),
+				// not just a page_touched bump: the classic infobox must show
+				// the new statement on the very next request.
+				MediaWikiServices::getInstance()->getWikiPageFactory()
+					->newFromTitle( $classic )
+					->doPurge();
+			}
+			$entityTitle = WikibaseRepo::getEntityTitleStoreLookup( MediaWikiServices::getInstance() )
+				->getTitleForId( $itemId );
+			if ( $entityTitle !== null ) {
+				$entityTitle->invalidateCache();
+			}
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'EmbeddableContent: statement-row cache purge failed for '
+				. $title->getPrefixedText() . ': ' . $e->getMessage() );
+		}
 	}
 
 	/**
@@ -1450,7 +1505,10 @@ class Hooks {
 	 * (Spec\MentionSnippet, the same snippet the page-level button copies).
 	 * A Main-namespace page in Category:Proper name keeps its capital initial
 	 * (the category is the explicit opt-out; every other Main title is
-	 * sentence-cased and resolves identically).
+	 * sentence-cased and resolves identically). Subpages INHERIT the category
+	 * from any ancestor title (`Riemann integral/Practice/…` stays capitalised
+	 * when the parent is a proper name) — the flag is resolved at read time,
+	 * so adding the category to the parent applies to the whole tree.
 	 */
 	private static function wireSectionControls(
 		OutputPage $out,
@@ -1463,11 +1521,7 @@ class Hooks {
 			\EmbeddableContent\Spec\MentionSnippet::fromPrefixedTitle(
 				$prefixed,
 				$isMain,
-				in_array(
-					\EmbeddableContent\Spec\MentionSnippet::PROPER_NAME_CATEGORY,
-					$out->getCategories(),
-					true
-				)
+				$isMain && self::isProperNameTitle( $title )
 			)
 		);
 		// The right-click "Capitalise first letter" variant of the same link.
@@ -1476,6 +1530,45 @@ class Hooks {
 			\EmbeddableContent\Spec\MentionSnippet::capitalizedFromPrefixedTitle( $prefixed, $isMain )
 		);
 		$out->addModules( 'ext.embeddableContent.sectionactions' );
+	}
+
+	/**
+	 * Whether a Main-namespace title is a proper name: it is in
+	 * Category:Proper name itself, or any of its `/`-ancestors is. The
+	 * category is read from the page's category links (hidden categories
+	 * included), so the parent page is the single place to declare the whole
+	 * tree. Request-local cache: one page view resolves a title once.
+	 */
+	private static function isProperNameTitle( \MediaWiki\Title\Title $title ): bool {
+		if ( $title->getNamespace() !== NS_MAIN ) {
+			return false;
+		}
+		$key = $title->getPrefixedText();
+		if ( array_key_exists( $key, self::$properNameCache ) ) {
+			return self::$properNameCache[$key];
+		}
+		// Guard against re-entrancy before the queries run.
+		self::$properNameCache[$key] = false;
+
+		$candidates = [ $key ];
+		foreach ( \EmbeddableContent\Spec\MentionSnippet::ancestorPrefixedTitles( $key ) as $ancestorText ) {
+			$candidates[] = $ancestorText;
+		}
+		$wikiPageFactory = MediaWikiServices::getInstance()->getWikiPageFactory();
+		foreach ( $candidates as $prefixedText ) {
+			$candidate = Title::newFromText( $prefixedText );
+			if ( $candidate === null || $candidate->getNamespace() !== NS_MAIN ) {
+				continue;
+			}
+			$wikiPage = $wikiPageFactory->newFromTitle( $candidate );
+			foreach ( $wikiPage->getCategories() as $category ) {
+				if ( $category->getText() === \EmbeddableContent\Spec\MentionSnippet::PROPER_NAME_CATEGORY ) {
+					self::$properNameCache[$key] = true;
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

@@ -48,6 +48,28 @@ final class AnimationCsp {
 	}
 
 	/**
+	 * The policy for the wiki's own config values: `Server` plus the two
+	 * allowlists. Shared by Special:AnimationFrame (response header) and the
+	 * edit-page preview (meta tag), so the two can never drift.
+	 *
+	 * @param string[] $scriptSources
+	 * @param string[] $styleSources
+	 */
+	public static function forConfigValues(
+		string $server,
+		array $scriptSources,
+		array $styleSources
+	): string {
+		$wikiOrigin = self::sanitizeOrigin( $server );
+		$own = $wikiOrigin === null ? [] : [ $wikiOrigin ];
+		return self::build(
+			array_merge( $own, $scriptSources ),
+			array_merge( $own, $styleSources ),
+			$own
+		);
+	}
+
+	/**
 	 * Normalise a configured origin to scheme://host[:port]. Anything carrying
 	 * a path, query, fragment, credentials or a non-HTTP scheme is rejected
 	 * rather than silently mangled — a typo must not widen the policy.

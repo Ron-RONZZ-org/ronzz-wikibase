@@ -319,3 +319,22 @@ Regression: the page-flow upload flow re-uploads a file with a new author +
 licence note, asserts the item's old `image author` statement is gone and the
 new value landed, and checks the re-upload page shows the prefill notice and
 the current author. No vocabulary/config-map change.
+
+## Amendment (2026-12): conditional rights basis + describes
+
+1. **Rights basis is shown only for the two all-rights-reserved licence
+   choices** (Proprietary / All rights reserved), where the legal ground is
+   not implied by the licence. The dropdown still carries every seeded basis,
+   including "own work" (the override). Server-side inference still fills the
+   basis on JS-off submissions.
+2. **"Describes (semantic entity)"** is a new multi-value entity combobox
+   writing the existing `describes` (P921-aligned) property on the image
+   item, so a file can name the person/place/work it depicts. The value flows
+   through `UploadComplete` → `ImageItemCreator::createOrReuse`/`applyFacts`
+   (one statement per selected item) and is read back by
+   `ImageFactsRecord` for the re-upload prefill. The property is reused — no
+   seed/config change.
+
+Tests: `tests/Unit/Upload/ImageFactsRecordTest.php` covers the record read
+(multi-value + missing property); `run_imagefacts_e2e.py` asserts the
+Special:Upload form renders the combobox and the rights-basis marker.

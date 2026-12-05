@@ -708,8 +708,10 @@
 		syncAuthorMode();
 		syncSourceMode();
 
-		// 2d. Rights basis: infer from the licence and keep the field
-		// visible so "own work" can override the inferred "licensed". The
+		// 2d. Rights basis: shown for the two "all rights reserved" licence
+		// choices (Proprietary / All rights reserved), which are the cases
+		// where the legal ground is not implied by the licence. The dropdown
+		// still offers "own work" (and the other bases) as an override. The
 		// Q-ids ride the help span (data-*), never the script.
 		function syncRightsBasis() {
 			var config = document.querySelector( '.wb-rights-basis-config' );
@@ -732,7 +734,10 @@
 			} else if ( license !== '' ) {
 				inferred = licensed;
 			}
-			setRowVisible( rowFor( 'wpUploadRightsBasis' ), license !== '' );
+			setRowVisible(
+				rowFor( 'wpUploadRightsBasis' ),
+				license === allRights || license === proprietary
+			);
 			if ( inferred && input.value.trim() === '' ) {
 				input.value = inferred;
 				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );

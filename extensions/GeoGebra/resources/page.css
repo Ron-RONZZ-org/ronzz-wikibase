@@ -15,6 +15,23 @@
 	margin: 0;
 }
 
+/* The toolbar row joins the Vector 2022 title bar (resources/page.js moves
+ * it here). The h1 is large, so the controls use a fixed small size — the
+ * same treatment as the File:/classic content-page toolbars. */
+.geogebra-page-toolbar.geogebra-title-toolbar {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 6px;
+	margin: 0 0 0 10px;
+	vertical-align: middle;
+	font-size: 0.8rem;
+}
+
+.geogebra-page-toolbar.geogebra-title-toolbar .mw-ui-button {
+	font-size: 1em;
+	padding: 2px 8px;
+}
+
 .geogebra-credit-line {
 	margin: 0.5em 0 0;
 	font-size: 0.9em;

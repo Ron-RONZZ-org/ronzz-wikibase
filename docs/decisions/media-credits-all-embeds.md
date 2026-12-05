@@ -84,3 +84,14 @@ carries the File: page and the raw media (see
 `img` targets. Audio/video/PDF keep the links. A gallery's credit paragraph
 (`.wb-gallery-credits`) carries no navigation links and is **not** `noprint`
 — attribution belongs on the printed page.
+
+## Amendment (2026-12): table/gallery credits are collapsible
+
+The aggregated table credit (`.wb-table-credits`) and gallery credit
+(`.wb-gallery-credits`) paragraphs are collapsed behind a small **"Show image
+credits"** text button (`.wb-image-credits-toggle`, `aria-expanded`); the
+credit body is hidden until clicked and the button switches to "Hide image
+credits". The outer wrapper classes are unchanged, so the relocation and the
+printed page keep working once expanded. The per-figure caption credit is
+deliberately not collapsed. Messages: `embeddablecontent-imagecredits-show` /
+`-hide` (en/fr/eo).

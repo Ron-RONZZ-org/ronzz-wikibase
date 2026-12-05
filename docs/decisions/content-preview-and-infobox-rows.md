@@ -183,3 +183,22 @@ Two ordered steps:
   already behaved that way).
 - The template migration is a one-off, idempotent, unit-tested tool; future
   templates use `{{#statement-row:}}` directly.
+
+## Amendment (2026-12): immediate cache invalidation
+
+`StatementRow` used to register the item as a parser-cache dependency only
+on the branch that RENDERED the row. A row hidden because the item lacked
+the property therefore left no dependency: adding the property later did not
+invalidate the page until a manual purge.
+
+- `registerCacheDependency()` now runs as soon as the item resolves, before
+  the data check, so both "row shown" and "row hidden" pages are invalidated
+  by an item edit.
+- `Hooks::purgeStatementRowDependents()` runs from `PageSaveComplete` for
+  Item: saves (Wikibase calls the hook for entity edits): it `doPurge()`s the
+  item's `wikibase`-sitelinked classic page (the infobox consumer) and
+  invalidates the `Item:Q` title (the template dependency registered by
+  `StatementRow`).
+- CI E2E: `run_section_actions_e2e.py` creates a page whose row is hidden,
+  adds the property through `wbcreateclaim`, then re-fetches the page and
+  asserts the row appears without a manual purge.

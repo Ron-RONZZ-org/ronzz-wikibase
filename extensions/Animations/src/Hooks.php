@@ -25,6 +25,13 @@ use MediaWiki\Title\Title;
  */
 final class Hooks {
 
+	/**
+	 * The unsaved document an edit-page preview is rendering. The
+	 * `{{#animation-preview}}` marker in the preview content reads it; a
+	 * normal page parse leaves it null and the function renders an error.
+	 */
+	private static ?string $previewDocument = null;
+
 	public function __construct(
 		private readonly Config $config,
 		private readonly WikiPageFactory $wikiPageFactory
@@ -33,6 +40,76 @@ final class Hooks {
 
 	public function onParserFirstCallInit( Parser $parser ): void {
 		$parser->setFunctionHook( 'animation', [ $this, 'renderAnimation' ] );
+		$parser->setFunctionHook( 'animation-preview', [ $this, 'renderAnimationPreview' ] );
+	}
+
+	/**
+	 * Make "Show preview" render the worksheet/animation instead of its
+	 * source. The Animation: content model is plain text, so core's preview
+	 * would show the raw HTML. Replace the preview content with a marker the
+	 * `animation-preview` function expands into a sandboxed `srcdoc` frame
+	 * carrying the SAME CSP the real frame gets from Special:AnimationFrame.
+	 *
+	 * @param mixed $editPage
+	 * @param mixed $content Content (replaced with WikitextContent)
+	 */
+	public function onEditPageGetPreviewContent( $editPage, &$content ): void {
+		if ( !$editPage instanceof \MediaWiki\EditPage\EditPage ) {
+			return;
+		}
+		$title = $editPage->getTitle();
+		if ( $title === null || $title->getNamespace() !== AnimationNamespaces::id() ) {
+			return;
+		}
+		if ( !$content instanceof TextContent ) {
+			return;
+		}
+		$text = $content->getText();
+		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
+			return;
+		}
+		self::$previewDocument = $text;
+		$content = new \MediaWiki\Content\WikitextContent( '{{#animation-preview}}' );
+	}
+
+	/**
+	 * The edit-page preview frame. Only valid inside a preview request (the
+	 * static is set by onEditPageGetPreviewContent); the function renders an
+	 * error if a page manages to call it outside that context.
+	 *
+	 * @param string ...$args unused
+	 * @return array{0:string,isHTML:true,noparse:true}
+	 */
+	public function renderAnimationPreview( Parser $parser, ...$args ): array {
+		if ( self::$previewDocument === null ) {
+			return self::error( $parser, 'animations-preview-unavailable' );
+		}
+		[ $width, $height ] = AnimationEmbed::resolveSize(
+			null,
+			null,
+			AnimationDocument::extractViewport( self::$previewDocument ),
+			(int)$this->config->get( 'AnimationDefaultWidth' ),
+			(int)$this->config->get( 'AnimationDefaultHeight' )
+		);
+		$csp = AnimationCsp::forConfigValues(
+			(string)$this->config->get( 'Server' ),
+			(array)$this->config->get( 'AnimationScriptSources' ),
+			(array)$this->config->get( 'AnimationStyleSources' )
+		);
+		$document = AnimationDocument::withCspMeta( self::$previewDocument, $csp );
+		$iframe = Html::element( 'iframe', [
+			'class' => 'animation-frame animation-preview-frame',
+			'srcdoc' => $document,
+			'width' => (string)$width,
+			'height' => (string)$height,
+			'style' => 'aspect-ratio: ' . $width . ' / ' . $height,
+			'sandbox' => (string)$this->config->get( 'AnimationSandbox' ),
+			'referrerpolicy' => 'no-referrer',
+			'frameborder' => '0',
+			'title' => 'Animation preview',
+		] );
+		$parser->getOutput()->addModuleStyles( 'ext.animations' );
+		return self::result( $iframe );
 	}
 
 	/**
@@ -107,6 +184,12 @@ final class Hooks {
 			$title->getLocalURL( [ 'action' => 'raw', 'download' => '1' ] )
 		);
 		$output->addJsConfigVars( 'wbAnimationDownloadName', AnimationDocument::downloadName( $title->getDBkey() ) );
+		// The full-size frame (`full=1`) the embed caption's "Open full size"
+		// link uses — the page toolbar opens the same view in a new tab.
+		$output->addJsConfigVars(
+			'wbAnimationOpenUrl',
+			$frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1'
+		);
 		$outputDone = true;
 	}
 

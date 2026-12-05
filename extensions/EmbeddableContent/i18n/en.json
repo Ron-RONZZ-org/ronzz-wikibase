@@ -954,5 +954,9 @@
 	"embeddablecontent-updatemediainfo-missing-page": "No media page was named, or it does not exist.",
 	"embeddablecontent-updatemediainfo-notfound": "The media page's metadata item no longer exists.",
 	"embeddablecontent-updatemediainfo-error": "Saving the media metadata failed.",
-	"embeddablecontent-updatemediainfo-summary": "Update media metadata"
+	"embeddablecontent-updatemediainfo-summary": "Update media metadata",
+	"embeddablecontent-imagecredits-show": "Show image credits",
+	"embeddablecontent-imagecredits-hide": "Hide image credits",
+	"embeddablecontent-upload-describes": "Describes (semantic entity)",
+	"embeddablecontent-upload-describes-help": "The semantic entity or entities this file is about (for example, the person depicted)."
 }

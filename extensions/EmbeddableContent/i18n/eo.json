@@ -921,5 +921,9 @@
 	"embeddablecontent-updatemediainfo-missing-page": "Neniu amaskomunikila paĝo estis indikita, aŭ ĝi ne ekzistas.",
 	"embeddablecontent-updatemediainfo-notfound": "La metadatenoj de la amaskomunikila paĝo ne plu ekzistas.",
 	"embeddablecontent-updatemediainfo-error": "Konservado de la amaskomunikilaj metadatenoj malsukcesis.",
-	"embeddablecontent-updatemediainfo-summary": "Ĝisdatigi amaskomunikilajn metadatenojn"
+	"embeddablecontent-updatemediainfo-summary": "Ĝisdatigi amaskomunikilajn metadatenojn",
+	"embeddablecontent-imagecredits-show": "Montri bildokreditojn",
+	"embeddablecontent-imagecredits-hide": "Kaŝi bildokreditojn",
+	"embeddablecontent-upload-describes": "Priskribas (semantika ento)",
+	"embeddablecontent-upload-describes-help": "La semantika ento aŭ entoj, kiujn ĉi tiu dosiero temas (ekzemple, la bildigita persono)."
 }

@@ -336,6 +336,149 @@ def scope_expansion_flow(op, api: str, base: str, keep: bool) -> None:
                 print(f"[warn] cleanup of {title} failed: {exc}")
 
 
+def js_config_string(html: str, key: str) -> str | None:
+    """The decoded value of a string entry in the page's mw.config block."""
+    m = re.search(r'"%s":"((?:[^"\\]|\\.)*)"' % re.escape(key), html)
+    if not m:
+        return None
+    try:
+        return json.loads('"' + m.group(1) + '"')
+    except json.JSONDecodeError:
+        return None
+
+
+def search_entity_id(op, api: str, label: str, etype: str) -> str:
+    """Resolve an entity id by exact label (wbsearchentities)."""
+    r = api_call(op, api, {
+        "action": "wbsearchentities", "search": label, "language": "en",
+        "type": etype, "limit": 10, "format": "json",
+    })
+    hits = r.get("search", [])
+    for hit in hits:
+        if (hit.get("label") or "").lower() == label.lower():
+            return hit["id"]
+    if hits:
+        return hits[0]["id"]
+    raise FlowError(f"entity label not found: {label!r} ({etype})")
+
+
+def item_for_title(op, api: str, title: str) -> str:
+    """The item sitelinked to a page, polling briefly for the save-time link."""
+    deadline = time.time() + 30
+    while True:
+        r = api_call(op, api, {
+            "action": "wbgetentities", "sites": "wikibase", "titles": title,
+            "props": "info", "format": "json",
+        })
+        for eid in r.get("entities", {}):
+            if eid.startswith("Q"):
+                return eid
+        if time.time() > deadline:
+            raise FlowError(f"no sitelinked item for {title!r}: {r!r}")
+        time.sleep(1)
+
+
+def add_item_claim(op, api: str, entity: str, prop: str, value_qid: str) -> None:
+    token = csrf_token(op, api)
+    value = {
+        "entity-type": "item",
+        "numeric-id": int(value_qid[1:]),
+        "id": value_qid,
+    }
+    r = api_call(op, api, {
+        "action": "wbcreateclaim", "entity": entity, "property": prop,
+        "snaktype": "value", "value": json.dumps(value), "token": token,
+        "summary": "statement-row cache purge E2E", "format": "json",
+    }, post=True)
+    if "error" in r:
+        raise FlowError(f"wbcreateclaim failed: {r!r}")
+
+
+def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
+    """An Item: property update purges the classic page's {{#statement-row:}}
+    output immediately (the row was hidden at parse time)."""
+    stamp = int(time.time())
+    title = f"StatementRowPurge{stamp}"
+    try:
+        prop = search_entity_id(op, api, "instance of", "property")
+        value = search_entity_id(op, api, "person", "item")
+        create_page(
+            op, api, title,
+            '{| class="wikitable"\n{{#statement-row:Instance of|instance of}}\n|}',
+        )
+        html = page_get(op, base, rendered_path(title))
+        if "Instance of" in html:
+            raise FlowError(
+                "{{#statement-row}} rendered before the item had the property "
+                "(the auto-created item is supposed to be empty)")
+        qid = item_for_title(op, api, title)
+        add_item_claim(op, api, qid, prop, value)
+        html = page_get(op, base, rendered_path(title))
+        if "Instance of" not in html:
+            raise FlowError(
+                "{{#statement-row}} stayed hidden after the entity property was "
+                "added — the classic page's parser cache was not purged")
+        print("[ok] statement-row cache purged immediately after an entity property update")
+    finally:
+        if keep:
+            print(f"[keep] leaving scratch page {title}")
+        else:
+            try:
+                delete_page(op, api, title)
+                print(f"[ok] cleanup: {title} deleted")
+            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                print(f"[warn] cleanup of {title} failed: {exc}")
+
+
+def proper_name_inheritance_flow(op, api: str, base: str, keep: bool) -> None:
+    """Category:Proper name is inherited by subpages: a child keeps the
+    capital initial when any ancestor is in the hidden category."""
+    stamp = int(time.time())
+    parent = f"ProperNameParent{stamp}"
+    child = parent + "/Child"
+    plain_parent = f"SentenceParent{stamp}"
+    plain_child = plain_parent + "/Child"
+    titles = [parent, child, plain_parent, plain_child]
+    try:
+        # Idempotently ensure the hidden category exists (the ephemeral CI
+        # stack has no wiki_pages content; production already has it).
+        token = csrf_token(op, api)
+        api_call(op, api, {
+            "action": "edit", "title": "Category:Proper name",
+            "text": "__HIDDENCAT__", "token": token, "createonly": 1, "format": "json",
+        }, post=True)
+        create_page(op, api, parent, "[[Category:Proper name]]\n\nParent.")
+        create_page(op, api, child, "Child page.")
+        html = page_get(op, base, rendered_path(child))
+        snippet = js_config_string(html, "wbReferenceSnippet")
+        expected = f"[[{child}]]"
+        if snippet != expected:
+            raise FlowError(
+                f"proper-name subpage copied {snippet!r}, expected {expected!r} "
+                "(the category must be inherited from the ancestor)")
+        print("[ok] Category:Proper name is inherited by a subpage")
+
+        create_page(op, api, plain_parent, "Parent.")
+        create_page(op, api, plain_child, "Child page.")
+        html = page_get(op, base, rendered_path(plain_child))
+        snippet = js_config_string(html, "wbReferenceSnippet")
+        expected = f"[[{plain_child[0].lower()}{plain_child[1:]}]]"
+        if snippet != expected:
+            raise FlowError(
+                f"non-proper subpage copied {snippet!r}, expected {expected!r} "
+                "(a subpage without a categorised ancestor must stay sentence-cased)")
+        print("[ok] a subpage without a Category:Proper name ancestor stays sentence-cased")
+    finally:
+        if keep:
+            print("[keep] leaving the proper-name scratch pages")
+        else:
+            for title in reversed(titles):
+                try:
+                    delete_page(op, api, title)
+                except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                    print(f"[warn] cleanup of {title} failed: {exc}")
+
+
 def section_action_flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     title = f"Section actions E2E {stamp}"
@@ -486,6 +629,8 @@ def main() -> int:
     login(op, args.api_url, args.user, password)
     section_action_flow(op, args.api_url, args.base_url, args.keep)
     scope_expansion_flow(op, args.api_url, args.base_url, args.keep)
+    proper_name_inheritance_flow(op, args.api_url, args.base_url, args.keep)
+    statement_row_cache_purge_flow(op, args.api_url, args.base_url, args.keep)
     print("section-actions E2E: all checks passed")
     return 0
 

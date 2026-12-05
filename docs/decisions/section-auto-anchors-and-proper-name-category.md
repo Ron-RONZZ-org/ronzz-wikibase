@@ -98,3 +98,23 @@ Two editor-facing link conventions were manual:
   `docs/decisions/section-controls-editpage-editor.md` (explicit anchors)
 - On-wiki: `Help:Contributing`, `Help:Contributing/links`,
   `Template:Anchor`, `Category:Proper name`
+
+## Amendment (2026-12): subpages inherit the category
+
+`Category:Proper name` is now **inherited**: a Main-namespace page is a proper
+name when it OR any `/`-ancestor is a member. `Riemann integral/Practice/…`
+keeps its capital initial when `Riemann integral` is categorised, so the
+whole exercise tree is declared once on its top page.
+
+- `Spec\MentionSnippet::ancestorPrefixedTitles()` walks the title string
+  (`A/B/C` → `A/B`, `A`), preserving any namespace prefix.
+- `Hooks::isProperNameTitle()` checks the page and every ancestor through
+  `WikiPage::getCategories()` (hidden categories included), cached for the
+  request. The category is resolved at read time, so adding it to the parent
+  applies to the whole tree without editing the children.
+- Unit test: `MentionSnippetTest::testAncestorPrefixedTitlesAreNearestFirst`.
+  CI E2E: `run_section_actions_e2e.py` creates a categorised parent + child
+  and a plain tree, asserting the copied mention keeps/lowercases the initial
+  respectively.
+
+On-wiki: `Help:Contributing/links` documents the inheritance rule.

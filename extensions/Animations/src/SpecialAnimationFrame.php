@@ -141,13 +141,10 @@ final class SpecialAnimationFrame extends SpecialPage {
 	 * escape hatches — network egress and form submission.
 	 */
 	private function contentSecurityPolicy(): string {
-		$wikiOrigin = AnimationCsp::sanitizeOrigin( (string)$this->config->get( 'Server' ) );
-		$own = $wikiOrigin === null ? [] : [ $wikiOrigin ];
-
-		return AnimationCsp::build(
-			array_merge( $own, (array)$this->config->get( 'AnimationScriptSources' ) ),
-			array_merge( $own, (array)$this->config->get( 'AnimationStyleSources' ) ),
-			$own
+		return AnimationCsp::forConfigValues(
+			(string)$this->config->get( 'Server' ),
+			(array)$this->config->get( 'AnimationScriptSources' ),
+			(array)$this->config->get( 'AnimationStyleSources' )
 		);
 	}
 

@@ -89,6 +89,12 @@ final class StatementRow {
 			return self::emptyResult();
 		}
 
+		// Register the item as a parser-cache dependency BEFORE the data
+		// check: a row hidden because the property was empty must still be
+		// purged when the property is added later. Registering only on the
+		// rendered branch left the page stale until a manual purge.
+		self::registerCacheDependency( $parser, $itemId );
+
 		// OSM place rows: checked against the config property behind
 		// {{#osm-place:…}}, rendered by that same function.
 		// The nested value renderer carries the explicit entity through
@@ -101,7 +107,6 @@ final class StatementRow {
 			if ( !self::osmHasData( $config, $entity, $which ) ) {
 				return self::emptyResult();
 			}
-			self::registerCacheDependency( $parser, $itemId );
 			$value = '{{#osm-place:' . $which
 				. ( $explicit !== '' ? '|' . $explicit : '' ) . '}}';
 			return self::row( $label, $value );
@@ -133,7 +138,6 @@ final class StatementRow {
 			return self::emptyResult();
 		}
 
-		self::registerCacheDependency( $parser, $itemId );
 		return self::row( $label, '{{#statements:' . $propertyId . $from . '}}' );
 	}
 
