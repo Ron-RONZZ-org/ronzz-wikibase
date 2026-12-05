@@ -423,6 +423,14 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
             if prop not in claims:
                 raise FlowError(
                     f"the claim was not saved on {qid} (want {prop}, have {claims})")
+            entity_links = api_call(op, api, {
+                "action": "wbgetentities", "ids": qid, "props": "sitelinks", "format": "json",
+            }).get("entities", {}).get(qid, {}).get("sitelinks", {})
+            explicit = api_call(op, api, {
+                "action": "parse", "contentmodel": "wikitext", "prop": "text",
+                "text": '{| class="wikitable"\n{{#statement-row:Instance of|instance of|'
+                        + qid + '}}\n|}', "format": "json",
+            }).get("parse", {}).get("text", {}).get("*", "")
             purge_token = csrf_token(op, api)
             api_call(op, api, {
                 "action": "purge", "titles": title, "token": purge_token, "format": "json",
@@ -435,8 +443,9 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
             table_at = after_purge.find("wikitable")
             raise FlowError(
                 "{{#statement-row}} stayed hidden even after a manual purge "
-                f"(claim on {qid} for {prop} is present) — snippet: "
-                + repr(after_purge[table_at:table_at + 600]))
+                f"(claim on {qid} for {prop} is present; sitelinks={entity_links!r}; "
+                f"explicit-Q renders={'Instance of' in explicit}) — snippet: "
+                + repr(after_purge[table_at:table_at + 400]))
         print("[ok] statement-row cache purged immediately after an entity property update")
     finally:
         if keep:
