@@ -213,3 +213,5 @@ class PurgeSandboxPages extends Maintenance {
 	}
 
 }
+
+return PurgeSandboxPages::class;
