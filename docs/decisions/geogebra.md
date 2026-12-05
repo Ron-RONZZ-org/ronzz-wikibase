@@ -131,5 +131,23 @@ GPL-2.0-or-later.
 - `tests/e2e/run_geogebra_e2e.py` · `tests/e2e/run_geogebra_ux_e2e.mjs` · `tests/Unit/GeoGebraEmbedTest.php`
 - mediawiki.org: Extension:GeoGebra (tag-based, upload deprecated) ·
   Extension:3D (the `[[File:]]` media-handler precedent)
+
+## Amendment (2026-12): title toolbar, full-tab open, edit preview
+
+1. **The `GeoGebra:` page toolbar is inline in the title bar.** The server
+   renders the action row (Open in new tab / Copy embed code / Open commands)
+   next to the applet for no-JS readers; `resources/page.js` moves it into
+   `#firstHeading`, matching the File:/classic content-page toolbars.
+2. **Open in new tab** opens the player with `full=1`; `resources/player/
+   player.js` sizes the applet to `window.innerWidth/innerHeight` and calls
+   the applet's `setSize` on resize. The embed iframe keeps its declared
+   size.
+3. **Show preview renders the worksheet.** `EditPageGetPreviewContent`
+   replaces the preview content with the same `<geogebra>` tag the article
+   surface uses, so the command source is not shown. The same sandboxed
+   player (and its hardening) applies.
+
+Deploy: extension rsync + php-fpm restart + message/objectcache purge. No
+config/seed change.
 - GeoGebra: Apps Embedding · App Parameters (`disableJavaScript`,
   `useBrowserForJS`) · File Format (`.ggb` is a ZIP)

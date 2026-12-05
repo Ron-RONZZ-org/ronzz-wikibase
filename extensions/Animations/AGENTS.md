@@ -157,3 +157,14 @@ DB, seed or config-map step. After deploy, verify
 `Special:AnimationFrame/<page>` returns 200 with the CSP header,
 `{{#animation:...}}` renders the capped iframe, and the `Animation:` page
 itself shows the frame (not the raw source) with the toolbar.
+
+## 2026-12: title toolbar, open-in-new-tab, edit preview
+
+- `resources/page.js` places the page toolbar inline in `#firstHeading`
+  (fallback: below the title) and adds **Open in new tab**, which opens the
+  `full=1` `Special:AnimationFrame` view.
+- `EditPageGetPreviewContent` replaces the plain-text preview with a
+  `{{#animation-preview}}` marker; the function renders the unsaved document
+  in a sandboxed `srcdoc` iframe whose CSP meta comes from
+  `AnimationDocument::withCspMeta` + `AnimationCsp::forConfigValues` (the
+  same policy `Special:AnimationFrame` sends as a header).

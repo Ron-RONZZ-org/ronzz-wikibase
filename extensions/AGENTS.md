@@ -2786,3 +2786,36 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Author name**: the free-text author property (`image author`) is now
   labelled **author name** with `image author` as an alias, shared by image
   and animation facts (same rename script; config key `imageAuthor`).
+
+## 2026-12 batch: proper-name inheritance, media toolbars, credit toggle, upload describes
+
+- **`Category:Proper name` is inherited**: `Spec\MentionSnippet::ancestorPrefixedTitles()`
+  + `Hooks::isProperNameTitle()` treat a Main-namespace page as a proper name
+  when it OR any `/`-ancestor is categorised; the category is resolved at
+  read time (`WikiPage::getCategories()`), request-cached. See the
+  `section-auto-anchors-and-proper-name-category.md` amendment.
+- **`{{#statement-row:}}` invalidation**: the item is registered as a parser
+  dependency BEFORE the data check (so adding a property to a previously
+  empty row invalidates it), and `Hooks::purgeStatementRowDependents()` runs
+  from `PageSaveComplete` for Item: saves — `doPurge()` on the sitelinked
+  classic page + `Item:Q` title invalidation. See the
+  `content-preview-and-infobox-rows.md` amendment.
+- **GeoGebra / Animations page toolbars** moved inline into the Vector 2022
+  title bar and gained **Open in new tab** (GeoGebra player `full=1` sizes to
+  the tab; Animation opens the `full=1` frame). **Show preview** now renders
+  the worksheet/animation: GeoGebra reuses the `<geogebra>` tag; Animation
+  renders the unsaved document in a sandboxed `srcdoc` frame with the
+  `Special:AnimationFrame` CSP injected as a meta tag
+  (`AnimationDocument::withCspMeta`, `AnimationCsp::forConfigValues`).
+- **Table/gallery image credits** are collapsed behind a "Show image credits"
+  text button (`resources/mediaopen.js`); the `.wb-table-credits` /
+  `.wb-gallery-credits` wrappers are unchanged.
+- **Special:Upload** shows the Rights basis field only for Proprietary / All
+  rights reserved, and adds a multi-value **Describes (semantic entity)**
+  combobox writing the existing `describes` property through
+  `ImageItemCreator` (read back by `ImageFactsRecord` for re-upload prefill).
+- Tests: `MentionSnippetTest` (ancestors), `AnimationDocumentTest` /
+  `AnimationCspTest` (CSP meta / shared policy), `ImageFactsRecordTest`
+  (describes), and the CI E2E additions in `run_section_actions_e2e.py`,
+  `run_geogebra_namespace_e2e.py`, `run_animations_e2e.py`,
+  `run_imagefacts_e2e.py` / `run_pages_e2e.py`.
