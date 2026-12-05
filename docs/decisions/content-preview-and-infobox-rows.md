@@ -194,11 +194,12 @@ invalidate the page until a manual purge.
 - `registerCacheDependency()` now runs as soon as the item resolves, before
   the data check, so both "row shown" and "row hidden" pages are invalidated
   by an item edit.
-- `Hooks::purgeStatementRowDependents()` runs from `PageSaveComplete` for
-  Item: saves (Wikibase calls the hook for entity edits): it `doPurge()`s the
-  item's `wikibase`-sitelinked classic page (the infobox consumer) and
-  invalidates the `Item:Q` title (the template dependency registered by
-  `StatementRow`).
+- `Hooks::purgeStatementRowDependents()` runs from `PageSaveComplete` (the
+  UI save path) AND `Hooks::onWikibaseChangeNotification()` (the repo-side
+  hook fired for every entity save, including `wbcreateclaim`): it
+  `doPurge()`s the item's `wikibase`-sitelinked classic page (the infobox
+  consumer) and invalidates the `Item:Q` title (the template dependency
+  registered by `StatementRow`).
 - CI E2E: `run_section_actions_e2e.py` creates a page whose row is hidden,
   adds the property through `wbcreateclaim`, then re-fetches the page and
   asserts the row appears without a manual purge.

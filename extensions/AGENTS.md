@@ -2797,8 +2797,9 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **`{{#statement-row:}}` invalidation**: the item is registered as a parser
   dependency BEFORE the data check (so adding a property to a previously
   empty row invalidates it), and `Hooks::purgeStatementRowDependents()` runs
-  from `PageSaveComplete` for Item: saves — `doPurge()` on the sitelinked
-  classic page + `Item:Q` title invalidation. See the
+  from `PageSaveComplete` + `WikibaseChangeNotification` (every entity save,
+  including `wbcreateclaim`) — `doPurge()` on the sitelinked classic page +
+  `Item:Q` title invalidation. See the
   `content-preview-and-infobox-rows.md` amendment.
 - **GeoGebra / Animations page toolbars** moved inline into the Vector 2022
   title bar and gained **Open in new tab** (GeoGebra player `full=1` sizes to

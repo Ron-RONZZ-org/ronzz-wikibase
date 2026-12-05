@@ -303,8 +303,9 @@ class Hooks {
 	 * the Item:Q title itself (StatementRow registers it as a template
 	 * dependency, so invalidating it refreshes every other embedder).
 	 *
-	 * Runs from PageSaveComplete, which Wikibase also calls for entity saves
-	 * (the commit path that changes a statement). No-op for other pages.
+	 * Runs from PageSaveComplete (the UI save path) AND from
+	 * WikibaseChangeNotification (the canonical hook for every entity save,
+	 * including the `wbcreateclaim` API). No-op for other pages.
 	 */
 	private static function purgeStatementRowDependents( $wikiPage ): void {
 		if ( !$wikiPage instanceof \MediaWiki\Page\WikiPage ) {
@@ -324,8 +325,41 @@ class Hooks {
 			if ( $itemId === null ) {
 				return;
 			}
-			$id = $itemId->getSerialization();
-			$classic = \EmbeddableContent\Spec\ItemPageTitle::forItem( $id );
+			self::purgeStatementRowForItemId( $itemId );
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'EmbeddableContent: statement-row cache purge failed for '
+				. $title->getPrefixedText() . ': ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * WikibaseChangeNotification: the repo-side hook fired on every entity
+	 * save (a direct Item: edit, the Wikibase API, a form). Purges the
+	 * `{{#statement-row:}}` consumers of the changed item.
+	 *
+	 * @param mixed $change the Wikibase Change object
+	 */
+	public static function onWikibaseChangeNotification( $change ): void {
+		if ( !$change instanceof \Wikibase\Lib\Changes\EntityChange ) {
+			return;
+		}
+		$entityId = $change->getEntityId();
+		if ( !$entityId instanceof ItemId ) {
+			return;
+		}
+		self::purgeStatementRowForItemId( $entityId );
+	}
+
+	/**
+	 * Purge the classic pages that embed the item's statements: the
+	 * `wikibase`-sitelinked classic page (doPurge — parser + HTML cache) and
+	 * the Item:Q title (StatementRow registers it as a template dependency).
+	 */
+	private static function purgeStatementRowForItemId( ItemId $itemId ): void {
+		try {
+			$classic = \EmbeddableContent\Spec\ItemPageTitle::forItem(
+				$itemId->getSerialization()
+			);
 			if ( $classic !== null && $classic->exists() ) {
 				// doPurge() is the explicit page purge (parser + HTML cache),
 				// not just a page_touched bump: the classic infobox must show
@@ -340,8 +374,8 @@ class Hooks {
 				$entityTitle->invalidateCache();
 			}
 		} catch ( \Throwable $e ) {
-			wfLogWarning( 'EmbeddableContent: statement-row cache purge failed for '
-				. $title->getPrefixedText() . ': ' . $e->getMessage() );
+			wfLogWarning( 'EmbeddableContent: statement-row purge failed for '
+				. $itemId->getSerialization() . ': ' . $e->getMessage() );
 		}
 	}
 

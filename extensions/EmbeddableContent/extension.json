@@ -413,7 +413,8 @@
 		"FileUndeleteComplete": "main",
 		"HtmlPageLinkRendererBegin": "main",
 		"EditPage::showEditForm:initial": "main",
-		"SpecialSearchResultsAppend": "main"
+		"SpecialSearchResultsAppend": "main",
+		"WikibaseChangeNotification": "main"
 	},
 	"ResourceModules": {
 		"ext.embeddableContent.embed": {
