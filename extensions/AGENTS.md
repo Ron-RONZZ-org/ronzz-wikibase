@@ -2573,6 +2573,16 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Orphan cleanup**: `Hooks::onPageDeleteComplete` (Main namespace) deletes
   the sitelinked item only when it has no statements/description/aliases and
   its only sitelink is the deleted page (`Flow/OrphanItemDeleter`).
+- **Sandbox housekeeping (`maintenance/purgeSandboxPages.php`)**: the house
+  sandbox — `User:RonzzWikiCowriterAI/Sandbox/<Model>`, `GeoGebra:Sandbox/<Name>`
+  and `Animation:Sandbox/<Name>` — holds throwaway validation pages produced by
+  the Veramiko models. A daily cron runs the script with `--apply
+  --age-days=7`: a page whose latest revision is older than the window is
+  deleted, then its sitelinked item is deleted only when the item's sole
+  sitelink is that page (`Spec/SandboxPagePolicy`, pure/unit-tested).
+  `--dry-run` is the default and `--verify` exits 1 when a stale page was not
+  deleted. This keeps the sandbox from accumulating without granting any model
+  the `delete` right.
 - **Upload UX**: URL-mode uploads arm a 1 s delayed modal overlay
   (`uploadform.js`); the source toggle clears the deselected source's
   preview (`mw.embeddableContent.uploadImage.clearPreview/refresh`).
