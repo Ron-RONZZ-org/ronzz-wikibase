@@ -32,7 +32,8 @@
 		"MimeMagicImproveFromExtension": "main",
 		"ParserFirstCallInit": "main",
 		"ArticleViewHeader": "main",
-		"MovePageIsValidMove": "main"
+		"MovePageIsValidMove": "main",
+		"EditPageGetPreviewContent": "main"
 	},
 	"ResourceModules": {
 		"ext.geogebra.styles": {

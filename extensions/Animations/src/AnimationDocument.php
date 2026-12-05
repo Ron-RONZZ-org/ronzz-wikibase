@@ -34,6 +34,9 @@ final class AnimationDocument {
 	/** Id of the injected centering stylesheet (also the idempotence marker). */
 	public const CENTERING_STYLE_ID = 'wb-animation-center';
 
+	/** Id of the injected CSP `<meta>` (also the idempotence marker). */
+	public const CSP_META_ID = 'wb-animation-csp';
+
 	/**
 	 * Centre the document in the viewport: the browser full-size tab and the
 	 * downloaded source otherwise render it at the top-left of a large window.
@@ -96,6 +99,36 @@ final class AnimationDocument {
 			return substr_replace( $html, $style, $offset, 0 );
 		}
 		return $style . $html;
+	}
+
+	/**
+	 * Inject the frame CSP as a `<meta http-equiv="Content-Security-Policy">`.
+	 *
+	 * The edit-page PREVIEW renders the unsaved document through an iframe
+	 * `srcdoc` (no response headers), so the policy the real frame gets from
+	 * Special:AnimationFrame must ride inside the document. Inserted before
+	 * `</head>`; a document without a head gets a head, or (last resort) a
+	 * wrapper. Idempotent: a second call is a no-op.
+	 */
+	public static function withCspMeta( string $html, string $csp ): string {
+		if ( str_contains( $html, self::CSP_META_ID ) ) {
+			return $html;
+		}
+		$meta = '<meta id="' . self::CSP_META_ID . '" http-equiv="Content-Security-Policy" content="'
+			. htmlspecialchars( $csp, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) . '">';
+		$headEnd = stripos( $html, '</head>' );
+		if ( $headEnd !== false ) {
+			return substr_replace( $html, $meta, $headEnd, 0 );
+		}
+		if ( preg_match( '~<head\b[^>]*>~i', $html, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$offset = $match[0][1] + strlen( $match[0][0] );
+			return substr_replace( $html, $meta, $offset, 0 );
+		}
+		if ( preg_match( '~<html\b[^>]*>~i', $html, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$offset = $match[0][1] + strlen( $match[0][0] );
+			return substr_replace( $html, '<head>' . $meta . '</head>', $offset, 0 );
+		}
+		return '<!DOCTYPE html><html><head>' . $meta . '</head><body>' . $html . '</body></html>';
 	}
 
 	public static function extractTitle( string $html ): ?string {

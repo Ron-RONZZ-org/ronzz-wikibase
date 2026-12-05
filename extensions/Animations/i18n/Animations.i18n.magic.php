@@ -19,14 +19,17 @@ $magicWords = [];
 /** English (English) */
 $magicWords['en'] = [
 	'animation' => [ 0, 'animation' ],
+	'animation-preview' => [ 0, 'animation-preview' ],
 ];
 
 /** French (français) */
 $magicWords['fr'] = [
 	'animation' => [ 0, 'animation' ],
+	'animation-preview' => [ 0, 'animation-preview' ],
 ];
 
 /** Esperanto (Esperanto) */
 $magicWords['eo'] = [
 	'animation' => [ 0, 'animation' ],
+	'animation-preview' => [ 0, 'animation-preview' ],
 ];

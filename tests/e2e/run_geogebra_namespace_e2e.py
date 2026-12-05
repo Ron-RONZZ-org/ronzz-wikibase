@@ -33,6 +33,9 @@ import argparse
 import re
 import time
 import urllib.parse
+import urllib.request
+
+from html import unescape
 
 from run_geogebra_e2e import (
     FlowError,
@@ -158,6 +161,31 @@ def has_instance_of(entity: dict, class_id: str) -> bool:
     return False
 
 
+def edit_preview(op, base: str, api: str, title: str, text: str) -> str:
+    """POST an edit-page preview (Show preview) and return the response HTML."""
+    path = "/index.php?title=" + urllib.parse.quote(title.replace(" ", "_"), safe=":") + "&action=edit"
+    with op.open(base + path, timeout=90) as resp:
+        form = resp.read().decode("utf-8", "replace")
+
+    def hidden(name: str) -> str:
+        m = re.search(r'name="%s" value="([^"]*)"' % re.escape(name), form)
+        return unescape(m.group(1)) if m else ""
+
+    fields = {
+        "wpTextbox1": text,
+        "wpSummary": "",
+        "wpPreview": "1",
+        "wpEditToken": csrf_token(op, api),
+        "wpStarttime": hidden("wpStarttime"),
+        "wpEdittime": hidden("wpEdittime"),
+        "wpSection": hidden("wpSection"),
+    }
+    body = urllib.parse.urlencode({k: v for k, v in fields.items() if v != ""}).encode()
+    req = urllib.request.Request(base + path, data=body, headers={"User-Agent": UA})
+    with op.open(req, timeout=90) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base-url", required=True)
@@ -234,8 +262,18 @@ def main() -> int:
             raise FlowError(f"page view returned HTTP {status}")
         if not IFRAME_RE.search(page_html):
             raise FlowError("GeoGebra: page view does not render the applet iframe")
+        if "wb-geogebra-page-toolbar" not in page_html:
+            raise FlowError("GeoGebra: page view has no page toolbar")
         if "wb-geogebra-copy-embed" not in page_html:
             raise FlowError("GeoGebra: page view has no copy-embed toolbar")
+        if "wb-geogebra-open-newtab" not in page_html or "full=1" not in page_html:
+            raise FlowError("GeoGebra: page toolbar has no full-tab open link")
+        preview = edit_preview(
+            op, args.base_url, args.api_url, title, commands + "\nCircle((0,0),1)"
+        )
+        if "ggb-embed" not in preview:
+            raise FlowError("GeoGebra: edit preview did not render the sandboxed player")
+        print("[ok] edit preview renders the GeoGebra worksheet")
         status, raw, _ = fetch_status(op, args.base_url + "/wiki/" + path + "?action=raw")
         if status != 200 or raw.strip() != commands:
             raise FlowError(f"action=raw mismatch ({status}): {raw!r}")
