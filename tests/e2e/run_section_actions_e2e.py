@@ -421,9 +421,13 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
         qid = created.get("entity", {}).get("id")
         if not qid:
             raise FlowError(f"could not create the scratch item: {created!r}")
+        # wbsetsitelink adds the target page's namespace itself for a custom
+        # namespace; passing the already-prefixed title doubles it
+        # (Source:Source:...). Pass the page NAME only.
+        link_title = title.split(":", 1)[1] if ":" in title else title
         api_call(op, api, {
             "action": "wbsetsitelink", "id": qid, "linksite": "wikibase",
-            "linktitle": title, "token": token, "format": "json",
+            "linktitle": link_title, "token": token, "format": "json",
         }, post=True)
         html = page_get(op, base, rendered_path(title))
         if "Instance of" in html:
