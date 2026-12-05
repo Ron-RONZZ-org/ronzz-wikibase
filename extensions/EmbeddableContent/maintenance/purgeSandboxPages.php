@@ -85,7 +85,7 @@ class PurgeSandboxPages extends Maintenance {
 		}
 		$ageSeconds = $ageDays * 24 * 60 * 60;
 		$now = (int)wfTimestamp( TS_UNIX );
-		$user = $this->getUser();
+		$user = User::newSystemUser( 'Maintenance script', [ 'steal' => true ] );
 		$services = MediaWikiServices::getInstance();
 		$deletePageFactory = $services->getDeletePageFactory();
 		$wikiPageFactory = $services->getWikiPageFactory();
@@ -173,13 +173,12 @@ class PurgeSandboxPages extends Maintenance {
 		try {
 			$status = $deletePageFactory
 				->newDeletePage( $wikiPageFactory->newFromTitle( $title ), $user )
-				->setReason( $reason )
-				->deleteUnsafe( 'delete' );
+				->deleteUnsafe( $reason );
 			if ( $status->isGood() ) {
 				return true;
 			}
 			$this->error( 'FAILED page ' . $title->getPrefixedText() . ': '
-				. $status->getMessage()->inContentLanguage()->text() . "\n" );
+				. $status->getMessage()->plain() . "\n" );
 			return false;
 		} catch ( \Throwable $e ) {
 			$this->error( 'FAILED page ' . $title->getPrefixedText() . ': ' . $e->getMessage() . "\n" );
