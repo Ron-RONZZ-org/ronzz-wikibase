@@ -114,7 +114,7 @@ final class Hooks {
 			(array)$this->config->get( 'AnimationStyleSources' )
 		);
 		$document = AnimationDocument::withCspMeta( $text, $csp );
-		$parser->getOutput()->addModuleStyles( 'ext.animations' );
+		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 		return Html::element( 'iframe', [
 			'class' => 'animation-frame animation-preview-frame',
 			'srcdoc' => $document,
