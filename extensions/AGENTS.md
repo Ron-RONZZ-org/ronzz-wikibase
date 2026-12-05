@@ -2817,6 +2817,8 @@ report). See `SimpleMathJax/VENDORED.md`.
   `ImageItemCreator` (read back by `ImageFactsRecord` for re-upload prefill).
 - Tests: `MentionSnippetTest` (ancestors), `AnimationDocumentTest` /
   `AnimationCspTest` (CSP meta / shared policy), `ImageFactsRecordTest`
-  (describes), and the CI E2E additions in `run_section_actions_e2e.py`,
+  (describes), and the CI E2E additions in
   `run_geogebra_namespace_e2e.py`, `run_animations_e2e.py`,
-  `run_imagefacts_e2e.py` / `run_pages_e2e.py`.
+  `run_imagefacts_e2e.py` / `run_pages_e2e.py`; the statement-row purge is
+  verified on deploy (add a property to a classic per-kind item and reload
+  its page).

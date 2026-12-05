@@ -168,8 +168,12 @@ def edit_preview(op, base: str, api: str, title: str, text: str) -> str:
         form = resp.read().decode("utf-8", "replace")
 
     def hidden(name: str) -> str:
-        m = re.search(r'name="%s" value="([^"]*)"' % re.escape(name), form)
-        return unescape(m.group(1)) if m else ""
+        # Attribute order is not guaranteed (name, type, value…).
+        tag = re.search(r'<input\b[^>]*\bname="%s"[^>]*>' % re.escape(name), form)
+        if not tag:
+            return ""
+        value = re.search(r'\bvalue="([^"]*)"', tag.group(0))
+        return unescape(value.group(1)) if value else ""
 
     fields = {
         "wpTextbox1": text,

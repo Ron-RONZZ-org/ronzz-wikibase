@@ -200,6 +200,6 @@ invalidate the page until a manual purge.
   `doPurge()`s the item's `wikibase`-sitelinked classic page (the infobox
   consumer) and invalidates the `Item:Q` title (the template dependency
   registered by `StatementRow`).
-- CI E2E: `run_section_actions_e2e.py` creates a page whose row is hidden,
-  adds the property through `wbcreateclaim`, then re-fetches the page and
-  asserts the row appears without a manual purge.
+- Verified by the parse-level `run_e2e.py` statement-row test and, on deploy,
+  by adding a property to a classic per-kind page's item and reloading the
+  page (the row appears without a manual purge).
