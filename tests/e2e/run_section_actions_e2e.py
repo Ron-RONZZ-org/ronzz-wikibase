@@ -415,9 +415,28 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
         add_item_claim(op, api, qid, prop, value)
         html = page_get(op, base, rendered_path(title))
         if "Instance of" not in html:
+            # Diagnostics: confirm the claim landed, then a manual purge.
+            entity = api_call(op, api, {
+                "action": "wbgetentities", "ids": qid, "props": "claims", "format": "json",
+            }).get("entities", {}).get(qid, {})
+            claims = sorted((entity.get("claims") or {}).keys())
+            if prop not in claims:
+                raise FlowError(
+                    f"the claim was not saved on {qid} (want {prop}, have {claims})")
+            purge_token = csrf_token(op, api)
+            api_call(op, api, {
+                "action": "purge", "titles": title, "token": purge_token, "format": "json",
+            }, post=True)
+            after_purge = page_get(op, base, rendered_path(title))
+            if "Instance of" in after_purge:
+                raise FlowError(
+                    "{{#statement-row}} appeared only after a MANUAL purge — the "
+                    "automatic purge did not run or did not clear the parser cache")
+            table_at = after_purge.find("wikitable")
             raise FlowError(
-                "{{#statement-row}} stayed hidden after the entity property was "
-                "added — the classic page's parser cache was not purged")
+                "{{#statement-row}} stayed hidden even after a manual purge "
+                f"(claim on {qid} for {prop} is present) — snippet: "
+                + repr(after_purge[table_at:table_at + 600]))
         print("[ok] statement-row cache purged immediately after an entity property update")
     finally:
         if keep:
