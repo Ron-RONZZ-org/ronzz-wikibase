@@ -944,6 +944,13 @@ async function main() {
 				const heading = [ ...document.querySelectorAll('#mw-content-text .mw-heading') ]
 					.find((h) => h.textContent.includes('Heading after a tall float'));
 				const credits = document.querySelector('#mw-content-text .wb-table-credits');
+				const creditsToggle = credits?.querySelector('.wb-image-credits-toggle');
+				const creditsBody = credits?.querySelector('.wb-image-credits-body');
+				const creditsHidden = !!creditsBody && creditsBody.hasAttribute('hidden');
+				if (creditsToggle) {
+					creditsToggle.click();
+				}
+				const creditsHiddenAfterClick = !!creditsBody && creditsBody.hasAttribute('hidden');
 				// A narrow table centres when the block is fullscreen; the wide
 				// table above must still start at the edge and scroll.
 				const narrowBlock = [ ...document.querySelectorAll('#mw-content-text .wb-table-block') ]
@@ -971,6 +978,9 @@ async function main() {
 					creditsAfterBlock: !!block && block.nextElementSibling?.classList.contains('wb-table-credits'),
 					creditItems: credits ? credits.querySelectorAll('.wb-table-credit-item').length : 0,
 					creditText: credits ? credits.textContent : '',
+					creditsToggle: !!creditsToggle,
+					creditsHidden,
+					creditsHiddenAfterClick,
 					figureWidth: figure ? figure.getBoundingClientRect().width : -1,
 					imageWidth: image ? parseInt(image.getAttribute('width'), 10) : -1,
 					headingTop: heading ? heading.getBoundingClientRect().top : -1,
@@ -985,6 +995,13 @@ async function main() {
 				failures.push('wide wikitable is not wrapped in a horizontally scrolling .wb-table-block');
 			} else if (layout.creditsAfterBlock && layout.creditsInTable === 0 && layout.creditItems > 0) {
 				console.log(`[ok] wikitable credits moved to one paragraph after the table (${layout.creditItems} item(s))`);
+				if (!layout.creditsToggle || !layout.creditsHidden) {
+					failures.push('table credits are not collapsed behind a "Show image credits" toggle');
+				} else if (layout.creditsHiddenAfterClick) {
+					failures.push('the table-credits toggle did not reveal the credits');
+				} else {
+					console.log('[ok] table credits collapse behind a toggle and expand on click');
+				}
 			} else if (layout.creditItems === 0) {
 				console.log('[info] table-credit relocation skipped (no image facts on the test file)');
 			} else {
@@ -1694,6 +1711,38 @@ async function main() {
 
 		await page.goto(`${BASE_URL}/wiki/Special:Upload`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 		await page.waitForSelector('#mw-upload-form', { timeout: 15000 });
+
+		// Describes combobox + the conditional rights-basis field.
+		if ((await page.locator('#wpUploadDescribes').count()) === 0) {
+			failures.push('Special:Upload has no describes combobox');
+		} else {
+			console.log('[ok] Special:Upload renders the describes combobox');
+		}
+		const proprietary = await page.evaluate(() => {
+			const el = document.querySelector('.wb-rights-basis-config');
+			return el ? (el.getAttribute('data-proprietary') || '') : '';
+		});
+		if (!proprietary) {
+			failures.push('Special:Upload has no proprietary licence marker');
+		} else {
+			if (await page.locator('#wpUploadRightsBasis').isVisible()) {
+				failures.push('rights-basis field is visible with no licence selected');
+			}
+			await page.evaluate((qid) => {
+				const input = document.getElementById('wpLicense');
+				if (!input) {
+					return;
+				}
+				input.value = qid;
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			}, proprietary);
+			if (!(await page.locator('#wpUploadRightsBasis').isVisible())) {
+				failures.push('rights-basis field is hidden for the proprietary licence');
+			} else {
+				console.log('[ok] rights-basis field appears for the proprietary licence');
+			}
+		}
 
 		// Source memory ("upload another image from same author" hand-off):
 		// a wbsourcetype query param restores the user's previous source

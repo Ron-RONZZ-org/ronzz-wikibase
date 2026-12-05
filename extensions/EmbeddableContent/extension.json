@@ -1612,7 +1612,9 @@
 			"messages": [
 				"embeddablecontent-file-open-newtab",
 				"embeddablecontent-file-details",
-				"embeddablecontent-file-details-hint"
+				"embeddablecontent-file-details-hint",
+				"embeddablecontent-imagecredits-show",
+				"embeddablecontent-imagecredits-hide"
 			],
 			"targets": [
 				"desktop",

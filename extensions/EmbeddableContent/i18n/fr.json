@@ -921,5 +921,9 @@
 	"embeddablecontent-updatemediainfo-missing-page": "Aucune page média n’a été indiquée, ou elle n’existe pas.",
 	"embeddablecontent-updatemediainfo-notfound": "L’élément de métadonnées de la page média n’existe plus.",
 	"embeddablecontent-updatemediainfo-error": "L’enregistrement des métadonnées du média a échoué.",
-	"embeddablecontent-updatemediainfo-summary": "Mettre à jour les métadonnées du média"
+	"embeddablecontent-updatemediainfo-summary": "Mettre à jour les métadonnées du média",
+	"embeddablecontent-imagecredits-show": "Afficher les crédits des images",
+	"embeddablecontent-imagecredits-hide": "Masquer les crédits des images",
+	"embeddablecontent-upload-describes": "Décrit (entité sémantique)",
+	"embeddablecontent-upload-describes-help": "L’entité ou les entités sémantiques que ce fichier concerne (par exemple, la personne représentée)."
 }

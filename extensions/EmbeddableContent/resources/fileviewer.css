@@ -78,6 +78,27 @@
 	display: inline;
 }
 
+/* Table/gallery credits collapse behind a small text button (mediaopen.js).
+ * The blocks keep their existing wrappers so the relocation/tests still see
+ * .wb-table-credits / .wb-gallery-credits. */
+.wb-image-credits-toggle {
+	border: 0;
+	background: none;
+	padding: 0;
+	margin: 0;
+	color: var(--color-progressive, #3366cc);
+	font: inherit;
+	cursor: pointer;
+}
+
+.wb-image-credits-toggle:hover {
+	text-decoration: underline;
+}
+
+.wb-image-credits-body {
+	margin-top: 0.25em;
+}
+
 /* The infobox is deliberately credit/open-link free: it is a compact data
  * summary, not a content figure. */
 .wb-infobox .wb-media-open,
