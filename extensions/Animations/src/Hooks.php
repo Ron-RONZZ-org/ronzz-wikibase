@@ -26,11 +26,12 @@ use MediaWiki\Title\Title;
 final class Hooks {
 
 	/**
-	 * The unsaved document an edit-page preview is rendering. The
-	 * `{{#animation-preview}}` marker in the preview content reads it; a
-	 * normal page parse leaves it null and the function renders an error.
+	 * True while an edit-page preview is being rendered. The
+	 * `<animation-preview>` tag is internal to the preview (set by
+	 * onEditPageGetPreviewContent); a page that writes the tag directly gets
+	 * nothing.
 	 */
-	private static ?string $previewDocument = null;
+	private static bool $previewActive = false;
 
 	public function __construct(
 		private readonly Config $config,
@@ -40,15 +41,18 @@ final class Hooks {
 
 	public function onParserFirstCallInit( Parser $parser ): void {
 		$parser->setFunctionHook( 'animation', [ $this, 'renderAnimation' ] );
-		$parser->setFunctionHook( 'animation-preview', [ $this, 'renderAnimationPreview' ] );
+		// A TAG, not a #function: the tag body is the raw unsaved document,
+		// so it needs no magic word and cannot be confused with wikitext.
+		$parser->setHook( 'animation-preview', [ $this, 'renderAnimationPreview' ] );
 	}
 
 	/**
-	 * Make "Show preview" render the worksheet/animation instead of its
-	 * source. The Animation: content model is plain text, so core's preview
-	 * would show the raw HTML. Replace the preview content with a marker the
-	 * `animation-preview` function expands into a sandboxed `srcdoc` frame
-	 * carrying the SAME CSP the real frame gets from Special:AnimationFrame.
+	 * Make "Show preview" render the animation instead of its source. The
+	 * Animation: content model is plain text, so core's preview would show
+	 * the raw HTML. Replace the preview content with the internal
+	 * `<animation-preview>` tag; it renders the body in a sandboxed `srcdoc`
+	 * frame carrying the SAME CSP the real frame gets from
+	 * Special:AnimationFrame.
 	 *
 	 * @param mixed $editPage
 	 * @param mixed $content Content (replaced with WikitextContent)
@@ -68,26 +72,34 @@ final class Hooks {
 		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
 			return;
 		}
-		self::$previewDocument = $text;
-		$content = new \MediaWiki\Content\WikitextContent( '{{#animation-preview}}' );
+		self::$previewActive = true;
+		$content = new \MediaWiki\Content\WikitextContent(
+			'<animation-preview>' . $text . '</animation-preview>'
+		);
 	}
 
 	/**
-	 * The edit-page preview frame. Only valid inside a preview request (the
-	 * static is set by onEditPageGetPreviewContent); the function renders an
-	 * error if a page manages to call it outside that context.
+	 * `<animation-preview>raw document</animation-preview>` → the sandboxed
+	 * preview frame. Only valid during an edit-page preview.
 	 *
-	 * @param string ...$args unused
-	 * @return array{0:string,isHTML:true,noparse:true}
+	 * @param string|null $input the unsaved HTML document
+	 * @param array<string,string> $args unused
+	 * @param Parser $parser
+	 * @param mixed $frame unused
+	 * @return string HTML
 	 */
-	public function renderAnimationPreview( Parser $parser, ...$args ): array {
-		if ( self::$previewDocument === null ) {
-			return self::error( $parser, 'animations-preview-unavailable' );
+	public function renderAnimationPreview( $input, array $args, Parser $parser, $frame ): string {
+		if ( !self::$previewActive ) {
+			return '';
+		}
+		$text = (string)$input;
+		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
+			return '';
 		}
 		[ $width, $height ] = AnimationEmbed::resolveSize(
 			null,
 			null,
-			AnimationDocument::extractViewport( self::$previewDocument ),
+			AnimationDocument::extractViewport( $text ),
 			(int)$this->config->get( 'AnimationDefaultWidth' ),
 			(int)$this->config->get( 'AnimationDefaultHeight' )
 		);
@@ -96,8 +108,9 @@ final class Hooks {
 			(array)$this->config->get( 'AnimationScriptSources' ),
 			(array)$this->config->get( 'AnimationStyleSources' )
 		);
-		$document = AnimationDocument::withCspMeta( self::$previewDocument, $csp );
-		$iframe = Html::element( 'iframe', [
+		$document = AnimationDocument::withCspMeta( $text, $csp );
+		$parser->getOutput()->addModuleStyles( 'ext.animations' );
+		return Html::element( 'iframe', [
 			'class' => 'animation-frame animation-preview-frame',
 			'srcdoc' => $document,
 			'width' => (string)$width,
@@ -108,8 +121,6 @@ final class Hooks {
 			'frameborder' => '0',
 			'title' => 'Animation preview',
 		] );
-		$parser->getOutput()->addModuleStyles( 'ext.animations' );
-		return self::result( $iframe );
 	}
 
 	/**

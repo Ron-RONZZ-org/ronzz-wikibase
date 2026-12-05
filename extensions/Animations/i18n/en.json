@@ -23,6 +23,5 @@
 	"animations-copyembed": "Copy internal embed code",
 	"animations-copied": "Embed code copied to the clipboard.",
 	"animations-copyfailed": "Could not copy the embed code.",
-	"animations-downloadsource": "Download source",
-	"animations-preview-unavailable": "This animation preview is not available outside the edit preview."
+	"animations-downloadsource": "Download source"
 }

@@ -163,8 +163,8 @@ itself shows the frame (not the raw source) with the toolbar.
 - `resources/page.js` places the page toolbar inline in `#firstHeading`
   (fallback: below the title) and adds **Open in new tab**, which opens the
   `full=1` `Special:AnimationFrame` view.
-- `EditPageGetPreviewContent` replaces the plain-text preview with a
-  `{{#animation-preview}}` marker; the function renders the unsaved document
-  in a sandboxed `srcdoc` iframe whose CSP meta comes from
+- `EditPageGetPreviewContent` replaces the plain-text preview with the internal
+  `<animation-preview>` tag; the tag renders the unsaved document in a
+  sandboxed `srcdoc` iframe whose CSP meta comes from
   `AnimationDocument::withCspMeta` + `AnimationCsp::forConfigValues` (the
   same policy `Special:AnimationFrame` sends as a header).

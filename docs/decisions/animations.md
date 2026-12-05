@@ -153,8 +153,8 @@ would trigger quirks mode). See `docs/decisions/animation-entities.md`.
 2. **Open in new tab** links to the same `full=1` view the embed caption's
    "Open full size" uses (`Hooks` sets `wbAnimationOpenUrl`).
 3. **Show preview renders the animation.** `EditPageGetPreviewContent`
-   replaces the `text` preview with a `{{#animation-preview}}` marker; the
-   function renders the unsaved document in a sandboxed `srcdoc` iframe with
+   replaces the `text` preview with the internal `<animation-preview>` tag;
+   the tag renders the unsaved document in a sandboxed `srcdoc` iframe with
    the frame CSP injected as a `<meta>` (`AnimationDocument::withCspMeta`,
    `AnimationCsp::forConfigValues`, shared with Special:AnimationFrame). The
    marker renders an error outside a preview request.
