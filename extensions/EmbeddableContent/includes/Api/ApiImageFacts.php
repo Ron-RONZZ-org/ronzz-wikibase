@@ -10,6 +10,7 @@ use EmbeddableContent\Upload\ImageItemCreator;
 use EmbeddableContent\Upload\RightsBasisNotice;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Language\RawMessage;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 /**
@@ -133,6 +134,15 @@ class ApiImageFacts extends ApiBase {
 		if ( $rightsBasis !== null ) {
 			RightsBasisNotice::apply( $this->config, $title, $rightsBasis, $this->getUser() );
 		}
+
+		// An API upload saves (and parser-caches) the File page before this
+		// module runs, so a page that already carries {{#image-facts:}} was
+		// rendered without the item/sitelink and is cached empty. Purge it so
+		// the block reflects the facts just written.
+		$title->invalidateCache();
+		MediaWikiServices::getInstance()->getWikiPageFactory()
+			->newFromTitle( $title )
+			->doPurge();
 
 		$this->getResult()->addValue( null, 'imagefacts', [
 			'itemId' => $itemId,

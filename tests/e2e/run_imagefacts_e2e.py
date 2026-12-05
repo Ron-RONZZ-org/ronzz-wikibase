@@ -106,7 +106,7 @@ def csrf_token(op, api: str) -> str:
 
 def upload_png(op, api: str, filename: str, token: str) -> None:
     boundary = "----ronzzimagefacts" + str(int(time.time()))
-    text = "Image-facts E2E fixture (run_imagefacts_e2e.py)."
+    text = "Image-facts E2E fixture (run_imagefacts_e2e.py).\n\n{{#image-facts:}}"
 
     def field(name: str, value: str) -> bytes:
         return (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'
@@ -325,6 +325,17 @@ def main() -> int:
             "revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
         if "{{Citation exception}}" not in page_text:
             raise FlowError(f"File page lacks the citation-exception notice: {page_text[:300]!r}")
+        # The upload parser-caches the page before the item/sitelink exists.
+        # action=imagefacts must purge it so {{#image-facts:}} renders.
+        parsed = api_call(op, args.api_url, {
+            "action": "parse", "page": file_title, "prop": "text", "format": "json",
+        })
+        rendered = parsed["parse"]["text"]["*"]
+        if "Attribution" not in rendered or AUTHOR not in rendered:
+            raise FlowError(
+                "File page attribution did not render after imagefacts: "
+                f"{rendered[:500]!r}"
+            )
         image_values = claim_values(item, image)
         if not any(str(value).endswith(file_title) for value in image_values):
             raise FlowError(f"{image}: no value ends with {file_title!r}: {image_values!r}")
