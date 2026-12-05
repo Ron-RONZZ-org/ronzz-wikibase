@@ -398,7 +398,10 @@ def statement_row_cache_purge_flow(op, api: str, base: str, keep: bool) -> None:
     """An Item: property update purges the classic page's {{#statement-row:}}
     output immediately (the row was hidden at parse time)."""
     stamp = int(time.time())
-    title = f"StatementRowPurge{stamp}"
+    # {{#statement-row:}} is the classic per-kind-page infobox row; use the
+    # Source: namespace (a content namespace where the implicit sitelink
+    # resolution is the production path).
+    title = f"Source:StatementRowPurge{stamp}"
     try:
         prop = search_entity_id(op, api, "instance of", "property")
         value = search_entity_id(op, api, "person", "item")
