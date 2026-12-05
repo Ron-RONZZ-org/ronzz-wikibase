@@ -73,9 +73,13 @@ final class Hooks {
 			return;
 		}
 		self::$previewActive = true;
-		$content = new \MediaWiki\Content\WikitextContent(
-			'<animation-preview>' . $text . '</animation-preview>'
-		);
+		try {
+			$content = new \MediaWiki\Content\WikitextContent(
+				'<animation-preview>' . $text . '</animation-preview>'
+			);
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'Animations preview content failed: ' . $e->getMessage() );
+		}
 	}
 
 	/**
@@ -96,6 +100,7 @@ final class Hooks {
 		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
 			return '';
 		}
+		try {
 		[ $width, $height ] = AnimationEmbed::resolveSize(
 			null,
 			null,
@@ -121,6 +126,10 @@ final class Hooks {
 			'frameborder' => '0',
 			'title' => 'Animation preview',
 		] );
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'Animations preview render failed: ' . $e->getMessage() );
+			return Html::errorBox( 'Animation preview failed: ' . $e->getMessage() );
+		}
 	}
 
 	/**

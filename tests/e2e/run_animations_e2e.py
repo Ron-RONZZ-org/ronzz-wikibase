@@ -508,7 +508,8 @@ def check_edit_preview_renders_frame(ctx: Context) -> None:
             f"iframe={'<iframe' in preview}, "
             f"textbox={'wpTextbox1' in preview}, "
             f"previewnote={'previewnote' in preview}, "
-            f"srcdoc={'srcdoc' in preview}, len={len(preview)})")
+            f"srcdoc={'srcdoc' in preview}, len={len(preview)}); "
+            + repr(preview[:600]))
     if "Content-Security-Policy" not in preview:
         raise FlowError("the edit preview frame is missing the CSP meta")
     print("[ok] edit preview renders the animation in a sandboxed frame")
