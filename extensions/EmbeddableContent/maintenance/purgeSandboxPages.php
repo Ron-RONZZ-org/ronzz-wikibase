@@ -173,8 +173,7 @@ class PurgeSandboxPages extends Maintenance {
 		try {
 			$status = $deletePageFactory
 				->newDeletePage( $wikiPageFactory->newFromTitle( $title ), $user )
-				->setReason( $reason )
-				->deleteUnsafe( 'delete' );
+				->deleteUnsafe( $reason );
 			if ( $status->isGood() ) {
 				return true;
 			}
