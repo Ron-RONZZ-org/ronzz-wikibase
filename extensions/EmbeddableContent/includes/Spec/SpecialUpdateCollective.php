@@ -56,8 +56,8 @@ class SpecialUpdateCollective extends SpecialAddCollective {
 	protected function updateClassItemId( Item $item ): ?string {
 		$classIds = $this->itemClassIds( $item );
 		foreach ( $this->config->agentClasses() as $key => $id ) {
-			if ( $key === 'person' ) {
-				continue; // a person is UpdatePerson's domain
+			if ( in_array( $key, [ 'person', 'agent' ], true ) ) {
+				continue; // person/agent have their own Update* pages
 			}
 			if ( in_array( $id, $classIds, true ) ) {
 				return $id;

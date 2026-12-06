@@ -6,7 +6,7 @@ namespace EmbeddableContent\Flow;
 
 /**
  * The entity-mode field vocabulary of the Add* semantic-entity flow
- * (person / software / collective / fictional-character / other) — the
+ * (person / agent / software / collective / fictional-character / other) — the
  * contract the action=addsemanticentity API module accepts and the
  * discovery endpoint reports. Mirrors SourceFieldMap: the machine-facing
  * vocabulary, separate from the browser forms' own review fields.
@@ -15,7 +15,7 @@ namespace EmbeddableContent\Flow;
  */
 final class SemanticEntityFieldMap {
 
-	public const KINDS = [ 'person', 'software', 'collective', 'fictional-character', 'other' ];
+	public const KINDS = [ 'person', 'agent', 'software', 'collective', 'fictional-character', 'other' ];
 
 	public const ALL_FIELDS = [
 		'label',
@@ -86,6 +86,10 @@ final class SemanticEntityFieldMap {
 	/** kind => fields the flow accepts for it. */
 	private const KIND_FIELDS = [
 		'person' => [ 'givenName', 'familyName', 'description', 'labelLanguage', 'dateOfBirth', 'placeOfBirth', 'dateOfDeath', 'placeOfDeath', 'orcid', 'viafId', 'isni', 'wikidataId', 'openalexAuthorId', 'officialWebsite', 'affiliatedWith' ],
+		// A non-human, non-fictional agentic personality (an AI model, bot):
+		// label-driven (no given/family), with its developer, website and
+		// image. The class is fixed to the `agent` class.
+		'agent' => [ 'label', 'description', 'labelLanguage', 'alias', 'developer', 'officialWebsite', 'wikidataId' ],
 		'software' => [ 'label', 'description', 'labelLanguage', 'developer', 'license', 'programmingLanguage', 'operatingSystem', 'userInterface', 'hasUse', 'officialWebsite', 'sourceCodeRepository', 'documentationUrl', 'wikidataId', 'pageKind' ],
 		'collective' => [ 'label', 'description', 'labelLanguage', 'collectiveClass', 'parentOrganization', 'members', 'officialWebsite', 'wikidataId' ],
 		'fictional-character' => [ 'givenName', 'familyName', 'alias', 'description', 'labelLanguage', 'presentInWork' ],

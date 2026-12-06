@@ -233,6 +233,20 @@ $wgNamespacesWithSubpages[NS_SOFTWARE] = true; // Software:Name/fr static transl
 $wgContentNamespaces[] = NS_SOFTWARE;
 $wgNamespacesToBeSearchedDefault[NS_SOFTWARE] = true;
 
+// ---- Agent namespace (classic pages for Special:AddAgent items) ----
+// A non-human, non-fictional agentic personality (an AI model, chatbot, bot)
+// is a semantic item sitelinked to an Agent:<label> page — the Person:
+// pattern, with a label-driven item (no given/family name). Content
+// namespace, searchable, subpages for static translations. Mirrors the
+// production block in LocalSettings.php (see RonzzIT:Deployment/Wikibase).
+define( 'NS_AGENT', 2024 ); // free constant id
+define( 'NS_AGENT_TALK', 2025 );
+$wgExtraNamespaces[NS_AGENT] = 'Agent';
+$wgExtraNamespaces[NS_AGENT_TALK] = 'Agent_talk';
+$wgNamespacesWithSubpages[NS_AGENT] = true; // Agent:Name/fr static translations
+$wgContentNamespaces[] = NS_AGENT;
+$wgNamespacesToBeSearchedDefault[NS_AGENT] = true;
+
 // ---- Animation namespace ({{#animation:}}, extensions/Animations) ----
 // A self-contained HTML document per animation, pasted verbatim: the content
 // model is `text` so the wikitext parser never touches the page's <script> or
@@ -301,7 +315,7 @@ $wgNamespacesToBeSearchedDefault[NS_FORUM] = true;
 // in this dev/CI config; the ids are inert here. Mirrors the production
 // LocalSettings.php block (see RonzzIT:Deployment/Wikibase on the instance).
 wfLoadExtension( 'LanguageBar' );
-$wgLanguageBarNamespaces = [ 0, 12, 2000, 2002, 2008, 2010, 2012, 2014, 2016 ];
+$wgLanguageBarNamespaces = [ 0, 12, 2000, 2002, 2008, 2010, 2012, 2014, 2016, 2024 ];
 
 // ---- CodeBlockSpaces (literal spaces in <pre>/<code>, extensions/CodeBlockSpaces) ----
 // MediaWiki core's French-space armoring rewrites the space before

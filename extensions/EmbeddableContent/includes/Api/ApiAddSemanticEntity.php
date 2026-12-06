@@ -24,7 +24,7 @@ use Wikibase\Repo\WikibaseRepo;
 
 /**
  * api.php?action=addsemanticentity — the entity-mode Add* semantic-entity
- * flow (person / software / collective / fictional-character / other) for
+ * flow (person / agent / software / collective / fictional-character / other) for
  * API clients: creates or updates with the same validation, label derivation
  * and statement building as Special:AddPerson / AddSoftware / AddCollective /
  * AddFictionalCharacter, driven by SemanticEntityFieldMap. Portraits and
@@ -383,6 +383,9 @@ class ApiAddSemanticEntity extends ApiBase {
 			case 'person':
 				$person = $config->agentClasses()['person'] ?? null;
 				return $person !== null ? [ $person ] : [];
+			case 'agent':
+				$agent = $config->agentClasses()['agent'] ?? null;
+				return $agent !== null ? [ $agent ] : [];
 			case 'collective':
 				return array_values( $config->agentClasses() );
 			case 'software':
@@ -403,6 +406,7 @@ class ApiAddSemanticEntity extends ApiBase {
 		// fictional-character items create no classic page.
 		$specs = [
 			'person' => [ 'NS_PERSON', 'Person' ],
+			'agent' => [ 'NS_AGENT', 'Agent' ],
 			'collective' => [ 'NS_COLLECTIVE', 'Collective' ],
 		];
 		if ( $kind === 'software' ) {

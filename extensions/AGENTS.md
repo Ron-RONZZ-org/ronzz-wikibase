@@ -753,6 +753,21 @@ report). See `SimpleMathJax/VENDORED.md`.
   create (item-only); given/family + multi-value `present in work`
   ("Appears in", P1441); label autogen `{given} {family} (fictional
   character)`, description autogen `fictional character in {…}`.
+- **`Agent:` namespace + Special:AddAgent/UpdateAgent (2026-12)**: a
+  non-human, non-fictional agentic personality (AI model, chatbot, bot) is a
+  label-driven semantic item (`label` required; description, label language,
+  aliases, multi-value `developer`, `official website`, images, Wikidata ID)
+  with the fixed **`agent`** class (new `classes.csv` row, unaligned; joins
+  `agentClasses` so Agent: items are accepted authors) and an
+  `Agent:<label>` classic page (`Template:Agent`, the description as
+  `== Overview ==`). `Special:AddAgent` mirrors AddCollective's Wikidata
+  search → select → review → create flow; `Special:UpdateAgent` mirrors
+  UpdatePerson. The API/MCP `addsemanticentity kind=agent` follows; the field
+  contract is re-emitted/pinned. `agentProperties` config key
+  (developer/officialWebsite/image) reuses existing property rows. The
+  AddCollective class picker, `UpdateCollective` class detection,
+  AddPerson's `affiliatedWith` and the author panel's collective scope skip
+  the agent class. ADR `docs/decisions/agent-namespace.md`.
 - **Combobox autocomplete fix (follow-up)**: the entity-suggest module
   targets `.wb-entity-combobox.oo-ui-comboBoxInputWidget` (not the
   FieldLayout wrapper, whose data-ooui is a different type), reads the text

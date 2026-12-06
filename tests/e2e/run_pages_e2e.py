@@ -62,7 +62,7 @@ SCRATCH_PREFIXES = (
     "API-created page ",
 )
 SCRATCH_TS_RE = re.compile(r"(\d{10})")
-CONTENT_NAMESPACES = (0, 2000, 2002, 2008, 2010, 2012, 2014, 2016)
+CONTENT_NAMESPACES = (0, 2000, 2002, 2008, 2010, 2012, 2014, 2016, 2024)
 
 # Auxiliary items created by create_api_item() (publisher, court, license,
 # …). They have no classic page, so the page-title cleanup would miss them.
@@ -402,7 +402,7 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
         qid = m.group(1)
         assert_claim_ids(op, api, qid, special)
         return qid
-    m = re.search(r"/wiki/((?:Person|Source|Collective):[^?#]+)$", url)
+    m = re.search(r"/wiki/((?:Person|Source|Collective|Agent):[^?#]+)$", url)
     if m:
         page_title = urllib.parse.unquote(m.group(1)).replace("_", " ")
         # Record the classic page for the cleanup (the item deletion alone
@@ -542,6 +542,73 @@ def flow_manual(op, base: str, api: str, special: str, label: str, class_item: s
         fields.update(extra_fields)
     url, body = page_post(op, url, fields)
     return flow_final_item(op, base, api, url, body, f"Special:{special}/manual")
+
+
+def flow_agent_api(op, base: str, api: str, agent_class: str,
+                   developer_qid: str) -> str:
+    """action=addsemanticentity kind=agent — the machine-client path the MCP
+    tool uses: label-driven item, fixed agent class, developer/website/
+    Wikidata statements, Agent: page + sitelink."""
+    label = f"Page-flow E2E agent API {int(time.time())}"
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
+    r = api_call(op, api, {
+        "action": "addsemanticentity", "kind": "agent",
+        "label": label,
+        "description": "agent API E2E description",
+        "developer": developer_qid,
+        "officialWebsite": "https://example.org/agent-api",
+        "wikidataId": "Q42",
+        "token": token, "format": "json",
+    }, post=True)
+    semantic = r.get("semantic") or {}
+    if not semantic.get("created"):
+        raise FlowError(f"action=addsemanticentity agent failed: {r}")
+    qid = semantic.get("entityId")
+    page = semantic.get("pageTitle")
+    if not qid or not page:
+        raise FlowError(f"addsemanticentity agent returned no entity/page: {semantic}")
+    if not page.startswith("Agent:"):
+        raise FlowError(f"agent classic page is {page!r}, not an Agent: page")
+    assert_claim_ids(op, api, qid, "action=addsemanticentity agent")
+    return qid
+
+
+def flow_agent_manual(op, base: str, api: str, agent_class: str,
+                      developer_qid: str) -> str:
+    """Special:AddAgent/manual — the browser form: label, description, alias,
+    developer, website and Wikidata ID; then the Agent: page + overview."""
+    label = f"Page-flow E2E agent manual {int(time.time())}"
+    qid = flow_manual(op, base, api, "AddAgent", label, agent_class, {
+        "wpdescription": "agent manual E2E description",
+        "wpalias": "agent E2E alias",
+        "wpdeveloper": developer_qid,
+        "wpwebsite": "https://example.org/agent-manual",
+    })
+    return qid
+
+
+def flow_update_agent(op, base: str, api: str, qid: str, new_description: str) -> None:
+    """Special:UpdateAgent/<qid>: the AddAgent fields prefilled from the item;
+    a changed description updates it and the other statements survive."""
+    url, body = page_get(op, base, f"/wiki/Special:UpdateAgent/{qid}")
+    if "Update an agent" not in body:
+        raise FlowError(f"Special:UpdateAgent/{qid} did not render: {find_error(body)}")
+    label = input_value(body, "wplabel")
+    if not label:
+        raise FlowError(f"UpdateAgent/{qid} did not prefill the label: {find_error(body)}")
+    token = edit_token(body)
+    url, body = page_post(op, url, {
+        "wplabel": label,
+        "wpdescription": new_description,
+        "wpalias": input_value(body, "wpalias"),
+        "wpdeveloper": input_value(body, "wpdeveloper"),
+        "wpwebsite": input_value(body, "wpwebsite"),
+        "wpclass": input_value(body, "wpclass"),
+        "wpEditToken": token, "wpSubmit": "1",
+    })
+    if qid not in url:
+        raise FlowError(f"UpdateAgent/{qid} did not redirect to the item: {url} {find_error(body)}")
 
 
 def flow_software_manual(op, base: str, api: str, label: str, class_item: str,
@@ -5824,6 +5891,7 @@ def main() -> int:
 
     instance_of = resolve("instance of", "property")
     person_class = resolve("person", "item")
+    agent_class = resolve("agent", "item")
     scholarly_class = resolve("scholarly article", "item")
     quotation_class = resolve("quotation content", "item")
     math_class = resolve("mathematical expression", "item")
@@ -5954,6 +6022,7 @@ def main() -> int:
         place_of_death_label_prop = resolve("place of death (label)", "property")
         place_of_death_legacy_prop = resolve("place of death", "property")
         official_website_prop = resolve("official website", "property")
+        developer_prop = resolve("developer", "property")
         person_manual_label = f"Page-flow E2E person {int(time.time())}"
         person_manual = track(flow_manual(op, base, api, "AddPerson", person_manual_label,
                                           person_class, {
@@ -6089,6 +6158,43 @@ def main() -> int:
             f"Person:{derived} missing the description placeholder: {person_page[:200]!r}"
         print(f"[ok] AddPerson manual autofill -> {autofill_person}: name search prefilled "
               f"given/family, label derived, description placeholder on the page")
+
+        # 1d. Agent: (non-human, non-fictional agentic personalities) — the
+        #     API path the MCP tools use, then the AddAgent/manual form and
+        #     the UpdateAgent form. The item class is the fixed `agent` class,
+        #     and the classic page is Agent:<label>.
+        agent_api = track(flow_agent_api(op, base, api, agent_class, organization_class))
+        claims, label = entity_claims(op, api, agent_api)
+        assert first_value(claims, instance_of) == agent_class, \
+            f"{agent_api} instance-of != agent ({first_value(claims, instance_of)})"
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_api} developer statement not written"
+        assert first_value(claims, official_website_prop) == "https://example.org/agent-api", \
+            f"{agent_api} official-website statement not written"
+        assert first_value(claims, wikidata_id_prop) == "Q42", \
+            f"{agent_api} Wikidata ID statement not written"
+        assert item_sitelink_page(op, api, agent_api).startswith("Agent:"), \
+            f"{agent_api} has no Agent: sitelink"
+        agent_manual = track(flow_agent_manual(op, base, api, agent_class, organization_class))
+        claims, manual_label = entity_claims(op, api, agent_manual)
+        assert first_value(claims, instance_of) == agent_class, \
+            f"{agent_manual} instance-of != agent"
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_manual} developer statement not written"
+        page = page_wikitext(op, api, f"Agent:{manual_label}")
+        assert "{{Agent}}" in page and "== Overview ==" in page, \
+            f"Agent:{manual_label} skeleton missing: {page[:200]!r}"
+        new_agent_description = f"Updated by the agent update-flow E2E {int(time.time())}"
+        flow_update_agent(op, base, api, agent_manual, new_agent_description)
+        assert entity_descriptions(op, api, agent_manual) == new_agent_description, \
+            f"{agent_manual} description not updated"
+        claims, _ = entity_claims(op, api, agent_manual)
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_manual} developer statement lost by the update"
+        assert first_value(claims, official_website_prop) == "https://example.org/agent-manual", \
+            f"{agent_manual} official-website statement lost by the update"
+        print(f"[ok] Agent -> {agent_api} (API) + {agent_manual} (manual/update): "
+              f"agent class, Agent: page + sitelink, developer/website/Wikidata")
 
         # 2. AddSource (class-first) — DOI -> Crossref, scholarly article
         #    class fixed by the picker, harvested citation metadata, and the

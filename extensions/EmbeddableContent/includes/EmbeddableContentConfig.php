@@ -223,6 +223,20 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * Agent: item properties (Special:AddAgent): the developer/organisation
+	 * behind the agent, its official website and its image. All three reuse
+	 * existing property rows; the map keeps the key → id resolution with the
+	 * other semantic-entity kinds.
+	 *
+	 * @return array<string,string> canonical key => item id
+	 */
+	public function agentPropertyIds(): array {
+		return $this->requireStringMap( 'agentProperties', [
+			'developer', 'officialWebsite', 'image',
+		] );
+	}
+
+	/**
 	 * Event property ids: the OpenStreetMap location pair
 	 * (`location (OSM)` external-id + `location (label)` display string) read
 	 * by the `{{#osm-place:location}}` renderer. Optional, so a config
@@ -502,7 +516,7 @@ class EmbeddableContentConfig {
 	 */
 	public function agentClasses(): array {
 		return $this->requireStringMap( 'agentClasses', [
-			'person', 'organization', 'groupOfHumans',
+			'person', 'agent', 'organization', 'groupOfHumans',
 			'privateCompany', 'publicCompany', 'nonProfitOrganization',
 			'governmentalAgency', 'intergovernmentalOrganization',
 			'musicBand', 'educationalInstitution',

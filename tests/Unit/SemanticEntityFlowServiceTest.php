@@ -40,13 +40,14 @@ class SemanticEntityFlowServiceTest extends TestCase {
 			'userInterface' => 'P41', 'documentationUrl' => 'P43', 'image' => 'P63',
 		],
 		'collectiveProperties' => [ 'parentOrganization' => 'P60', 'officialWebsite' => 'P36', 'image' => 'P63' ],
+		'agentProperties' => [ 'developer' => 'P33', 'officialWebsite' => 'P36', 'image' => 'P63' ],
 		'fictionalCharacterProperties' => [ 'appearsIn' => 'P59' ],
 		'externalIds' => [
 			'wikidata' => 'P12', 'orcid' => 'P13', 'viaf' => 'P14', 'isni' => 'P15',
 			'openalexAuthor' => 'P58',
 		],
 		'citationMetadata' => [ 'givenName' => 'P25', 'familyName' => 'P26' ],
-		'agentClasses' => [ 'person' => 'Q6', 'organization' => 'Q7' ],
+		'agentClasses' => [ 'person' => 'Q6', 'agent' => 'Q24', 'organization' => 'Q7' ],
 		'fossClasses' => [ 'foss' => 'Q14' ],
 		'softwareClasses' => [ 'software' => 'Q23' ],
 		'fictionalCharacterClasses' => [ 'fictionalCharacter' => 'Q22' ],
@@ -128,6 +129,38 @@ class SemanticEntityFlowServiceTest extends TestCase {
 		$this->assertSame(
 			SemanticEntityFlowService::ERROR_NAME_REQUIRED,
 			$service->prepare( 'person', $record, true )
+		);
+	}
+
+	public function testAgentStatements(): void {
+		$service = $this->makeService();
+		$record = [
+			'label' => 'GPT-4', 'description' => 'AI model',
+			'alias' => 'GPT4, gpt-4',
+			'developer' => 'Q7',
+			'officialWebsite' => 'https://openai.com/gpt-4',
+			'wikidataId' => 'Q123',
+			'imageFileUrls' => [ 'https://example.org/File:GPT-4.png' ],
+		];
+
+		$this->assertNull( $service->prepare( 'agent', $record, true ) );
+		$this->assertSame( 'GPT-4', $service->labelFor( 'agent', $record ) );
+
+		$specs = $service->statementSpecs( 'agent', $record );
+		$this->assertSame( 'Q24', $specs['P1']->getEntityId()->getSerialization() );
+		$this->assertSame( 'Q7', $specs['P33'][0]->getEntityId()->getSerialization() );
+		$this->assertSame( 'https://openai.com/gpt-4', $specs['P36']->getValue() );
+		$this->assertSame( 'Q123', $specs['P12']->getValue() );
+		$this->assertIsArray( $specs['P63'] );
+		$this->assertSame( 'https://example.org/File:GPT-4.png', $specs['P63'][0]->getValue() );
+	}
+
+	public function testAgentRequiresALabel(): void {
+		$service = $this->makeService();
+		$record = [ 'description' => 'no label here' ];
+		$this->assertStringContainsString(
+			'agent',
+			(string)$service->prepare( 'agent', $record, true )
 		);
 	}
 

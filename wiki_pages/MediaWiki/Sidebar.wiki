@@ -15,6 +15,7 @@
 ** special:itemdisambiguation|itemdisambiguation
 ** special:entitydata|entitydata
 ** special:addperson|addperson
+** special:addagent|addagent
 ** special:addsource|addsource
 ** special:addcollective|addcollective
 ** special:addquotation|addquotation

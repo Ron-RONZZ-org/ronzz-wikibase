@@ -672,6 +672,20 @@
                         "familyName"
                     ]
                 },
+                "agent": {
+                    "fields": [
+                        "label",
+                        "description",
+                        "labelLanguage",
+                        "alias",
+                        "developer",
+                        "officialWebsite",
+                        "wikidataId"
+                    ],
+                    "requiredOnCreate": [
+                        "label"
+                    ]
+                },
                 "software": {
                     "fields": [
                         "label",

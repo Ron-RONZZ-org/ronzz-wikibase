@@ -439,7 +439,7 @@ class SpecialAddCollective extends SpecialAddExternalEntity {
 	protected function classOptions(): array {
 		$options = [];
 		foreach ( $this->config->agentClasses() as $key => $id ) {
-			if ( $key === 'person' ) {
+			if ( in_array( $key, [ 'person', 'agent' ], true ) ) {
 				continue;
 			}
 			$options[$this->msg( 'embeddablecontent-agent-class-' . $key )->text()] = $id;
