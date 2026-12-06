@@ -2009,8 +2009,14 @@ class Hooks {
 				'messageKey' => 'embeddablecontent-update-button',
 			];
 		}
+		if ( isset( $agentClasses['agent'] ) && in_array( $agentClasses['agent'], $classIds, true ) ) {
+			return [
+				'url' => SpecialPage::getTitleFor( 'UpdateAgent', $itemId )->getFullURL( $query ),
+				'messageKey' => 'embeddablecontent-update-button',
+			];
+		}
 		foreach ( $agentClasses as $key => $id ) {
-			if ( $key !== 'person' && in_array( $id, $classIds, true ) ) {
+			if ( !in_array( $key, [ 'person', 'agent' ], true ) && in_array( $id, $classIds, true ) ) {
 				return [
 					'url' => SpecialPage::getTitleFor( 'UpdateCollective', $itemId )->getFullURL( $query ),
 					'messageKey' => 'embeddablecontent-update-button',

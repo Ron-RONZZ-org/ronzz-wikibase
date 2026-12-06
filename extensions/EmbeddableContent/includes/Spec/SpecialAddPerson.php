@@ -274,7 +274,10 @@ class SpecialAddPerson extends SpecialAddExternalEntity {
 			'embeddablecontent-field-affiliatedwith',
 			array_values( array_diff(
 				array_values( $this->config->agentClasses() ),
-				[ $this->config->agentClasses()['person'] ?? '' ]
+				[
+					$this->config->agentClasses()['person'] ?? '',
+					$this->config->agentClasses()['agent'] ?? '',
+				]
 			) ),
 			true,
 			[
