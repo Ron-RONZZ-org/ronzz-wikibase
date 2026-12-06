@@ -50,6 +50,18 @@ final class WikimediaFileUrlTest extends TestCase {
 				'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Example.jpg/220px-Example.jpg',
 				'File:Example.jpg',
 			],
+			// A transcoded video/audio rendition carries the ORIGINAL file
+			// name before the rendition segment — the derivative name is not
+			// a Commons title (the lookups missed and fell back to the
+			// rate-limited server probe).
+			'upload-transcoded-video' => [
+				'https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/Video_of_watch_rotor_turning_in_automatic_wristwatch_%28with_glass_back%29_when_the_watch_is_moved_by_hand_V.2.webm/Video_of_watch_rotor_turning_in_automatic_wristwatch_%28with_glass_back%29_when_the_watch_is_moved_by_hand_V.2.webm.480p.vp9.webm',
+				'File:Video of watch rotor turning in automatic wristwatch (with glass back) when the watch is moved by hand V.2.webm',
+			],
+			'upload-transcoded-audio' => [
+				'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/2/Foo.ogg/Foo.ogg.mp3',
+				'File:Foo.ogg',
+			],
 			'upload-query' => [
 				'https://upload.wikimedia.org/wikipedia/commons/8/85/Example.jpg?download=1',
 				'File:Example.jpg',
@@ -161,6 +173,34 @@ final class WikimediaFileUrlTest extends TestCase {
 		$this->assertSame( $expected, WikimediaFileUrl::isFilePage( $url ) );
 	}
 
+	/** @return array<string,array{string,bool}> */
+	public static function transcodedProvider(): array {
+		return [
+			'video' => [
+				'https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/Foo.webm/Foo.webm.480p.vp9.webm',
+				true,
+			],
+			'audio' => [
+				'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/2/Foo.ogg/Foo.ogg.mp3',
+				true,
+			],
+			'original' => [
+				'https://upload.wikimedia.org/wikipedia/commons/8/82/Foo.webm',
+				false,
+			],
+			'thumb' => [
+				'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Example.jpg/220px-Example.jpg',
+				false,
+			],
+			'not-wikimedia' => [ 'https://example.com/transcoded/8/82/Foo.webm', false ],
+		];
+	}
+
+	/** @dataProvider transcodedProvider */
+	public function testIsTranscodedUrl( string $url, bool $expected ): void {
+		$this->assertSame( $expected, WikimediaFileUrl::isTranscodedUrl( $url ) );
+	}
+
 	public function testFileQueryUsesTheFilePageOwnWiki(): void {
 		// A `/wiki/File:X` URL is an HTML DESCRIPTION page: querying its own
 		// wiki resolves a Commons file AND a locally hosted (non-free) one —
@@ -181,6 +221,14 @@ final class WikimediaFileUrlTest extends TestCase {
 		);
 		$this->assertSame( 'https://commons.wikimedia.org/w/api.php', $query['api'] );
 		$this->assertSame( 'File:Example.jpg', $query['title'] );
+	}
+
+	public function testFileQueryResolvesATranscodedRenditionToItsOriginalTitle(): void {
+		$query = WikimediaFileUrl::fileQuery(
+			'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/2/Foo.ogg/Foo.ogg.mp3'
+		);
+		$this->assertSame( 'https://commons.wikimedia.org/w/api.php', $query['api'] );
+		$this->assertSame( 'File:Foo.ogg', $query['title'] );
 	}
 
 	public function testFileQueryIsNullForNonFileUrls(): void {

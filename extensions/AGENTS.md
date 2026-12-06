@@ -1217,6 +1217,21 @@ report). See `SimpleMathJax/VENDORED.md`.
   `UploadHooks::onUploadFormSourceDescriptors` (Special:Upload) and
   `SpecialAddExternalEntity::showForm()` (the Add\*/Update\* portrait/logo
   forms). No config/vocabulary change (svg is already allowed).
+- **Wikimedia transcoded audio/video URLs (fix)**: a downstream video/audio
+  URL (`…/transcoded/<a>/<ab>/<Name>.<ext>/<Name>.<ext>.<NNN>p.<codec>.<ext>`)
+  resolved its title to the DERIVATIVE name, so the Commons `imageinfo`
+  lookup missed and the browser fell back to the server-side probe (the
+  Wikimedia 429 again). `WikimediaFileUrl::fileTitle()` now treats
+  `/transcoded/` like `/thumb/` (`renditionName()`: the original name is the
+  segment before the rendition), and the JS `extractFileTitle()` mirrors it.
+  New `WikimediaFileUrl::isTranscodedUrl()` (JS mirror) keeps the pasted
+  rendition as the BYTES source: `resources/uploadmeta.js`
+  `resolveBytesUrl()` never substitutes the metadata's original `fileUrl`,
+  and `applyMeta()` force-corrects the destination extension to the
+  rendition's own (an `.ogg` original's `.ogg.mp3` rendition uploads as
+  `.mp3`). The dev/CI `$wgFileExtensions` gains ogg/ogv/oga/webm/mp4/m4a for
+  parity with production's TimedMediaHandler; production already allows
+  them. PHPUnit: `WikimediaFileUrlTest` (video + audio shapes, `fileQuery`).
 - **Add-flow round 3 (ADR `docs/decisions/addflow-round3.md`)**: (a)
   **Official website on AddPerson/AddCollective** — the shared P856-aligned
   `official website` URL property joins the `personProperties`/
