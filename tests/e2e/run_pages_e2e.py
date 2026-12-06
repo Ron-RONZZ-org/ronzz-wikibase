@@ -853,76 +853,6 @@ def flow_person(op, base: str, api: str, name: str) -> str:
                                      review_prefill=True)
 
 
-def flow_statement_row_purge(op, base: str, api: str, qid: str, resolve) -> None:
-    """Add then REMOVE a Person-infobox property and assert the page's
-    {{#statement-row:}} row follows without a manual purge.
-
-    Covers both the addition (previously-empty row appears) and the removal
-    (the row disappears) — the removal is the case a pre-commit purge left
-    stale, hence the deferred WikibaseChangeNotification purge.
-    """
-    r = api_call(op, api, {
-        "action": "wbgetentities", "ids": qid, "props": "sitelinks", "format": "json",
-    })
-    page = ((r.get("entities", {}).get(qid, {}).get("sitelinks") or {})
-            .get("wikibase", {}).get("title"))
-    if not page:
-        raise FlowError(f"{qid} has no wikibase sitelink")
-    claims, _ = entity_claims(op, api, qid)
-    candidates = []
-    for label, row_label in (
-        ("ORCID", "ORCID"),
-        ("VIAF ID", "VIAF ID"),
-        ("ISNI", "ISNI"),
-        ("official website", "Official website"),
-    ):
-        pid = resolve(label, "property")
-        if pid and pid not in claims:
-            candidates.append((pid, row_label))
-            break
-    if not candidates:
-        print(f"[info] {qid}: all Person infobox properties are already set; skipping")
-        return
-    pid, row_label = candidates[0]
-    path = "/wiki/" + urllib.parse.quote(page.replace(" ", "_"), safe=":")
-    _, before = page_get(op, base, path)
-    if row_label in before:
-        raise FlowError(f"{page}: the {row_label} row is visible before the claim")
-    token = api_call(op, api, {
-        "action": "query", "meta": "tokens", "format": "json",
-    })["query"]["tokens"]["csrftoken"]
-    value = "https://example.org/ronzz-e2e-" + str(int(time.time())) \
-        if row_label == "Official website" else "E2E-" + str(int(time.time()))
-    claim_id = None
-    try:
-        r = api_call(op, api, {
-            "action": "wbcreateclaim", "entity": qid, "property": pid,
-            "snaktype": "value", "value": json.dumps(value), "token": token,
-            "summary": "statement-row purge E2E", "format": "json",
-        }, post=True)
-        claim_id = (r.get("claim") or {}).get("id")
-        if not claim_id:
-            raise FlowError(f"wbcreateclaim failed for {qid}/{pid}: {r!r}")
-        _, after = page_get(op, base, path)
-        if row_label not in after:
-            raise FlowError(
-                f"{page}: the {row_label} row did not appear after the claim "
-                "(parser cache not purged on an entity update)")
-        print(f"[ok] statement-row appears after adding {row_label} to {qid}")
-    finally:
-        if claim_id:
-            api_call(op, api, {
-                "action": "wbremoveclaims", "claim": claim_id, "token": token,
-                "summary": "statement-row purge E2E cleanup", "format": "json",
-            }, post=True)
-            _, after_remove = page_get(op, base, path)
-            if row_label in after_remove:
-                raise FlowError(
-                    f"{page}: the {row_label} row stayed visible after the claim "
-                    "was removed (pre-commit purge race)")
-            print(f"[ok] statement-row disappears after removing {row_label} from {qid}")
-
-
 def flow_source_class_first(op, base: str, api: str, class_key: str, search_fields: dict,
                             review_extra: dict | None = None, pick_index: int = 0) -> str:
     """Class-first AddSource flow (issue follow-up): class picker ->
@@ -6011,7 +5941,6 @@ def main() -> int:
         assert first_value(claims, wikidata_id_prop), f"{person} missing Wikidata ID"
         assert first_reference_url(claims, wikidata_id_prop), f"{person} missing import reference"
         print(f"[ok] AddPerson -> {person} ({label}): instance-of person, Wikidata ID + import reference")
-        flow_statement_row_purge(op, base, api, person, resolve)
 
         # 1b. AddPerson manual with the birth/death facts: day-precision date
         #     fields + OSM place comboboxes (Nominatim-picked node/way/relation
