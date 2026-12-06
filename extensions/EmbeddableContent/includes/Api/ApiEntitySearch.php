@@ -54,12 +54,22 @@ class ApiEntitySearch extends ApiBase {
 		$classIds = EntityClassFilter::parseItemIds( (string)$params['classes'] );
 		// `exclude=file` drops File: page items (image/access-file entities).
 		$excludeFileItems = (string)$params['exclude'] === 'file';
+		// `namespaces=2010|2012|2024` restricts the results to items whose
+		// `wikibase` sitelink is a page in one of those namespaces (the
+		// content forms' Source field: Source:/Person:/Agent:).
+		$namespaceIds = [];
+		foreach ( explode( '|', (string)$params['namespaces'] ) as $id ) {
+			if ( ctype_digit( $id ) ) {
+				$namespaceIds[] = (int)$id;
+			}
+		}
 		$entries = $this->search->search(
 			$term,
 			(string)$params['language'],
 			$limit,
 			$classIds,
-			$excludeFileItems
+			$excludeFileItems,
+			$namespaceIds
 		);
 
 		$this->getResult()->addValue( null, 'searchinfo', [ 'search' => $term ] );
@@ -95,6 +105,15 @@ class ApiEntitySearch extends ApiBase {
 				self::PARAM_REQUIRED => false,
 				self::PARAM_DFLT => '',
 				self::PARAM_MAX_BYTES => 20,
+			],
+			// Pipe-separated namespace ids: restrict results to items whose
+			// `wikibase` sitelink is a page in one of them (the `source`
+			// combobox scope). Empty/absent = unscoped.
+			'namespaces' => [
+				self::PARAM_TYPE => 'string',
+				self::PARAM_REQUIRED => false,
+				self::PARAM_DFLT => '',
+				self::PARAM_MAX_BYTES => 200,
 			],
 			'limit' => [
 				self::PARAM_TYPE => 'limit',

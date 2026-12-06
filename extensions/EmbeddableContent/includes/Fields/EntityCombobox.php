@@ -44,6 +44,10 @@ final class EntityCombobox {
 			'cssclass' => 'wb-entity-combobox' . ( $multi ? ' wb-entity-combobox-multi' : '' ),
 			'class' => OOUIComboboxField::class,
 			'wbClasses' => array_values( array_filter( $classIds ) ),
+			// Namespace ids of the sitelink pages the search is restricted to
+			// ([] = all). The content forms' `source` field uses it to offer
+			// only Source:/Person:/Agent: entities.
+			'wbNamespaces' => [],
 			'wbExcludeFileItems' => false,
 		], $extra );
 	}

@@ -63,6 +63,12 @@
 			// same auto-infusion reason as wbClasses.
 			var excludeFile = comboData.wbExcludeFileItems === true
 				|| $el.attr( 'data-wb-exclude-file' ) === '1';
+			// A field may restrict the suggestions to entities whose sitelink
+			// is a page in given namespaces (the content forms' `source`
+			// field: Source:/Person:/Agent:). Same widget-data reason.
+			var namespaces = String(
+				comboData.wbNamespaces || $el.attr( 'data-wb-namespaces' ) || ''
+			);
 			var api = new mw.Api();
 			var pending = null;
 
@@ -108,6 +114,9 @@
 				};
 				if ( excludeFile ) {
 					params.exclude = 'file';
+				}
+				if ( namespaces ) {
+					params.namespaces = namespaces;
 				}
 				pending = api.get( params );
 				Promise.resolve( pending ).then( function ( data ) {
