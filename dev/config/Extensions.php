@@ -349,6 +349,18 @@ $wgFileExtensions[] = 'epub';
 $wgFileExtensions[] = 'djvu';
 $wgFileExtensions[] = 'txt';
 
+// ---- Audio/video parity with production (TimedMediaHandler) ----
+// Production's TimedMediaHandler auto-registers ogg/ogv/oga/flac/opus/wav/
+// webm/mp3/midi/mid/mpg/mpeg and adds mp4/m4a. The dev/CI stack does not load
+// TMH, so declare the types the transcoded-audio/video upload path accepts
+// explicitly — the URL handling and MIME maps are exercised without a player.
+foreach ( [ 'ogg', 'ogv', 'oga', 'webm', 'mp4', 'm4a' ] as $wbMediaExtension ) {
+	if ( !in_array( $wbMediaExtension, $wgFileExtensions, true ) ) {
+		$wgFileExtensions[] = $wbMediaExtension;
+	}
+}
+unset( $wbMediaExtension );
+
 // ---- Issue #35 download-mode access uploads (CI parity with production) ----
 // The access field's `download` mode uploads via UploadFromUrl, which needs
 // copy-uploads enabled + the upload_by_url right for logged-in users (the

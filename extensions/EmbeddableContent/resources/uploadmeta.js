@@ -70,16 +70,49 @@
 		if ( !segs.length ) {
 			return null;
 		}
-		var name;
-		if ( path.indexOf( '/thumb/' ) !== -1 && segs.length >= 2 ) {
-			name = segs[ segs.length - 2 ];
-		} else {
-			name = segs[ segs.length - 1 ];
-		}
+		// A /thumb/ or /transcoded/ URL is a RENDITION: the real file name
+		// is the segment before the rendition file. Mirrors the PHP
+		// renditionName().
+		var name = renditionName( segs ) || segs[ segs.length - 1 ];
 		if ( !name ) {
 			return null;
 		}
 		return decodeSegment( 'File:' + name );
+	}
+
+	/**
+	 * The original file name inside a Wikimedia rendition path
+	 * (`…/thumb/<a>/<ab>/<name>/<rendition>` or `…/transcoded/…`), or null.
+	 * Mirrors the PHP WikimediaFileUrl::renditionName().
+	 */
+	function renditionName( segs ) {
+		var kinds = [ 'thumb', 'transcoded' ];
+		for ( var i = 0; i < kinds.length; i++ ) {
+			var index = segs.indexOf( kinds[ i ] );
+			if ( index >= 2 && segs[ index - 2 ] === 'wikipedia' && segs.length > index + 3 ) {
+				return segs[ index + 3 ];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * True when the URL is a transcoded audio/video rendition. The metadata
+	 * still comes from the original file title, but the BYTES are the
+	 * rendition and its extension (not the original's) names the destination
+	 * file. Mirrors the PHP WikimediaFileUrl::isTranscodedUrl().
+	 */
+	function isTranscodedUrl( url ) {
+		var u;
+		try {
+			u = new URL( url );
+		} catch ( e ) {
+			return false;
+		}
+		if ( !isWikimediaHost( u.hostname ) ) {
+			return false;
+		}
+		return ( u.pathname || '' ).indexOf( '/transcoded/' ) !== -1;
 	}
 
 	/**
@@ -177,6 +210,12 @@
 	 * URL on any failure (the text/html guard then reports the problem).
 	 */
 	function resolveBytesUrl( url, cached ) {
+		// A transcoded rendition's metadata points at the ORIGINAL file URL;
+		// the bytes to upload are the rendition the user pasted, so never
+		// substitute the cached original here.
+		if ( isTranscodedUrl( url ) ) {
+			return Promise.resolve( url );
+		}
 		if ( cached ) {
 			return Promise.resolve( cached );
 		}
@@ -584,7 +623,13 @@
 			// stored name always matches the file's real type.
 			var normalized = normalizeDestName( meta.name );
 			if ( normalized ) {
-				var ext = extensionForMime( meta.mime ) || extensionFromUrl( meta.sourceUrl );
+				// A transcoded rendition is named after the ORIGINAL file's
+				// MIME if we ask Commons, but its bytes are the rendition —
+				// so the URL's own extension wins (an .ogg original's
+				// .ogg.mp3 rendition must be uploaded as .mp3).
+				var transcoded = isTranscodedUrl( meta.sourceUrl );
+				var ext = ( transcoded ? extensionFromUrl( meta.sourceUrl ) : '' ) ||
+					extensionForMime( meta.mime ) || extensionFromUrl( meta.sourceUrl );
 				var autoExtField = document.getElementById( 'wpUploadAutoExt' );
 				var autoExt = !!( autoExtField && autoExtField.checked );
 				var currentExt = ( normalized.match( /\.([A-Za-z0-9]+)$/ ) || [] )[ 1 ];
@@ -592,7 +637,7 @@
 					if ( ext ) {
 						normalized = normalized + '.' + ext;
 					}
-				} else if ( autoExt && ext && currentExt.toLowerCase() !== ext ) {
+				} else if ( ( autoExt || transcoded ) && ext && currentExt.toLowerCase() !== ext ) {
 					normalized = replaceNameExtension( normalized, ext );
 				}
 				name.set( normalized );
