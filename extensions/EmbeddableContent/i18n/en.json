@@ -198,6 +198,8 @@
 	"embeddablecontent-page-edit-summary": "Created the wiki page for $1",
 	"embeddablecontent-page-sitelink-edit-summary": "Linked $1 to its wiki page",
 	"embeddablecontent-page-item-create-summary": "Created the item for the wiki page $1",
+	"embeddablecontent-redirect-alias-summary": "Added $1 as an alias of $2",
+	"embeddablecontent-redirect-normalize-summary": "Normalized the redirect directive to #REDIRECT",
 	"embeddablecontent-page-item-link-summary": "Linked the wiki page $1 to its item",
 	"embeddablecontent-manual-legend": "Create the item manually",
 	"embeddablecontent-manual-link": "Create the item manually instead",

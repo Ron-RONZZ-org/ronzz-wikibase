@@ -184,6 +184,8 @@
 	"embeddablecontent-page-edit-summary": "Page wiki créée pour $1",
 	"embeddablecontent-page-sitelink-edit-summary": "A lié $1 à sa page wiki",
 	"embeddablecontent-page-item-create-summary": "Élément créé pour la page wiki $1",
+	"embeddablecontent-redirect-alias-summary": "A ajouté $1 comme alias de $2",
+	"embeddablecontent-redirect-normalize-summary": "Directive de redirection normalisée en #REDIRECT",
 	"embeddablecontent-page-item-link-summary": "A lié la page wiki $1 à son élément",
 	"embeddablecontent-manual-legend": "Créer l'élément manuellement",
 	"embeddablecontent-manual-link": "Créer l'élément manuellement à la place",

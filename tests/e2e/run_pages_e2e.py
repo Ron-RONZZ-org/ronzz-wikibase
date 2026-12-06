@@ -518,6 +518,73 @@ def flow_search_select_create(op, base: str, api: str, special: str, search_fiel
     return flow_final_item(op, base, api, url, body, f"Special:{special}")
 
 
+def item_for_page(op, api: str, title: str) -> dict | None:
+    """The item sitelinked to a wiki page, or None (wbgetentities by title)."""
+    r = api_call(op, api, {
+        "action": "wbgetentities", "sites": "wikibase", "titles": title,
+        "props": "info|labels|aliases", "format": "json", "formatversion": "2",
+    })
+    for entity in (r.get("entities") or {}).values():
+        if entity.get("id") not in (None, "-1") and "missing" not in entity:
+            return entity
+    return None
+
+
+def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
+    """#ITEMREDIRECT / #ALIASREDIRECT: create a scratch Main page target + its
+    item (the PageItemCreator hook), then a #ITEMREDIRECT page (own item +
+    normalized #REDIRECT) and a #ALIASREDIRECT page (alias on the target item,
+    no own item). Returns (target qid, item-redirect qid)."""
+    stamp = int(time.time())
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
+
+    def edit(title: str, text: str) -> None:
+        r = api_call(op, api, {
+            "action": "edit", "title": title, "text": text,
+            "token": token, "format": "json",
+        }, post=True)
+        if "edit" not in r or r["edit"].get("result") != "Success":
+            raise FlowError(f"action=edit {title} failed: {r}")
+
+    target_title = f"Page-flow E2E redirect target {stamp}"
+    edit(target_title, "Target page for the redirect-directive E2E.")
+    target = item_for_page(op, api, target_title)
+    if target is None:
+        raise FlowError(f"{target_title} has no item (PageItemCreator did not run)")
+    target_qid = target["id"]
+
+    item_redirect_title = f"Page-flow E2E item redirect {stamp}"
+    edit(item_redirect_title, f"#ITEMREDIRECT [[{target_title}]]")
+    if page_wikitext(op, api, item_redirect_title).strip() != f"#REDIRECT [[{target_title}]]":
+        raise FlowError(f"{item_redirect_title} was not normalized to #REDIRECT")
+    info = api_call(op, api, {"action": "query", "titles": item_redirect_title,
+                              "prop": "info", "format": "json"})
+    if not any("redirect" in page for page in info["query"]["pages"].values()):
+        raise FlowError(f"{item_redirect_title} is not marked as a redirect")
+    redirect = item_for_page(op, api, item_redirect_title)
+    if redirect is None:
+        raise FlowError(f"{item_redirect_title} has no item (#ITEMREDIRECT did not create one)")
+    redirect_qid = redirect["id"]
+    if redirect.get("labels", {}).get("en", {}).get("value") != item_redirect_title:
+        raise FlowError(f"{redirect_qid} label is not the redirect page title: {redirect.get('labels')}")
+
+    alias_title = f"Page-flow E2E alias redirect {stamp}"
+    edit(alias_title, f"#ALIASREDIRECT [[{target_title}]]")
+    r = api_call(op, api, {"action": "wbgetentities", "ids": target_qid,
+                           "props": "aliases", "format": "json", "formatversion": "2"})
+    aliases = r.get("entities", {}).get(target_qid, {}).get("aliases", {}).get("en", [])
+    if alias_title not in [a.get("value") for a in aliases]:
+        raise FlowError(f"{target_qid} is missing the alias {alias_title!r}: {aliases}")
+    if item_for_page(op, api, alias_title) is not None:
+        raise FlowError(f"{alias_title} got its own item; #ALIASREDIRECT must not create one")
+
+    for title in (target_title, item_redirect_title, alias_title):
+        if title not in CREATED_CLASSIC_PAGES:
+            CREATED_CLASSIC_PAGES.append(title)
+    return target_qid, redirect_qid
+
+
 def flow_manual(op, base: str, api: str, special: str, label: str, class_item: str,
                 extra_fields: dict | None = None) -> str:
     """Manual-entry fallback (issue #12): Special:<name>/manual creates from
@@ -6195,6 +6262,15 @@ def main() -> int:
             f"{agent_manual} official-website statement lost by the update"
         print(f"[ok] Agent -> {agent_api} (API) + {agent_manual} (manual/update): "
               f"agent class, Agent: page + sitelink, developer/website/Wikidata")
+
+        # 1f. Easy sitelinking redirects: #ITEMREDIRECT (own item +
+        #     normalized #REDIRECT) and #ALIASREDIRECT (alias on the target
+        #     item, no own item).
+        redirect_target, redirect_item = flow_redirect_directives(op, base, api)
+        track(redirect_target)
+        track(redirect_item)
+        print(f"[ok] redirect directives: #ITEMREDIRECT -> {redirect_item} + #REDIRECT; "
+              f"#ALIASREDIRECT -> alias on {redirect_target} (no own item)")
 
         # 2. AddSource (class-first) — DOI -> Crossref, scholarly article
         #    class fixed by the picker, harvested citation metadata, and the

@@ -260,6 +260,18 @@ class Hooks {
 		// null for $summary/$revisionRecord/$editResult (only $wikiPage, $user
 		// and $flags are populated) — typed hints throw a TypeError and the
 		// handler never runs.
+		//
+		// The easy-sitelinking redirect directives (#ITEMREDIRECT /
+		// #ALIASREDIRECT) run FIRST: a handled page is normalized to a real
+		// #REDIRECT, and the ordinary new-page item hook must be skipped (it
+		// would create a second item for an #ALIASREDIRECT page).
+		if ( \EmbeddableContent\Flow\RedirectDirectiveHandler::handle(
+			$wikiPage,
+			$user,
+			$revisionRecord
+		) ) {
+			return;
+		}
 		\EmbeddableContent\Flow\NewItemPageCreator::handle(
 			$wikiPage,
 			$user,
