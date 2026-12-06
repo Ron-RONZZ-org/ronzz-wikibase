@@ -550,6 +550,8 @@ def flow_agent_api(op, base: str, api: str, agent_class: str,
     tool uses: label-driven item, fixed agent class, developer/website/
     Wikidata statements, Agent: page + sitelink."""
     label = f"Page-flow E2E agent API {int(time.time())}"
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
     r = api_call(op, api, {
         "action": "addsemanticentity", "kind": "agent",
         "label": label,
@@ -557,8 +559,8 @@ def flow_agent_api(op, base: str, api: str, agent_class: str,
         "developer": developer_qid,
         "officialWebsite": "https://example.org/agent-api",
         "wikidataId": "Q42",
-        "format": "json",
-    })
+        "token": token, "format": "json",
+    }, post=True)
     semantic = r.get("semantic") or {}
     if not semantic.get("created"):
         raise FlowError(f"action=addsemanticentity agent failed: {r}")
