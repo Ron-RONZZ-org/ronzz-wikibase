@@ -774,6 +774,14 @@ report). See `SimpleMathJax/VENDORED.md`.
   input via `combo.$input` (no `.input` sub-widget in this OOUI), and
   queries raw + title-cased + uppercase variants of the typed text because
   the instance's `wbsearchentities` is case-sensitive (upstream T242644).
+- **Source combobox namespace scope (2026-12)**: the content forms'
+  `source` field (`Special:AddQuotation`/`AddMath`/`AddCodeSnippet` + the
+  Update siblings) suggests only items whose `wikibase` sitelink is a
+  `Source:`/`Person:`/`Agent:` page. `action=entitysearch` gains a
+  `namespaces` (pipe-separated ids) filter over the sitelink namespace; the
+  shared `EntityCombobox`/`OOUIComboboxField` carry it as `wbNamespaces` on
+  the widget data and `resources/entitysuggest.js` sends it. Typed Q-ids stay
+  accepted. ADR `docs/decisions/source-combobox-namespaces.md`.
 - **Fulltext combobox search (ADR `docs/decisions/foss-software-page-split.md`)**:
   the entity comboboxes (Add\* pages, Special:Upload, the sitelink-tab
   dialog) now query the extension's **`action=entitysearch`** module, not

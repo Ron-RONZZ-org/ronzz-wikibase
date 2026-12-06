@@ -53,6 +53,9 @@ class OOUIComboboxField extends HTMLComboboxField {
 	/** @var bool whether File: page items are excluded from the suggestions */
 	private bool $wbExcludeFileItems;
 
+	/** @var int[] sitelink namespace ids the search is restricted to ([] = all) */
+	private array $wbNamespaces;
+
 	/**
 	 * @param array<string,mixed> $params
 	 */
@@ -63,6 +66,10 @@ class OOUIComboboxField extends HTMLComboboxField {
 			static fn ( string $id ): bool => $id !== ''
 		) );
 		$this->wbExcludeFileItems = (bool)( $params['wbExcludeFileItems'] ?? false );
+		$this->wbNamespaces = array_values( array_filter(
+			array_map( 'intval', (array)( $params['wbNamespaces'] ?? [] ) ),
+			static fn ( int $id ): bool => $id > 0
+		) );
 	}
 
 	/**
@@ -111,6 +118,11 @@ class OOUIComboboxField extends HTMLComboboxField {
 		if ( $this->wbExcludeFileItems ) {
 			$widget->setAttributes( [ 'data-wb-exclude-file' => '1' ] );
 			$data['wbExcludeFileItems'] = true;
+		}
+		if ( $this->wbNamespaces !== [] ) {
+			$namespaces = implode( '|', $this->wbNamespaces );
+			$widget->setAttributes( [ 'data-wb-namespaces' => $namespaces ] );
+			$data['wbNamespaces'] = $namespaces;
 		}
 		$widget->setData( $data );
 		return $widget;
