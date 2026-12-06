@@ -356,6 +356,20 @@ class Hooks {
 	 * the Item:Q title (StatementRow registers it as a template dependency).
 	 */
 	private static function purgeStatementRowForItemId( ItemId $itemId ): void {
+		// WikibaseChangeNotification fires BEFORE the entity save is
+		// committed. A synchronous doPurge() here expires the page, then a
+		// parse inside the same request can re-cache the OLD row (observed on
+		// a claim REMOVAL). Defer to the end of the request, after the
+		// commit, so the first post-request view sees the new state.
+		\MediaWiki\Deferred\DeferredUpdates::addCallableUpdate(
+			static function () use ( $itemId ): void {
+				self::doPurgeStatementRowForItemId( $itemId );
+			},
+			\MediaWiki\Deferred\DeferredUpdates::PRESEND
+		);
+	}
+
+	private static function doPurgeStatementRowForItemId( ItemId $itemId ): void {
 		try {
 			$classic = \EmbeddableContent\Spec\ItemPageTitle::forItem(
 				$itemId->getSerialization()
