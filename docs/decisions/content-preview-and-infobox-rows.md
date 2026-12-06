@@ -196,10 +196,16 @@ invalidate the page until a manual purge.
   by an item edit.
 - `Hooks::purgeStatementRowDependents()` runs from `PageSaveComplete` (the
   UI save path) AND `Hooks::onWikibaseChangeNotification()` (the repo-side
-  hook fired for every entity save, including `wbcreateclaim`): it
-  `doPurge()`s the item's `wikibase`-sitelinked classic page (the infobox
-  consumer) and invalidates the `Item:Q` title (the template dependency
-  registered by `StatementRow`).
-- Verified by the parse-level `run_e2e.py` statement-row test and, on deploy,
-  by adding a property to a classic per-kind page's item and reloading the
-  page (the row appears without a manual purge).
+  hook fired for every entity save, including `wbcreateclaim`). The purge is
+  scheduled with `DeferredUpdates::PRESEND`: the notification fires BEFORE
+  the entity save is committed, and a synchronous `doPurge()` could let a
+  parse in the same request re-cache the OLD row. It `doPurge()`s the item's
+  `wikibase`-sitelinked classic page (the infobox consumer) and invalidates
+  the `Item:Q` title (the template dependency registered by `StatementRow`).
+- `StatementRow` also calls `ParserOutput::updateCacheExpiry( 0 )`: pages
+  using the function are uncacheable, because the parser cache (not the
+  entity lookup) was the stale layer on a claim REMOVAL. The classic infobox
+  pages are low-traffic; the purge hooks still invalidate the HTML/CDN cache.
+- Verified by the parse-level `run_e2e.py` statement-row test and on
+  production (`Person:A. Miadonna`, Q4524): add ORCID → the row appears in
+  0.42 s; remove → the row disappears in 0.38 s.

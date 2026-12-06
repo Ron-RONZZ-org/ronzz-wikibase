@@ -2796,10 +2796,13 @@ report). See `SimpleMathJax/VENDORED.md`.
   `section-auto-anchors-and-proper-name-category.md` amendment.
 - **`{{#statement-row:}}` invalidation**: the item is registered as a parser
   dependency BEFORE the data check (so adding a property to a previously
-  empty row invalidates it), and `Hooks::purgeStatementRowDependents()` runs
-  from `PageSaveComplete` + `WikibaseChangeNotification` (every entity save,
-  including `wbcreateclaim`) — `doPurge()` on the sitelinked classic page +
-  `Item:Q` title invalidation. See the
+  empty row invalidates it); `Hooks::purgeStatementRowDependents()` runs from
+  `PageSaveComplete` + `WikibaseChangeNotification`, deferred with
+  `DeferredUpdates::PRESEND` (the notification fires before the commit), and
+  `doPurge()`s the sitelinked classic page + invalidates `Item:Q`. The
+  function also marks the page uncacheable (`updateCacheExpiry(0)`) — the
+  parser cache was the stale layer on a claim removal. Verified on production
+  (add/remove ORCID on Q4524). See the
   `content-preview-and-infobox-rows.md` amendment.
 - **GeoGebra / Animations page toolbars** moved inline into the Vector 2022
   title bar and gained **Open in new tab** (GeoGebra player `full=1` sizes to
