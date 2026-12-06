@@ -94,6 +94,12 @@ final class StatementRow {
 		// purged when the property is added later. Registering only on the
 		// rendered branch left the page stale until a manual purge.
 		self::registerCacheDependency( $parser, $itemId );
+		// The row reflects LIVE entity data and the entity-change hooks fire
+		// around the save transaction; a view can otherwise serve a cached
+		// row (observed on a claim REMOVAL). Disable the parser cache for
+		// pages using {{#statement-row:}}; the classic infobox pages are
+		// low-traffic, and the purge hooks still invalidate the HTML/CDN cache.
+		$parser->getOutput()->updateCacheExpiry( 0 );
 
 		// OSM place rows: checked against the config property behind
 		// {{#osm-place:…}}, rendered by that same function.
