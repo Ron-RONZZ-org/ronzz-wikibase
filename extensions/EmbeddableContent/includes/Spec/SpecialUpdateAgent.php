@@ -48,12 +48,8 @@ class SpecialUpdateAgent extends SpecialAddAgent {
 			'description' => $this->itemDescription( $item ),
 			'labelLanguage' => $this->itemTermLanguage( $item ),
 		];
-		$aliases = [];
-		foreach ( $item->getAliases()->toTextArray() as $terms ) {
-			foreach ( $terms as $term ) {
-				$aliases[] = $term;
-			}
-		}
+		$language = $this->itemTermLanguage( $item );
+		$aliases = $item->getAliasGroups()->toTextArray()[ $language ] ?? [];
 		$record['alias'] = implode( ', ', $aliases );
 
 		$props = $this->config->agentPropertyIds();
