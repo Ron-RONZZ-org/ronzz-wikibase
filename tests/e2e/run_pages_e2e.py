@@ -584,7 +584,6 @@ def flow_agent_manual(op, base: str, api: str, agent_class: str,
         "wpalias": "agent E2E alias",
         "wpdeveloper": developer_qid,
         "wpwebsite": "https://example.org/agent-manual",
-        "wpwikidataId": "Q42",
     })
     return qid
 
@@ -605,7 +604,6 @@ def flow_update_agent(op, base: str, api: str, qid: str, new_description: str) -
         "wpalias": input_value(body, "wpalias"),
         "wpdeveloper": input_value(body, "wpdeveloper"),
         "wpwebsite": input_value(body, "wpwebsite"),
-        "wpwikidataId": input_value(body, "wpwikidataId"),
         "wpclass": input_value(body, "wpclass"),
         "wpEditToken": token, "wpSubmit": "1",
     })
