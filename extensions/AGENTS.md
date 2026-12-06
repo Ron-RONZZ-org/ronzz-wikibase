@@ -864,6 +864,19 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Instance data rights are CC BY-SA 4.0** (seed `dataRightsUrl` /
   `rdfDataRightsUrl`), matching the CC BY-SA sourced page content and
   contributor licensing.
+- **Easy-sitelinking redirect directives (2026-12)**: `#ITEMREDIRECT
+  [[Target]]` (the redirect page gets its own item, label = page title,
+  sitelinked to it) and `#ALIASREDIRECT [[Target]]` (the page title is added
+  as an alias of the target page's item, creating the target item first when
+  missing; no own item). `Spec/RedirectDirective` is the pure grammar +
+  `#REDIRECT` rewrite; `Flow/RedirectDirectiveHandler` runs the side effect
+  synchronously and queues the normalization to `#REDIRECT` as a PRESEND
+  deferred save. Hooked first in `Hooks::onPageSaveComplete`; a handled page
+  skips `PageItemCreator`. Main-namespace side effect only; idempotent.
+  `PageItemCreator::ensureItemForTitle` is the reusable create/reuse
+  primitive. The Sitelink dialog's safe Cancel action now has NO `action`
+  property (OOUI's default close; the named safe action was dead). ADR
+  `docs/decisions/redirect-directives.md`.
 - **Sitelink tab (issue follow-up)**: `SkinTemplateNavigation::Universal`
   adds a red/blue **Sitelink** tab next to Page/Discussion on every content
   page — red = not linked (click → OOUI dialog, `wbsearchentities` search or
