@@ -67,9 +67,14 @@
 		OO.inheritClass( SitelinkDialog, OO.ui.ProcessDialog );
 		SitelinkDialog.static.name = 'embeddableContentSitelink';
 		SitelinkDialog.static.title = mw.msg( 'embeddablecontent-sitelink-dialog-title' );
+		// The safe action carries NO `action` property: OOUI's default close
+		// behaviour applies only to an action-less safe action. Giving it
+		// action='cancel' and returning super.getActionProcess('cancel')
+		// left the button dead (the dialog opened but neither Link nor Cancel
+		// responded — the redirect-page sitelink report).
 		SitelinkDialog.static.actions = [
 			{ action: 'link', label: mw.msg( 'embeddablecontent-sitelink-link' ), flags: [ 'primary', 'progressive' ] },
-			{ action: 'cancel', label: mw.msg( 'embeddablecontent-sitelink-cancel' ), flags: 'safe' }
+			{ label: mw.msg( 'embeddablecontent-sitelink-cancel' ), flags: 'safe' }
 		];
 		SitelinkDialog.prototype.getBodyHeight = function () {
 			return 110;

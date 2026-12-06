@@ -184,6 +184,8 @@
 	"embeddablecontent-page-edit-summary": "Vikipaĝo kreita por $1",
 	"embeddablecontent-page-sitelink-edit-summary": "Ligis $1 al sia vikipaĝo",
 	"embeddablecontent-page-item-create-summary": "Ero kreita por la vikipaĝo $1",
+	"embeddablecontent-redirect-alias-summary": "Aldonis $1 kiel alinomon de $2",
+	"embeddablecontent-redirect-normalize-summary": "Normaligis la redirektan direktivon al #REDIRECT",
 	"embeddablecontent-page-item-link-summary": "Ligis la vikipaĝon $1 al sia ero",
 	"embeddablecontent-manual-legend": "Krei la eron permane",
 	"embeddablecontent-manual-link": "Anstataŭe krei la eron permane",
