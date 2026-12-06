@@ -588,6 +588,32 @@ def flow_agent_manual(op, base: str, api: str, agent_class: str,
     return qid
 
 
+def flow_entitysearch_namespaces(op, base: str, api: str, person_qid: str,
+                                  agent_qid: str) -> None:
+    """The content forms' Source combobox is scoped to Source:/Person:/Agent:
+    pages: the entitysearch module's namespace filter includes the Person:
+    and Agent: items with namespaces=2010|2024 and excludes them with
+    namespaces=2012 (Source only). The AddQuotation source widget carries
+    the scope in data-ooui."""
+    params = {"action": "entitysearch", "search": "Page-flow E2E",
+              "language": "en", "limit": 50, "format": "json"}
+    r = api_call(op, api, {**params, "namespaces": "2010|2024"})
+    ids = {row.get("id") for row in r.get("search", [])}
+    if person_qid not in ids or agent_qid not in ids:
+        raise FlowError(
+            f"entitysearch namespaces=2010|2024 missing {person_qid}/{agent_qid}: {sorted(ids)}")
+    r2 = api_call(op, api, {**params, "namespaces": "2012"})
+    excluded = {row.get("id") for row in r2.get("search", [])}
+    if person_qid in excluded or agent_qid in excluded:
+        raise FlowError(
+            f"entitysearch namespaces=2012 leaked {person_qid}/{agent_qid}: {sorted(excluded)}")
+    url, body = page_get(op, base, "/wiki/Special:AddQuotation")
+    if "wbNamespaces" not in body:
+        raise FlowError("Special:AddQuotation source widget is missing wbNamespaces")
+    if "2010" not in body or "2024" not in body:
+        raise FlowError("Special:AddQuotation wbNamespaces does not include Person/Agent")
+
+
 def flow_update_agent(op, base: str, api: str, qid: str, new_description: str) -> None:
     """Special:UpdateAgent/<qid>: the AddAgent fields prefilled from the item;
     a changed description updates it and the other statements survive."""
@@ -6195,6 +6221,13 @@ def main() -> int:
             f"{agent_manual} official-website statement lost by the update"
         print(f"[ok] Agent -> {agent_api} (API) + {agent_manual} (manual/update): "
               f"agent class, Agent: page + sitelink, developer/website/Wikidata")
+
+        # 1e. The content forms' Source combobox is scoped to Source:/Person:/
+        #     Agent: sitelink namespaces (the Q2413 report: a `document`
+        #     source item was suggested for a quotation's source).
+        flow_entitysearch_namespaces(op, base, api, autofill_person, agent_api)
+        print("[ok] entitysearch namespace scope: Person:/Agent: included, Source-only excluded; "
+              "AddQuotation source widget carries wbNamespaces")
 
         # 2. AddSource (class-first) — DOI -> Crossref, scholarly article
         #    class fixed by the picker, harvested citation metadata, and the
