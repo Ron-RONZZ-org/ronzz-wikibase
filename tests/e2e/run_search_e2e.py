@@ -128,13 +128,18 @@ def search_html(op, base: str, term: str) -> str:
         body = e.read().decode("utf-8", "replace")
         import re as _re
         title = _re.search(r'<title>(.*?)</title>', body, _re.S)
-        err = _re.search(
-            r'<div class="mw-message-box[^>]*>(.*?)</div>', body, _re.S)
+        window = ''
+        for marker in ('<div class="mw-message-box', 'errorbox', 'Exception', 'Stack trace'):
+            idx = body.find(marker)
+            if idx >= 0:
+                window = body[max(0, idx - 100): idx + 4000]
+                break
+        if not window:
+            window = body[1200:7000]
         raise SearchError(
             f"Special:Search HTTP {e.code} for {term!r}: "
             f"title={(title.group(1).strip() if title else '?')!r} "
-            f"error={(err.group(1).strip()[:800] if err else '?')!r} "
-            f"head={body[:1200]!r}") from None
+            f"window={window!r}") from None
 
 
 def diagnose_search(html: str, qid: str) -> str:
