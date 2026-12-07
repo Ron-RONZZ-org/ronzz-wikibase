@@ -83,7 +83,8 @@ final class ImageItemCreator {
 		?string $authorEntity = null,
 		?string $sourceEntity = null,
 		string $sourceText = '',
-		string $rightsBasis = ''
+		string $rightsBasis = '',
+		string $describes = ''
 	): ?string {
 		$classes = $config->imageClasses();
 		$classItemId = $classes['image'] ?? null;
@@ -118,7 +119,8 @@ final class ImageItemCreator {
 						$authorEntity,
 						$sourceEntity,
 						$sourceText,
-						$rightsBasis
+						$rightsBasis,
+						$describes
 					);
 					WikibaseRepo::getEntityStore()->saveEntity( $item, $editSummary, $user, EDIT_UPDATE );
 				}
@@ -172,7 +174,8 @@ final class ImageItemCreator {
 			$authorEntity,
 			$sourceEntity,
 			$sourceText,
-			$rightsBasis
+			$rightsBasis,
+			$describes
 		);
 
 		WikibaseRepo::getEntityStore()->saveEntity( $item, $editSummary, $user, EDIT_UPDATE );
@@ -202,7 +205,8 @@ final class ImageItemCreator {
 		?string $authorEntity = null,
 		?string $sourceEntity = null,
 		string $sourceText = '',
-		string $rightsBasis = ''
+		string $rightsBasis = '',
+		string $describes = ''
 	): void {
 		$entity = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $itemId ) );
 		if ( !$entity instanceof Item ) {
@@ -220,7 +224,8 @@ final class ImageItemCreator {
 			$authorEntity,
 			$sourceEntity,
 			$sourceText,
-			$rightsBasis
+			$rightsBasis,
+			$describes
 		);
 		$description = trim( $description );
 		if ( $description !== '' ) {
@@ -256,7 +261,8 @@ final class ImageItemCreator {
 		?string $authorEntity = null,
 		?string $sourceEntity = null,
 		string $sourceText = '',
-		string $rightsBasis = ''
+		string $rightsBasis = '',
+		string $describes = ''
 	): void {
 		$props = $config->imagePropertyIds();
 		$provenance = $config->provenancePropertyIds();
@@ -322,6 +328,13 @@ final class ImageItemCreator {
 			'sourceEntity' => [
 				$provenance['source'] ?? null,
 				array_values( array_filter( [ self::itemIdValue( $sourceEntityId ) ] ) ),
+			],
+			'describes' => [
+				$config->describesPropertyId(),
+				array_values( array_filter( array_map(
+					static fn ( string $id ): ?EntityIdValue => self::itemIdValue( $id ),
+					self::normalizeItemIds( $describes )
+				) ) ),
 			],
 		];
 		$clear = array_fill_keys( $clearFields, true );

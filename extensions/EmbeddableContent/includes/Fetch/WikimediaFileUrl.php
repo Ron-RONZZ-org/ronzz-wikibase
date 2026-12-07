@@ -50,6 +50,7 @@ final class WikimediaFileUrl {
 	 *  - /wiki/Special:FilePath/X.jpg
 	 *  - upload.wikimedia.org/wikipedia/commons/…/X.jpg          (original)
 	 *  - upload.wikimedia.org/wikipedia/commons/thumb/…/X.jpg/220px-X.jpg
+	 *  - upload.wikimedia.org/wikipedia/commons/transcoded/…/X.webm/X.webm.480p.vp9.webm
 	 *
 	 * The `upload.wikimedia.org/wikipedia/<lang>/…` paths (locally-hosted
 	 * non-free files) are NOT resolved here — the Commons API query would
@@ -74,22 +75,57 @@ final class WikimediaFileUrl {
 		$host = strtolower( (string)( $parts['host'] ?? '' ) );
 		if ( $host === 'upload.wikimedia.org' || str_ends_with( $host, '.upload.wikimedia.org' ) ) {
 			// The image CDN: …/wikipedia/commons/…/X.jpg — the LAST path
-			// segment is the file name (with .jpg extension); a /thumb/ URL
-			// carries the real name in the SECOND-TO-LAST segment
-			// (…/X.jpg/220px-X.jpg).
-			if ( strpos( $path, '/thumb/' ) !== false ) {
-				$segments = array_values( array_filter( explode( '/', $path ) ) );
-				$name = count( $segments ) >= 2 ? $segments[count( $segments ) - 2] : null;
-			} else {
-				$name = basename( $path );
-			}
-			if ( $name === null || $name === '' ) {
+			// segment is the file name (with .jpg extension). A /thumb/ or
+			// /transcoded/ URL is a RENDITION: the real name is the segment
+			// before the rendition file (…/X.jpg/220px-X.jpg,
+			// …/X.webm/X.webm.480p.vp9.webm). Without this, a transcoded
+			// video URL resolved to its derivative name, the Commons
+			// imageinfo lookup missed, and the server-side fallback probe
+			// drew Wikimedia's rate limit.
+			$segments = array_values( array_filter( explode( '/', $path ) ) );
+			$name = self::renditionName( $segments ) ?? basename( $path );
+			if ( $name === '' ) {
 				return null;
 			}
 			return self::normalizeTitle( 'File:' . self::decodeSegment( $name ) );
 		}
 
 		return null;
+	}
+
+	/**
+	 * The original file name inside a Wikimedia rendition path
+	 * (`…/thumb/<a>/<ab>/<name>/<rendition>` or `…/transcoded/…`), or null
+	 * when the path is not a rendition.
+	 *
+	 * @param string[] $segments non-empty path segments
+	 */
+	private static function renditionName( array $segments ): ?string {
+		foreach ( [ 'thumb', 'transcoded' ] as $kind ) {
+			$index = array_search( $kind, $segments, true );
+			// The CDN shape is wikipedia/<repo>/<kind>/<a>/<ab>/<name>/<rendition>.
+			if ( $index !== false && $index >= 2
+				&& ( $segments[$index - 2] ?? '' ) === 'wikipedia'
+				&& isset( $segments[$index + 3] )
+			) {
+				return $segments[$index + 3];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * True when the URL is a transcoded audio/video rendition (the
+	 * `/transcoded/…` CDN shape). The metadata still comes from the original
+	 * file title, but the BYTES are the rendition and its extension (not the
+	 * original's) names the destination file.
+	 */
+	public static function isTranscodedUrl( string $url ): bool {
+		if ( !self::isWikimediaHost( $url ) ) {
+			return false;
+		}
+		$path = (string)( parse_url( $url, PHP_URL_PATH ) ?? '' );
+		return preg_match( '#/transcoded/#', $path ) === 1;
 	}
 
 	/**

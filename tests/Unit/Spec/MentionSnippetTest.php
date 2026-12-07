@@ -56,6 +56,20 @@ class MentionSnippetTest extends TestCase {
 		$this->assertSame( 'Proper name', MentionSnippet::PROPER_NAME_CATEGORY );
 	}
 
+	public function testAncestorPrefixedTitlesAreNearestFirst(): void {
+		$this->assertSame(
+			[ 'Riemann integral/Practice', 'Riemann integral' ],
+			MentionSnippet::ancestorPrefixedTitles( 'Riemann integral/Practice/Numerical integration with Python' )
+		);
+		$this->assertSame(
+			[ 'Help:Contributing' ],
+			MentionSnippet::ancestorPrefixedTitles( 'Help:Contributing/links' )
+		);
+		$this->assertSame( [], MentionSnippet::ancestorPrefixedTitles( 'Permutation' ) );
+		// A trailing slash never produces an empty or namespace-only ancestor.
+		$this->assertSame( [ 'A/B/C', 'A/B', 'A' ], MentionSnippet::ancestorPrefixedTitles( 'A/B/C/' ) );
+	}
+
 	public function testCapitalizeMainNamespacePageName(): void {
 		$this->assertSame( 'Classical mechanics', MentionSnippet::capitalizePrefixedTitle( 'classical mechanics', true ) );
 		$this->assertSame( 'Permutation', MentionSnippet::capitalizePrefixedTitle( 'permutation', true ) );

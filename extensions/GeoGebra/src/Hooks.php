@@ -264,6 +264,41 @@ final class Hooks {
 	}
 
 	/**
+	 * Make "Show preview" render the worksheet instead of the raw commands.
+	 * The GeoGebra: content model is plain text, so core's preview would show
+	 * the command source; replace it with the `<geogebra>` tag, which renders
+	 * through the same sandboxed player the article/embed surfaces use.
+	 *
+	 * @param mixed $editPage
+	 * @param mixed $content Content (replaced with WikitextContent)
+	 */
+	public static function onEditPageGetPreviewContent( $editPage, &$content ): void {
+		if ( !$editPage instanceof \MediaWiki\EditPage\EditPage ) {
+			return;
+		}
+		$title = $editPage->getTitle();
+		if ( $title === null || $title->getNamespace() !== GeoGebraNamespaces::id() ) {
+			return;
+		}
+		if ( !$content instanceof TextContent ) {
+			return;
+		}
+		$text = $content->getText();
+		if ( trim( $text ) === '' ) {
+			return;
+		}
+		$config = MediaWikiServices::getInstance()->getMainConfig();
+		if ( !$config->get( 'GeoGebraEnableCommands' ) ) {
+			return;
+		}
+		[ $width, $height ] = self::sizeFromArgs( [], $config );
+		$content = new \MediaWiki\Content\WikitextContent(
+			'<geogebra width="' . $width . '" height="' . $height . '">' . "\n"
+			. $text . "\n" . '</geogebra>'
+		);
+	}
+
+	/**
 	 * Show a `GeoGebra:` page as the interactive applet (Edit and action=raw
 	 * keep the raw commands).
 	 *
@@ -315,10 +350,23 @@ final class Hooks {
 		}
 
 		$iframe = Html::element( 'iframe', $attribs );
+		// The player's `full=1` mode sizes the applet to the whole tab.
+		$openUrl = $attribs['src']
+			. ( str_contains( $attribs['src'], '?' ) ? '&' : '?' ) . 'full=1';
 		$toolbar = Html::rawElement(
-			'div',
-			[ 'class' => 'geogebra-page-toolbar' ],
+			'span',
+			[ 'class' => 'geogebra-page-toolbar', 'id' => 'wb-geogebra-page-toolbar' ],
 			Html::element(
+				'a',
+				[
+					'id' => 'wb-geogebra-open-newtab',
+					'class' => 'mw-ui-button',
+					'href' => $openUrl,
+					'target' => '_blank',
+					'rel' => 'noopener noreferrer',
+				],
+				wfMessage( 'geogebra-page-opennewtab' )->text()
+			) . ' ' . Html::element(
 				'button',
 				[
 					'id' => 'wb-geogebra-copy-embed',

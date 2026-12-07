@@ -352,21 +352,29 @@ abstract class SpecialAddContentItem extends SpecialPage {
 		// group or other agent — so its suggestions are scoped to the
 		// instance's agent classes. Without the scope, typing a name suggested
 		// every item on the instance (e.g. a `document` source item such as
-		// Q2413). The `source` field stays unscoped: it points at a source,
-		// not an agent.
+		// Q2413). The `source` field points at a work or the person/agent
+		// who said it, so its suggestions are restricted to items whose
+		// `wikibase` sitelink is a Source:/Person:/Agent: page (the
+		// namespace filter on action=entitysearch); typed Q-ids still work.
 		$agentClassIds = array_values( $this->config->agentClasses() );
+		$sourceNamespaces = array_values( array_filter( [
+			defined( 'NS_SOURCE' ) ? NS_SOURCE : null,
+			defined( 'NS_PERSON' ) ? NS_PERSON : null,
+			defined( 'NS_AGENT' ) ? NS_AGENT : null,
+		], static fn ( $id ): bool => $id !== null ) );
 		$entityCombobox = static function (
 			string $messageKey,
 			bool $required,
 			bool $multi = false,
-			array $classIds = []
+			array $classIds = [],
+			array $extra = []
 		): array {
-			return EntityCombobox::spec( $messageKey, $classIds, $multi, [
+			return EntityCombobox::spec( $messageKey, $classIds, $multi, array_merge( [
 				'required' => $required,
 				'help-message' => $multi
 					? 'embeddablecontent-entityid-multiple-hint'
 					: 'embeddablecontent-add-entityid-help',
-			] );
+			], $extra ) );
 		};
 		// Author-name panel ("adopt the AddSource logic"): paste the author
 		// names, click Search and confirm every match before saving. The
@@ -410,7 +418,13 @@ abstract class SpecialAddContentItem extends SpecialPage {
 				'type' => 'url',
 				'label-message' => 'embeddablecontent-add-sourceurl',
 			],
-			'source' => $entityCombobox( 'embeddablecontent-add-source', false, true ),
+			'source' => $entityCombobox(
+				'embeddablecontent-add-source',
+				false,
+				true,
+				[],
+				[ 'wbNamespaces' => $sourceNamespaces ]
+			),
 			'date' => [
 				'type' => 'text',
 				'label-message' => 'embeddablecontent-add-date',

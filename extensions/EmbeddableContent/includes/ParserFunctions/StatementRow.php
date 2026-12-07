@@ -89,6 +89,18 @@ final class StatementRow {
 			return self::emptyResult();
 		}
 
+		// Register the item as a parser-cache dependency BEFORE the data
+		// check: a row hidden because the property was empty must still be
+		// purged when the property is added later. Registering only on the
+		// rendered branch left the page stale until a manual purge.
+		self::registerCacheDependency( $parser, $itemId );
+		// The row reflects LIVE entity data and the entity-change hooks fire
+		// around the save transaction; a view can otherwise serve a cached
+		// row (observed on a claim REMOVAL). Disable the parser cache for
+		// pages using {{#statement-row:}}; the classic infobox pages are
+		// low-traffic, and the purge hooks still invalidate the HTML/CDN cache.
+		$parser->getOutput()->updateCacheExpiry( 0 );
+
 		// OSM place rows: checked against the config property behind
 		// {{#osm-place:…}}, rendered by that same function.
 		// The nested value renderer carries the explicit entity through
@@ -101,7 +113,6 @@ final class StatementRow {
 			if ( !self::osmHasData( $config, $entity, $which ) ) {
 				return self::emptyResult();
 			}
-			self::registerCacheDependency( $parser, $itemId );
 			$value = '{{#osm-place:' . $which
 				. ( $explicit !== '' ? '|' . $explicit : '' ) . '}}';
 			return self::row( $label, $value );
@@ -133,7 +144,6 @@ final class StatementRow {
 			return self::emptyResult();
 		}
 
-		self::registerCacheDependency( $parser, $itemId );
 		return self::row( $label, '{{#statements:' . $propertyId . $from . '}}' );
 	}
 

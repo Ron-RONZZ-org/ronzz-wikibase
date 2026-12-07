@@ -10,6 +10,22 @@
 	margin: 4px 0 12px;
 }
 
+/* Inline in the Vector 2022 title bar (resources/page.js): the same small
+ * fixed size as the File:/classic content-page toolbars. */
+.animation-page-toolbar.animation-title-toolbar {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 6px;
+	margin: 0 0 0 10px;
+	vertical-align: middle;
+	font-size: 0.8rem;
+}
+
+.animation-page-toolbar.animation-title-toolbar .animation-toolbar-btn {
+	font-size: 1em;
+	padding: 2px 8px;
+}
+
 .animation-toolbar-btn {
 	border: 1px solid var(--border-color-base, #a2a9b1);
 	background: var(--background-color-neutral-subtle, #f8f9fa);

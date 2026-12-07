@@ -1,5 +1,10 @@
 {
   "pages": {
+    "MediaWiki:Addagent": {
+      "revid": 22671,
+      "sha256": "d3e039d4537a6bdbf3419b6d760558d77f512da5a7dc51bc924fcf55bf10b650",
+      "synced_at": "2026-12-06T12:58:11+00:00"
+    },
     "MediaWiki:Addcodesnippet": {
       "revid": 333,
       "sha256": "6232047154b672374a86e882f9685b3f2f3206a0943cfeeea51131bec46d5844",
@@ -101,14 +106,19 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "MediaWiki:Sidebar": {
-      "revid": 8773,
-      "sha256": "d84c3b0debd5ea69f8c47f6820cbb0641482e81a775858a8faaeadf61ae628d0",
-      "synced_at": "2026-10-17T12:18:01+00:00"
+      "revid": 22672,
+      "sha256": "4eb83d7fa22cc57b325caaaa73c0021b2eb380e88b3c43e48e4c24a06504bc6b",
+      "synced_at": "2026-12-06T12:58:11+00:00"
     },
     "MediaWiki:Toolbox": {
       "revid": 5,
       "sha256": "37f29eac4a11290a8a603234ead53ececd04906dcd6cca7b461bebe17513547e",
       "synced_at": "2026-10-17T12:18:01+00:00"
+    },
+    "Template:Agent": {
+      "revid": 22673,
+      "sha256": "b76b419f25d48aef9cd4f83c847cb90d40dc86d5bbc6894b0b191f5dfd278ba3",
+      "synced_at": "2026-12-06T13:08:18+00:00"
     },
     "Template:Anchor": {
       "revid": 10589,
@@ -466,6 +476,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-11-30T06:17:53+00:00",
+  "updated": "2026-12-06T13:08:18+00:00",
   "version": 1
 }

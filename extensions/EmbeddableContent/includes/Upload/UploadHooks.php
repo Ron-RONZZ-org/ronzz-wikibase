@@ -179,6 +179,23 @@ final class UploadHooks {
 			'label-message' => 'embeddablecontent-upload-source-text',
 			'maxlength' => 500,
 		];
+		// Describes: the semantic entity/entities the file depicts
+		// (`describes`, the same P921-aligned property the math/works use).
+		// Multi-value: one statement per selected item.
+		if ( self::config()->describesPropertyId() !== null ) {
+			$descriptor['UploadDescribes'] = EntityCombobox::spec(
+				'embeddablecontent-upload-describes',
+				[],
+				true,
+				[
+					'id' => 'wpUploadDescribes',
+					'section' => 'description',
+					'cssclass' => 'wb-entity-combobox wb-entity-combobox-multi wb-upload-describes',
+					'help-message' => 'embeddablecontent-upload-describes-help',
+					'wbExcludeFileItems' => true,
+				]
+			);
+		}
 		$descriptor['UploadLicenseInfo'] = [
 			'type' => 'text',
 			'section' => 'description',
@@ -310,6 +327,12 @@ final class UploadHooks {
 			$descriptor['UploadLicenseInfo'],
 			$record['licenseInfo']
 		);
+		if ( isset( $descriptor['UploadDescribes'] ) ) {
+			$descriptor['UploadDescribes'] = $set(
+				$descriptor['UploadDescribes'],
+				$record['describes'] ?? ''
+			);
+		}
 
 		$notice = [
 			'ReuploadPrefill' => [
@@ -711,7 +734,8 @@ final class UploadHooks {
 			$author['entity'] !== '' ? $author['entity'] : null,
 			$source['entity'] !== '' ? $source['entity'] : null,
 			$source['text'],
-			$rightsBasis
+			$rightsBasis,
+			trim( (string)$request->getVal( 'wpUploadDescribes', '' ) )
 		);
 		if ( $rightsBasis !== '' ) {
 			RightsBasisNotice::apply( self::config(), $title, $rightsBasis, $user );

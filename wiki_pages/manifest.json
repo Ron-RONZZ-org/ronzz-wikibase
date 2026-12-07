@@ -2,6 +2,10 @@
   "wiki": "https://wikibase.ronzz.org",
   "pages": [
     {
+      "title": "MediaWiki:Addagent",
+      "path": "MediaWiki/Addagent.wiki"
+    },
+    {
       "title": "MediaWiki:Addcodesnippet",
       "path": "MediaWiki/Addcodesnippet.wiki"
     },
@@ -89,6 +93,10 @@
     {
       "title": "MediaWiki:Toolbox",
       "path": "MediaWiki/Toolbox.wiki"
+    },
+    {
+      "title": "Template:Agent",
+      "path": "Template/Agent.wiki"
     },
     {
       "title": "Template:Anchor",

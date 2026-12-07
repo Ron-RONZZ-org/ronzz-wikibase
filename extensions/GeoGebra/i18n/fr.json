@@ -28,6 +28,7 @@
 	"geogebra-commands-frame-forbidden": "Vous ne pouvez pas lire cette page GeoGebra.",
 	"geogebra-commands-frame-model": "Le modèle de contenu « $1 » de la page GeoGebra n’est pas du texte.",
 	"geogebra-commands-frame-too-long": "Les commandes GeoGebra sont trop longues (limite : $1 octets).",
+	"geogebra-page-opennewtab": "Ouvrir dans un nouvel onglet",
 	"geogebra-page-copyembed": "Copier le code d’intégration",
 	"geogebra-page-opencommands": "Ouvrir les commandes",
 	"geogebra-page-copied": "Code d’intégration copié.",

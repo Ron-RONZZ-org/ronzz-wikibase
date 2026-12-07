@@ -165,6 +165,30 @@ final class AnimationDocumentTest extends TestCase {
 		$this->assertStringStartsWith( '<style id="wb-animation-center">', $out );
 	}
 
+	public function testCspMetaIsInsertedBeforeTheHeadEnd(): void {
+		$out = AnimationDocument::withCspMeta(
+			'<!DOCTYPE html><html><head><title>x</title></head><body>y</body></html>',
+			"default-src 'none'; script-src 'unsafe-inline'"
+		);
+		$this->assertStringContainsString( 'id="wb-animation-csp"', $out );
+		$this->assertStringContainsString(
+			'content="default-src &apos;none&apos;; script-src &apos;unsafe-inline&apos;"',
+			$out
+		);
+		$this->assertLessThan( strpos( $out, '</head>' ), strpos( $out, 'wb-animation-csp' ) );
+	}
+
+	public function testCspMetaIsIdempotent(): void {
+		$once = AnimationDocument::withCspMeta( '<html><head></head></html>', "default-src 'none'" );
+		$twice = AnimationDocument::withCspMeta( $once, "default-src 'none'" );
+		$this->assertSame( $once, $twice );
+	}
+
+	public function testCspMetaAddsAHeadToAHeadlessDocument(): void {
+		$out = AnimationDocument::withCspMeta( '<html><body>x</body></html>', "default-src 'none'" );
+		$this->assertStringContainsString( '<head><meta id="wb-animation-csp"', $out );
+	}
+
 	public function testMetadataBeyondTheHeadLimitIsIgnored(): void {
 		$padding = str_repeat( 'x', AnimationDocument::HEAD_LIMIT );
 		$this->assertNull(

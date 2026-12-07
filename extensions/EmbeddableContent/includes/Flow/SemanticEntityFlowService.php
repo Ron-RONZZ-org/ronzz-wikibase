@@ -308,6 +308,39 @@ final class SemanticEntityFlowService {
 				}
 				break;
 
+			case 'agent':
+				$agent = $this->config->agentPropertyIds();
+				$agentClass = $this->config->agentClasses()['agent'] ?? null;
+				if ( $agentClass !== null ) {
+					$specs[$this->config->instanceOfPropertyId()] = new EntityIdValue( new ItemId( $agentClass ) );
+				}
+				foreach ( $this->splitItemIds( (string)( $record['developer'] ?? '' ) ) as $id ) {
+					if ( isset( $agent['developer'] ) ) {
+						$specs[$agent['developer']][] = new EntityIdValue( new ItemId( $id ) );
+					}
+				}
+				$website = trim( (string)( $record['officialWebsite'] ?? '' ) );
+				if ( $website !== '' && isset( $agent['officialWebsite'] ) ) {
+					$specs[$agent['officialWebsite']] = new StringValue( $website );
+				}
+				$wikidata = trim( (string)( $record['wikidataId'] ?? '' ) );
+				$wikidataProp = $this->config->externalIdPropertyIds()['wikidata'] ?? null;
+				if ( $wikidata !== '' && $wikidataProp !== null ) {
+					$specs[$wikidataProp] = new StringValue( $wikidata );
+				}
+				$imageUrls = $this->imageUrls( $record );
+				if ( ( $imageUrls !== [] || array_key_exists( 'imageFileUrls', $record ) )
+					&& isset( $agent['image'] )
+				) {
+					$specs[$agent['image']] = $imageUrls === []
+						? []
+						: array_map(
+							static fn ( string $url ): StringValue => new StringValue( $url ),
+							$imageUrls
+						);
+				}
+				break;
+
 			case 'software':
 				$foss = $this->config->fossPropertyIds();
 				// The item class FOLLOWS the page kind (FOSS:/Software: split):

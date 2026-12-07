@@ -157,6 +157,10 @@ CLASS_KINDS = {
 # Issue #7: agent classes (AddPerson / AddCollective).
 AGENT_CLASS_KINDS = {
     "person": "person",
+    # Non-human, non-fictional agentic personalities (AI models, bots) —
+    # the Special:AddAgent / Agent: namespace class. Unaligned on purpose:
+    # a Wikidata "agent" class would infer over-broadly during harvesting.
+    "agent": "agent",
     "organization": "organization",
     "group of humans": "groupOfHumans",
     # Common collective classes (AddCollective class picker + harvest
@@ -304,6 +308,15 @@ SOURCE_PROPERTY_KINDS = {
 }
 
 # Issue #26: FOSS software properties (Special:AddSoftware statements).
+# Agent: items (Special:AddAgent): the developer/organisation behind the
+# agent, its official website and its image. All three reuse existing
+# property rows (no new vocabulary).
+AGENT_PROPERTY_KINDS = {
+    "developer": "developer",
+    "official website": "officialWebsite",
+    "image": "image",
+}
+
 FOSS_PROPERTY_KINDS = {
     "developer": "developer",
     "license": "license",
@@ -588,6 +601,11 @@ def build_config(
         if label in property_ids:
             person_props[key] = property_ids[label]
 
+    agent_props: dict[str, str] = {}
+    for label, key in AGENT_PROPERTY_KINDS.items():
+        if label in property_ids:
+            agent_props[key] = property_ids[label]
+
     event_props: dict[str, str] = {}
     for label, key in EVENT_PROPERTY_KINDS.items():
         if label in property_ids:
@@ -671,6 +689,7 @@ def build_config(
         "externalIds": external_ids,
         "citationMetadata": citation_metadata,
         "personProperties": person_props,
+        "agentProperties": agent_props,
         "eventProperties": event_props,
         "collectiveProperties": collective_props,
         "formatterUrl": property_ids.get("formatter URL"),

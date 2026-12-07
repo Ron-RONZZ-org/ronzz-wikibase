@@ -183,3 +183,29 @@ Two ordered steps:
   already behaved that way).
 - The template migration is a one-off, idempotent, unit-tested tool; future
   templates use `{{#statement-row:}}` directly.
+
+## Amendment (2026-12): immediate cache invalidation
+
+`StatementRow` used to register the item as a parser-cache dependency only
+on the branch that RENDERED the row. A row hidden because the item lacked
+the property therefore left no dependency: adding the property later did not
+invalidate the page until a manual purge.
+
+- `registerCacheDependency()` now runs as soon as the item resolves, before
+  the data check, so both "row shown" and "row hidden" pages are invalidated
+  by an item edit.
+- `Hooks::purgeStatementRowDependents()` runs from `PageSaveComplete` (the
+  UI save path) AND `Hooks::onWikibaseChangeNotification()` (the repo-side
+  hook fired for every entity save, including `wbcreateclaim`). The purge is
+  scheduled with `DeferredUpdates::PRESEND`: the notification fires BEFORE
+  the entity save is committed, and a synchronous `doPurge()` could let a
+  parse in the same request re-cache the OLD row. It `doPurge()`s the item's
+  `wikibase`-sitelinked classic page (the infobox consumer) and invalidates
+  the `Item:Q` title (the template dependency registered by `StatementRow`).
+- `StatementRow` also calls `ParserOutput::updateCacheExpiry( 0 )`: pages
+  using the function are uncacheable, because the parser cache (not the
+  entity lookup) was the stale layer on a claim REMOVAL. The classic infobox
+  pages are low-traffic; the purge hooks still invalidate the HTML/CDN cache.
+- Verified by the parse-level `run_e2e.py` statement-row test and on
+  production (`Person:A. Miadonna`, Q4524): add ORCID → the row appears in
+  0.42 s; remove → the row disappears in 0.38 s.

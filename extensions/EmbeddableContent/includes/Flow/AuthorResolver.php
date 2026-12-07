@@ -59,9 +59,10 @@ final class AuthorResolver {
 	public function resolveNames( string $rawInput, array $names, string $language = 'en', int $limit = 8 ): array {
 		$personClass = $this->config->agentClasses()['person'] ?? null;
 		$personScope = $personClass !== null ? [ $personClass ] : [];
+		$agentClass = $this->config->agentClasses()['agent'] ?? null;
 		$collectiveScope = array_values( array_diff(
 			$this->config->agentClasses(),
-			$personClass !== null ? [ $personClass ] : []
+			array_values( array_filter( [ $personClass, $agentClass ] ) )
 		) );
 		$resolved = [];
 		foreach ( $names as $name ) {

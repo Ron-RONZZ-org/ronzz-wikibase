@@ -32,8 +32,9 @@
 	var file = params.get( 'file' ) || '';
 	var commands = params.get( 'commands' ) || '';
 	var commandsUrl = params.get( 'commandsUrl' ) || '';
-	var width = parseInt( params.get( 'w' ), 10 ) || 800;
-	var height = parseInt( params.get( 'h' ), 10 ) || 600;
+	var full = params.get( 'full' ) === '1';
+	var width = full ? window.innerWidth : ( parseInt( params.get( 'w' ), 10 ) || 800 );
+	var height = full ? window.innerHeight : ( parseInt( params.get( 'h' ), 10 ) || 600 );
 	var app = params.get( 'app' ) || 'classic';
 	var view = params.get( 'view' ) || '';
 
@@ -103,6 +104,15 @@
 			config.filename = file;
 		}
 		config.appletOnLoad = function ( api ) {
+			if ( full ) {
+				// Fill the whole tab and follow later resizes (the applet is
+				// created at a fixed pixel size).
+				window.addEventListener( 'resize', function () {
+					if ( typeof api.setSize === 'function' ) {
+						api.setSize( window.innerWidth, window.innerHeight );
+					}
+				} );
+			}
 			if ( hasCommandsUrl ) {
 				fetch( commandsUrl, { credentials: 'omit' } ).then( function ( response ) {
 					if ( !response.ok ) {

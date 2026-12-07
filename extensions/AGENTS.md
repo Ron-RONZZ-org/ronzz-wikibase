@@ -762,12 +762,35 @@ report). See `SimpleMathJax/VENDORED.md`.
   create (item-only); given/family + multi-value `present in work`
   ("Appears in", P1441); label autogen `{given} {family} (fictional
   character)`, description autogen `fictional character in {…}`.
+- **`Agent:` namespace + Special:AddAgent/UpdateAgent (2026-12)**: a
+  non-human, non-fictional agentic personality (AI model, chatbot, bot) is a
+  label-driven semantic item (`label` required; description, label language,
+  aliases, multi-value `developer`, `official website`, images, Wikidata ID)
+  with the fixed **`agent`** class (new `classes.csv` row, unaligned; joins
+  `agentClasses` so Agent: items are accepted authors) and an
+  `Agent:<label>` classic page (`Template:Agent`, the description as
+  `== Overview ==`). `Special:AddAgent` mirrors AddCollective's Wikidata
+  search → select → review → create flow; `Special:UpdateAgent` mirrors
+  UpdatePerson. The API/MCP `addsemanticentity kind=agent` follows; the field
+  contract is re-emitted/pinned. `agentProperties` config key
+  (developer/officialWebsite/image) reuses existing property rows. The
+  AddCollective class picker, `UpdateCollective` class detection,
+  AddPerson's `affiliatedWith` and the author panel's collective scope skip
+  the agent class. ADR `docs/decisions/agent-namespace.md`.
 - **Combobox autocomplete fix (follow-up)**: the entity-suggest module
   targets `.wb-entity-combobox.oo-ui-comboBoxInputWidget` (not the
   FieldLayout wrapper, whose data-ooui is a different type), reads the text
   input via `combo.$input` (no `.input` sub-widget in this OOUI), and
   queries raw + title-cased + uppercase variants of the typed text because
   the instance's `wbsearchentities` is case-sensitive (upstream T242644).
+- **Source combobox namespace scope (2026-12)**: the content forms'
+  `source` field (`Special:AddQuotation`/`AddMath`/`AddCodeSnippet` + the
+  Update siblings) suggests only items whose `wikibase` sitelink is a
+  `Source:`/`Person:`/`Agent:` page. `action=entitysearch` gains a
+  `namespaces` (pipe-separated ids) filter over the sitelink namespace; the
+  shared `EntityCombobox`/`OOUIComboboxField` carry it as `wbNamespaces` on
+  the widget data and `resources/entitysuggest.js` sends it. Typed Q-ids stay
+  accepted. ADR `docs/decisions/source-combobox-namespaces.md`.
 - **Fulltext combobox search (ADR `docs/decisions/foss-software-page-split.md`)**:
   the entity comboboxes (Add\* pages, Special:Upload, the sitelink-tab
   dialog) now query the extension's **`action=entitysearch`** module, not
@@ -866,6 +889,19 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Instance data rights are CC BY-SA 4.0** (seed `dataRightsUrl` /
   `rdfDataRightsUrl`), matching the CC BY-SA sourced page content and
   contributor licensing.
+- **Easy-sitelinking redirect directives (2026-12)**: `#ITEMREDIRECT
+  [[Target]]` (the redirect page gets its own item, label = page title,
+  sitelinked to it) and `#ALIASREDIRECT [[Target]]` (the page title is added
+  as an alias of the target page's item, creating the target item first when
+  missing; no own item). `Spec/RedirectDirective` is the pure grammar +
+  `#REDIRECT` rewrite; `Flow/RedirectDirectiveHandler` runs the side effect
+  synchronously and queues the normalization to `#REDIRECT` as a PRESEND
+  deferred save. Hooked first in `Hooks::onPageSaveComplete`; a handled page
+  skips `PageItemCreator`. Main-namespace side effect only; idempotent.
+  `PageItemCreator::ensureItemForTitle` is the reusable create/reuse
+  primitive. The Sitelink dialog's safe Cancel action now has NO `action`
+  property (OOUI's default close; the named safe action was dead). ADR
+  `docs/decisions/redirect-directives.md`.
 - **Sitelink tab (issue follow-up)**: `SkinTemplateNavigation::Universal`
   adds a red/blue **Sitelink** tab next to Page/Discussion on every content
   page — red = not linked (click → OOUI dialog, `wbsearchentities` search or
@@ -1234,6 +1270,21 @@ report). See `SimpleMathJax/VENDORED.md`.
   `UploadHooks::onUploadFormSourceDescriptors` (Special:Upload) and
   `SpecialAddExternalEntity::showForm()` (the Add\*/Update\* portrait/logo
   forms). No config/vocabulary change (svg is already allowed).
+- **Wikimedia transcoded audio/video URLs (fix)**: a downstream video/audio
+  URL (`…/transcoded/<a>/<ab>/<Name>.<ext>/<Name>.<ext>.<NNN>p.<codec>.<ext>`)
+  resolved its title to the DERIVATIVE name, so the Commons `imageinfo`
+  lookup missed and the browser fell back to the server-side probe (the
+  Wikimedia 429 again). `WikimediaFileUrl::fileTitle()` now treats
+  `/transcoded/` like `/thumb/` (`renditionName()`: the original name is the
+  segment before the rendition), and the JS `extractFileTitle()` mirrors it.
+  New `WikimediaFileUrl::isTranscodedUrl()` (JS mirror) keeps the pasted
+  rendition as the BYTES source: `resources/uploadmeta.js`
+  `resolveBytesUrl()` never substitutes the metadata's original `fileUrl`,
+  and `applyMeta()` force-corrects the destination extension to the
+  rendition's own (an `.ogg` original's `.ogg.mp3` rendition uploads as
+  `.mp3`). The dev/CI `$wgFileExtensions` gains ogg/ogv/oga/webm/mp4/m4a for
+  parity with production's TimedMediaHandler; production already allows
+  them. PHPUnit: `WikimediaFileUrlTest` (video + audio shapes, `fileQuery`).
 - **Add-flow round 3 (ADR `docs/decisions/addflow-round3.md`)**: (a)
   **Official website on AddPerson/AddCollective** — the shared P856-aligned
   `official website` URL property joins the `personProperties`/
@@ -2803,3 +2854,42 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Author name**: the free-text author property (`image author`) is now
   labelled **author name** with `image author` as an alias, shared by image
   and animation facts (same rename script; config key `imageAuthor`).
+
+## 2026-12 batch: proper-name inheritance, media toolbars, credit toggle, upload describes
+
+- **`Category:Proper name` is inherited**: `Spec\MentionSnippet::ancestorPrefixedTitles()`
+  + `Hooks::isProperNameTitle()` treat a Main-namespace page as a proper name
+  when it OR any `/`-ancestor is categorised; the category is resolved at
+  read time (`WikiPage::getCategories()`), request-cached. See the
+  `section-auto-anchors-and-proper-name-category.md` amendment.
+- **`{{#statement-row:}}` invalidation**: the item is registered as a parser
+  dependency BEFORE the data check (so adding a property to a previously
+  empty row invalidates it); `Hooks::purgeStatementRowDependents()` runs from
+  `PageSaveComplete` + `WikibaseChangeNotification`, deferred with
+  `DeferredUpdates::PRESEND` (the notification fires before the commit), and
+  `doPurge()`s the sitelinked classic page + invalidates `Item:Q`. The
+  function also marks the page uncacheable (`updateCacheExpiry(0)`) — the
+  parser cache was the stale layer on a claim removal. Verified on production
+  (add/remove ORCID on Q4524). See the
+  `content-preview-and-infobox-rows.md` amendment.
+- **GeoGebra / Animations page toolbars** moved inline into the Vector 2022
+  title bar and gained **Open in new tab** (GeoGebra player `full=1` sizes to
+  the tab; Animation opens the `full=1` frame). **Show preview** now renders
+  the worksheet/animation: GeoGebra reuses the `<geogebra>` tag; Animation
+  renders the unsaved document in a sandboxed `srcdoc` frame with the
+  `Special:AnimationFrame` CSP injected as a meta tag
+  (`AnimationDocument::withCspMeta`, `AnimationCsp::forConfigValues`).
+- **Table/gallery image credits** are collapsed behind a "Show image credits"
+  text button (`resources/mediaopen.js`); the `.wb-table-credits` /
+  `.wb-gallery-credits` wrappers are unchanged.
+- **Special:Upload** shows the Rights basis field only for Proprietary / All
+  rights reserved, and adds a multi-value **Describes (semantic entity)**
+  combobox writing the existing `describes` property through
+  `ImageItemCreator` (read back by `ImageFactsRecord` for re-upload prefill).
+- Tests: `MentionSnippetTest` (ancestors), `AnimationDocumentTest` /
+  `AnimationCspTest` (CSP meta / shared policy), `ImageFactsRecordTest`
+  (describes), and the CI E2E additions in
+  `run_geogebra_namespace_e2e.py`, `run_animations_e2e.py`,
+  `run_imagefacts_e2e.py` / `run_pages_e2e.py`; the statement-row purge is
+  verified on deploy (add a property to a classic per-kind item and reload
+  its page).

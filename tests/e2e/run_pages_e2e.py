@@ -62,7 +62,7 @@ SCRATCH_PREFIXES = (
     "API-created page ",
 )
 SCRATCH_TS_RE = re.compile(r"(\d{10})")
-CONTENT_NAMESPACES = (0, 2000, 2002, 2008, 2010, 2012, 2014, 2016)
+CONTENT_NAMESPACES = (0, 2000, 2002, 2008, 2010, 2012, 2014, 2016, 2024)
 
 # Auxiliary items created by create_api_item() (publisher, court, license,
 # …). They have no classic page, so the page-title cleanup would miss them.
@@ -402,7 +402,7 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
         qid = m.group(1)
         assert_claim_ids(op, api, qid, special)
         return qid
-    m = re.search(r"/wiki/((?:Person|Source|Collective):[^?#]+)$", url)
+    m = re.search(r"/wiki/((?:Person|Source|Collective|Agent):[^?#]+)$", url)
     if m:
         page_title = urllib.parse.unquote(m.group(1)).replace("_", " ")
         # Record the classic page for the cleanup (the item deletion alone
@@ -518,6 +518,73 @@ def flow_search_select_create(op, base: str, api: str, special: str, search_fiel
     return flow_final_item(op, base, api, url, body, f"Special:{special}")
 
 
+def item_for_page(op, api: str, title: str) -> dict | None:
+    """The item sitelinked to a wiki page, or None (wbgetentities by title)."""
+    r = api_call(op, api, {
+        "action": "wbgetentities", "sites": "wikibase", "titles": title,
+        "props": "info|labels|aliases", "format": "json", "formatversion": "2",
+    })
+    for entity in (r.get("entities") or {}).values():
+        if entity.get("id") not in (None, "-1") and "missing" not in entity:
+            return entity
+    return None
+
+
+def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
+    """#ITEMREDIRECT / #ALIASREDIRECT: create a scratch Main page target + its
+    item (the PageItemCreator hook), then a #ITEMREDIRECT page (own item +
+    normalized #REDIRECT) and a #ALIASREDIRECT page (alias on the target item,
+    no own item). Returns (target qid, item-redirect qid)."""
+    stamp = int(time.time())
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
+
+    def edit(title: str, text: str) -> None:
+        r = api_call(op, api, {
+            "action": "edit", "title": title, "text": text,
+            "token": token, "format": "json",
+        }, post=True)
+        if "edit" not in r or r["edit"].get("result") != "Success":
+            raise FlowError(f"action=edit {title} failed: {r}")
+
+    target_title = f"Page-flow E2E redirect target {stamp}"
+    edit(target_title, "Target page for the redirect-directive E2E.")
+    target = item_for_page(op, api, target_title)
+    if target is None:
+        raise FlowError(f"{target_title} has no item (PageItemCreator did not run)")
+    target_qid = target["id"]
+
+    item_redirect_title = f"Page-flow E2E item redirect {stamp}"
+    edit(item_redirect_title, f"#ITEMREDIRECT [[{target_title}]]")
+    if page_wikitext(op, api, item_redirect_title).strip() != f"#REDIRECT [[{target_title}]]":
+        raise FlowError(f"{item_redirect_title} was not normalized to #REDIRECT")
+    info = api_call(op, api, {"action": "query", "titles": item_redirect_title,
+                              "prop": "info", "format": "json"})
+    if not any("redirect" in page for page in info["query"]["pages"].values()):
+        raise FlowError(f"{item_redirect_title} is not marked as a redirect")
+    redirect = item_for_page(op, api, item_redirect_title)
+    if redirect is None:
+        raise FlowError(f"{item_redirect_title} has no item (#ITEMREDIRECT did not create one)")
+    redirect_qid = redirect["id"]
+    if redirect.get("labels", {}).get("en", {}).get("value") != item_redirect_title:
+        raise FlowError(f"{redirect_qid} label is not the redirect page title: {redirect.get('labels')}")
+
+    alias_title = f"Page-flow E2E alias redirect {stamp}"
+    edit(alias_title, f"#ALIASREDIRECT [[{target_title}]]")
+    r = api_call(op, api, {"action": "wbgetentities", "ids": target_qid,
+                           "props": "aliases", "format": "json", "formatversion": "2"})
+    aliases = r.get("entities", {}).get(target_qid, {}).get("aliases", {}).get("en", [])
+    if alias_title not in [a.get("value") for a in aliases]:
+        raise FlowError(f"{target_qid} is missing the alias {alias_title!r}: {aliases}")
+    if item_for_page(op, api, alias_title) is not None:
+        raise FlowError(f"{alias_title} got its own item; #ALIASREDIRECT must not create one")
+
+    for title in (target_title, item_redirect_title, alias_title):
+        if title not in CREATED_CLASSIC_PAGES:
+            CREATED_CLASSIC_PAGES.append(title)
+    return target_qid, redirect_qid
+
+
 def flow_manual(op, base: str, api: str, special: str, label: str, class_item: str,
                 extra_fields: dict | None = None) -> str:
     """Manual-entry fallback (issue #12): Special:<name>/manual creates from
@@ -542,6 +609,99 @@ def flow_manual(op, base: str, api: str, special: str, label: str, class_item: s
         fields.update(extra_fields)
     url, body = page_post(op, url, fields)
     return flow_final_item(op, base, api, url, body, f"Special:{special}/manual")
+
+
+def flow_agent_api(op, base: str, api: str, agent_class: str,
+                   developer_qid: str) -> str:
+    """action=addsemanticentity kind=agent — the machine-client path the MCP
+    tool uses: label-driven item, fixed agent class, developer/website/
+    Wikidata statements, Agent: page + sitelink."""
+    label = f"Page-flow E2E agent API {int(time.time())}"
+    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
+    token = csrf["query"]["tokens"]["csrftoken"]
+    r = api_call(op, api, {
+        "action": "addsemanticentity", "kind": "agent",
+        "label": label,
+        "description": "agent API E2E description",
+        "developer": developer_qid,
+        "officialWebsite": "https://example.org/agent-api",
+        "wikidataId": "Q42",
+        "token": token, "format": "json",
+    }, post=True)
+    semantic = r.get("semantic") or {}
+    if not semantic.get("created"):
+        raise FlowError(f"action=addsemanticentity agent failed: {r}")
+    qid = semantic.get("entityId")
+    page = semantic.get("pageTitle")
+    if not qid or not page:
+        raise FlowError(f"addsemanticentity agent returned no entity/page: {semantic}")
+    if not page.startswith("Agent:"):
+        raise FlowError(f"agent classic page is {page!r}, not an Agent: page")
+    assert_claim_ids(op, api, qid, "action=addsemanticentity agent")
+    return qid
+
+
+def flow_agent_manual(op, base: str, api: str, agent_class: str,
+                      developer_qid: str) -> str:
+    """Special:AddAgent/manual — the browser form: label, description, alias,
+    developer, website and Wikidata ID; then the Agent: page + overview."""
+    label = f"Page-flow E2E agent manual {int(time.time())}"
+    qid = flow_manual(op, base, api, "AddAgent", label, agent_class, {
+        "wpdescription": "agent manual E2E description",
+        "wpalias": "agent E2E alias",
+        "wpdeveloper": developer_qid,
+        "wpwebsite": "https://example.org/agent-manual",
+    })
+    return qid
+
+
+def flow_entitysearch_namespaces(op, base: str, api: str, person_qid: str,
+                                  agent_qid: str) -> None:
+    """The content forms' Source combobox is scoped to Source:/Person:/Agent:
+    pages: the entitysearch module's namespace filter includes the Person:
+    and Agent: items with namespaces=2010|2024 and excludes them with
+    namespaces=2012 (Source only). The AddQuotation source widget carries
+    the scope in data-ooui."""
+    params = {"action": "entitysearch", "search": "Page-flow E2E",
+              "language": "en", "limit": 50, "format": "json"}
+    r = api_call(op, api, {**params, "namespaces": "2010|2024"})
+    ids = {row.get("id") for row in r.get("search", [])}
+    if person_qid not in ids or agent_qid not in ids:
+        raise FlowError(
+            f"entitysearch namespaces=2010|2024 missing {person_qid}/{agent_qid}: {sorted(ids)}")
+    r2 = api_call(op, api, {**params, "namespaces": "2012"})
+    excluded = {row.get("id") for row in r2.get("search", [])}
+    if person_qid in excluded or agent_qid in excluded:
+        raise FlowError(
+            f"entitysearch namespaces=2012 leaked {person_qid}/{agent_qid}: {sorted(excluded)}")
+    url, body = page_get(op, base, "/wiki/Special:AddQuotation")
+    if "wbNamespaces" not in body:
+        raise FlowError("Special:AddQuotation source widget is missing wbNamespaces")
+    if "2010" not in body or "2024" not in body:
+        raise FlowError("Special:AddQuotation wbNamespaces does not include Person/Agent")
+
+
+def flow_update_agent(op, base: str, api: str, qid: str, new_description: str) -> None:
+    """Special:UpdateAgent/<qid>: the AddAgent fields prefilled from the item;
+    a changed description updates it and the other statements survive."""
+    url, body = page_get(op, base, f"/wiki/Special:UpdateAgent/{qid}")
+    if "Update an agent" not in body:
+        raise FlowError(f"Special:UpdateAgent/{qid} did not render: {find_error(body)}")
+    label = input_value(body, "wplabel")
+    if not label:
+        raise FlowError(f"UpdateAgent/{qid} did not prefill the label: {find_error(body)}")
+    token = edit_token(body)
+    url, body = page_post(op, url, {
+        "wplabel": label,
+        "wpdescription": new_description,
+        "wpalias": input_value(body, "wpalias"),
+        "wpdeveloper": input_value(body, "wpdeveloper"),
+        "wpwebsite": input_value(body, "wpwebsite"),
+        "wpclass": input_value(body, "wpclass"),
+        "wpEditToken": token, "wpSubmit": "1",
+    })
+    if qid not in url:
+        raise FlowError(f"UpdateAgent/{qid} did not redirect to the item: {url} {find_error(body)}")
 
 
 def flow_software_manual(op, base: str, api: str, label: str, class_item: str,
@@ -3521,6 +3681,7 @@ def flow_mediaopen_module_source(op, base: str) -> None:
         "/load.php?modules=ext.embeddableContent.mediaopen&lang=en&skin=vector&debug=true")
     for needle in ["wbEmbeddedFiles", "wb-media-open", "wb-media-details",
                    "wb-gallery-credits", "wb-table-credit-item", "tableCredit",
+                   "wb-image-credits-toggle", "embeddablecontent-imagecredits-show",
                    "data-wb-media-url", "isImage"]:
         if needle not in body:
             raise FlowError(f"mediaopen module: missing {needle}")
@@ -5861,6 +6022,7 @@ def main() -> int:
 
     instance_of = resolve("instance of", "property")
     person_class = resolve("person", "item")
+    agent_class = resolve("agent", "item")
     scholarly_class = resolve("scholarly article", "item")
     quotation_class = resolve("quotation content", "item")
     math_class = resolve("mathematical expression", "item")
@@ -5991,6 +6153,7 @@ def main() -> int:
         place_of_death_label_prop = resolve("place of death (label)", "property")
         place_of_death_legacy_prop = resolve("place of death", "property")
         official_website_prop = resolve("official website", "property")
+        developer_prop = resolve("developer", "property")
         person_manual_label = f"Page-flow E2E person {int(time.time())}"
         person_manual = track(flow_manual(op, base, api, "AddPerson", person_manual_label,
                                           person_class, {
@@ -6126,6 +6289,59 @@ def main() -> int:
             f"Person:{derived} missing the description placeholder: {person_page[:200]!r}"
         print(f"[ok] AddPerson manual autofill -> {autofill_person}: name search prefilled "
               f"given/family, label derived, description placeholder on the page")
+
+        # 1d. Agent: (non-human, non-fictional agentic personalities) — the
+        #     API path the MCP tools use, then the AddAgent/manual form and
+        #     the UpdateAgent form. The item class is the fixed `agent` class,
+        #     and the classic page is Agent:<label>.
+        agent_api = track(flow_agent_api(op, base, api, agent_class, organization_class))
+        claims, label = entity_claims(op, api, agent_api)
+        assert first_value(claims, instance_of) == agent_class, \
+            f"{agent_api} instance-of != agent ({first_value(claims, instance_of)})"
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_api} developer statement not written"
+        assert first_value(claims, official_website_prop) == "https://example.org/agent-api", \
+            f"{agent_api} official-website statement not written"
+        assert first_value(claims, wikidata_id_prop) == "Q42", \
+            f"{agent_api} Wikidata ID statement not written"
+        assert item_sitelink_page(op, api, agent_api).startswith("Agent:"), \
+            f"{agent_api} has no Agent: sitelink"
+        agent_manual = track(flow_agent_manual(op, base, api, agent_class, organization_class))
+        claims, manual_label = entity_claims(op, api, agent_manual)
+        assert first_value(claims, instance_of) == agent_class, \
+            f"{agent_manual} instance-of != agent"
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_manual} developer statement not written"
+        page = page_wikitext(op, api, f"Agent:{manual_label}")
+        assert "{{Agent}}" in page and "== Overview ==" in page, \
+            f"Agent:{manual_label} skeleton missing: {page[:200]!r}"
+        new_agent_description = f"Updated by the agent update-flow E2E {int(time.time())}"
+        flow_update_agent(op, base, api, agent_manual, new_agent_description)
+        assert entity_descriptions(op, api, agent_manual) == new_agent_description, \
+            f"{agent_manual} description not updated"
+        claims, _ = entity_claims(op, api, agent_manual)
+        assert first_value(claims, developer_prop) == organization_class, \
+            f"{agent_manual} developer statement lost by the update"
+        assert first_value(claims, official_website_prop) == "https://example.org/agent-manual", \
+            f"{agent_manual} official-website statement lost by the update"
+        print(f"[ok] Agent -> {agent_api} (API) + {agent_manual} (manual/update): "
+              f"agent class, Agent: page + sitelink, developer/website/Wikidata")
+
+        # 1e. The content forms' Source combobox is scoped to Source:/Person:/
+        #     Agent: sitelink namespaces (the Q2413 report: a `document`
+        #     source item was suggested for a quotation's source).
+        flow_entitysearch_namespaces(op, base, api, autofill_person, agent_api)
+        print("[ok] entitysearch namespace scope: Person:/Agent: included, Source-only excluded; "
+              "AddQuotation source widget carries wbNamespaces")
+
+        # 1f. Easy sitelinking redirects: #ITEMREDIRECT (own item +
+        #     normalized #REDIRECT) and #ALIASREDIRECT (alias on the target
+        #     item, no own item).
+        redirect_target, redirect_item = flow_redirect_directives(op, base, api)
+        track(redirect_target)
+        track(redirect_item)
+        print(f"[ok] redirect directives: #ITEMREDIRECT -> {redirect_item} + #REDIRECT; "
+              f"#ALIASREDIRECT -> alias on {redirect_target} (no own item)")
 
         # 2. AddSource (class-first) — DOI -> Crossref, scholarly article
         #    class fixed by the picker, harvested citation metadata, and the

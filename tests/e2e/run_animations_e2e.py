@@ -67,6 +67,17 @@ ARTICLE_TITLE = "Animations E2E scratch article"
 VIEWPORT_WIDTH = 400
 VIEWPORT_HEIGHT = 300
 
+PREVIEW_DOC = """<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="animation-viewport" content="400x300">
+<title>Preview probe</title>
+</head><body>
+<script>document.body.setAttribute('data-preview', 'rendered');</script>
+<p>preview body</p>
+</body></html>
+"""
+
 ANIMATION_DOC = """<!DOCTYPE html>
 <html><head>
 <meta charset="utf-8">
@@ -446,8 +457,62 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     for key in ("wbAnimationEmbedSnippet", "wbAnimationSourceUrl", "wbAnimationDownloadName"):
         if key not in html:
             raise FlowError(f"the page-view toolbar config {key!r} is missing")
+    open_match = re.search(r'"wbAnimationOpenUrl":"([^"]*)"', html)
+    if open_match is None or "full=1" not in open_match.group(1):
+        raise FlowError("the page-view toolbar has no full-size open URL")
     if "Tests_E2E.html" not in html:
         raise FlowError("the download filename is not the normalised page name")
+
+
+def edit_preview(ctx: Context, title: str, text: str) -> str:
+    """POST an edit-page preview (Show preview) and return the response HTML."""
+    path = "/index.php?title=" + urllib.parse.quote(title.replace(" ", "_"), safe=":") + "&action=edit"
+    with ctx.op.open(ctx.base + path, timeout=90) as resp:
+        form = resp.read().decode("utf-8", "replace")
+
+    def hidden(name: str) -> str:
+        # Attribute order is not guaranteed (name, type, value…).
+        tag = re.search(r'<input\b[^>]*\bname="%s"[^>]*>' % re.escape(name), form)
+        if not tag:
+            return ""
+        value = re.search(r'\bvalue="([^"]*)"', tag.group(0))
+        return unescape(value.group(1)) if value else ""
+
+    fields = {
+        "wpTextbox1": text,
+        "wpSummary": "",
+        "wpPreview": "1",
+        "wpEditToken": ctx.csrf or hidden("wpEditToken"),
+        "wpStarttime": hidden("wpStarttime"),
+        "wpEdittime": hidden("wpEdittime"),
+        "wpSection": hidden("wpSection"),
+    }
+    body = urllib.parse.urlencode({k: v for k, v in fields.items() if v != ""}).encode()
+    req = urllib.request.Request(ctx.base + path, data=body, headers={"User-Agent": UA})
+    try:
+        with ctx.op.open(req, timeout=90) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")
+        raise FlowError(f"preview HTTP {e.code}: {detail[:1200]}") from e
+
+
+def check_edit_preview_renders_frame(ctx: Context) -> None:
+    """Show preview renders the unsaved document in a sandboxed frame, not
+    the raw HTML source."""
+    preview = edit_preview(ctx, ctx.animation_title, PREVIEW_DOC)
+    if "animation-preview-frame" not in preview:
+        raise FlowError(
+            "the edit preview did not render the animation frame "
+            f"(marker={'animation-preview' in preview}, "
+            f"iframe={'<iframe' in preview}, "
+            f"textbox={'wpTextbox1' in preview}, "
+            f"previewnote={'previewnote' in preview}, "
+            f"srcdoc={'srcdoc' in preview}, len={len(preview)}); "
+            + repr(preview[:600]))
+    if "Content-Security-Policy" not in preview:
+        raise FlowError("the edit preview frame is missing the CSP meta")
+    print("[ok] edit preview renders the animation in a sandboxed frame")
 
 
 def check_animation_page_source_raw(ctx: Context) -> None:
@@ -766,6 +831,7 @@ CHECKS = [
     ("embed uses the declared viewport (no size arguments)", check_embed_defaults),
     ("embed never upscales past the native width", check_embed_caps_at_native_width),
     ("Animation: page renders the sandboxed frame", check_animation_page_renders_frame),
+    ("edit preview renders the sandboxed frame", check_edit_preview_renders_frame),
     ("action=raw still serves the source + provenance comment", check_animation_page_source_raw),
     ("a new Animation: page auto-creates its item + missing banner", check_animation_item_and_banner),
     ("Special:UpdateAnimationInfo renders the facts form", check_update_animation_info_page),

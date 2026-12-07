@@ -28,6 +28,7 @@
 	"geogebra-commands-frame-forbidden": "Error returned by Special:GeoGebraCommands when the page is not readable.",
 	"geogebra-commands-frame-model": "Error returned by Special:GeoGebraCommands for a non-text page. Parameters: $1 = content model.",
 	"geogebra-commands-frame-too-long": "Error returned by Special:GeoGebraCommands when the commands exceed the cap. Parameters: $1 = max bytes.",
+	"geogebra-page-opennewtab": "Toolbar link on a GeoGebra: page that opens the player in a new tab, scaled to the whole tab.",
 	"geogebra-page-copyembed": "Toolbar button on a GeoGebra: page that copies {{#geogebra:Page}}.",
 	"geogebra-page-opencommands": "Toolbar link on a GeoGebra: page that opens action=raw.",
 	"geogebra-page-copied": "Notification after copying the embed code.",

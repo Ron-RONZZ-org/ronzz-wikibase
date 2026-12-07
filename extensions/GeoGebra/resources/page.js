@@ -1,10 +1,27 @@
+/**
+ * GeoGebra: page toolbar.
+ *
+ * The server renders the action toolbar next to the applet (so it works
+ * without JavaScript); this module moves that row INLINE into the
+ * Vector-2022 page title bar — the same placement the File: and classic
+ * content-page toolbars use. The buttons are "Open in new tab" (the player's
+ * `full=1` mode), "Copy embed code" and "Open commands".
+ */
 ( function () {
 	'use strict';
 
 	var snippet = mw.config.get( 'wbGeoGebraEmbedSnippet' );
 	var button = document.getElementById( 'wb-geogebra-copy-embed' );
-	if ( !button || !snippet ) {
-		return;
+
+	/** Move the server-rendered row to the right of the page title. */
+	function moveToolbar() {
+		var toolbar = document.getElementById( 'wb-geogebra-page-toolbar' );
+		var heading = document.getElementById( 'firstHeading' );
+		if ( !toolbar || !heading ) {
+			return;
+		}
+		toolbar.classList.add( 'geogebra-title-toolbar' );
+		heading.appendChild( toolbar );
 	}
 
 	function copied() {
@@ -15,24 +32,36 @@
 		mw.notification.notify( mw.msg( 'geogebra-page-copyfailed' ) );
 	}
 
-	button.addEventListener( 'click', function () {
-		if ( navigator.clipboard && navigator.clipboard.writeText ) {
-			navigator.clipboard.writeText( snippet ).then( copied, failed );
+	function init() {
+		moveToolbar();
+		if ( !button || !snippet ) {
 			return;
 		}
-		var area = document.createElement( 'textarea' );
-		area.value = snippet;
-		area.setAttribute( 'readonly', '' );
-		area.style.position = 'absolute';
-		area.style.left = '-9999px';
-		document.body.appendChild( area );
-		area.select();
-		try {
-			document.execCommand( 'copy' );
-			copied();
-		} catch ( e ) {
-			failed();
-		}
-		document.body.removeChild( area );
-	} );
+		button.addEventListener( 'click', function () {
+			if ( navigator.clipboard && navigator.clipboard.writeText ) {
+				navigator.clipboard.writeText( snippet ).then( copied, failed );
+				return;
+			}
+			var area = document.createElement( 'textarea' );
+			area.value = snippet;
+			area.setAttribute( 'readonly', '' );
+			area.style.position = 'absolute';
+			area.style.left = '-9999px';
+			document.body.appendChild( area );
+			area.select();
+			try {
+				document.execCommand( 'copy' );
+				copied();
+			} catch ( e ) {
+				failed();
+			}
+			document.body.removeChild( area );
+		} );
+	}
+
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', init );
+	} else {
+		init();
+	}
 }() );

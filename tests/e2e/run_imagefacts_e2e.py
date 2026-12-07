@@ -104,6 +104,11 @@ def csrf_token(op, api: str) -> str:
                               "format": "json"})["query"]["tokens"]["csrftoken"]
 
 
+def page_get(op, base: str, path: str) -> str:
+    with op.open(base + path, timeout=90) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
 def upload_png(op, api: str, filename: str, token: str) -> None:
     boundary = "----ronzzimagefacts" + str(int(time.time()))
     text = "Image-facts E2E fixture (run_imagefacts_e2e.py).\n\n{{#image-facts:}}"
@@ -260,6 +265,15 @@ def main() -> int:
         filename = f"Ronzz-imagefacts-e2e-{int(time.time())}.png"
         file_title = f"File:{filename}"
         upload_png(op, args.api_url, filename, token)
+
+        # Special:Upload form: the new describes combobox and the rights-basis
+        # marker (the visibility logic reads the Q-ids from it).
+        upload_form = page_get(op, args.base_url, "/wiki/Special:Upload")
+        if 'wpUploadDescribes' not in upload_form:
+            raise FlowError("Special:Upload has no describes combobox")
+        if 'wb-rights-basis-config' not in upload_form or 'data-proprietary' not in upload_form:
+            raise FlowError("Special:Upload has no rights-basis config marker")
+        print("[ok] Special:Upload renders the describes field + rights-basis marker")
 
         fields = api_call(op, args.api_url, {
             "action": "imagefacts-fields", "format": "json",

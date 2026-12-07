@@ -8,6 +8,7 @@ use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\EntityClassFilter;
 use EmbeddableContent\Media\FileEntity;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Title\Title;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
 use Wikibase\Repo\WikibaseRepo;
@@ -99,22 +100,39 @@ class EntityTermSearch {
 		int $limit,
 		array $classIds = [],
 		bool $excludeFileItems = false,
+		array $namespaceIds = [],
 		bool $includeDescriptions = false,
 		bool $fuzzy = false
 	): array {
 		if ( trim( $term ) === '' || $limit <= 0 ) {
 			return [];
 		}
-		$scoped = $classIds !== [] || $excludeFileItems;
+		$scoped = $classIds !== [] || $excludeFileItems || $namespaceIds !== [];
 		$fetchLimit = $scoped
 			? min( $limit * self::CLASS_FILTER_FACTOR, self::MAX_SCAN ) + 1
 			: $limit * 2 + 1;
 
 		$rows = $this->containsRows( $term, $fetchLimit, $includeDescriptions );
-		$entries = $this->displayEntries( $rows, $term, $language, $limit, $classIds, $excludeFileItems );
+		$entries = $this->displayEntries(
+			$rows,
+			$term,
+			$language,
+			$limit,
+			$classIds,
+			$excludeFileItems,
+			$namespaceIds
+		);
 		if ( $entries === [] && $fuzzy ) {
 			$rows = $this->fuzzyRows( $term, $fetchLimit );
-			$entries = $this->displayEntries( $rows, $term, $language, $limit, $classIds, $excludeFileItems );
+			$entries = $this->displayEntries(
+				$rows,
+				$term,
+				$language,
+				$limit,
+				$classIds,
+				$excludeFileItems,
+				$namespaceIds
+			);
 		}
 		return $entries;
 	}
@@ -279,7 +297,8 @@ class EntityTermSearch {
 		string $language,
 		int $limit,
 		array $classIds = [],
-		bool $excludeFileItems = false
+		bool $excludeFileItems = false,
+		array $namespaceIds = []
 	): array {
 		$lookup = WikibaseRepo::getEntityLookup();
 		$fallback = $this->config->fallbackLanguages();
@@ -299,6 +318,9 @@ class EntityTermSearch {
 				continue;
 			}
 			if ( $excludeFileItems && $this->isFileItem( $item ) ) {
+				continue;
+			}
+			if ( $namespaceIds !== [] && !$this->isInNamespaces( $item, $namespaceIds ) ) {
 				continue;
 			}
 			$label = $this->termIn( $item->getLabels()->toTextArray(), $language, $fallback );
@@ -354,6 +376,23 @@ class EntityTermSearch {
 		$imageClass = $this->config->imageClasses()['image'] ?? null;
 		return $imageClass !== null
 			&& EntityClassFilter::hasClass( $item, $imageClass, $this->config->instanceOfPropertyId() );
+	}
+
+	/**
+	 * Whether the item's `wikibase` sitelink points at a page in one of the
+	 * namespaces. An item with no sitelink is not in any namespace, so a
+	 * namespace filter excludes it (the filter's contract is "pages in
+	 * these namespaces").
+	 *
+	 * @param int[] $namespaceIds
+	 */
+	private function isInNamespaces( Item $item, array $namespaceIds ): bool {
+		$pageName = FileEntity::sitelinkPage( $item );
+		if ( $pageName === null ) {
+			return false;
+		}
+		$title = Title::newFromText( $pageName );
+		return $title !== null && in_array( $title->getNamespace(), $namespaceIds, true );
 	}
 
 	/**

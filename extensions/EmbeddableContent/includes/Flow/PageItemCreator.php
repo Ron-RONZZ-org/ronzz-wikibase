@@ -72,25 +72,39 @@ final class PageItemCreator {
 			return;
 		}
 
+		self::ensureItemForTitle( $title, $user );
+	}
+
+	/**
+	 * Ensures the page has a sitelinked item, creating/reusing one exactly as
+	 * a new-page save would — WITHOUT the new-page/redirect guards. Used by
+	 * the explicit #ITEMREDIRECT directive (a redirect page that should own
+	 * an item) and by #ALIASREDIRECT's target-page fallback. Returns the item
+	 * id, or null when none could be created (logged, never fatal).
+	 */
+	public static function ensureItemForTitle( Title $title, UserIdentity $user ): ?string {
+		if ( self::$inProgress ) {
+			return self::linkedItemId( $title );
+		}
 		self::$inProgress = true;
 		try {
-			self::createOrReuse( $title, $user );
+			return self::createOrReuse( $title, $user );
 		} finally {
 			self::$inProgress = false;
 		}
 	}
 
-	private static function createOrReuse( Title $title, UserIdentity $user ): void {
+	private static function createOrReuse( Title $title, UserIdentity $user ): ?string {
 		$label = trim( $title->getText() );
 		if ( $label === '' ) {
-			return;
+			return null;
 		}
 
 		$existing = self::findItemIdByLabel( $label );
 		if ( $existing !== null ) {
 			if ( self::canAdoptLabelMatch( $existing, $title ) ) {
 				self::sitelink( $existing, $title, $user );
-				return;
+				return $existing;
 			}
 			self::logImageLabelCollision( $existing, $title );
 		}
@@ -108,8 +122,10 @@ final class PageItemCreator {
 			// Also write the sitelink table synchronously (the entity save's
 			// secondary data update may run deferred — the Add* pattern).
 			WikibaseRepo::getStore()->newSiteLinkStore()->saveLinksOfItem( $item );
+			return $item->getId()?->getSerialization();
 		} catch ( \Throwable $e ) {
 			self::logWarning( 'could not create the item', $title, $e );
+			return null;
 		}
 	}
 
