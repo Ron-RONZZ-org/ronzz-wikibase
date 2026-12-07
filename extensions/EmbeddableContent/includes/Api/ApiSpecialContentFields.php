@@ -54,6 +54,8 @@ class ApiSpecialContentFields extends ApiBase {
 				'implementationOf' => $this->config->implementationOfPropertyId(),
 				'translation' => $this->config->translationPropertyId(),
 				'note' => $this->config->notePropertyId(),
+				'preNote' => $this->config->preNotePropertyId(),
+				'contentIsWikitext' => $this->config->contentIsWikitextPropertyId(),
 				'provenance' => $this->config->provenancePropertyIds(),
 			],
 		] );
