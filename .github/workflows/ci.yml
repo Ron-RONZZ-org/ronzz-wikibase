@@ -662,6 +662,14 @@ jobs:
             --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
+      - name: Dump wiki error log on failure
+        if: failure() && steps.changes.outputs.code == 'true'
+        run: |
+          echo "--- wikibase container log (tail) ---"
+          $COMPOSE logs --no-color --tail=400 wikibase || true
+          echo "--- mysql container log (tail) ---"
+          $COMPOSE logs --no-color --tail=100 mysql || true
+
       - name: Tear down the stack
         if: always() && steps.changes.outputs.code == 'true'
         run: $COMPOSE down -v

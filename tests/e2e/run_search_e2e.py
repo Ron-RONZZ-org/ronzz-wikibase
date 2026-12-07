@@ -126,8 +126,15 @@ def search_html(op, base: str, term: str) -> str:
             return resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
+        import re as _re
+        title = _re.search(r'<title>(.*?)</title>', body, _re.S)
+        err = _re.search(
+            r'<div class="mw-message-box[^>]*>(.*?)</div>', body, _re.S)
         raise SearchError(
-            f"Special:Search HTTP {e.code} for {term!r}: {body[-2500:]}") from None
+            f"Special:Search HTTP {e.code} for {term!r}: "
+            f"title={(title.group(1).strip() if title else '?')!r} "
+            f"error={(err.group(1).strip()[:800] if err else '?')!r} "
+            f"head={body[:1200]!r}") from None
 
 
 def diagnose_search(html: str, qid: str) -> str:
