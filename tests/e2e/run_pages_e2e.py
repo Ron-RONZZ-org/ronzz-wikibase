@@ -5453,17 +5453,26 @@ def flow_add_more(op, base: str, api: str, person_qid: str, source_url: str) -> 
         raise FlowError(f"Add-more Edit URL did not carry created={created}: {edit_url}")
     if edit_q.get("attributedTo") != [person_qid]:
         raise FlowError(f"Add-more Edit URL did not carry attributedTo: {edit_url}")
-    _, update_body = page_get(
-        op, base,
-        edit_parts.path + ("?" + edit_parts.query if edit_parts.query else ""))
+    # Open the Update form from the popup and inspect the Cancel target.
+    # Use the explicit /wiki/ path (the canonical-URL redirect for the
+    # getFullURL index.php form can drop the query on some stacks).
+    update_q = urllib.parse.urlencode( {
+        'fromaddmore': '1',
+        'created': created,
+        'attributedTo': person_qid,
+        'sourceUrl': source_url,
+    } )
+    final_url, update_body = page_get(
+        op, base, f"/wiki/Special:UpdateQuotation/{created}?{update_q}")
     decoded_update = html.unescape(update_body)
-    cancel_match = re.search(
-        r'href="([^"]*Special:AddQuotation[^"]*addmore=1[^"]*)"', decoded_update)
-    if not cancel_match:
+    cancel_target = cancel_href(decoded_update)
+    if not cancel_target:
         raise FlowError(
             "Update form Cancel does not link to the reopened Add-more page "
-            f"(wanted Special:AddQuotation?addmore=1&created={created})")
-    cancel_url = html.unescape(cancel_match.group(1))
+            f"(wanted Special:AddQuotation?addmore=1&created={created}; "
+            f"edit={edit_url!r}; final={final_url!r}; "
+            f"tail={decoded_update[-800:]!r})")
+    cancel_url = html.unescape(cancel_target)
     cancel_q = urllib.parse.parse_qs(urllib.parse.urlparse(cancel_url).query)
     if cancel_q.get("addmore") != ["1"] or cancel_q.get("created") != [created]:
         raise FlowError(f"Update form Cancel lost the addmore state: {cancel_url}")
