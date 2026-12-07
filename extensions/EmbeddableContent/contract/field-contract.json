@@ -33,6 +33,7 @@
                         "content",
                         "note",
                         "preNote",
+                        "contentIsWikitext",
                         "labelLanguage",
                         "describes",
                         "attributedTo",

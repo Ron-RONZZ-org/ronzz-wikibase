@@ -98,14 +98,26 @@ final class ContentWikitext {
 	 * A math item expands to a display-math span, optionally preceded by the
 	 * pre-content note and followed by the post-content note as wikitext
 	 * (each separated by a blank line so it renders as its own paragraph).
+	 *
+	 * When `$freeWikitext` is true the payload is emitted verbatim instead
+	 * (the item is marked `content is wikitext`): it may be a wikitable of
+	 * case-wise formulas, links, or `$…$` inline math — the consumer page's
+	 * parser handles it, exactly like the accompanying note.
 	 */
-	public static function math( string $latex, string $preNote = '', string $note = '' ): string {
+	public static function math(
+		string $latex,
+		string $preNote = '',
+		string $note = '',
+		bool $freeWikitext = false
+	): string {
 		$out = '';
 		$preNote = trim( $preNote );
 		if ( $preNote !== '' ) {
 			$out .= $preNote . "\n\n";
 		}
-		$out .= self::MATH_DELIMITER . $latex . self::MATH_DELIMITER;
+		$out .= $freeWikitext
+			? $latex
+			: self::MATH_DELIMITER . $latex . self::MATH_DELIMITER;
 		$note = trim( $note );
 		if ( $note !== '' ) {
 			$out .= "\n\n" . $note;

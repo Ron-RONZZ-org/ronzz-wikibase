@@ -199,6 +199,20 @@ class ConfigBuilderTest(unittest.TestCase):
         self.assertIn("'author' => 'P6'", snippet)  # wellKnownReferencePropertyIds
         self.assertIn("['length'] = 50000", snippet)
 
+    def test_config_fragment_content_is_wikitext(self):
+        snippet = config_builder.build_config(
+            property_ids={
+                "instance of": "P31", "content text": "P2", "code source": "P3",
+                "LaTeX source": "P4", "programming language": "P5",
+                "content is wikitext": "P34",
+            },
+            class_ids={"quotation content": "Q1", "code snippet": "Q2",
+                       "mathematical expression": "Q3", "programming language": "Q4"},
+            lexer_ids={},
+            fallback_languages=["fr", "en", "eo"],
+        )
+        self.assertIn("'contentIsWikitext' => 'P34'", snippet)
+
     def test_config_fragment_issue7_sections(self):
         snippet = config_builder.build_config(
             property_ids={

@@ -47,6 +47,18 @@ final class ContentWikitextTest extends TestCase {
 		$this->assertSame( '$$x^2$$', ContentWikitext::math( 'x^2', "  \n  ", "  \n  " ) );
 	}
 
+	public function testMathFreeWikitextReturnsPayloadVerbatim(): void {
+		$table = "{| class=\"wikitable\"\n|-\n! x !! y\n|-\n| 1 || 2\n|}";
+		$this->assertSame( $table, ContentWikitext::math( $table, '', '', true ) );
+	}
+
+	public function testMathFreeWikitextKeepsAdjacentNotes(): void {
+		$this->assertSame(
+			'lead' . "\n\n" . 'a [[link]]' . "\n\n" . 'trail',
+			ContentWikitext::math( 'a [[link]]', 'lead', 'trail', true )
+		);
+	}
+
 	public function testQuotationReturnsWikitextUnchanged(): void {
 		$this->assertSame(
 			"''italic'' [[Main Page]]",

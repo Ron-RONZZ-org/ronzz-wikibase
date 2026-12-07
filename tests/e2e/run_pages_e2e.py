@@ -1964,7 +1964,8 @@ def flow_update_content_addmore_return(op, base: str, qid: str) -> None:
     marker, its CANCEL and a successful submit both return to the reopened
     AddQuotation page — the submit with ?created=<qid>, so the success popup
     shows the just-edited item (the AddSource law-flow contract)."""
-    url, body = page_get(op, base, f"/wiki/Special:UpdateQuotation/{qid}?fromaddmore=1")
+    url, body = page_get(op, base, f"/wiki/Special:UpdateQuotation/{qid}?fromaddmore=1&created={qid}"
+                                    "&sourceUrl=https%3A%2F%2Fexample.org%2Fcancel")
     if "Edit a quotation" not in body:
         raise FlowError(
             f"Special:UpdateQuotation/{qid} (fromaddmore) did not render: {find_error(body)}")
@@ -1972,10 +1973,13 @@ def flow_update_content_addmore_return(op, base: str, qid: str) -> None:
         raise FlowError(
             f"UpdateQuotation/{qid}?fromaddmore=1 did not render the addmore-return marker")
     href = urllib.parse.unquote(cancel_href(body))
-    if "Special:AddQuotation" not in href or "addmore=1" not in href:
+    # The reported bug: Cancel returned to the generic ?addmore=1 page,
+    # dropping the just-added item id and the carried provenance.
+    if "Special:AddQuotation" not in href or "addmore=1" not in href \
+            or f"created={qid}" not in href or "sourceUrl=" not in href:
         raise FlowError(
-            f"UpdateQuotation/{qid} (fromaddmore) cancel did not target the "
-            f"AddQuotation form: {href!r}")
+            f"UpdateQuotation/{qid} (fromaddmore) cancel did not return to the "
+            f"reopened AddQuotation state: {href!r}")
 
     token = edit_token(body)
     url, body = page_post(op, url, {
@@ -4712,7 +4716,7 @@ def flow_osm_place_renders(op, base: str, api: str, qid: str, osm_id: str, label
 
 
 def flow_math(op, base: str, api: str, label: str, latex: str, describes_qid: str,
-              note: str = "") -> str:
+              note: str = "", wikitext: bool = False) -> str:
     """Special:AddMath with the 'describes' subject field (issue follow-up)."""
     url, body = page_get(op, base, "/wiki/Special:AddMath")
     token = edit_token(body)
@@ -4725,6 +4729,8 @@ def flow_math(op, base: str, api: str, label: str, latex: str, describes_qid: st
     }
     if note:
         payload["wpnote"] = note
+    if wikitext:
+        payload["wpcontentIsWikitext"] = "1"
     url, body = page_post(op, url, payload)
     m = re.search(r"/wiki/Item:(Q\d+)$", url)
     if not m:
@@ -5271,6 +5277,38 @@ def flow_add_more(op, base: str, api: str, person_qid: str, source_url: str) -> 
         raise FlowError("Add-more return trip did not wire the success popup (wbJustAddedItem)")
     if "ext.embeddableContent.addmore" not in body:
         raise FlowError("Add-more return trip did not load the addmore module")
+    # The popup's "Edit content" URL must carry the addmore state, and the
+    # Update form's Cancel must return to the SAME reopened page — the
+    # reported Cancel-to-?addmore=1 bug (it dropped created + provenance).
+    edit_match = re.search(r'"wbJustAddedEditUrl":"((?:[^"\\\\]|\\\\.)*)"', body)
+    if not edit_match:
+        raise FlowError("Add-more return trip did not wire wbJustAddedEditUrl")
+    edit_url = json.loads('"' + edit_match.group(1) + '"')
+    edit_parts = urllib.parse.urlparse(edit_url)
+    edit_q = urllib.parse.parse_qs(edit_parts.query)
+    if edit_q.get("fromaddmore") != ["1"]:
+        raise FlowError(f"Add-more Edit URL lacks fromaddmore=1: {edit_url}")
+    if edit_q.get("created") != [created]:
+        raise FlowError(f"Add-more Edit URL did not carry created={created}: {edit_url}")
+    if edit_q.get("attributedTo") != [person_qid]:
+        raise FlowError(f"Add-more Edit URL did not carry attributedTo: {edit_url}")
+    _, update_body = page_get(
+        op, base,
+        edit_parts.path + ("?" + edit_parts.query if edit_parts.query else ""))
+    decoded_update = html.unescape(update_body)
+    cancel_match = re.search(
+        r'href="([^"]*Special:AddQuotation[^"]*addmore=1[^"]*)"', decoded_update)
+    if not cancel_match:
+        raise FlowError(
+            "Update form Cancel does not link to the reopened Add-more page "
+            f"(wanted Special:AddQuotation?addmore=1&created={created})")
+    cancel_url = html.unescape(cancel_match.group(1))
+    cancel_q = urllib.parse.parse_qs(urllib.parse.urlparse(cancel_url).query)
+    if cancel_q.get("addmore") != ["1"] or cancel_q.get("created") != [created]:
+        raise FlowError(f"Update form Cancel lost the addmore state: {cancel_url}")
+    if cancel_q.get("attributedTo") != [person_qid]:
+        raise FlowError(f"Update form Cancel lost the provenance carry: {cancel_url}")
+    print("[ok] Add-more Edit URL + Update Cancel keep the recreated state")
     # The reopened form: label back to the default prefill, provenance
     # prefilled, the previous payload GONE.
     if input_value(body, "wplabel") != "(quotation)":
@@ -7589,6 +7627,30 @@ def main() -> int:
               f"payload delimiter-stripped, note written")
         flow_update_math_clear_note(op, base, api, math_item, note_prop)
         print(f"[ok] Special:UpdateMath/{math_item}: blanked note removed the statement")
+
+        # 5a-bis. "Content as free wikitext" (Special:AddMath checkbox): the
+        #     payload is a wikitable stored verbatim (escape-at-rest) plus the
+        #     `content is wikitext` marker; the embed parses the table instead
+        #     of wrapping the payload in $$…$$.
+        wikitext_prop = resolve("content is wikitext", "property")
+        wikitext_label = f"Page-flow E2E wikitext math {int(time.time())}"
+        wikitext_table = "{| class=\"wikitable\"\n|-\n! x !! y\n|-\n| a || b\n|}"
+        wikitext_item = track(flow_math(op, base, api, wikitext_label,
+                                        wikitext_table, person, wikitext=True))
+        claims, _ = entity_claims(op, api, wikitext_item)
+        if first_value(claims, wikitext_prop) != "yes":
+            raise FlowError(
+                f"{wikitext_item} did not write the content-is-wikitext marker")
+        embed = api_call(op, api, {
+            "action": "embed", "entity": wikitext_item, "output": "html", "format": "json",
+        })
+        rendered = (embed.get("embed") or {}).get("html") or ""
+        if "wb-embed-math-wikitext" not in rendered or "<table" not in rendered:
+            raise FlowError(
+                f"{wikitext_item} free-wikitext payload did not render a table: "
+                f"{rendered[:300]!r}")
+        print(f"[ok] Special:AddMath free wikitext -> {wikitext_item}: "
+              f"marker written, table rendered")
 
         # 5b. Multi-line payloads (issue #6 §8 option A: escape-at-rest,
         #     decode-at-render): a payload with real newlines stores

@@ -209,8 +209,12 @@ async function main() {
 			}
 
 			// --- Add* success popup --------------------------------------
+			// The addmore URL carries the just-added item + its provenance;
+			// the Edit link and the Update Cancel must preserve that state.
+			const addMoreQuery = `addmore=1&created=${quoteId}&attributedTo=${mathId}`
+				+ '&sourceUrl=' + encodeURIComponent('https://example.org/x');
 			await page.goto(
-				`${BASE_URL}/wiki/Special:AddQuotation?addmore=1&created=${quoteId}`,
+				`${BASE_URL}/wiki/Special:AddQuotation?${addMoreQuery}`,
 				{ waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('.wb-addmore-preview blockquote', { timeout: 30000 });
 			const popupState = await page.evaluate(() => {
@@ -226,12 +230,40 @@ async function main() {
 			if (!popupState.preview.includes('ORIGINAL-TEXT')) {
 				failures.push('Add* popup preview did not show the just-added quotation');
 			} else if (!popupState.editHref || !popupState.editHref.includes('UpdateQuotation')
-					|| !popupState.editHref.includes('fromaddmore=1')) {
-				failures.push('Add* popup "Edit content" link is missing UpdateQuotation/fromaddmore');
+					|| !popupState.editHref.includes('fromaddmore=1')
+					|| !popupState.editHref.includes(`created=${quoteId}`)
+					|| !popupState.editHref.includes(`attributedTo=${mathId}`)) {
+				failures.push('Add* popup "Edit content" link lacks UpdateQuotation/fromaddmore/created/attributedTo');
 			} else if (!popupState.hasEmbed || !popupState.hasCite) {
 				failures.push('Add* popup missing the Copy Embed / Copy citation actions');
 			} else {
 				console.log('[ok] Add* success popup: preview + Edit content / Copy Embed / Copy citation');
+			}
+
+			// "Edit content" → Cancel returns to the SAME Add-more state (the
+			// reported bug: Cancel went to the generic ?addmore=1 page).
+			await page.goto(new URL(popupState.editHref, BASE_URL).href, {
+				waitUntil: 'domcontentloaded', timeout: 60000
+			});
+			await page.waitForSelector('#wb-ext-update-content', { timeout: 30000 });
+			const cancelHref = await page.evaluate(() => {
+				const link = Array.from(document.querySelectorAll('a[href]')).find(
+					(a) => /Special:AddQuotation/.test(a.href) && /addmore=1/.test(a.href));
+				return link ? link.href : null;
+			});
+			if (!cancelHref || !cancelHref.includes(`created=${quoteId}`)
+					|| !cancelHref.includes(`attributedTo=${mathId}`)) {
+				failures.push(`Update Cancel link lacks the addmore state: ${cancelHref}`);
+			} else {
+				await page.goto(cancelHref, { waitUntil: 'domcontentloaded', timeout: 60000 });
+				await page.waitForSelector('.wb-addmore-preview', { timeout: 30000 });
+				const cancelUrl = new URL(page.url());
+				if (cancelUrl.searchParams.get('created') !== quoteId
+						|| cancelUrl.searchParams.get('attributedTo') !== mathId) {
+					failures.push(`Cancel did not restore the Add-more state: ${page.url()}`);
+				} else {
+					console.log('[ok] Add-more Edit → Cancel restores the popup + created/provenance');
+				}
 			}
 		} finally {
 			await browser.close();

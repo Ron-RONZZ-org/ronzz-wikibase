@@ -208,6 +208,15 @@ report). See `SimpleMathJax/VENDORED.md`.
   malformed expression shows the TeX renderer's error message
   (`.wb-form-preview-error`) instead of a red span whose message is only a
   tooltip.
+- **Math "content is free wikitext" (ADR
+  `docs/decisions/addmath-free-wikitext.md`)**: `Special:AddMath` /
+  `Special:UpdateMath` carry a checkbox below Content. When set, the payload is
+  stored verbatim (`contentIsWikitext` marker property = `yes`, string —
+  the instance has no boolean datatype) and parsed as wikitext (tables, links,
+  `$…$`) by `ContentRenderer` / `{{#content:}}` instead of KaTeX; the live
+  preview switches from KaTeX to `action=parse`. Unchecking removes the marker
+  via the Update form's snapshot clear. The API/MCP flow accepts the same
+  `contentIsWikitext` field.
 - **Issue #7 external authorities** (`includes/Fetch/`): provider layer
   (Wikidata hub + dblp SPARQL, OpenAlex, Crossref, Open Library, ORCID —
   SSRF-allowlisted) driving `Special:AddPerson` / `AddSource` /
@@ -795,6 +804,14 @@ report). See `SimpleMathJax/VENDORED.md`.
   `/rest.php/v1/search/title` route (404) and cannot be used. The client
   excludes the entity namespaces; entities are surfaced by the results-page
   section, not the suggestion box.
+- **Ranked, description-aware Items search + typo fallback (ADR
+  `docs/decisions/search-items-section.md` §Follow-up 2026-12)**: the Items
+  section searches item **descriptions** too and ranks by match quality
+  (`Search\SearchRank`: exact label > prefix > CONTAINS > alias > description;
+  shorter labels break ties), then falls back to a bounded Levenshtein typo
+  match (shared first character, distance ≤ 2) when CONTAINS finds nothing.
+  The comboboxes (`action=entitysearch`) keep labels + aliases only and no
+  fuzzy fallback. Not BM25 — CirrusSearch remains the upgrade path.
 - **Add* form fixes batch (ADR `docs/decisions/add-forms-fixes-2026-09.md`)**:
   (a) **Combobox search is case-insensitive** (above) — `action=entitysearch`
   now `CONVERT`s the term column, so `APACHE`/`aPaChE` find "Apache License
