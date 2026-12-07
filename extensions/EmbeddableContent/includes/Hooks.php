@@ -1159,6 +1159,7 @@ class Hooks {
 			10,
 			[],
 			false,
+			[],
 			// Global search also matches descriptions and tolerates typos;
 			// the comboboxes keep labels + aliases only (ApiEntitySearch).
 			true,
