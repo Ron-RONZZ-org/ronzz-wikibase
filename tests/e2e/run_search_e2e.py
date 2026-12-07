@@ -121,8 +121,13 @@ def search_html(op, base: str, term: str) -> str:
         "search": term, "fulltext": "1",
     })
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with op.open(req, timeout=120) as resp:
-        return resp.read().decode("utf-8", "replace")
+    try:
+        with op.open(req, timeout=120) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        raise SearchError(
+            f"Special:Search HTTP {e.code} for {term!r}: {body[-2500:]}") from None
 
 
 def diagnose_search(html: str, qid: str) -> str:
