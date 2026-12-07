@@ -138,13 +138,12 @@ class EntityTermSearch {
 	}
 
 	/**
-	 * Contains-match rows for `$search`, deduped by (item, term type). One
-	 * LIKE %term% query over the term store, matched case-insensitively
-	 * against the utf8mb4 projection of the VARBINARY term column — the same
-	 * idiom as ApiFileSearch's page-title CONTAINS match.
+	 * Contains-match rows for `$search`, deduped by (item, term type).
 	 *
-	 * Label/alias rows are ordered before description rows so the bounded
-	 * fetch cannot let description-only matches crowd them out.
+	 * Label/alias rows are fetched FIRST and description rows only fill the
+	 * remaining slots, so a broad description match cannot crowd out a label
+	 * match. (Two simple queries instead of one query with a raw ORDER BY
+	 * expression — the per-type ordering is data, not SQL.)
 	 *
 	 * Raw SQL is used (not IExpression::LIKE/LikeValue) because the
 	 * expression builder escapes a plain string as a literal and cannot
@@ -155,13 +154,28 @@ class EntityTermSearch {
 	 * @return array<int,array{itemId:int,text:string,typeId:int,distance?:int}>
 	 */
 	private function containsRows( string $search, int $fetchLimit, bool $includeDescriptions ): array {
+		$rows = $this->termRows(
+			$search,
+			$fetchLimit,
+			[ SearchRank::TYPE_LABEL, SearchRank::TYPE_ALIAS ]
+		);
+		$remaining = $fetchLimit - count( $rows );
+		if ( $includeDescriptions && $remaining > 0 ) {
+			$rows = array_merge(
+				$rows,
+				$this->termRows( $search, $remaining, [ SearchRank::TYPE_DESCRIPTION ] )
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * @param int[] $types term-type ids to match
+	 * @return array<int,array{itemId:int,text:string,typeId:int,distance?:int}>
+	 */
+	private function termRows( string $search, int $fetchLimit, array $types ): array {
 		$dbr = $this->connection();
 		$pattern = '%' . $this->escapeLike( $search ) . '%';
-		$types = [ SearchRank::TYPE_LABEL, SearchRank::TYPE_ALIAS ];
-		if ( $includeDescriptions ) {
-			$types[] = SearchRank::TYPE_DESCRIPTION;
-		}
-
 		$queryBuilder = $dbr->newSelectQueryBuilder()
 			->select( [ 'wbit_item_id', 'wbx_text', 'wbtl_type_id' ] )
 			->from( 'wbt_item_terms' )
@@ -171,12 +185,7 @@ class EntityTermSearch {
 			->where( 'CONVERT(wbx_text USING utf8mb4) LIKE '
 				. $dbr->addQuotes( $pattern ) . " ESCAPE '!'" )
 			->where( [ 'wbtl_type_id' => $types ] )
-			// Label (0) before alias (1) before description (2).
-			->orderBy(
-				'CASE wbtl_type_id WHEN ' . SearchRank::TYPE_LABEL . ' THEN 0 '
-				. 'WHEN ' . SearchRank::TYPE_ALIAS . ' THEN 1 ELSE 2 END'
-			)
-			->limit( max( $fetchLimit * 3, 50 ) );
+			->limit( max( $fetchLimit, 1 ) );
 
 		$rows = [];
 		$seen = [];

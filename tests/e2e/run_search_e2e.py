@@ -129,7 +129,7 @@ def search_html(op, base: str, term: str) -> str:
         import re as _re
         title = _re.search(r'<title>(.*?)</title>', body, _re.S)
         window = ''
-        for marker in ('<div class="mw-message-box', 'errorbox', 'Exception', 'Stack trace'):
+        for marker in ('cdx-message--error', 'mw-message-box-error', 'errorbox', 'Exception', 'Stack trace'):
             idx = body.find(marker)
             if idx >= 0:
                 window = body[max(0, idx - 100): idx + 4000]
