@@ -5441,7 +5441,7 @@ def flow_add_more(op, base: str, api: str, person_qid: str, source_url: str) -> 
     # The popup's "Edit content" URL must carry the addmore state, and the
     # Update form's Cancel must return to the SAME reopened page — the
     # reported Cancel-to-?addmore=1 bug (it dropped created + provenance).
-    edit_match = re.search(r'"wbJustAddedEditUrl":"((?:[^"\\\\]|\\\\.)*)"', body)
+    edit_match = re.search(r'"wbJustAddedEditUrl":"((?:\\.|[^"\\])*)"', body)
     if not edit_match:
         raise FlowError("Add-more return trip did not wire wbJustAddedEditUrl")
     edit_url = json.loads('"' + edit_match.group(1) + '"')
