@@ -34,6 +34,10 @@ PROPERTY_KINDS = {
     "note": ("note", None),
     # Math pre-content note (rich wikitext rendered above the expression).
     "pre-content note": ("preNote", None),
+    # The free-wikitext content marker (a string "yes", like the
+    # `international` marker): the math content is parsed as wikitext (e.g. a
+    # case-wise formula table) instead of LaTeX.
+    "content is wikitext": ("contentIsWikitext", None),
     # Quotation translations (one monolingual claim per target language) —
     # the "Add translation" field on Special:AddQuotation.
     "translation": ("translation", None),
@@ -557,6 +561,7 @@ def build_config(
     implementation_of = None
     note = None
     pre_note = None
+    content_is_wikitext = None
     translation = None
     for label, (section, key) in PROPERTY_KINDS.items():
         if label not in property_ids:
@@ -576,6 +581,8 @@ def build_config(
             note = prop_id
         elif section == "preNote":
             pre_note = prop_id
+        elif section == "contentIsWikitext":
+            content_is_wikitext = prop_id
         elif section == "translation":
             translation = prop_id
 
@@ -676,6 +683,7 @@ def build_config(
         "implementationOf": implementation_of,
         "note": note,
         "preNote": pre_note,
+        "contentIsWikitext": content_is_wikitext,
         "translation": translation,
         "provenance": provenance,
         "externalIds": external_ids,

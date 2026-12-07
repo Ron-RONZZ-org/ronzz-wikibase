@@ -129,7 +129,35 @@ abstract class SpecialAddContentItem extends SpecialPage {
 		if ( $updatePage === null ) {
 			return null;
 		}
-		return SpecialPage::getTitleFor( $updatePage, $itemId )->getFullURL( [ 'fromaddmore' => '1' ] );
+		// Carry the addmore state (the just-added item id + the shared
+		// provenance fields) on the Edit URL, so the Update form can return
+		// to the SAME reopened state on cancel — not the generic
+		// `?addmore=1` page (the reported bug).
+		$params = [ 'fromaddmore' => '1' ] + $this->addMoreCarry( $itemId );
+		return SpecialPage::getTitleFor( $updatePage, $itemId )->getFullURL( $params );
+	}
+
+	/**
+	 * The addmore return-state carry: the just-added item id (`created`) and
+	 * the shared provenance values. Read from the query string (the popup
+	 * page) or the wp-prefixed POST fields (an Update form re-render after a
+	 * validation error).
+	 *
+	 * @return array<string,string>
+	 */
+	protected function addMoreCarry( string $itemId ): array {
+		$request = $this->getRequest();
+		$carry = [ 'created' => $itemId ];
+		foreach ( self::CARRY_OVER_FIELDS as $name ) {
+			$value = trim( (string)$request->getVal(
+				$name,
+				(string)$request->getVal( 'wp' . $name, '' )
+			) );
+			if ( $value !== '' ) {
+				$carry[$name] = $value;
+			}
+		}
+		return $carry;
 	}
 
 	/**
@@ -190,7 +218,7 @@ abstract class SpecialAddContentItem extends SpecialPage {
 		// until a note is present.
 		$this->getOutput()->addHTML(
 			'<div id="wb-form-preview-box" class="wb-form-preview-box" hidden>'
-			. '<div class="wb-form-preview-title">'
+			. '<div id="wb-form-preview-title" class="wb-form-preview-title">'
 			. $this->msg( 'embeddablecontent-add-math-preview-label' )->escaped()
 			. '</div>'
 			. '<div id="wb-form-preview-prenote-wrap" class="wb-form-preview-note-wrap" hidden>'
@@ -251,8 +279,21 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			'rows' => 8,
 		];
 
+		// The math "content is free wikitext" checkbox sits directly BELOW
+		// the Content field: checked, the content is parsed as wikitext
+		// (formula tables, links, $…$) instead of LaTeX. Only rendered when
+		// the instance has the marker vocabulary.
+		if ( $this->getKind() === 'math' && $this->config->contentIsWikitextPropertyId() !== null ) {
+			$fields['contentIsWikitext'] = [
+				'type' => 'check',
+				'label-message' => 'embeddablecontent-add-content-is-wikitext',
+				'help-message' => 'embeddablecontent-add-content-is-wikitext-help',
+			];
+		}
+
 		// The math POST-CONTENT note (rich wikitext, same vocabulary as the
-		// pre-content note). It sits directly BELOW the Content field; optional.
+		// pre-content note). It sits below the Content field (and below the
+		// "content is wikitext" checkbox when present); optional.
 		if ( $this->getKind() === 'math' && $this->config->notePropertyId() !== null ) {
 			$fields['note'] = [
 				'type' => 'textarea',
@@ -741,6 +782,12 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			if ( $note !== '' ) {
 				$record[$noteField] = $note;
 			}
+		}
+		if ( $kind === 'math' ) {
+			// Present-empty manages the marker on update: unchecking clears
+			// it. The flow's no-clobber rule keeps an omitted key untouched
+			// (an API partial update).
+			$record['contentIsWikitext'] = !empty( $data['contentIsWikitext'] ) ? '1' : '';
 		}
 		$errors = [];
 

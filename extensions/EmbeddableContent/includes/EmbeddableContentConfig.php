@@ -108,6 +108,17 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * The free-wikitext content marker property (a string "yes"): when a math
+	 * item carries it, its content is parsed as wikitext (tables, links,
+	 * $…$) instead of LaTeX. Nullable: absent on instances seeded before this
+	 * property existed — the math form then renders no "content is wikitext"
+	 * checkbox and every math payload renders as LaTeX.
+	 */
+	public function contentIsWikitextPropertyId(): ?string {
+		return $this->optionalString( 'contentIsWikitext' );
+	}
+
+	/**
 	 * Quotation-translation property (the added translations, one monolingual
 	 * claim per language). Nullable: absent on instances seeded before this
 	 * property existed — the AddQuotation form then renders no "Add

@@ -97,7 +97,10 @@ final class SpecialContentFlowService {
 		}
 
 		$payload = trim( (string)( $record['content'] ?? '' ) );
-		if ( $kind === 'math' ) {
+		if ( $kind === 'math' && !self::isTruthy( $record['contentIsWikitext'] ?? false ) ) {
+			// Free-wikitext content (a formula table, links, $…$) is not
+			// LaTeX: keep the payload verbatim instead of stripping a math
+			// delimiter. The marker itself is written by statementSpecs().
 			$payload = MathRenderer::stripDelimiters( $payload );
 		}
 		if ( $payload !== '' ) {
@@ -248,6 +251,17 @@ final class SpecialContentFlowService {
 				if ( $notePropertyId !== null && isset( $record[$field] ) && $record[$field] !== '' ) {
 					$specs[$notePropertyId] = new StringValue( (string)$record[$field] );
 				}
+			}
+			// The free-wikitext marker: a string "yes" (the `international`
+			// precedent — the instance has no boolean datatype). The key's
+			// presence means the form managed the checkbox: an unchecked
+			// submit emits an EMPTY spec, which removes a previously-set
+			// marker on update.
+			$wikitextPropertyId = $this->config->contentIsWikitextPropertyId();
+			if ( $wikitextPropertyId !== null && array_key_exists( 'contentIsWikitext', $record ) ) {
+				$specs[$wikitextPropertyId] = self::isTruthy( $record['contentIsWikitext'] )
+					? new StringValue( 'yes' )
+					: [];
 			}
 		}
 
@@ -412,6 +426,19 @@ final class SpecialContentFlowService {
 
 	private function isHttpUrl( string $url ): bool {
 		return preg_match( '#^https?://\S+$#i', $url ) === 1;
+	}
+
+	/**
+	 * A submitted flag as a boolean: the checkbox submits "1", the API may
+	 * send "yes"/"true"/"on", an unchecked box is "".
+	 *
+	 * @param mixed $value
+	 */
+	private static function isTruthy( $value ): bool {
+		if ( is_bool( $value ) ) {
+			return $value;
+		}
+		return in_array( strtolower( trim( (string)$value ) ), [ '1', 'yes', 'true', 'on' ], true );
 	}
 
 }

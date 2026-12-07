@@ -49,9 +49,6 @@ use Wikibase\Repo\WikibaseRepo;
  */
 class EntityTermSearch {
 
-	/** Term-type ids for label + alias (Wikibase TermTypeIds). */
-	private const TERM_TYPE_IDS = [ 1, 3 ];
-
 	/**
 	 * Candidate over-fetch multiplier for a class-scoped search: the term
 	 * match runs first, then the class filter drops non-members, so more
@@ -62,6 +59,13 @@ class EntityTermSearch {
 	/** Hard cap on candidate rows scanned for a class-scoped search. */
 	private const MAX_SCAN = 200;
 
+	/**
+	 * Hard cap on the fuzzy fallback's candidate scan (typo tolerance). The
+	 * candidates are the terms starting with the search's first character —
+	 * cheap and bounded on this instance's small term store.
+	 */
+	private const FUZZY_SCAN = 500;
+
 	private EmbeddableContentConfig $config;
 
 	public function __construct( EmbeddableContentConfig $config ) {
@@ -69,7 +73,13 @@ class EntityTermSearch {
 	}
 
 	/**
-	 * Search item labels/aliases for `$term`.
+	 * Search item labels/aliases (and optionally descriptions) for `$term`.
+	 *
+	 * Results are RANKED by match quality: an exact label beats a label
+	 * prefix, which beats a label CONTAINS, alias matches, and description
+	 * matches; shorter labels break ties. When `$fuzzy` is set and the direct
+	 * CONTAINS match returns nothing, a bounded typo-tolerant fallback runs
+	 * (terms sharing the first character, Levenshtein-scored).
 	 *
 	 * @param string $term the typed text (CONTAINS, case-insensitive)
 	 * @param string $language display-label language
@@ -77,6 +87,10 @@ class EntityTermSearch {
 	 * @param string[] $classIds restrict to items `instance of` one of these; [] = no filter
 	 * @param bool $excludeFileItems drop File: page items (image/access-file
 	 *  entities) from the result — a file is never a valid content subject
+	 * @param bool $includeDescriptions also match item descriptions (the
+	 *  global-search Items section); the comboboxes keep labels + aliases only
+	 * @param bool $fuzzy fall back to typo-tolerant matching when the direct
+	 *  match finds nothing
 	 * @return array<int,array{id:string,label?:string,description?:string}>
 	 *         wbsearchentities-shaped entries (id + optional label/description)
 	 */
@@ -86,7 +100,9 @@ class EntityTermSearch {
 		int $limit,
 		array $classIds = [],
 		bool $excludeFileItems = false,
-		array $namespaceIds = []
+		array $namespaceIds = [],
+		bool $includeDescriptions = false,
+		bool $fuzzy = false
 	): array {
 		if ( trim( $term ) === '' || $limit <= 0 ) {
 			return [];
@@ -96,23 +112,38 @@ class EntityTermSearch {
 			? min( $limit * self::CLASS_FILTER_FACTOR, self::MAX_SCAN ) + 1
 			: $limit * 2 + 1;
 
-		$rows = $this->containsRows( $term, $fetchLimit );
-		return $this->displayEntries(
+		$rows = $this->containsRows( $term, $fetchLimit, $includeDescriptions );
+		$entries = $this->displayEntries(
 			$rows,
+			$term,
 			$language,
 			$limit,
 			$classIds,
 			$excludeFileItems,
 			$namespaceIds
 		);
+		if ( $entries === [] && $fuzzy ) {
+			$rows = $this->fuzzyRows( $term, $fetchLimit );
+			$entries = $this->displayEntries(
+				$rows,
+				$term,
+				$language,
+				$limit,
+				$classIds,
+				$excludeFileItems,
+				$namespaceIds
+			);
+		}
+		return $entries;
 	}
 
 	/**
-	 * Contains-match rows (item id => matched text) for `$search`, deduped by
-	 * item id. One LIKE %term% query over label + alias terms, matched
-	 * case-insensitively against the utf8mb4 projection of the VARBINARY
-	 * term column — the same idiom as ApiFileSearch's page-title CONTAINS
-	 * match.
+	 * Contains-match rows for `$search`, deduped by (item, term type).
+	 *
+	 * Label/alias rows are fetched FIRST and description rows only fill the
+	 * remaining slots, so a broad description match cannot crowd out a label
+	 * match. (Two simple queries instead of one query with a raw ORDER BY
+	 * expression — the per-type ordering is data, not SQL.)
 	 *
 	 * Raw SQL is used (not IExpression::LIKE/LikeValue) because the
 	 * expression builder escapes a plain string as a literal and cannot
@@ -120,50 +151,150 @@ class EntityTermSearch {
 	 * dev/CI stack). The typed term is escaped (!% / !_ / !!) so a literal
 	 * '%' or '_' does not become a wildcard.
 	 *
-	 * @return array<string,string> item id => first matched text
+	 * @return array<int,array{itemId:int,text:string,typeId:int,distance?:int}>
 	 */
-	private function containsRows( string $search, int $fetchLimit ): array {
-		$services = MediaWikiServices::getInstance();
-		$source = WikibaseRepo::getLocalEntitySource();
-		// getDatabaseName() is string|false — false = the wiki database
-		// (repoDatabase=false for the local source); getConnection() takes
-		// the same string|false domain, so pass it through unchanged.
-		$dbr = $services->getDBLoadBalancer()->getConnection(
-			DB_REPLICA,
-			[],
-			$source->getDatabaseName()
+	private function containsRows( string $search, int $fetchLimit, bool $includeDescriptions ): array {
+		$rows = $this->termRows(
+			$search,
+			$fetchLimit,
+			[ SearchRank::TYPE_LABEL, SearchRank::TYPE_ALIAS ]
 		);
+		$remaining = $fetchLimit - count( $rows );
+		if ( $includeDescriptions && $remaining > 0 ) {
+			$rows = array_merge(
+				$rows,
+				$this->termRows( $search, $remaining, [ SearchRank::TYPE_DESCRIPTION ] )
+			);
+		}
+		return $rows;
+	}
 
-		$escape = static fn ( string $term ): string =>
-			strtr( $term, [ '!' => '!!', '%' => '!%', '_' => '!_' ] );
-		$pattern = '%' . $escape( $search ) . '%';
-
-		$rows = [];
+	/**
+	 * @param int[] $types term-type ids to match
+	 * @return array<int,array{itemId:int,text:string,typeId:int,distance?:int}>
+	 */
+	private function termRows( string $search, int $fetchLimit, array $types ): array {
+		$dbr = $this->connection();
+		$pattern = '%' . $this->escapeLike( $search ) . '%';
 		$queryBuilder = $dbr->newSelectQueryBuilder()
-			->select( [ 'wbit_item_id', 'wbx_text' ] )
+			->select( [ 'wbit_item_id', 'wbx_text', 'wbtl_type_id' ] )
 			->from( 'wbt_item_terms' )
 			->join( 'wbt_term_in_lang', null, 'wbit_term_in_lang_id=wbtl_id' )
 			->join( 'wbt_text_in_lang', null, 'wbtl_text_in_lang_id=wbxl_id' )
 			->join( 'wbt_text', null, 'wbxl_text_id=wbx_id' )
 			->where( 'CONVERT(wbx_text USING utf8mb4) LIKE '
 				. $dbr->addQuotes( $pattern ) . " ESCAPE '!'" )
-			->where( [ 'wbtl_type_id' => self::TERM_TYPE_IDS ] )
-			->limit( $fetchLimit );
+			->where( [ 'wbtl_type_id' => $types ] )
+			->limit( max( $fetchLimit, 1 ) );
+
+		$rows = [];
+		$seen = [];
 		foreach ( $queryBuilder->caller( __METHOD__ )->fetchResultSet() as $row ) {
-			if ( !isset( $rows[$row->wbit_item_id] ) ) {
-				$rows[$row->wbit_item_id] = $row->wbx_text;
+			$itemId = (int)$row->wbit_item_id;
+			$typeId = (int)$row->wbtl_type_id;
+			$key = $itemId . ':' . $typeId;
+			if ( isset( $seen[$key] ) ) {
+				continue;
+			}
+			$seen[$key] = true;
+			$rows[] = [
+				'itemId' => $itemId,
+				'text' => (string)$row->wbx_text,
+				'typeId' => $typeId,
+			];
+			if ( count( $rows ) >= $fetchLimit ) {
+				break;
 			}
 		}
 		return $rows;
 	}
 
 	/**
-	 * Builds the wbsearchentities-shaped entries for the matched item ids:
+	 * Typo-tolerant fallback candidates: label/alias terms sharing the
+	 * search's FIRST character, scored by Levenshtein distance against the
+	 * whole search term. Bounded by FUZZY_SCAN; returns closest first.
+	 *
+	 * @return array<int,array{itemId:int,text:string,typeId:int,distance?:int}>
+	 */
+	private function fuzzyRows( string $search, int $fetchLimit ): array {
+		$term = trim( $search );
+		$first = $term === '' ? '' : mb_substr( $term, 0, 1 );
+		if ( $first === '' ) {
+			return [];
+		}
+		$dbr = $this->connection();
+		$pattern = $this->escapeLike( $first ) . '%';
+		$queryBuilder = $dbr->newSelectQueryBuilder()
+			->select( [ 'wbit_item_id', 'wbx_text', 'wbtl_type_id' ] )
+			->from( 'wbt_item_terms' )
+			->join( 'wbt_term_in_lang', null, 'wbit_term_in_lang_id=wbtl_id' )
+			->join( 'wbt_text_in_lang', null, 'wbtl_text_in_lang_id=wbxl_id' )
+			->join( 'wbt_text', null, 'wbxl_text_id=wbx_id' )
+			->where( 'CONVERT(wbx_text USING utf8mb4) LIKE '
+				. $dbr->addQuotes( $pattern ) . " ESCAPE '!'" )
+			->where( [ 'wbtl_type_id' => [ SearchRank::TYPE_LABEL, SearchRank::TYPE_ALIAS ] ] )
+			->limit( self::FUZZY_SCAN );
+
+		// Short terms tolerate one edit; longer ones two — enough for a
+		// mistyped letter/transposition without pulling in unrelated labels.
+		$threshold = mb_strlen( $term ) <= 4 ? 1 : 2;
+		$needle = mb_strtolower( $term );
+		$rows = [];
+		$seen = [];
+		foreach ( $queryBuilder->caller( __METHOD__ )->fetchResultSet() as $row ) {
+			$text = (string)$row->wbx_text;
+			$distance = levenshtein( $needle, mb_strtolower( $text ) );
+			if ( $distance > $threshold ) {
+				continue;
+			}
+			$itemId = (int)$row->wbit_item_id;
+			$typeId = (int)$row->wbtl_type_id;
+			$key = $itemId . ':' . $typeId;
+			if ( isset( $seen[$key] ) ) {
+				continue;
+			}
+			$seen[$key] = true;
+			$rows[] = [
+				'itemId' => $itemId,
+				'text' => $text,
+				'typeId' => $typeId,
+				'distance' => $distance,
+			];
+		}
+		usort( $rows, static fn ( array $a, array $b ): int =>
+			( $a['distance'] ?? 0 ) <=> ( $b['distance'] ?? 0 ) );
+		return array_slice( $rows, 0, $fetchLimit );
+	}
+
+	/** The read connection to the local Wikibase repo database. */
+	private function connection(): \Wikimedia\Rdbms\IReadableDatabase {
+		$services = MediaWikiServices::getInstance();
+		$source = WikibaseRepo::getLocalEntitySource();
+		// getDatabaseName() is string|false — false = the wiki database
+		// (repoDatabase=false for the local source); getConnection() takes
+		// the same string|false domain, so pass it through unchanged.
+		return $services->getDBLoadBalancer()->getConnection(
+			DB_REPLICA,
+			[],
+			$source->getDatabaseName()
+		);
+	}
+
+	/** Escape a LIKE pattern fragment (escape char '!'). */
+	private function escapeLike( string $term ): string {
+		return strtr( $term, [ '!' => '!!', '%' => '!%', '_' => '!_' ] );
+	}
+
+	/**
+	 * Builds the wbsearchentities-shaped entries for the matched items:
 	 * label/description resolved in the requested language with the
 	 * instance's fallback order (a matched ALIAS still displays the item's
 	 * label). Missing items (deleted between query and load) are skipped.
+	 * The entries are RANKED by match quality, then shorter labels, then
+	 * alphabetically (see SearchRank::score()).
 	 *
-	 * @param array<string,string> $rows item id => matched text
+	 * @param array<int,array{itemId:int,text:string,typeId:int,distance?:int}> $rows
+	 * @param string $term the typed search term (for exact/prefix scoring)
 	 * @param string[] $classIds restrict to items instance-of one of these; [] = no filter
 	 * @param bool $excludeFileItems drop items sitelinked to a File: page (or
 	 *  carrying the image class, for a legacy link-less item)
@@ -171,6 +302,7 @@ class EntityTermSearch {
 	 */
 	private function displayEntries(
 		array $rows,
+		string $term,
 		string $language,
 		int $limit,
 		array $classIds = [],
@@ -179,11 +311,12 @@ class EntityTermSearch {
 	): array {
 		$lookup = WikibaseRepo::getEntityLookup();
 		$fallback = $this->config->fallbackLanguages();
-		$entries = [];
-		foreach ( array_keys( $rows ) as $numericId ) {
-			if ( count( $entries ) >= $limit ) {
-				break;
-			}
+		$byItem = [];
+		foreach ( $rows as $row ) {
+			$byItem[$row['itemId']][] = $row;
+		}
+		$candidates = [];
+		foreach ( $byItem as $numericId => $itemRows ) {
 			$item = $lookup->getEntity( new ItemId( 'Q' . $numericId ) );
 			if ( !$item instanceof Item ) {
 				continue;
@@ -199,14 +332,41 @@ class EntityTermSearch {
 			if ( $namespaceIds !== [] && !$this->isInNamespaces( $item, $namespaceIds ) ) {
 				continue;
 			}
-			$entry = [ 'id' => $item->getId()->getSerialization() ];
 			$label = $this->termIn( $item->getLabels()->toTextArray(), $language, $fallback );
-			if ( $label !== '' ) {
-				$entry['label'] = $label;
-			}
 			$description = $this->termIn( $item->getDescriptions()->toTextArray(), $language, $fallback );
-			if ( $description !== '' ) {
-				$entry['description'] = $description;
+			$candidates[] = [
+				'id' => $item->getId()->getSerialization(),
+				'label' => $label,
+				'description' => $description,
+				'score' => SearchRank::score( $term, $label, $itemRows ),
+				'matchDistance' => SearchRank::distance( $itemRows ),
+				'sortLabel' => $label !== '' ? $label : $item->getId()->getSerialization(),
+			];
+		}
+		usort( $candidates, static function ( array $a, array $b ): int {
+			// The fuzzy fallback orders by edit distance first.
+			if ( $a['matchDistance'] !== $b['matchDistance'] ) {
+				return $a['matchDistance'] <=> $b['matchDistance'];
+			}
+			if ( $a['score'] !== $b['score'] ) {
+				return $b['score'] <=> $a['score'];
+			}
+			$lengthA = mb_strlen( $a['sortLabel'] );
+			$lengthB = mb_strlen( $b['sortLabel'] );
+			if ( $lengthA !== $lengthB ) {
+				return $lengthA <=> $lengthB;
+			}
+			return strcmp( $a['sortLabel'], $b['sortLabel'] );
+		} );
+
+		$entries = [];
+		foreach ( array_slice( $candidates, 0, $limit ) as $candidate ) {
+			$entry = [ 'id' => $candidate['id'] ];
+			if ( $candidate['label'] !== '' ) {
+				$entry['label'] = $candidate['label'];
+			}
+			if ( $candidate['description'] !== '' ) {
+				$entry['description'] = $candidate['description'];
 			}
 			$entries[] = $entry;
 		}

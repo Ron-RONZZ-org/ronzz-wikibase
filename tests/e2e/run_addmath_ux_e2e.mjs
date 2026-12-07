@@ -265,6 +265,58 @@ async function main() {
 		} else {
 			console.log('[ok] note $$…$$ renders as display math with no literal $');
 		}
+		// --- "Content is free wikitext" checkbox -------------------------
+		// Below the Content field; checking it makes the preview parse the
+		// payload as wikitext (a table) instead of typesetting LaTeX.
+		const hasWikitextCheckbox = await page.locator('input[name="wpcontentIsWikitext"]').count();
+		if (hasWikitextCheckbox === 0) {
+			failures.push('Special:AddMath is missing the "Content is free wikitext" checkbox');
+		} else {
+			const below = await page.evaluate(() => {
+				const payload = document.getElementById('mw-input-wppayload');
+				const box = document.getElementById('mw-input-wpcontentIsWikitext');
+				if (!payload || !box) {
+					return false;
+				}
+				return (payload.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+			});
+			if (!below) {
+				failures.push('the wikitext checkbox does not sit below the Content field');
+			}
+			const table = '{| class="wikitable"\n|-\n! x !! y\n|-\n| a || b\n|}';
+			await page.evaluate(() => {
+				const el = document.querySelector('input[name="wpcontentIsWikitext"]');
+				if (el) {
+					el.checked = true;
+					el.dispatchEvent(new Event('change', { bubbles: true }));
+				}
+			});
+			await page.locator(INPUT).first().fill(table);
+			await page.click('#wb-form-preview');
+			await page.waitForFunction(() => {
+				const content = document.getElementById('wb-form-preview-content');
+				return content && content.querySelector('table');
+			}, { timeout: 15000 }).catch(() => {});
+			const wikitextState = await page.evaluate(() => {
+				const content = document.getElementById('wb-form-preview-content');
+				const title = document.getElementById('wb-form-preview-title');
+				return {
+					table: !!(content && content.querySelector('table')),
+					katex: content ? content.querySelectorAll('.katex').length : 0,
+					title: title ? title.textContent : '',
+				};
+			});
+			if (!wikitextState.table) {
+				failures.push('checking "Content is free wikitext" did not parse the preview as wikitext');
+			} else if (wikitextState.katex !== 0) {
+				failures.push('free-wikitext preview still ran KaTeX');
+			} else if (!/wikitext/i.test(wikitextState.title)) {
+				failures.push(`free-wikitext preview title not updated (${JSON.stringify(wikitextState.title)})`);
+			} else {
+				console.log('[ok] free-wikitext checkbox: below Content, preview parses the table');
+			}
+		}
+
 		// --- attributed-to / source in the live preview ----------------
 		// The embed shows the provenance; the form preview now does too.
 		const dogfoodIds = await page.evaluate(async () => {

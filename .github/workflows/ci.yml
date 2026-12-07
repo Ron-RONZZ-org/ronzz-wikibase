@@ -662,6 +662,18 @@ jobs:
             --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
+      - name: Dump wiki error log on failure
+        if: failure() && steps.changes.outputs.code == 'true'
+        run: |
+          echo "--- wikibase container log (tail) ---"
+          $COMPOSE logs --no-color --tail=200 wikibase || true
+          echo "--- Apache error log (PHP fatals) ---"
+          $COMPOSE exec -T wikibase sh -c 'tail -n 200 /var/log/apache2/error.log 2>/dev/null' || true
+          echo "--- MediaWiki debug log ---"
+          $COMPOSE exec -T wikibase sh -c 'tail -n 200 /var/log/mediawiki/*.log 2>/dev/null' || true
+          echo "--- mysql container log (tail) ---"
+          $COMPOSE logs --no-color --tail=100 mysql || true
+
       - name: Tear down the stack
         if: always() && steps.changes.outputs.code == 'true'
         run: $COMPOSE down -v

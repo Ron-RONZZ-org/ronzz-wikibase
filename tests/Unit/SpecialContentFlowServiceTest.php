@@ -32,6 +32,7 @@ class SpecialContentFlowServiceTest extends TestCase {
 		'note' => 'P31',
 		'translation' => 'P32',
 		'preNote' => 'P33',
+		'contentIsWikitext' => 'P34',
 	];
 
 	private function makeService(): SpecialContentFlowService {
@@ -218,6 +219,61 @@ class SpecialContentFlowServiceTest extends TestCase {
 		$specs = $service->statementSpecs( 'math', $record );
 		$this->assertInstanceOf( StringValue::class, $specs['P33'] );
 		$this->assertSame( 'see [[File:x.png]]\\nand $x$', $specs['P33']->getValue() );
+	}
+
+	public function testMathFreeWikitextKeepsPayloadAndWritesMarker(): void {
+		$service = $this->makeService();
+		$table = "{| class=\"wikitable\"\n|-\n! x !! y\n|-\n| 1 || 2\n|}";
+		$record = [ 'label' => 'case table', 'content' => $table, 'contentIsWikitext' => '1' ];
+
+		$this->assertNull( $service->prepare( 'math', $record, true ) );
+		// No delimiter stripping; the wikitext is stored escaped-at-rest.
+		$this->assertSame( str_replace( "\n", '\n', $table ), $record['content'] );
+
+		$specs = $service->statementSpecs( 'math', $record );
+		$this->assertInstanceOf( StringValue::class, $specs['P34'] );
+		$this->assertSame( 'yes', $specs['P34']->getValue() );
+	}
+
+	public function testMathFreeWikitextDoesNotStripMathDelimiters(): void {
+		$service = $this->makeService();
+		$record = [ 'label' => 'inline', 'content' => '$x^2$', 'contentIsWikitext' => '1' ];
+
+		$this->assertNull( $service->prepare( 'math', $record, true ) );
+		// A free-wikitext payload keeps its $…$ (it renders on a wiki page).
+		$this->assertSame( '$x^2$', $record['content'] );
+	}
+
+	public function testMathUncheckedClearsTheWikitextMarker(): void {
+		$service = $this->makeService();
+		$record = [ 'label' => 'E', 'content' => 'E=mc^2', 'contentIsWikitext' => '1' ];
+		$this->assertNull( $service->prepare( 'math', $record, true ) );
+		$item = $service->buildItem( 'math', $record );
+		$item->setId( new ItemId( 'Q42' ) );
+
+		// Present-empty manages the marker: the snapshot clear list removes it.
+		$service->applyUpdate(
+			'math',
+			$item,
+			[ 'content' => 'E=mc^3', 'contentIsWikitext' => '' ],
+			[ 'P34' ]
+		);
+
+		$markers = $item->getStatements()->getByPropertyId(
+			\EmbeddableContent\PropertyIdFactory::create( 'P34' )
+		);
+		$this->assertCount( 0, $markers );
+	}
+
+	public function testWikitextMarkerRejectedForQuotationAndCode(): void {
+		$service = $this->makeService();
+		$quotation = [ 'label' => 'x', 'content' => 'hi', 'attributedTo' => 'Q6', 'contentIsWikitext' => '1' ];
+		$this->assertStringContainsString(
+			'does not accept the field(s) contentIsWikitext',
+			(string)$service->prepare( 'quotation', $quotation, true )
+		);
+		$code = [ 'label' => 'x', 'content' => 'print(1)', 'contentIsWikitext' => '1' ];
+		$this->assertIsString( $service->prepare( 'code-snippet', $code, true ) );
 	}
 
 	public function testBlankNoteKeepsTheExistingStatementOnUpdate(): void {

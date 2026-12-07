@@ -560,6 +560,7 @@ def xss(args: argparse.Namespace) -> int:
 RICH_QUOTE_LABEL = "E2E rich-content quotation"
 RICH_MATH_LABEL = "E2E math-note item"
 RICH_CACHE_LABEL = "E2E embed-cache refresh item"
+RICH_WIKITEXT_LABEL = "E2E wikitext-content math item"
 NOTE_MARKER = "E2E-NOTE-MARKER"
 PRE_NOTE_MARKER = "E2E-PRENOTE-MARKER"
 QUOTE_MARKER = "E2E-QUOTE-MARKER"
@@ -604,9 +605,10 @@ def rich(args: argparse.Namespace) -> int:
     quote_id = None
     math_id = None
     cache_math_id = None
+    wikitext_math_id = None
     try:
         # Purge leftovers from an interrupted run (idempotent re-runs).
-        for label in (RICH_QUOTE_LABEL, RICH_MATH_LABEL, RICH_CACHE_LABEL):
+        for label in (RICH_QUOTE_LABEL, RICH_MATH_LABEL, RICH_CACHE_LABEL, RICH_WIKITEXT_LABEL):
             for hit in api.search_entities(label, "item", "en"):
                 if hit.get("label") == label:
                     try:
@@ -620,6 +622,7 @@ def rich(args: argparse.Namespace) -> int:
         latex_source = property_id("LaTeX source")
         note_property = property_id("note")
         pre_note_property = property_id("pre-content note")
+        content_is_wikitext = property_id("content is wikitext")
         source_property = property_id("source")
         attributed_to_property = property_id("attributed to")
         # The source item (the math item below) also carries a URL + a
@@ -724,6 +727,21 @@ def rich(args: argparse.Namespace) -> int:
             instance_of: item_claim(instance_of, item_value(math_class)),
             latex_source: item_claim(latex_source, { "value": "y^3", "type": "string" }),
         }, "E2E rich suite: embed-cache claims")
+
+        # Free-wikitext content: the payload is a wikitable stored
+        # escaped-at-rest (literal \\n sequences) and marked
+        # `content is wikitext` = "yes"; the renderers parse it as wikitext
+        # instead of wrapping it in $$…$$.
+        wikitext_table = '{| class="wikitable"\\n|-\\n! x !! y\\n|-\\n| a || b\\n|}'
+        wikitext_math_id = api.create_item(
+            { "en": RICH_WIKITEXT_LABEL }, { "en": "E2E free-wikitext math" },
+            "E2E rich suite: create free-wikitext math item",
+        )
+        api.add_claims(wikitext_math_id, {
+            instance_of: item_claim(instance_of, item_value(math_class)),
+            latex_source: item_claim(latex_source, { "value": wikitext_table, "type": "string" }),
+            content_is_wikitext: item_claim(content_is_wikitext, { "value": "yes", "type": "string" }),
+        }, "E2E rich suite: free-wikitext math claims")
 
         failures: list[str] = []
 
@@ -918,6 +936,20 @@ def rich(args: argparse.Namespace) -> int:
             html = body.decode("utf-8", "replace")
             expect(QUOTE_MARKER in html, "the author-mode listing did not show the quotation")
 
+        def free_wikitext_math_renders_table() -> None:
+            # The `content is wikitext` marker makes the payload parse as
+            # wikitext (a table here), not LaTeX.
+            html = embed(wikitext_math_id)
+            expect("wb-embed-math-wikitext" in html, "free-wikitext math wrapper missing")
+            expect("<table" in html, f"free-wikitext math did not render the table: {html[:300]!r}")
+            expect(
+                "wb-embed-math" not in html.replace("wb-embed-math-wikitext", ""),
+                "free-wikitext math still rendered as a KaTeX span",
+            )
+            parsed = _parse_wikitext(args.api_url, f"{{{{#content:{wikitext_math_id}}}}}")
+            expect("<table" in parsed, "{{#content:}} did not render the free-wikitext table")
+            expect("$$" not in parsed, "{{#content:}} still wrapped free wikitext in $$…$$")
+
         def embed_reflects_latest_revision() -> None:
             # Q2039 regression: action=embed with no `rev` rendered the item
             # at its latest revision but cached the fragment under revision 0
@@ -941,6 +973,7 @@ def rich(args: argparse.Namespace) -> int:
         run_check("quotation payload parses as wikitext ({{#content:}})", quotation_rich_in_parser_function)
         run_check("math notes render above/below the expression (embed surface)", math_notes_render_around_expression)
         run_check("math notes have no .wb-embed chrome", math_note_has_no_embed_chrome)
+        run_check("free-wikitext math parses as wikitext (table)", free_wikitext_math_renders_table)
         run_check("quotation preview = original + translation + attribution", preview_quotation_translation_and_attribution)
         run_check("citation reads the source URL + last-edition year", citation_reads_source_url_and_last_edition_year)
         run_check("{{#content:Q|noNote}} suppresses both notes", no_note_suppresses_it)
@@ -960,7 +993,7 @@ def rich(args: argparse.Namespace) -> int:
         print(f"\nRICH E2E FAILED: {exc}")
         return 1
     finally:
-        for qid in (quote_id, math_id, cache_math_id):
+        for qid in (quote_id, math_id, cache_math_id, wikitext_math_id):
             if qid:
                 try:
                     api.delete_item(qid, "E2E rich suite: cleanup")

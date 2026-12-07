@@ -92,10 +92,11 @@ def csrf(op, api: str) -> str:
     })["query"]["tokens"]["csrftoken"]
 
 
-def create_item(op, api: str, token: str, label: str) -> str:
+def create_item(op, api: str, token: str, label: str,
+                description: str = "Search E2E fixture") -> str:
     data = {
         "labels": {"en": {"language": "en", "value": label}},
-        "descriptions": {"en": {"language": "en", "value": "Search E2E fixture"}},
+        "descriptions": {"en": {"language": "en", "value": description}},
     }
     result = api_call(op, api, {
         "action": "wbeditentity", "new": "item", "token": token,
@@ -120,8 +121,25 @@ def search_html(op, base: str, term: str) -> str:
         "search": term, "fulltext": "1",
     })
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with op.open(req, timeout=120) as resp:
-        return resp.read().decode("utf-8", "replace")
+    try:
+        with op.open(req, timeout=120) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        import re as _re
+        title = _re.search(r'<title>(.*?)</title>', body, _re.S)
+        window = ''
+        for marker in ('cdx-message--error', 'mw-message-box-error', 'errorbox', 'Exception', 'Stack trace'):
+            idx = body.find(marker)
+            if idx >= 0:
+                window = body[max(0, idx - 100): idx + 4000]
+                break
+        if not window:
+            window = body[1200:7000]
+        raise SearchError(
+            f"Special:Search HTTP {e.code} for {term!r}: "
+            f"title={(title.group(1).strip() if title else '?')!r} "
+            f"window={window!r}") from None
 
 
 def diagnose_search(html: str, qid: str) -> str:
@@ -150,10 +168,27 @@ def run(args: argparse.Namespace) -> None:
     login(op, args.api_url, args.user, password)
 
     stamp = int(time.time())
-    label = f"Wiki search E2E {stamp} Ringtone"
-    term = "Ringtone"
-    qid = create_item(op, args.api_url, csrf(op, args.api_url), label)
-    print(f"[ok] scratch item {qid} created ({label!r})")
+    token = f"Zq{stamp}"
+    # A: label PREFIX match (the strongest rank); B: label CONTAINS match;
+    # C: description-only match (the new global-search description matching).
+    label_a = f"{token} prefix"
+    label_b = f"Alpha {token} mid"
+    description_c = f"mentions {token} in the description"
+    qid_a = create_item(op, args.api_url, csrf(op, args.api_url), label_a)
+    qid_b = create_item(op, args.api_url, csrf(op, args.api_url), label_b)
+    qid_c = create_item(
+        op, args.api_url, csrf(op, args.api_url),
+        f"Unrelated label {stamp}", description=description_c)
+    ids = [qid_a, qid_b, qid_c]
+    print(f"[ok] scratch items created ({qid_a}, {qid_b}, {qid_c})")
+
+    # A separate fixture for the fuzzy (typo-tolerant) fallback: the label is
+    # close to the searched typo, and the typo is not a substring of any term.
+    fuzzy_label = f"Phonetone{stamp}"
+    fuzzy_typo = f"Phonetoen{stamp}"
+    fuzzy_qid = create_item(op, args.api_url, csrf(op, args.api_url), fuzzy_label)
+    ids.append(fuzzy_qid)
+
     try:
         # First prove the term-store search the hook uses can see the new
         # item; a miss here isolates the failure to the search index/term
@@ -164,49 +199,73 @@ def run(args: argparse.Namespace) -> None:
         es_ids: list[str] = []
         while time.time() < deadline:
             es = api_call(op, args.api_url, {
-                "action": "entitysearch", "search": term, "language": "en",
+                "action": "entitysearch", "search": token, "language": "en",
                 "limit": "20", "format": "json",
             })
             es_ids = [entry.get("id") for entry in es.get("search", [])]
-            if qid in es_ids:
+            if qid_a in es_ids and qid_b in es_ids:
                 break
             time.sleep(1)
-        if qid not in es_ids:
-            item = api_call(op, args.api_url, {
-                "action": "wbgetentities", "ids": qid,
-                "props": "labels", "format": "json",
-            })
-            labels = item.get("entities", {}).get(qid, {}).get("labels", {})
+        if qid_a not in es_ids or qid_b not in es_ids:
             raise SearchError(
-                f"action=entitysearch did not find {qid} for {term!r} "
-                f"after 30s (got {es_ids}); stored labels={list(labels)}")
-        print(f"[ok] action=entitysearch finds {qid} for {term!r}")
+                f"action=entitysearch did not find the label fixtures after 30s "
+                f"(got {es_ids})")
+        print(f"[ok] action=entitysearch finds {qid_a} + {qid_b} for {token!r}")
 
-        html = search_html(op, args.base_url, term)
-        link = f"Special:EntityPage/{qid}"
-        if link not in html:
-            # The href may be URL-encoded; accept the canonical Item: title too.
-            if f"Item:{qid}" not in html:
-                raise SearchError(
-                    f"Special:Search?search={term} did not surface {qid} "
-                    f"(item label {label!r}); "
-                    f"{diagnose_search(html, qid)}")
+        link = "Special:EntityPage/"
+        html = ""
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            html = search_html(op, args.base_url, token)
+            if all((link + qid) in html or f"Item:{qid}" in html for qid in ids[:3]):
+                break
+            time.sleep(1)
         if "wb-search-items" not in html:
             raise SearchError(
                 f"the 'Items' section markup (wb-search-items) is missing; "
-                f"{diagnose_search(html, qid)}")
-        if label not in html:
-            raise SearchError(f"the item label {label!r} did not render in the search results")
-        print(f"[ok] Special:Search surfaced {qid} for the mid-label term {term!r}")
+                f"{diagnose_search(html, qid_a)}")
+        for qid in ids[:3]:
+            if (link + qid) not in html and f"Item:{qid}" not in html:
+                raise SearchError(
+                    f"Special:Search?search={token} did not surface {qid} "
+                    f"(label/description: {qid_a}/{qid_b}/{qid_c}); "
+                    f"{diagnose_search(html, qid)}")
+        # Ranking: the label prefix (A) before the label CONTAINS (B) before
+        # the description-only match (C).
+        pos_a = html.find(link + qid_a)
+        pos_b = html.find(link + qid_b)
+        pos_c = html.find(link + qid_c)
+        if not (pos_a < pos_b < pos_c):
+            raise SearchError(
+                f"search ranking is not prefix < contains < description "
+                f"(positions {pos_a}, {pos_b}, {pos_c})")
+        print(f"[ok] Special:Search ranks prefix < contains < description for {token!r}")
+
+        # Fuzzy fallback: the typo is not a substring of any label, so the
+        # direct CONTAINS match misses and the bounded Levenshtein fallback
+        # must still surface the fixture.
+        fuzzy_html = ""
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            fuzzy_html = search_html(op, args.base_url, fuzzy_typo)
+            if (link + fuzzy_qid) in fuzzy_html or f"Item:{fuzzy_qid}" in fuzzy_html:
+                break
+            time.sleep(1)
+        if (link + fuzzy_qid) not in fuzzy_html and f"Item:{fuzzy_qid}" not in fuzzy_html:
+            raise SearchError(
+                f"Special:Search?search={fuzzy_typo} did not fuzzy-match "
+                f"{fuzzy_qid} ({fuzzy_label!r})")
+        print(f"[ok] Special:Search fuzzy-matches {fuzzy_qid} for the typo {fuzzy_typo!r}")
     finally:
         if args.keep:
-            print(f"[keep] leaving {qid}")
+            print(f"[keep] leaving {', '.join(ids)}")
         else:
-            try:
-                delete_item(op, args.api_url, csrf(op, args.api_url), qid)
-                print(f"[ok] cleanup: {qid} deleted")
-            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
-                print(f"[warn] cleanup of {qid} failed: {exc}")
+            for qid in ids:
+                try:
+                    delete_item(op, args.api_url, csrf(op, args.api_url), qid)
+                except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                    print(f"[warn] cleanup of {qid} failed: {exc}")
+            print(f"[ok] cleanup: {len(ids)} scratch item(s) deleted")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -105,3 +105,31 @@ client disabled the dropdown was stuck on "Loading search suggestions".
 The module is lazy-loaded by the skin on focus; `loadMore` returns an empty
 page (opensearch has no continuation). The E2E now also asserts the
 `action=opensearch` request.
+
+## Follow-up (2026-12) — ranked, description-aware Items search + typo fallback
+
+The Items section (and the shared `EntityTermSearch` service) now:
+
+- **matches item descriptions** as well as labels/aliases — the global search
+  passes `includeDescriptions=true`; the Add* comboboxes keep labels + aliases
+  only (`action=entitysearch`), so a description-only match does not pollute
+  typeahead;
+- **ranks the results** (`Search\SearchRank`): exact label > label prefix >
+  label CONTAINS > alias exact/prefix/CONTAINS > description CONTAINS, then
+  shorter labels, then alphabetical. The previous order was raw DB order;
+- **falls back to a bounded typo-tolerant match** when the direct CONTAINS
+  match finds nothing: candidate terms sharing the search's first character
+  (≤ 500), scored by Levenshtein distance (≤ 1 for short terms, ≤ 2 otherwise),
+  closest first.
+
+The term-store fetch orders label/alias rows before description rows so the
+bounded over-fetch cannot let description-only matches crowd out label
+matches. `tests/e2e/run_search_e2e.py` now asserts the description match, the
+prefix < contains < description ordering, and the typo fallback;
+`tests/Unit/SearchRankTest.php` covers the scoring tiers.
+
+Limits: this is still not BM25/Elasticsearch. The page-text results stay on
+core `SearchMySQL` (no typo tolerance there); CirrusSearch + Elasticsearch
+remains the upgrade path, but this host (11 GiB RAM, 556 MiB free, 3.4 GiB
+swap used, 91% disk) cannot take another ~1.5–2 GB daemon without freeing
+resources first.

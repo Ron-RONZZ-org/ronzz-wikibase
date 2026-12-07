@@ -48,6 +48,23 @@
 		return el ? String( el.value || '' ) : '';
 	}
 
+	function fieldChecked( name ) {
+		var el = findInput( name );
+		return !!el && el.type === 'checkbox' && el.checked;
+	}
+
+	function updatePreviewTitle() {
+		var title = document.getElementById( 'wb-form-preview-title' );
+		if ( !title || KIND !== 'math' ) {
+			return;
+		}
+		// The static title says "rendered with KaTeX"; free-wikitext content
+		// is parsed as wikitext, so swap the wording with the checkbox.
+		title.textContent = mw.msg( fieldChecked( 'contentIsWikitext' )
+			? 'embeddablecontent-add-math-preview-label-wikitext'
+			: 'embeddablecontent-add-math-preview-label' );
+	}
+
 	// ------------------------------------------------------------------ math
 
 	function stripDelimiters( input ) {
@@ -149,6 +166,15 @@
 			$content.text( e.message );
 			$box.addClass( 'wb-form-preview-error' );
 		}
+	}
+
+	/**
+	 * Free-wikitext math content: parsed by the server (action=parse) exactly
+	 * like the accompanying note, so tables/links/`$…$` render faithfully.
+	 */
+	function renderWikitextContent( $box, $content, wikitext ) {
+		$box.removeClass( 'wb-form-preview-error' );
+		renderNote( $content[ 0 ], wikitext );
 	}
 
 	// ------------------------------------------------------------------ code
@@ -395,13 +421,19 @@
 		btn.on( 'click', function () {
 			var payload = String( $input.val() || '' );
 			if ( KIND === 'math' ) {
-				renderMath( $box, $content );
+				if ( fieldChecked( 'contentIsWikitext' ) ) {
+					renderWikitextContent( $box, $content, payload );
+				} else {
+					renderMath( $box, $content );
+				}
 			} else if ( KIND === 'code' ) {
 				renderCode( $content, payload, fieldValue( 'lexer' ) );
 			} else if ( KIND === 'quotation' ) {
 				renderQuotation( $content, payload, fieldValue( 'language' ) );
 			}
 			if ( KIND === 'math' ) {
+				// Free-wikitext content already parses the payload; the notes
+				// keep their own blocks above and below it.
 				renderNoteBlock( $preNoteWrap, $preNote, $preNoteInput );
 				renderNoteBlock( $noteWrap, $note, $noteInput );
 			}
@@ -410,5 +442,11 @@
 		} );
 		// Preview button above the form's submit button.
 		$( '.mw-htmlform-submit' ).first().before( btn.$element );
+
+		var $wikitext = $( findInput( 'contentIsWikitext' ) );
+		if ( $wikitext.length ) {
+			$wikitext.on( 'change', updatePreviewTitle );
+		}
+		updatePreviewTitle();
 	} );
 }() );

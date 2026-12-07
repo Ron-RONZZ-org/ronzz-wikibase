@@ -399,7 +399,16 @@ class ContentRenderer {
 						. $this->richFragment( $preNote, $item, $richParts )
 						. '</div>';
 				}
-				$html .= $this->mathRenderer->render( $payload[''] ?? '' );
+				if ( $this->contentIsWikitext( $item ) ) {
+					// Free-wikitext content (a case-wise formula table, links,
+					// $…$): parsed by MediaWiki's own parser exactly like the
+					// accompanying note, not typeset as LaTeX.
+					$html .= '<div class="wb-embed wb-embed-math-wikitext">'
+						. $this->richFragment( $payload[''] ?? '', $item, $richParts )
+						. '</div>';
+				} else {
+					$html .= $this->mathRenderer->render( $payload[''] ?? '' );
+				}
 				// The POST-content note renders below the expression.
 				$note = $this->noteFor( $item );
 				if ( $note !== '' ) {
@@ -530,6 +539,35 @@ class ContentRenderer {
 	 */
 	private function preNoteFor( Item $item ): string {
 		return $this->stringPropertyText( $item, $this->config->preNotePropertyId() );
+	}
+
+	/**
+	 * Whether the item's content is free wikitext (the `content is wikitext`
+	 * marker, value "yes") rather than LaTeX. False when the instance has no
+	 * marker vocabulary or the item carries no marker.
+	 */
+	private function contentIsWikitext( Item $item ): bool {
+		$propertyId = $this->config->contentIsWikitextPropertyId();
+		if ( $propertyId === null ) {
+			return false;
+		}
+		foreach ( $item->getStatements() as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( !$snak instanceof \Wikibase\DataModel\Snak\PropertyValueSnak
+				|| $snak->getPropertyId()->getSerialization() !== $propertyId
+			) {
+				continue;
+			}
+			$value = $snak->getDataValue();
+			if ( $value instanceof \DataValues\StringValue ) {
+				return in_array(
+					strtolower( trim( $value->getValue() ) ),
+					[ 'yes', '1', 'true' ],
+					true
+				);
+			}
+		}
+		return false;
 	}
 
 	/**

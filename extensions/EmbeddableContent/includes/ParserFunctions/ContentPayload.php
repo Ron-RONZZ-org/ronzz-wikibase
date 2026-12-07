@@ -179,7 +179,12 @@ final class ContentPayload {
 						? '' : self::preNoteFor( $entity, $config );
 					$note = ( $noAll || ContentArgs::noPostNote( $args ) )
 						? '' : self::noteFor( $entity, $config );
-					$wikitext = ContentWikitext::math( $text, $preNote, $note );
+					$wikitext = ContentWikitext::math(
+						$text,
+						$preNote,
+						$note,
+						self::contentIsWikitext( $entity, $config )
+					);
 					break;
 				default:
 					return self::emptyResult();
@@ -339,6 +344,34 @@ final class ContentPayload {
 	 */
 	private static function preNoteFor( Item $item, EmbeddableContentConfig $config ): string {
 		return self::stringPropertyText( $item, $config->preNotePropertyId() );
+	}
+
+	/**
+	 * Whether the item's content is free wikitext (the `content is wikitext`
+	 * marker, value "yes") rather than LaTeX.
+	 */
+	private static function contentIsWikitext( Item $item, EmbeddableContentConfig $config ): bool {
+		$propertyId = $config->contentIsWikitextPropertyId();
+		if ( $propertyId === null ) {
+			return false;
+		}
+		foreach ( $item->getStatements() as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( !$snak instanceof PropertyValueSnak
+				|| $snak->getPropertyId()->getSerialization() !== $propertyId
+			) {
+				continue;
+			}
+			$value = $snak->getDataValue();
+			if ( $value instanceof StringValue ) {
+				return in_array(
+					strtolower( trim( $value->getValue() ) ),
+					[ 'yes', '1', 'true' ],
+					true
+				);
+			}
+		}
+		return false;
 	}
 
 	/**

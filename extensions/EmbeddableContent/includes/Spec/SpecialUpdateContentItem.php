@@ -117,7 +117,7 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 		$itemUrl = WikibaseRepo::getEntityTitleStoreLookup()
 			->getTitleForId( new ItemId( $itemId ) )->getFullURL();
 		$cancelTarget = $this->updateReturnToAddMore
-			? ( $this->updateAddMoreReturnUrl() ?? $itemUrl )
+			? ( $this->updateAddMoreReturnUrl( $this->addMoreCarry( $itemId ) ) ?? $itemUrl )
 			: $itemUrl;
 		$form = HTMLForm::factory( 'ooui', $fields, $this->getContext() );
 		$form->setTitle( $this->getPageTitle( $itemId ) )
@@ -152,6 +152,7 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 		foreach ( [
 			'language', 'lexer', 'attributedTo', 'sourceUrl', 'source',
 			'date', 'describes', 'implementationOf', 'note', 'preNote',
+			'contentIsWikitext',
 		] as $name ) {
 			if ( !empty( $record[$name] ) ) {
 				$defaults[$name] = $record[$name];
@@ -201,6 +202,7 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 				'note' => $this->config->notePropertyId(),
 				'preNote' => $this->config->preNotePropertyId(),
 				'describes' => $this->config->describesPropertyId(),
+				'contentIsWikitext' => $this->config->contentIsWikitextPropertyId(),
 			] as $field => $propertyId ) {
 				if ( $propertyId !== null ) {
 					$map[$field] = $propertyId;
@@ -307,6 +309,10 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 					}
 				}
 			}
+			// The free-wikitext marker: prefill the checkbox when the item
+			// carries it (an unchecked box clears it on submit through the
+			// snapshot).
+			$record['contentIsWikitext'] = $this->hasWikitextMarker( $item ) ? '1' : '';
 		}
 
 		$provenance = $this->config->provenancePropertyIds();
@@ -578,6 +584,29 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 	private function itemCarriesClass( Item $item, string $classId ): bool {
 		foreach ( $this->statementValues( $item, $this->config->instanceOfPropertyId() ) as $value ) {
 			if ( ( $value['entity'] ?? null ) === $classId ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the item carries the free-wikitext content marker (value
+	 * "yes"). False when the instance has no marker vocabulary.
+	 */
+	private function hasWikitextMarker( Item $item ): bool {
+		$propertyId = $this->config->contentIsWikitextPropertyId();
+		if ( $propertyId === null ) {
+			return false;
+		}
+		foreach ( $this->statementValues( $item, $propertyId ) as $value ) {
+			if ( isset( $value['text'] )
+				&& in_array(
+					strtolower( trim( $value['text'] ) ),
+					[ 'yes', '1', 'true' ],
+					true
+				)
+			) {
 				return true;
 			}
 		}
