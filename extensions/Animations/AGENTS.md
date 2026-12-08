@@ -37,6 +37,11 @@ same licence as this wiki) keep their markup untouched.
   (`AnimationDocument::withCenteringStyle`) so the document is centred in the
   tab instead of sitting at the top-left. The inline embed (no `full`) is
   served untouched at its native size.
+- **Animation info** is the uniform next step from both surfaces: the embed
+  caption groups it with "Open full size" in one nowrap row, and the `full=1`
+  tab appends the same link below the document
+  (`AnimationDocument::withPageLink`). It targets the corresponding
+  `Animation:` page. Inline embeds (no `full`) never carry the page link.
 - **The namespace is closed (2026-12).** `MovePageIsValidMove`
   (`Hooks::onMovePageIsValidMove`) rejects any move into or out of
   `Animation:`; a rename within the namespace is handled by
@@ -48,8 +53,10 @@ same licence as this wiki) keep their markup untouched.
 - **The `Animation:` page renders the animation itself** (2026-12): the
   `ArticleViewHeader` hook (`Hooks::onArticleViewHeader`) replaces the raw
   source `<pre>` with the same sandboxed frame the embeds use, and sets
-  `$outputDone = true`. The source stays available through **Edit** and
-  `action=raw` (unchanged). Only a complete HTML document is treated this
+  `$outputDone = true`. Below the frame it renders the item's facts as a
+  centred metadata infobox (`MediaCredit::metadataHtml`, via
+  `AnimationCredit`); the embed caption keeps the compact credit line. The
+  source stays available through **Edit** and `action=raw` (unchanged). Only a complete HTML document is treated this
   way (`AnimationDocument::looksLikeHtml`); a `.js` library and a plain docs
   page keep the normal raw view.
 - **The page toolbar** (`ext.animations.page`, `resources/page.js|css`) adds
@@ -117,13 +124,15 @@ same licence as this wiki) keep their markup untouched.
 - `tests/Unit/AnimationEmbedTest.php` — frame URL encoding, revision pin,
   iframe attributes, sandbox has no `allow-same-origin`, size precedence.
 - `tests/Unit/AnimationDocumentTest.php` — title/description/viewport
-  extraction, `.js` MIME, the head-scan bound.
+  extraction, `.js` MIME, the head-scan bound, `withPageLink` (insertion,
+  escaping, idempotence).
 - `tests/Unit/AnimationCspTest.php` — required closed directives, CDN
   allowlist, explicit `frame-ancestors`, no `'self'`, origin validation.
 - `tests/e2e/run_animations_e2e.py` (CI integration job) — creates a scratch
   animation page, embeds it, asserts the sandbox/caption/viewport/CSP/MIME/
   revision-pin/error paths, the native-width cap, the Animation-page view
-  (sandboxed frame, no raw `<pre>`, toolbar config), `action=raw`, the
+  (sandboxed frame, no raw `<pre>`, metadata infobox, toolbar config), the
+  caption's two-action row + the full-view Animation-info link, `action=raw`, the
   `.js`-page raw view, the `full=1` full-size centering (the embed stays
   untouched), the `download=1` centering (plain `action=raw` stays
   untouched), the in-namespace move item sync (default label refreshed, a

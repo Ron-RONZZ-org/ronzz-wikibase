@@ -23,5 +23,7 @@
 	"animations-copyembed": "Copier le code d’intégration interne",
 	"animations-copied": "Le code d’intégration a été copié dans le presse-papiers.",
 	"animations-copyfailed": "Impossible de copier le code d’intégration.",
-	"animations-downloadsource": "Télécharger la source"
+	"animations-downloadsource": "Télécharger la source",
+	"animations-caption-info": "Informations sur l’animation",
+	"animations-page-link": "Informations sur l’animation"
 }

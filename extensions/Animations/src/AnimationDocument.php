@@ -37,6 +37,9 @@ final class AnimationDocument {
 	/** Id of the injected CSP `<meta>` (also the idempotence marker). */
 	public const CSP_META_ID = 'wb-animation-csp';
 
+	/** Id of the injected "Animation info" link (also the idempotence marker). */
+	public const PAGE_LINK_ID = 'wb-animation-page-link';
+
 	/**
 	 * Centre the document in the viewport: the browser full-size tab and the
 	 * downloaded source otherwise render it at the top-left of a large window.
@@ -129,6 +132,36 @@ final class AnimationDocument {
 			return substr_replace( $html, '<head>' . $meta . '</head>', $offset, 0 );
 		}
 		return '<!DOCTYPE html><html><head>' . $meta . '</head><body>' . $html . '</body></html>';
+	}
+
+	/**
+	 * Append the "Animation info" link below the document (the full-size
+	 * view has no wiki chrome). The link is static and centred in the flow,
+	 * so it sits under the animation; a document without a `</body>` gets it
+	 * appended at the end. Idempotent: a second call is a no-op.
+	 *
+	 * @param string $url the Animation: page URL
+	 * @param string $label the already-localized link text
+	 */
+	public static function withPageLink( string $html, string $url, string $label ): string {
+		if ( str_contains( $html, self::PAGE_LINK_ID ) ) {
+			return $html;
+		}
+		$safeUrl = htmlspecialchars( $url, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$safeLabel = htmlspecialchars( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$link = '<p id="' . self::PAGE_LINK_ID . '" class="wb-animation-page-link" style="'
+			. 'text-align:center;margin:1em 0 0;font-family:inherit;font-size:0.9em;'
+			. '">'
+			. '<a href="' . $safeUrl . '" target="_top" style="'
+			. 'display:inline-block;padding:0.35em 0.9em;'
+			. 'border:1px solid #a2a9b1;border-radius:2px;'
+			. 'background:#f8f9fa;color:#202122;text-decoration:none;'
+			. '">' . $safeLabel . '</a></p>';
+		$bodyEnd = stripos( $html, '</body>' );
+		if ( $bodyEnd !== false ) {
+			return substr_replace( $html, $link, $bodyEnd, 0 );
+		}
+		return $html . $link;
 	}
 
 	public static function extractTitle( string $html ): ?string {
