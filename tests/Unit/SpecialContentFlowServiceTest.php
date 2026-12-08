@@ -446,6 +446,103 @@ class SpecialContentFlowServiceTest extends TestCase {
 		$this->assertSame( 1, $this->countProperty( $item, 'P32' ) );
 	}
 
+	public function testRefCitationsAreInferredAsSources(): void {
+		$service = $this->makeService();
+		$record = [
+			'label' => 'formula',
+			'content' => '$x$<ref>{{#cite:Q4719}}</ref>',
+			'note' => '<ref name="a">{{#cite:Q4702}}</ref>',
+			'preNote' => '<ref>{{#cite:q4666}}</ref>',
+		];
+		$this->assertNull( $service->prepare( 'math', $record, true ) );
+		$this->assertSame( [ 'Q4719', 'Q4702', 'Q4666' ], $record['inferredSource'] );
+
+		$specs = $service->statementSpecs( 'math', $record );
+		$this->assertSame( [ 'Q4719', 'Q4702', 'Q4666' ], $this->entitySpecIds( $specs['P28'] ) );
+	}
+
+	public function testBareCiteIsNotInferredButRefCitationsAre(): void {
+		$service = $this->makeService();
+		$record = [ 'label' => 'x', 'content' => 'Bare {{#cite:Q5}} but <ref>{{#cite:Q6}}</ref>' ];
+		$this->assertNull( $service->prepare( 'math', $record, true ) );
+		$this->assertSame( [ 'Q6' ], $record['inferredSource'] );
+	}
+
+	public function testQuotationRefsSatisfyTheAttributionRequirement(): void {
+		$service = $this->makeService();
+		$record = [ 'label' => 'quote', 'content' => 'Words<ref>{{#cite:Q10}}</ref>' ];
+		$this->assertNull(
+			$service->prepare( 'quotation', $record, true ),
+			'an inline source citation must satisfy the author-or-source rule'
+		);
+		$specs = $service->statementSpecs( 'quotation', $record );
+		$this->assertSame( [ 'Q10' ], $this->entitySpecIds( $specs['P28'] ) );
+	}
+
+	public function testUpdateAppendsInferredSourcesToExistingOnes(): void {
+		$service = $this->makeService();
+		$item = $service->buildItem( 'math', [
+			'label' => 'E', 'content' => 'E=mc^2', 'source' => 'Q1',
+		] );
+		$item->setId( new ItemId( 'Q42' ) );
+
+		$record = [ 'content' => 'changed<ref>{{#cite:Q2}}</ref>' ];
+		$this->assertNull( $service->prepare( 'math', $record, false ) );
+		$service->applyUpdate( 'math', $item, $record );
+
+		$this->assertSame( [ 'Q1', 'Q2' ], $this->itemSourceIds( $item ) );
+	}
+
+	public function testProvidedSourceStaysAuthoritativeOnUpdate(): void {
+		$service = $this->makeService();
+		$item = $service->buildItem( 'math', [
+			'label' => 'E', 'content' => 'E=mc^2', 'source' => 'Q1',
+		] );
+		$item->setId( new ItemId( 'Q42' ) );
+
+		$record = [ 'content' => 'changed<ref>{{#cite:Q2}}</ref>', 'source' => 'Q3' ];
+		$this->assertNull( $service->prepare( 'math', $record, false ) );
+		$service->applyUpdate( 'math', $item, $record );
+
+		$this->assertSame( [ 'Q3', 'Q2' ], $this->itemSourceIds( $item ) );
+	}
+
+	public function testExplicitSourceClearKeepsOnlyTheInferredRefs(): void {
+		$service = $this->makeService();
+		$item = $service->buildItem( 'math', [
+			'label' => 'E', 'content' => 'E=mc^2', 'source' => 'Q1',
+		] );
+		$item->setId( new ItemId( 'Q42' ) );
+
+		$record = [ 'content' => 'changed<ref>{{#cite:Q2}}</ref>' ];
+		$this->assertNull( $service->prepare( 'math', $record, false ) );
+		$service->applyUpdate( 'math', $item, $record, [ 'P28' ] );
+
+		$this->assertSame( [ 'Q2' ], $this->itemSourceIds( $item ) );
+	}
+
+	/** @param mixed $values @return string[] */
+	private function entitySpecIds( $values ): array {
+		return array_map(
+			static fn ( $value ) => $value->getEntityId()->getSerialization(),
+			is_array( $values ) ? $values : [ $values ]
+		);
+	}
+
+	/** @return string[] */
+	private function itemSourceIds( \Wikibase\DataModel\Entity\Item $item ): array {
+		$ids = [];
+		foreach ( $item->getStatements()->getByPropertyId(
+			\EmbeddableContent\PropertyIdFactory::create( 'P28' )
+		) as $statement ) {
+			$value = $statement->getMainSnak()->getDataValue();
+			if ( $value instanceof EntityIdValue ) {
+				$ids[] = $value->getEntityId()->getSerialization();
+			}
+		}
+		return $ids;
+	}
+
 	private function countProperty( \Wikibase\DataModel\Entity\Item $item, string $propertyId ): int {
 		$count = 0;
 		foreach ( $item->getStatements() as $statement ) {

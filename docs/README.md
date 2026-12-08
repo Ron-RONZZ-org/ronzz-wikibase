@@ -45,7 +45,8 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   LaTeX math via SimpleMathJax, rich content + math note, content-page
   reference toolbar, copy internal mention + quotation attribution,
   fictional-character aliases, source language field, client-side Python via
-  Pyodide, JS/SVG animations as sandboxed content)
+  Pyodide, JS/SVG animations as sandboxed content, inferred content sources
+  from inline citations)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

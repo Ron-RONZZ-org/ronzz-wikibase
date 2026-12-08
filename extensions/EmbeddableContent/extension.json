@@ -641,7 +641,9 @@
 				"oojs-ui"
 			],
 			"messages": [
-				"embeddablecontent-add-math-preview"
+				"embeddablecontent-add-math-preview",
+				"embeddablecontent-add-math-preview-label",
+				"embeddablecontent-add-math-preview-label-wikitext"
 			],
 			"targets": [
 				"desktop",

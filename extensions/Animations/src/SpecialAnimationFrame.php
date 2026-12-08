@@ -98,6 +98,14 @@ final class SpecialAnimationFrame extends SpecialPage {
 		// `full` flag) serves the document untouched at its native size.
 		if ( $this->getRequest()->getBool( 'full' ) && AnimationDocument::looksLikeHtml( $text ) ) {
 			$text = AnimationDocument::withCenteringStyle( $text );
+			// The full tab has no wiki chrome: give the reader a way back to
+			// the Animation: page (the same "Animation info" action the embed
+			// caption offers). Inline embeds (no `full`) stay untouched.
+			$text = AnimationDocument::withPageLink(
+				$text,
+				$title->getFullURL(),
+				$this->msg( 'animations-page-link' )->text()
+			);
 		}
 		$this->respondDocument( $title, $text, $revId > 0 );
 	}
