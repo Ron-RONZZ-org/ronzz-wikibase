@@ -152,11 +152,17 @@ abstract class SpecialUpdateContentItem extends SpecialAddContentItem {
 		foreach ( [
 			'language', 'lexer', 'attributedTo', 'sourceUrl', 'source',
 			'date', 'describes', 'implementationOf', 'note', 'preNote',
-			'contentIsWikitext',
 		] as $name ) {
 			if ( !empty( $record[$name] ) ) {
 				$defaults[$name] = $record[$name];
 			}
+		}
+		// The Content-format radio submits `katex` / `wikitext`; the item's
+		// marker is `1` (wikitext) or absent (KaTeX).
+		if ( isset( $fields['contentIsWikitext'] ) ) {
+			$defaults['contentIsWikitext'] = !empty( $record['contentIsWikitext'] )
+				? 'wikitext'
+				: 'katex';
 		}
 		foreach ( $defaults as $name => $value ) {
 			if ( isset( $fields[$name] ) ) {

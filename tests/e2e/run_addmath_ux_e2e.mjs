@@ -42,6 +42,7 @@ function arg(name, def) {
 const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
 const HEADED = process.argv.includes('--headed');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
+const HOST_RESOLVER_RULES = arg('--host-resolver-rules', '');
 
 const failures = [];
 const pageErrors = [];
@@ -79,7 +80,11 @@ async function preview(page, tex) {
 }
 
 async function main() {
-	const browser = await chromium.launch({ headless: !HEADED, executablePath: CHROME_PATH });
+	const browser = await chromium.launch({
+		headless: !HEADED,
+		executablePath: CHROME_PATH,
+		args: HOST_RESOLVER_RULES ? [ `--host-resolver-rules=${ HOST_RESOLVER_RULES }` ] : [],
+	});
 	const page = await browser.newPage();
 	page.on('pageerror', (err) => pageErrors.push(String(err)));
 	page.on('console', (msg) => {
@@ -265,27 +270,39 @@ async function main() {
 		} else {
 			console.log('[ok] note $$…$$ renders as display math with no literal $');
 		}
-		// --- "Content is free wikitext" checkbox -------------------------
-		// Below the Content field; checking it makes the preview parse the
-		// payload as wikitext (a table) instead of typesetting LaTeX.
-		const hasWikitextCheckbox = await page.locator('input[name="wpcontentIsWikitext"]').count();
-		if (hasWikitextCheckbox === 0) {
-			failures.push('Special:AddMath is missing the "Content is free wikitext" checkbox');
+		// --- Content-format toggle (KaTeX / Wikitext) ---------------------
+		// Below the Content field; choosing Wikitext makes the preview parse
+		// the payload as wikitext (a table) instead of typesetting LaTeX.
+		const formatRadios = await page.locator('input[name="wpcontentIsWikitext"]').count();
+		if (formatRadios < 2) {
+			failures.push('Special:AddMath is missing the Content-format toggle (KaTeX / Wikitext)');
 		} else {
+			const defaults = await page.evaluate(() => {
+				const katex = document.querySelector('input[name="wpcontentIsWikitext"][value="katex"]');
+				const wikitext = document.querySelector('input[name="wpcontentIsWikitext"][value="wikitext"]');
+				return {
+					katex: katex ? katex.checked : null,
+					wikitext: wikitext ? wikitext.checked : null,
+				};
+			});
+			if (defaults.katex !== true || defaults.wikitext === true) {
+				failures.push(`the Content-format default is not KaTeX (${JSON.stringify(defaults)})`);
+			}
 			const below = await page.evaluate(() => {
 				const payload = document.getElementById('mw-input-wppayload');
-				const box = document.getElementById('mw-input-wpcontentIsWikitext');
+				const box = document.getElementById('mw-input-wpcontentIsWikitext')
+					|| document.querySelector('input[name="wpcontentIsWikitext"]');
 				if (!payload || !box) {
 					return false;
 				}
 				return (payload.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 			});
 			if (!below) {
-				failures.push('the wikitext checkbox does not sit below the Content field');
+				failures.push('the Content-format toggle does not sit below the Content field');
 			}
 			const table = '{| class="wikitable"\n|-\n! x !! y\n|-\n| a || b\n|}';
 			await page.evaluate(() => {
-				const el = document.querySelector('input[name="wpcontentIsWikitext"]');
+				const el = document.querySelector('input[name="wpcontentIsWikitext"][value="wikitext"]');
 				if (el) {
 					el.checked = true;
 					el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -307,13 +324,13 @@ async function main() {
 				};
 			});
 			if (!wikitextState.table) {
-				failures.push('checking "Content is free wikitext" did not parse the preview as wikitext');
+				failures.push('choosing Wikitext did not parse the preview as wikitext');
 			} else if (wikitextState.katex !== 0) {
-				failures.push('free-wikitext preview still ran KaTeX');
+				failures.push('the Wikitext preview still ran KaTeX');
 			} else if (!/wikitext/i.test(wikitextState.title)) {
-				failures.push(`free-wikitext preview title not updated (${JSON.stringify(wikitextState.title)})`);
+				failures.push(`Wikitext preview title not updated (${JSON.stringify(wikitextState.title)})`);
 			} else {
-				console.log('[ok] free-wikitext checkbox: below Content, preview parses the table');
+				console.log('[ok] Content-format toggle: KaTeX default, Wikitext preview parses the table');
 			}
 		}
 

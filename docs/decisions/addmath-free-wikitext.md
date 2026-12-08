@@ -16,9 +16,12 @@ formulas are naturally expressed as a wikitable, which forcing through LaTeX
 - Add a **`content is wikitext`** marker property (string, value `yes` — the
   `international` marker precedent; the instance has no boolean datatype),
   emitted by the seed as the `contentIsWikitext` config key.
-- `Special:AddMath` / `Special:UpdateMath` render a **"Content is free
-  wikitext"** checkbox directly below the Content field, only when the
-  instance carries the marker property.
+- `Special:AddMath` / `Special:UpdateMath` render a **Content format**
+  radio toggle (KaTeX default / Wikitext) directly below the Content field,
+  only when the instance carries the marker property. The field key stays
+  `contentIsWikitext` (KaTeX submits `katex`, Wikitext submits `wikitext`),
+  so the API/contract vocabulary is unchanged; the help text is the short
+  "Parse the content as wikitext instead of LaTeX".
 - When set:
   - the payload is kept **verbatim** (no `$$…$$` delimiter stripping) and
     escaped at rest like every multi-line payload;
@@ -32,8 +35,8 @@ formulas are naturally expressed as a wikitable, which forcing through LaTeX
   `embeddable-add-special-content` tool accept the same `contentIsWikitext`
   field. The canonical field contract is re-emitted from
   `SpecialContentFieldMap`.
-- Unchecking the box removes the marker (the Update form's page-open snapshot
-  clear).
+- Choosing KaTeX removes the marker (the Update form's page-open snapshot
+  clear); choosing Wikitext writes it.
 
 ## Consequences
 

@@ -48,9 +48,15 @@
 		return el ? String( el.value || '' ) : '';
 	}
 
-	function fieldChecked( name ) {
-		var el = findInput( name );
-		return !!el && el.type === 'checkbox' && el.checked;
+	/** The checked value of a radio field (the Content-format toggle). */
+	function radioValue( name ) {
+		var el = document.querySelector( '[name="wp' + name + '"]:checked' );
+		return el ? String( el.value || '' ) : '';
+	}
+
+	/** Whether the math payload is the free-wikitext format. */
+	function contentIsWikitext() {
+		return radioValue( 'contentIsWikitext' ) === 'wikitext';
 	}
 
 	function updatePreviewTitle() {
@@ -59,8 +65,8 @@
 			return;
 		}
 		// The static title says "rendered with KaTeX"; free-wikitext content
-		// is parsed as wikitext, so swap the wording with the checkbox.
-		title.textContent = mw.msg( fieldChecked( 'contentIsWikitext' )
+		// is parsed as wikitext, so swap the wording with the toggle.
+		title.textContent = mw.msg( contentIsWikitext()
 			? 'embeddablecontent-add-math-preview-label-wikitext'
 			: 'embeddablecontent-add-math-preview-label' );
 	}
@@ -421,7 +427,7 @@
 		btn.on( 'click', function () {
 			var payload = String( $input.val() || '' );
 			if ( KIND === 'math' ) {
-				if ( fieldChecked( 'contentIsWikitext' ) ) {
+				if ( contentIsWikitext() ) {
 					renderWikitextContent( $box, $content, payload );
 				} else {
 					renderMath( $box, $content );
@@ -443,10 +449,9 @@
 		// Preview button above the form's submit button.
 		$( '.mw-htmlform-submit' ).first().before( btn.$element );
 
-		var $wikitext = $( findInput( 'contentIsWikitext' ) );
-		if ( $wikitext.length ) {
-			$wikitext.on( 'change', updatePreviewTitle );
-		}
+		// The Content-format toggle submits one of two radios; delegate so
+		// either option updates the preview title.
+		$( document ).on( 'change', '[name="wpcontentIsWikitext"]', updatePreviewTitle );
 		updatePreviewTitle();
 	} );
 }() );
