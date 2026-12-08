@@ -41,9 +41,10 @@ item's `source` values should follow it.
 - The API (`action=addspecialcontent`) and the MCP
   `embeddable-add-special-content` tool get the same behaviour; no public
   field changed. The field contract is unchanged.
-- `maintenance/backfillContentSourceRefs.php --qid=Q4747 --dry-run|--apply`
-  backfills existing items (idempotent; only missing source statements are
-  added). `--verify` is the post-run gate.
+- `maintenance/backfillContentSourceRefs.php --qid=Q4747` (default dry run)
+  lists what would change; `--apply` writes. It backfills existing items
+  (idempotent; only missing source statements are added). `--verify` is the
+  post-run gate.
 
 ## Consequences
 

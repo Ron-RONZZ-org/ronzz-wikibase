@@ -228,7 +228,8 @@ report). See `SimpleMathJax/VENDORED.md`.
   `inferredSource` key). On create it satisfies the quotation author-or-source
   rule; on update it is additive (existing sources are preserved unless the
   form provides its prefilled `source`). Backfill:
-  `maintenance/backfillContentSourceRefs.php --qid=Q4747 --dry-run|--apply`.
+  `maintenance/backfillContentSourceRefs.php --qid=Q4747` (dry-run default;
+  `--apply` writes).
 - **Issue #7 external authorities** (`includes/Fetch/`): provider layer
   (Wikidata hub + dblp SPARQL, OpenAlex, Crossref, Open Library, ORCID —
   SSRF-allowlisted) driving `Special:AddPerson` / `AddSource` /
