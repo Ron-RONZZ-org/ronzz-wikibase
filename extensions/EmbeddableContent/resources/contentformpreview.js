@@ -48,10 +48,16 @@
 		return el ? String( el.value || '' ) : '';
 	}
 
-	/** The checked value of a radio field (the Content-format toggle). */
+	/** The current value of a radio field (the Content-format toggle). */
 	function radioValue( name ) {
-		var el = document.querySelector( '[name="wp' + name + '"]:checked' );
-		return el ? String( el.value || '' ) : '';
+		var checked = document.querySelector( '[name="wp' + name + '"]:checked' );
+		if ( checked ) {
+			return String( checked.value || '' );
+		}
+		// OOUI's RadioSelectInputWidget keeps the selected value in a hidden
+		// input named after the field (the visible radios carry no name).
+		var state = document.querySelector( 'input[name="wp' + name + '"]' );
+		return state ? String( state.value || '' ) : '';
 	}
 
 	/** Whether the math payload is the free-wikitext format. */
@@ -449,9 +455,13 @@
 		// Preview button above the form's submit button.
 		$( '.mw-htmlform-submit' ).first().before( btn.$element );
 
-		// The Content-format toggle submits one of two radios; delegate so
-		// either option updates the preview title.
-		$( document ).on( 'change', '[name="wpcontentIsWikitext"]', updatePreviewTitle );
+		// The Content-format toggle is an OOUI RadioSelectInputWidget: the
+		// visible radios carry no name and the selected value rides a hidden
+		// state input, which does not emit a DOM change. Delegate the click/
+		// change on the field wrapper and read the value on the next tick.
+		$( document ).on( 'click change', '#mw-input-wpcontentIsWikitext', function () {
+			window.setTimeout( updatePreviewTitle, 0 );
+		} );
 		updatePreviewTitle();
 	} );
 }() );
