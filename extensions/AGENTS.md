@@ -208,15 +208,27 @@ report). See `SimpleMathJax/VENDORED.md`.
   malformed expression shows the TeX renderer's error message
   (`.wb-form-preview-error`) instead of a red span whose message is only a
   tooltip.
-- **Math "content is free wikitext" (ADR
+- **Math Content format (ADR
   `docs/decisions/addmath-free-wikitext.md`)**: `Special:AddMath` /
-  `Special:UpdateMath` carry a checkbox below Content. When set, the payload is
-  stored verbatim (`contentIsWikitext` marker property = `yes`, string —
-  the instance has no boolean datatype) and parsed as wikitext (tables, links,
-  `$…$`) by `ContentRenderer` / `{{#content:}}` instead of KaTeX; the live
-  preview switches from KaTeX to `action=parse`. Unchecking removes the marker
-  via the Update form's snapshot clear. The API/MCP flow accepts the same
-  `contentIsWikitext` field.
+  `Special:UpdateMath` carry a **Content format** radio toggle (KaTeX default /
+  Wikitext) below Content, with the short help "Parse the content as wikitext
+  instead of LaTeX". Choosing Wikitext stores the payload verbatim
+  (`contentIsWikitext` marker property = `yes`, string — the instance has no
+  boolean datatype) and parses it as wikitext (tables, links, `$…$`) by
+  `ContentRenderer` / `{{#content:}}` instead of KaTeX; the live preview
+  switches from KaTeX to `action=parse`. The field key stays
+  `contentIsWikitext` (values `katex`/`wikitext` in the form; `1`/`''` in the
+  flow), and the API/MCP flow accepts the same field. Choosing KaTeX removes
+  the marker via the Update form's snapshot clear.
+- **Content sources inferred from `#cite` refs (ADR
+  `docs/decisions/content-source-refs.md`)**: a
+  `<ref>{{#cite:Q…}}</ref>` in a math payload / `note` / `preNote` or a
+  quotation payload / translation adds the cited item to the item's `source`
+  statements (`Spec\ContentSourceRefs` + `SpecialContentFlowService`, internal
+  `inferredSource` key). On create it satisfies the quotation author-or-source
+  rule; on update it is additive (existing sources are preserved unless the
+  form provides its prefilled `source`). Backfill:
+  `maintenance/backfillContentSourceRefs.php --qid=Q4747 --dry-run|--apply`.
 - **Issue #7 external authorities** (`includes/Fetch/`): provider layer
   (Wikidata hub + dblp SPARQL, OpenAlex, Crossref, Open Library, ORCID —
   SSRF-allowlisted) driving `Special:AddPerson` / `AddSource` /
@@ -988,15 +1000,17 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **Automatic section anchors + `Category:Proper name` (ADR
   `docs/decisions/section-auto-anchors-and-proper-name-category.md`)**:
   `Spec\SectionAnchor` (pure) derives a linkable anchor from a heading id —
-  it strips balanced `$…$` (keeping the math when the heading is math only)
-  and replaces `# < > [ ] | { }` with `_`; `Spec\HeadingAnchors` (pure, run
+  it strips rendered footnote markers (`[1]`, `[nb 1]`, …) and balanced
+  `$…$` (keeping the math when the heading is math only), then replaces
+  `# < > [ ] | { }` with `_`; `Spec\HeadingAnchors` (pure, run
   from `Hooks::onParserAfterTidy`) injects `<span
   class="wb-section-auto-anchor" id="…">` for headings WITHOUT an explicit
   `{{anchor}}` — it reads `data-mw-anchor` in MW 1.46's raw ParserAfterTidy
   markup and `id` in the final markup (the heading's own id is unchanged; new
   ids dedupe `_2`/`_3` case-insensitively).
   `resources/sectionactions.js` prefers explicit `{{anchor}}` → automatic
-  anchor → heading id, so the per-section mention/URL work on math headings
+  anchor → heading id, so the per-section mention/URL work on math and cited
+  headings (`=== History<ref>…</ref> ===` → `#History`, never `#History_1`)
   without a hand-written anchor. Separately, `Spec\MentionSnippet` lowercases
   the Main-namespace first letter unless the page is in the hidden
   `Category:Proper name` (the old "every word uppercase" heuristic is gone);
@@ -2552,7 +2566,11 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **The Animation: page shows the animation itself (2026-12).**
   `Hooks::onArticleViewHeader` renders the document in the same sandboxed
   frame and suppresses the raw-text `<pre>`; the source stays on **Edit** /
-  `action=raw`. `resources/page.js|css` (module `ext.animations.page`) adds
+  `action=raw`. Below the frame it renders the item facts as a centred
+  metadata infobox (description, author, source, year, license, additional
+  license information, topic), and the embed caption groups **Open full size**
+  with **Animation info** (the full-view tab carries the same link below the
+  document). `resources/page.js|css` (module `ext.animations.page`) adds
   "Copy internal embed code" (`{{#animation:Page}}`) and "Download source"
   (`action=raw`, named from the db key). There is **no external-embed
   flavour** — `frame-ancestors` lists the wiki origin only. Embeds are
