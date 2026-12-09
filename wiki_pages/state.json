@@ -375,6 +375,11 @@
       "sha256": "efc492a4769b83ba767a7aca064d65a2024184d411127b6924296dadd0e420e4",
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
+    "Template:Maxiter N": {
+      "revid": 23507,
+      "sha256": "4db22005f1fa3f8dba115b89ddb52604c18fa6414e9e00335c91e0abd4d2ac5c",
+      "synced_at": "2026-12-09T21:10:47+00:00"
+    },
     "Template:NewspaperArticle": {
       "revid": 18242,
       "sha256": "9b2212d6017ae67f2be8793741a318093e8763d91f0e2dbaac07e06c4c555f6f",
@@ -496,6 +501,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-12-09T19:08:56+00:00",
+  "updated": "2026-12-09T21:10:47+00:00",
   "version": 1
 }
