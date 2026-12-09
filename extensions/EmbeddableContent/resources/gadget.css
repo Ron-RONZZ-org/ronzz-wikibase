@@ -9,31 +9,6 @@
 	flex-wrap: wrap;
 }
 
-.wb-embed-toolbar-btn {
-	border: 1px solid var(--border-color-base, #a2a9b1);
-	background: var(--background-color-neutral-subtle, #f8f9fa);
-	color: var(--color-base, #202122);
-	border-radius: 2px;
-	padding: 4px 12px;
-	font-family: inherit;
-	font-size: 0.9em;
-	cursor: pointer;
-}
-
-.wb-embed-toolbar-btn:hover {
-	background: var(--background-color-base, #ffffff);
-	border-color: var(--border-color-base, #72777d);
-}
-
-.wb-embed-toolbar select {
-	border: 1px solid var(--border-color-base, #a2a9b1);
-	background: var(--background-color-neutral-subtle, #f8f9fa);
-	color: var(--color-base, #202122);
-	border-radius: 2px;
-	padding: 4px 6px;
-	font-size: 0.9em;
-}
-
 /* The embed-flavour chooser (internal {{#content:}} vs external iframe):
  * opens in the toolbar row next to the "Copy embed code" button. */
 .wb-embed-embed-options {

@@ -43,6 +43,11 @@
       "model": "css"
     },
     {
+      "title": "MediaWiki:Common.js",
+      "path": "MediaWiki/Common.js",
+      "model": "javascript"
+    },
+    {
       "title": "MediaWiki:Copyupload-allowed-domains",
       "path": "MediaWiki/Copyupload-allowed-domains.wiki"
     },

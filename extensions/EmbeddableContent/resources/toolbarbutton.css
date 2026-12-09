@@ -1,0 +1,39 @@
+/*
+ * Shared toolbar button primitive.
+ *
+ * One base class for every action row on the wiki: the Item:/classic per-kind
+ * block toolbar, the File:/content-page inline title toolbar, and the
+ * Animation:/GeoGebra: page toolbars. A namespace keeps only its row layout
+ * and adds the `--compact` modifier where the row sits in the title bar.
+ */
+.wb-embed-toolbar-btn {
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	border-radius: 2px;
+	padding: 4px 12px;
+	font-family: inherit;
+	font-size: 0.9em;
+	cursor: pointer;
+}
+
+.wb-embed-toolbar-btn:hover {
+	background: var(--background-color-base, #ffffff);
+	border-color: var(--border-color-base, #72777d);
+}
+
+.wb-embed-toolbar select {
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	border-radius: 2px;
+	padding: 4px 6px;
+	font-size: 0.9em;
+}
+
+/* Inline in the title bar: the h1 is large, so the controls use a fixed
+ * small size rather than inheriting the title's em scale. */
+.wb-embed-toolbar-btn--compact {
+	font-size: 0.8rem;
+	padding: 2px 8px;
+}

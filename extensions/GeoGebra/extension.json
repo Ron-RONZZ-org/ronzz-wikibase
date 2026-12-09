@@ -39,6 +39,10 @@
 		"ext.geogebra.styles": {
 			"styles": [
 				"resources/ext.geogebra.css"
+			],
+			"dependencies": [
+				"ext.embeddableContent.toolbarbutton",
+				"ext.embeddableContent.toolbar"
 			]
 		},
 		"ext.geogebra.page": {
@@ -49,7 +53,9 @@
 				"resources/page.css"
 			],
 			"dependencies": [
-				"mediawiki.notification"
+				"mediawiki.notification",
+				"ext.embeddableContent.toolbarbutton",
+				"ext.embeddableContent.toolbar"
 			],
 			"messages": [
 				"geogebra-page-copied",

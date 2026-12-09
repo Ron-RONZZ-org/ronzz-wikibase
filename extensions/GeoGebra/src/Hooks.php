@@ -260,7 +260,37 @@ final class Hooks {
 		$parser->getOutput()->addModuleStyles( [ 'ext.geogebra.styles' ] );
 		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
 
-		return self::parserResult( Html::element( 'iframe', $attribs ) );
+		// Caption parity with {{#animation:}}: title, "Open full size", credit.
+		$src = (string)$attribs['src'];
+		$openUrl = $src . ( str_contains( $src, '?' ) ? '&' : '?' ) . 'full=1';
+		$caption = Html::element( 'span', [ 'class' => 'geogebra-caption-title' ], $title->getText() );
+		$caption .= ' ' . Html::element(
+			'a',
+			[
+				'class' => 'geogebra-caption-fullsize',
+				'href' => $openUrl,
+				'target' => '_blank',
+				'rel' => 'nofollow noopener noreferrer',
+			],
+			wfMessage( 'geogebra-caption-fullsize' )->text()
+		);
+		if ( class_exists( '\\EmbeddableContent\\Media\\MediaCredit' ) ) {
+			$creditHtml = \EmbeddableContent\Media\MediaCredit::creditHtml( $title, $parser );
+			if ( $creditHtml !== '' ) {
+				$caption .= ' ' . $creditHtml;
+			}
+		}
+		$html = Html::rawElement(
+			'div',
+			[
+				'class' => 'geogebra-embed',
+				'style' => 'max-width: ' . $resolvedWidth . 'px; margin-inline: auto;',
+			],
+			Html::element( 'iframe', $attribs )
+				. Html::rawElement( 'p', [ 'class' => 'geogebra-caption' ], $caption )
+		);
+
+		return self::parserResult( $html );
 	}
 
 	/**
@@ -360,7 +390,7 @@ final class Hooks {
 				'a',
 				[
 					'id' => 'wb-geogebra-open-newtab',
-					'class' => 'mw-ui-button',
+					'class' => 'wb-embed-toolbar-btn',
 					'href' => $openUrl,
 					'target' => '_blank',
 					'rel' => 'noopener noreferrer',
@@ -370,14 +400,14 @@ final class Hooks {
 				'button',
 				[
 					'id' => 'wb-geogebra-copy-embed',
-					'class' => 'mw-ui-button',
+					'class' => 'wb-embed-toolbar-btn',
 					'type' => 'button',
 				],
 				wfMessage( 'geogebra-page-copyembed' )->text()
 			) . ' ' . Html::element(
 				'a',
 				[
-					'class' => 'mw-ui-button',
+					'class' => 'wb-embed-toolbar-btn',
 					'href' => $title->getLocalURL( [ 'action' => 'raw' ] ),
 				],
 				wfMessage( 'geogebra-page-opencommands' )->text()
