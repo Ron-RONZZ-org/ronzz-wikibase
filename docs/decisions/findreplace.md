@@ -1,0 +1,64 @@
+# Decision: Find and replace (Special:FindReplace)
+
+- **Status**: Accepted (2026-12-09)
+- **Scope**: `wikibase.ronzz.org` — one page (any logged-in editor) or many
+  content pages (administrators)
+- **Decider**: Rong Zhou (`ron@ronzz.org`)
+
+## Context
+
+The wiki had `Special:ReplaceText` available through the vendored ReplaceText
+extension, but it is a page-level, administrator-only form: no per-occurrence
+selection, no case-aware replacement, no approximate matching, and no page
+toolbar entry.
+
+The requested tool: find a term (exact or regex, optionally ignoring case and
+with a fuzzy score), list every occurrence with a checkbox, select all /
+deselect all, replace the selected occurrences with a new term, and keep
+"Auto capitalisation" (`number sequence` → `scalar sequence`, `Number sequence`
+→ `Scalar sequence`, `NUMBER SEQUENCE` → `SCALAR SEQUENCE`). A partial-case
+match (`Number Sequence`) is never guessed at: it is listed after the
+automatic pass for a per-entry or exact-capitalisation replacement.
+
+## Decision
+
+A new house extension, **FindReplace** (`extensions/FindReplace`), with the
+vendored ReplaceText (`extensions/ReplaceText`, REL1_46 v1.8, GPL-2.0-or-later)
+as its search engine.
+
+- **ReplaceText unmodified.** `PageFinder` calls its `Search::doSearchQuery`
+  for the case-sensitive exact/regex path. Ignore-case needs both sides
+  lowered (the Text table stores `old_text` as a blob), which that method does
+  not do, so that path uses the same query shape with explicit `LOWER(...)`.
+- **Engine.** `Matcher` is pure: occurrence discovery (literal, regex,
+  `similar_text` fuzzy windows), case-variant classification and
+  case-aware replacement. Unit-tested without MediaWiki.
+- **Rights.** `findreplace-page` is granted to the `user` group (single-page
+  mode); `findreplace-bulk` is `sysop` (all content pages / selected
+  namespaces). The special page's restriction is `findreplace-page`.
+- **Toolbar.** `SkinTemplateNavigation::Universal` inserts the action into
+  the page's More menu directly below **Move**.
+- **Apply.** Single page: synchronous `WikiPage::doUserEditContent` under the
+  editor's `edit` right. Multi-page: one `findReplace` job per page, each
+  re-finding the selected indices on the current revision and replacing only
+  those whose matched text is unchanged.
+- **Fuzzy.** The score slider adds approximate windows within the candidate
+  pages (the SQL prefilter still selects pages containing the term), so a
+  fuzzy match never turns into a full-wiki scan.
+
+## Consequences
+
+- Adding a second extension pair (ReplaceText + FindReplace) to
+  `dev/config/Extensions.php` and the production config map; deploy is the
+  usual extension rsync + `wfLoadExtension` + php-fpm restart + purges. New
+  rights land in the site-wide groups at load time.
+- Regex on a single page is available to any logged-in editor; the PCRE
+  backtrack limit bounds it. Bulk regex is admin-only.
+- The vendored ReplaceText is upgraded by re-vendoring the matching
+  `REL1_46` tree (never edited in place).
+
+## Tests
+
+- `tests/Unit/FindReplace/MatcherTest.php` — exact/regex/ignore-case/fuzzy
+  discovery, auto-capitalisation and the partial-case null.
+- `php -l` + `node --check` for the shipped files; the full suite runs in CI.

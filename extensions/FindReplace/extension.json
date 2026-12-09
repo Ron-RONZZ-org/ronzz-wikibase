@@ -1,0 +1,74 @@
+{
+	"name": "FindReplace",
+	"version": "0.1.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "findreplace-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "specialpage",
+	"requires": {
+		"MediaWiki": ">= 1.46.0"
+	},
+	"AvailableRights": [
+		"findreplace-page",
+		"findreplace-bulk"
+	],
+	"GroupPermissions": {
+		"user": {
+			"findreplace-page": true
+		},
+		"sysop": {
+			"findreplace-bulk": true
+		}
+	},
+	"SpecialPages": {
+		"FindReplace": {
+			"class": "MediaWiki\\Extension\\FindReplace\\SpecialFindReplace"
+		}
+	},
+	"JobClasses": {
+		"findReplace": {
+			"class": "MediaWiki\\Extension\\FindReplace\\Job",
+			"services": [
+				"WikiPageFactory",
+				"UserFactory",
+				"PermissionManager"
+			]
+		}
+	},
+	"MessagesDirs": {
+		"FindReplace": [
+			"i18n"
+		]
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\FindReplace\\": "src/"
+	},
+	"ResourceModules": {
+		"ext.findreplace": {
+			"scripts": [
+				"resources/findreplace.js"
+			],
+			"styles": [
+				"resources/findreplace.css"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"targets": [
+				"desktop"
+			]
+		}
+	},
+	"Hooks": {
+		"SkinTemplateNavigation::Universal": "main"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\FindReplace\\Hooks"
+		}
+	},
+	"manifest_version": 2
+}

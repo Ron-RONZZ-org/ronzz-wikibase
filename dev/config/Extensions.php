@@ -181,6 +181,19 @@ wfLoadExtension( 'Pyodide4MediaWiki' );
 wfLoadExtension( 'Animations' );
 $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com' ];
 
+// ---- ReplaceText (vendored at extensions/ReplaceText, REL1_46 v1.8) ----
+// The mature Wikimedia global find/replace engine: Special:ReplaceText, the
+// `replacetext` right (sysop), SQL LIKE/REGEXP search and the replaceText
+// job queue. Vendored unmodified; FindReplace reuses its Search class.
+wfLoadExtension( 'ReplaceText' );
+
+// ---- FindReplace (Special:FindReplace, extensions/FindReplace) ----
+// Per-occurrence find/replace with case-aware replacement and a fuzzy
+// threshold. Single-page mode is for logged-in editors (findreplace-page);
+// multi-page mode is administrator-only (findreplace-bulk). The toolbar
+// action sits directly below Move.
+wfLoadExtension( 'FindReplace' );
+
 // Dev-only: surface exception details instead of a bare 500.
 $wgShowExceptionDetails = true;
 

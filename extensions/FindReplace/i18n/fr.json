@@ -1,0 +1,10 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"findreplace": "Rechercher et remplacer",
+	"findreplace-desc": "Rechercher et remplacer du texte sur une page ou, pour les administrateurs, sur les pages de contenu.",
+	"findreplace-toolbar": "Rechercher et remplacer"
+}
