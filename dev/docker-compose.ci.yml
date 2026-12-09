@@ -54,6 +54,8 @@ services:
       - ../extensions/Pyodide4MediaWiki:/var/www/html/extensions/Pyodide4MediaWiki:ro
       - ../extensions/ThemeToggle:/var/www/html/extensions/ThemeToggle:ro
       - ../extensions/Animations:/var/www/html/extensions/Animations:ro
+      - ../extensions/FindReplace:/var/www/html/extensions/FindReplace:ro
+      - ../extensions/ReplaceText:/var/www/html/extensions/ReplaceText:ro
     depends_on:
       mysql:
         condition: service_healthy

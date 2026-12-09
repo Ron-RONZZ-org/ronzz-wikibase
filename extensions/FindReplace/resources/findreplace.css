@@ -1,0 +1,30 @@
+/* Special:FindReplace — result list and case-resolution table. */
+.wb-findreplace table {
+	width: 100%;
+}
+
+.wb-findreplace-results td {
+	vertical-align: top;
+}
+
+.wb-findreplace-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin: 0.75em 0;
+}
+
+.wb-findreplace-toolbar input[type="text"] {
+	margin: 0 0.5em;
+}
+
+.wb-findreplace-note {
+	color: var(--color-subtle, #54595d);
+	font-size: 0.9em;
+}
+
+.wb-findreplace-ns {
+	display: inline-block;
+	margin-inline-end: 0.75em;
+}
