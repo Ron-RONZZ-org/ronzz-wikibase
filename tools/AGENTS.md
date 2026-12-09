@@ -76,6 +76,16 @@ does cover it).
   `~/.config/mediawiki-mcp/ronzz-wikibase.json` (or `--user`/`--password`) —
   never committed, never echoed. Used for the 2026-08-23 migration (179 tags,
   12 pages). Python stdlib only.
+- **`tools/wiki_client.py`** — reusable `WikibaseApi` wrapper for scripts/agents:
+  `WikiClient.from_mcp_config()` loads the mediawiki MCP config
+  (`~/.config/mediawiki-mcp/ronzz-wikibase.json`), and `user_rights()`,
+  `get_html()`, `post_form()` cover the calls ad-hoc scripts keep re-deriving.
+  It documents the 2026-12 findings: **bot passwords are API-only** (a bot
+  cannot open a web Special page — `action=login` sets `wikibase_BPsession`,
+  not the web `wikibase_session`), and a bot password can only use rights in
+  its **grants** (this MW build ignores `extension.json` `Grants`; set
+  `$wgGrantPermissions` in `LocalSettings`/`dev/config/Extensions.php`).
+  Unit tests: `python3 -m unittest discover -s tools/tests`.
 - **`tools/migrate_hidden_blocks.py`** — migrates the legacy
   `'''Proof''':` / `'''Solution''':` / `'''Example''':` labels (colon inside
   or outside the bold) to `{{Hidden proof}}` / `{{Hidden solution}}` /

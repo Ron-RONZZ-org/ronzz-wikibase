@@ -24,3 +24,16 @@
   partial-case matches are listed after the automatic pass with a per-entry
   replacement field.
 - **Docs**: `docs/decisions/findreplace.md`.
+
+## Bot passwords and grants
+
+- The human rights are `findreplace-page` (`user`) and `findreplace-bulk`
+  (`sysop`). A bot password can only use rights in its **grants**; the
+  `findreplace` / `findreplace-admin` grants are defined in
+  `$wgGrantPermissions` in `dev/config/Extensions.php` (this MW build ignores
+  `extension.json` `Grants`). `findreplace-admin` is self-contained
+  (read/edit/createpage/minoredit/writeapi + both FindReplace rights).
+- **Bot passwords are API-only**: `action=login` sets the `wikibase_BPsession`
+  cookie, not the web `wikibase_session`. A bot therefore cannot open the
+  Special page; test the form with a normal browser/Playwright human login.
+  The API/job path can be tested with a bot password.
