@@ -48,9 +48,21 @@
 		return el ? String( el.value || '' ) : '';
 	}
 
-	function fieldChecked( name ) {
-		var el = findInput( name );
-		return !!el && el.type === 'checkbox' && el.checked;
+	/** The current value of a radio field (the Content-format toggle). */
+	function radioValue( name ) {
+		var checked = document.querySelector( '[name="wp' + name + '"]:checked' );
+		if ( checked ) {
+			return String( checked.value || '' );
+		}
+		// OOUI's RadioSelectInputWidget keeps the selected value in a hidden
+		// input named after the field (the visible radios carry no name).
+		var state = document.querySelector( 'input[name="wp' + name + '"]' );
+		return state ? String( state.value || '' ) : '';
+	}
+
+	/** Whether the math payload is the free-wikitext format. */
+	function contentIsWikitext() {
+		return radioValue( 'contentIsWikitext' ) === 'wikitext';
 	}
 
 	function updatePreviewTitle() {
@@ -59,8 +71,8 @@
 			return;
 		}
 		// The static title says "rendered with KaTeX"; free-wikitext content
-		// is parsed as wikitext, so swap the wording with the checkbox.
-		title.textContent = mw.msg( fieldChecked( 'contentIsWikitext' )
+		// is parsed as wikitext, so swap the wording with the toggle.
+		title.textContent = mw.msg( contentIsWikitext()
 			? 'embeddablecontent-add-math-preview-label-wikitext'
 			: 'embeddablecontent-add-math-preview-label' );
 	}
@@ -421,7 +433,7 @@
 		btn.on( 'click', function () {
 			var payload = String( $input.val() || '' );
 			if ( KIND === 'math' ) {
-				if ( fieldChecked( 'contentIsWikitext' ) ) {
+				if ( contentIsWikitext() ) {
 					renderWikitextContent( $box, $content, payload );
 				} else {
 					renderMath( $box, $content );
@@ -443,10 +455,13 @@
 		// Preview button above the form's submit button.
 		$( '.mw-htmlform-submit' ).first().before( btn.$element );
 
-		var $wikitext = $( findInput( 'contentIsWikitext' ) );
-		if ( $wikitext.length ) {
-			$wikitext.on( 'change', updatePreviewTitle );
-		}
+		// The Content-format toggle is an OOUI RadioSelectInputWidget: the
+		// visible radios carry no name and the selected value rides a hidden
+		// state input, which does not emit a DOM change. Delegate the click/
+		// change on the field wrapper and read the value on the next tick.
+		$( document ).on( 'click change', '#mw-input-wpcontentIsWikitext', function () {
+			window.setTimeout( updatePreviewTitle, 0 );
+		} );
 		updatePreviewTitle();
 	} );
 }() );

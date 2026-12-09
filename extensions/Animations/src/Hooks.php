@@ -185,6 +185,7 @@ final class Hooks {
 			$description !== null ? $caption . ' — ' . $description : $caption
 		) );
 		$credit = self::creditHtml( $title, null );
+		$metadata = self::metadataHtml( $title );
 		$output = $article->getContext()->getOutput();
 		$output->addHTML( Html::rawElement(
 			'div',
@@ -192,8 +193,14 @@ final class Hooks {
 				'class' => 'animation-embed animation-page-frame',
 				'style' => AnimationEmbed::containerStyle( $width ),
 			],
-			$iframe . ( $credit !== '' ? Html::rawElement( 'p', [ 'class' => 'animation-credit-line' ], $credit ) : '' )
+			$iframe
 		) );
+		if ( $metadata !== '' ) {
+			$output->addHTML( $metadata );
+			$output->addModuleStyles( 'ext.embeddableContent.imagecredit' );
+		} elseif ( $credit !== '' ) {
+			$output->addHTML( Html::rawElement( 'p', [ 'class' => 'animation-credit-line' ], $credit ) );
+		}
 		$output->addModuleStyles( 'ext.animations' );
 		$output->addModules( 'ext.animations.page' );
 		$output->addJsConfigVars( 'wbAnimationEmbedSnippet', '{{#animation:' . $title->getText() . '}}' );
@@ -355,15 +362,30 @@ final class Hooks {
 		// The full-size tab centres the document (SpecialAnimationFrame adds
 		// the stage style only for `full=1`, so the embed stays untouched).
 		$fullSizeUrl = $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1';
-		$captionHtml .= ' ' . Html::element(
-			'a',
-			[
-				'class' => 'animation-caption-fullsize',
-				'href' => $fullSizeUrl,
-				'rel' => 'nofollow noopener noreferrer',
-				'target' => '_blank',
-			],
-			$parser->msg( 'animations-caption-fullsize' )->text()
+		// The two actions share one line: "Open full size" and "Animation
+		// info" (the corresponding Animation: page).
+		$captionHtml .= ' ' . Html::rawElement(
+			'span',
+			[ 'class' => 'animation-caption-actions' ],
+			Html::element(
+				'a',
+				[
+					'class' => 'animation-caption-fullsize',
+					'href' => $fullSizeUrl,
+					'rel' => 'nofollow noopener noreferrer',
+					'target' => '_blank',
+				],
+				$parser->msg( 'animations-caption-fullsize' )->text()
+			)
+			. ' '
+			. Html::element(
+				'a',
+				[
+					'class' => 'animation-caption-info',
+					'href' => $title->getFullURL(),
+				],
+				$parser->msg( 'animations-caption-info' )->text()
+			)
 		);
 		// The sitelinked item's authorship credit (author · licence · source),
 		// the same line the image embeds carry. Optional: EmbeddableContent
@@ -416,6 +438,17 @@ final class Hooks {
 			return '';
 		}
 		return \EmbeddableContent\Media\AnimationCredit::creditHtml( $title, $parser );
+	}
+
+	/**
+	 * The item's metadata infobox, or '' when EmbeddableContent is not loaded
+	 * / the item has no facts.
+	 */
+	private static function metadataHtml( Title $title ): string {
+		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
+			return '';
+		}
+		return \EmbeddableContent\Media\AnimationCredit::metadataHtml( $title );
 	}
 
 	/**

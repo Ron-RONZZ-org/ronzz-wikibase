@@ -279,21 +279,29 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			'rows' => 8,
 		];
 
-		// The math "content is free wikitext" checkbox sits directly BELOW
-		// the Content field: checked, the content is parsed as wikitext
-		// (formula tables, links, $…$) instead of LaTeX. Only rendered when
-		// the instance has the marker vocabulary.
+		// The math Content-format toggle sits directly BELOW the Content
+		// field: KaTeX (the default) treats the payload as LaTeX; Wikitext
+		// parses it as wikitext (formula tables, links, $…$). The submitted
+		// VALUES stay `katex` / `wikitext` (see flowRecordFromForm); the
+		// stored marker is unchanged. Only rendered when the instance has the
+		// marker vocabulary.
 		if ( $this->getKind() === 'math' && $this->config->contentIsWikitextPropertyId() !== null ) {
 			$fields['contentIsWikitext'] = [
-				'type' => 'check',
-				'label-message' => 'embeddablecontent-add-content-is-wikitext',
+				'type' => 'radio',
+				'label-message' => 'embeddablecontent-add-content-format',
+				'options-messages' => [
+					'embeddablecontent-add-content-format-katex' => 'katex',
+					'embeddablecontent-add-content-format-wikitext' => 'wikitext',
+				],
+				'default' => 'katex',
 				'help-message' => 'embeddablecontent-add-content-is-wikitext-help',
+				'cssclass' => 'wb-content-format',
 			];
 		}
 
 		// The math POST-CONTENT note (rich wikitext, same vocabulary as the
 		// pre-content note). It sits below the Content field (and below the
-		// "content is wikitext" checkbox when present); optional.
+		// Content-format toggle when present); optional.
 		if ( $this->getKind() === 'math' && $this->config->notePropertyId() !== null ) {
 			$fields['note'] = [
 				'type' => 'textarea',
@@ -784,10 +792,11 @@ abstract class SpecialAddContentItem extends SpecialPage {
 			}
 		}
 		if ( $kind === 'math' ) {
-			// Present-empty manages the marker on update: unchecking clears
-			// it. The flow's no-clobber rule keeps an omitted key untouched
-			// (an API partial update).
-			$record['contentIsWikitext'] = !empty( $data['contentIsWikitext'] ) ? '1' : '';
+			// Present-empty manages the marker on update: choosing KaTeX
+			// clears it. The flow's no-clobber rule keeps an omitted key
+			// untouched (an API partial update).
+			$format = (string)( $data['contentIsWikitext'] ?? '' );
+			$record['contentIsWikitext'] = $format === 'wikitext' ? '1' : '';
 		}
 		$errors = [];
 

@@ -1280,7 +1280,8 @@ async function main() {
 			+ 'Body two.\n\n=== <span id="my_anchor"></span>Anchored $x$ ===\n\nBody three.\n\n'
 			+ '=== Math heading $x$ ===\n\nBody four.\n\n'
 			+ '=== $\\mathcal{S}_{n}$ ===\n\nBody five.\n\n'
-			+ '=== Plain heading ===\n\nBody six.';
+			+ '=== History<ref>{{#cite:Q4666}}</ref> ===\n\nBody six.\n\n'
+			+ '=== Plain heading ===\n\nBody seven.';
 		await page.waitForFunction(() => window.mw && window.mw.loader && typeof window.mw.loader.using === 'function');
 		await page.evaluate(async ([title, text]) => {
 			await new Promise((r) => mw.loader.using('mediawiki.api', r));
@@ -1451,10 +1452,35 @@ async function main() {
 				}
 			}
 
+			// A heading that cites a source renders `[1]` in its id
+			// (`History[1]`); the automatic anchor must ignore the marker
+			// and stay `History`, so both copy controls link #History.
+			await page.waitForSelector('.mw-editsection #wb-section-copymention-History', { timeout: 15000 });
+			const cited = await page.evaluate(() => {
+				const button = document.getElementById('wb-section-copymention-History');
+				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
+					.find((h) => h.id === 'History[1]');
+				return {
+					button: !!button,
+					heading: !!heading,
+					auto: !!(heading && heading.querySelector('span.wb-section-auto-anchor#History')),
+				};
+			});
+			if (!cited.button || !cited.heading || !cited.auto) {
+				failures.push('a cited heading did not get the marker-free automatic anchor History');
+			} else {
+				await page.click('.mw-editsection #wb-section-copymention-History');
+				const citedMention = await page.evaluate(() => navigator.clipboard.readText());
+				if (!citedMention.endsWith('#History|')) {
+					failures.push(`cited-heading copy-mention copied ${JSON.stringify(citedMention)}, expected #History|`);
+				} else {
+					console.log('[ok] cited heading (History<ref>…) copies #History, not #History_1');
+				}
+			}
+
 			// A plain heading needs no alias: the generated id is used and no
 			// automatic span is injected.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-Plain_heading', { timeout: 15000 });
-			const plain = await page.evaluate(() => {
+			await page.waitForSelector('.mw-editsection #wb-section-copymention-Plain_heading', { timeout: 15000 });			const plain = await page.evaluate(() => {
 				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
 					.find((h) => h.id === 'Plain_heading');
 				return {
