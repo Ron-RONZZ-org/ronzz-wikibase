@@ -25,7 +25,7 @@ final class RedirectTargetTest extends TestCase {
 
 	public function testNormalizesUnderscoresAndKeepsASection(): void {
 		$this->assertSame(
-			'scalar_sequence#Definition',
+			'scalar sequence#Definition',
 			RedirectTarget::parse( '#REDIRECT [[scalar_sequence#Definition]]' )
 		);
 	}
