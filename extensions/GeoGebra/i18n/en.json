@@ -34,5 +34,6 @@
 	"geogebra-page-copied": "Embed code copied.",
 	"geogebra-page-copyfailed": "Could not copy the embed code.",
 	"geogebra-move-outside-namespace": "A page cannot be moved into or out of the GeoGebra: namespace. Rename it within the namespace instead.",
-	"geogebra-commands-error-bad-view": "The GeoGebra view \"$1\" is not xmin,xmax,ymin,ymax."
+	"geogebra-commands-error-bad-view": "The GeoGebra view \"$1\" is not xmin,xmax,ymin,ymax.",
+	"geogebra-caption-fullsize": "Open full size"
 }

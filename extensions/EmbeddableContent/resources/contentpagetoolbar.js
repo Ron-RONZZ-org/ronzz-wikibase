@@ -65,15 +65,10 @@
 		if ( $( '#ca-wb-content-copymention' ).length > 0 || $( '#ca-wb-content-copycite' ).length > 0 ) {
 			return;
 		}
-		// Reuse the inline page-toolbar row when it already exists — print.js
-		// loads first and creates it (its "Download" button shares this
-		// row); otherwise create it.
-		var $toolbar = $( '.wb-content-page-toolbar' ).first();
-		if ( $toolbar.length === 0 ) {
-			$toolbar = $( '<span class="wb-content-page-toolbar"></span>' );
-			$( '#firstHeading' ).append( $toolbar );
-		}
+		// The shared inline title-bar row (also used by print.js and the
+		// Animation:/GeoGebra: page toolbars).
 		var toolbar = mw.embeddableContent.toolbar;
+		var $toolbar = toolbar.inlineRow();
 
 		if ( snippet ) {
 			var $mention = $( '<button>' )

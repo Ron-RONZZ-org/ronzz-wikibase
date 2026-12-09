@@ -13,15 +13,18 @@
 	var snippet = mw.config.get( 'wbGeoGebraEmbedSnippet' );
 	var button = document.getElementById( 'wb-geogebra-copy-embed' );
 
-	/** Move the server-rendered row to the right of the page title. */
+	/** Move the server-rendered buttons into the shared title-bar row. */
 	function moveToolbar() {
 		var toolbar = document.getElementById( 'wb-geogebra-page-toolbar' );
-		var heading = document.getElementById( 'firstHeading' );
-		if ( !toolbar || !heading ) {
+		if ( !toolbar ) {
 			return;
 		}
-		toolbar.classList.add( 'geogebra-title-toolbar' );
-		heading.appendChild( toolbar );
+		var row = mw.embeddableContent.toolbar.inlineRow();
+		while ( toolbar.firstChild ) {
+			row.append( toolbar.firstChild );
+		}
+		toolbar.remove();
+		row.find( '.wb-embed-toolbar-btn' ).addClass( 'wb-embed-toolbar-btn--compact' );
 	}
 
 	function copied() {
