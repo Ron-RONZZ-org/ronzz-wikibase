@@ -26,7 +26,12 @@ class SpecialFindReplace extends SpecialPage {
 	private const PAGE_LIMIT = 500;
 
 	public function __construct() {
-		parent::__construct( 'FindReplace', 'findreplace-page' );
+		parent::__construct( 'FindReplace' );
+	}
+
+	/** @inheritDoc */
+	public function getRestriction(): string {
+		return 'findreplace-page';
 	}
 
 	/** @inheritDoc */
