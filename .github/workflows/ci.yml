@@ -160,6 +160,14 @@ jobs:
           curl -s "$API_URL" | head -120 || true
           exit 1
 
+      - name: FindReplace special page smoke
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/wiki/Special:FindReplace" || true)
+          echo "Special:FindReplace -> $code"
+          # The page is login-restricted: 302 is fine; 500 is a fatal.
+          test "$code" != "500"
+
       # Issue follow-up: entity descriptions up to 2000 chars. The term
       # store's wbt_text.wbx_text column is VARBINARY(255) by default — the
       # validator raise (dev/config/Extensions.php) is useless without the
