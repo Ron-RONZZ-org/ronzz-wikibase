@@ -50,6 +50,11 @@
       "sha256": "481a81aa943d5f009f87bbd6d255fcd8f5c16fdb136d80cc07b98ca75c7f94e9",
       "synced_at": "2026-11-30T06:17:53+00:00"
     },
+    "MediaWiki:Common.js": {
+      "revid": 23495,
+      "sha256": "839fc097f5b7b6fe76d2dc53dcbab2b4e412df042cb5e8c5146997aa02637fec",
+      "synced_at": "2026-12-09T18:55:59+00:00"
+    },
     "MediaWiki:Copyupload-allowed-domains": {
       "revid": 750,
       "sha256": "35cf99c939c8c21849d50ec7a0dbb6255bde3d375fe3aa7da0af4a1371d2e9d0",
@@ -486,6 +491,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-12-09T17:09:23+00:00",
+  "updated": "2026-12-09T18:55:59+00:00",
   "version": 1
 }
