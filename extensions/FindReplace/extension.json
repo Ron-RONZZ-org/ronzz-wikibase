@@ -15,15 +15,6 @@
 		"findreplace-page",
 		"findreplace-bulk"
 	],
-	"Grants": {
-		"findreplace": {
-			"findreplace-page": true
-		},
-		"findreplace-admin": {
-			"findreplace-page": true,
-			"findreplace-bulk": true
-		}
-	},
 	"GroupPermissions": {
 		"user": {
 			"findreplace-page": true

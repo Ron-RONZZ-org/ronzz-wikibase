@@ -194,6 +194,19 @@ wfLoadExtension( 'ReplaceText' );
 // action sits directly below Move.
 wfLoadExtension( 'FindReplace' );
 
+// Bot-password grants for FindReplace (this MW build ignores extension.json
+// "Grants"; $wgGrantPermissions is the instance config). Self-contained so a
+// bot password created with just `findreplace-admin` can read/edit and use
+// the page. See docs/decisions/findreplace.md.
+$wgGrantPermissions['findreplace'] = [
+	'read' => true, 'edit' => true, 'createpage' => true, 'minoredit' => true,
+	'writeapi' => true, 'findreplace-page' => true,
+];
+$wgGrantPermissions['findreplace-admin'] = [
+	'read' => true, 'edit' => true, 'createpage' => true, 'minoredit' => true,
+	'writeapi' => true, 'findreplace-page' => true, 'findreplace-bulk' => true,
+];
+
 // Dev-only: surface exception details instead of a bare 500.
 $wgShowExceptionDetails = true;
 

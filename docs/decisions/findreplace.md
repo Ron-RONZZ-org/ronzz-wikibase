@@ -62,3 +62,27 @@ as its search engine.
 - `tests/Unit/FindReplace/MatcherTest.php` — exact/regex/ignore-case/fuzzy
   discovery, auto-capitalisation and the partial-case null.
 - `php -l` + `node --check` for the shipped files; the full suite runs in CI.
+
+## Bot passwords and grants (2026-12)
+
+The bot-login smoke of the special page found two platform constraints:
+
+- **Bot passwords are API-only.** `action=login` with a bot password sets the
+  `wikibase_BPsession` cookie; the web `wikibase_session` remains anonymous.
+  A bot cannot open a web Special page (`Special:FindReplace`,
+  `Special:ReplaceText`), so the interactive form is human-only and must be
+  tested with a normal browser/Playwright login.
+- **A bot password can only use rights in its grants.** The session's effective
+  rights are the intersection of the user's group rights and the password's
+  grant list. A new extension right is unreachable from a bot until it belongs
+  to a grant. On this MediaWiki build `extension.json` `Grants` is ignored, so
+  the grants are set in `$wgGrantPermissions` (`dev/config/Extensions.php` and
+  `LocalSettings.php`):
+  `findreplace` (read/edit/createpage/minoredit/writeapi + findreplace-page)
+  and `findreplace-admin` (+ findreplace-bulk). They are self-contained, so a
+  bot password created with just `findreplace-admin` can read/edit and use the
+  API-side rights.
+
+The reusable client is `tools/wiki_client.py`; the full credential map,
+loopback endpoint and the Special-page form pattern are in
+`RonzzIT:Runbook/WikibaseCLI`.
