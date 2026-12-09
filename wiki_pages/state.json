@@ -225,6 +225,11 @@
       "sha256": "62b055ba3716c813b0b18da5edd95104f1fe31e9e207f20e772e36f05eef466a",
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
+    "Template:End hidden hint": {
+      "revid": 23469,
+      "sha256": "c6857db4eb32b5ce6b5ecba23c8a558c1edfd8487d1bf9a63e813a2142c1b188",
+      "synced_at": "2026-12-09T17:09:23+00:00"
+    },
     "Template:End solution": {
       "revid": 10048,
       "sha256": "1619df844817310d21efb8e696103645ed6a0a5b249f6a62b18c2d230633fce3",
@@ -299,6 +304,11 @@
       "revid": 18112,
       "sha256": "22dad8aa951cac4fcffe830048a00b153b7bdf582610c4619f374f4e4f0d9bd1",
       "synced_at": "2026-11-20T09:10:50+00:00"
+    },
+    "Template:Hidden hint": {
+      "revid": 23470,
+      "sha256": "e7e59e7cf4eff7ad54c9ef95b0af276f2033ec342fd9c639cb54eaf788b59dd2",
+      "synced_at": "2026-12-09T17:09:23+00:00"
     },
     "Template:Hidden proof": {
       "revid": 10318,
@@ -476,6 +486,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-12-06T13:08:18+00:00",
+  "updated": "2026-12-09T17:09:23+00:00",
   "version": 1
 }

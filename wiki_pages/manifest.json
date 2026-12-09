@@ -183,6 +183,10 @@
       "path": "Template/End hidden.wiki"
     },
     {
+      "title": "Template:End hidden hint",
+      "path": "Template/End hidden hint.wiki"
+    },
+    {
       "title": "Template:End solution",
       "path": "Template/End solution.wiki"
     },
@@ -241,6 +245,10 @@
     {
       "title": "Template:Hidden explanation",
       "path": "Template/Hidden explanation.wiki"
+    },
+    {
+      "title": "Template:Hidden hint",
+      "path": "Template/Hidden hint.wiki"
     },
     {
       "title": "Template:Hidden proof",
