@@ -167,6 +167,9 @@ jobs:
           echo "Special:FindReplace -> $code"
           # The page is login-restricted: 302 is fine; 500 is a fatal.
           test "$code" != "500"
+          # An anonymous viewer must not get the form (checkPermissions()).
+          body=$(curl -s "$BASE_URL/wiki/Special:FindReplace" || true)
+          ! printf '%s' "$body" | grep -q 'name="wpTerm"'
 
       # Issue follow-up: entity descriptions up to 2000 chars. The term
       # store's wbt_text.wbx_text column is VARBINARY(255) by default — the

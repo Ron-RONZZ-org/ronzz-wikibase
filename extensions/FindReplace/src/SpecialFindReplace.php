@@ -48,6 +48,7 @@ class SpecialFindReplace extends SpecialPage {
 
 	/** @inheritDoc */
 	public function execute( $par ) {
+		$this->checkPermissions();
 		$this->setHeaders();
 		$out = $this->getOutput();
 		$out->addModuleStyles( 'ext.findreplace' );
