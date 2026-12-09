@@ -116,10 +116,17 @@ body.skin-embedskin .printfooter {
 	color: var(--color-subtle, #72777d);
 }
 
+/* The math Content-format radio (KaTeX / Wikitext): one inline row, the
+   native OOUI radio primitive styled as a compact toggle. */
+.wb-content-format .oo-ui-radioOptionWidget {
+	display: inline-block;
+	margin-right: 1.25em;
+	vertical-align: top;
+}
+
 /* Content-form live-preview box (Special:Add/UpdateMath, -Quotation,
    -CodeSnippet). The `hidden` attribute keeps it invisible until the first
-   Preview click. */
-.wb-form-preview-box {
+   Preview click. */.wb-form-preview-box {
 	margin: 0.8em 0;
 	padding: 0.5em 1em;
 	background: var(--background-color-neutral-subtle, #f8f9fa);

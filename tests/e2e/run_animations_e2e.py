@@ -453,6 +453,10 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
         raise FlowError("the Animation: page still renders the raw source as <pre>")
     if "animation probe marker" in html:
         raise FlowError("the raw animation body leaked into the page HTML")
+    if "wb-media-metadata" not in html:
+        raise FlowError("the Animation: page has no metadata infobox below the frame")
+    if "An end-to-end animation probe." not in html:
+        raise FlowError("the metadata infobox does not show the item description")
 
     for key in ("wbAnimationEmbedSnippet", "wbAnimationSourceUrl", "wbAnimationDownloadName"):
         if key not in html:
@@ -602,6 +606,18 @@ def check_caption(ctx: Context) -> None:
     if "full=1" not in (attr(link.group(0), "href") or ""):
         raise FlowError("the full-size link does not request the centred stage (full=1)")
 
+    info = re.search(r'<a\b[^>]*class="animation-caption-info"[^>]*>', html)
+    if info is None:
+        raise FlowError(f"the caption has no Animation-info link: {html[:400]!r}")
+    info_href = unescape(attr(info.group(0), "href") or "")
+    if "Animation:" + ANIMATION_NAME not in info_href:
+        raise FlowError(f"the Animation-info link does not target the Animation: page: {info_href!r}")
+    actions = re.search(r'<span class="animation-caption-actions">(.*?)</span>', html, re.S)
+    if actions is None:
+        raise FlowError("the caption actions are not grouped on one line")
+    if "animation-caption-fullsize" not in actions.group(1) or "animation-caption-info" not in actions.group(1):
+        raise FlowError("the full-size and Animation-info links are not in one action group")
+
 
 def check_explicit_size(ctx: Context) -> None:
     html = parse_text(ctx.api, f"{{{{#animation:{ANIMATION_NAME}|width=640|height=480}}}}")
@@ -692,6 +708,10 @@ def check_fullsize_centering(ctx: Context) -> None:
         raise FlowError(f"the full-size frame responded {status}: {body[:300]!r}")
     if 'id="wb-animation-center"' not in body:
         raise FlowError("the full-size document is not centred (no wb-animation-center style)")
+    if 'id="wb-animation-page-link"' not in body:
+        raise FlowError("the full-size document has no Animation-info link below the frame")
+    if f"Animation:{ANIMATION_NAME}" not in unescape(body):
+        raise FlowError("the full-size Animation-info link does not point at the Animation: page")
 
     iframe = only_iframe(html)
     embed_url = urllib.parse.urljoin(ctx.base + "/", unescape(attr(iframe, "src") or "").lstrip("/"))
@@ -700,6 +720,8 @@ def check_fullsize_centering(ctx: Context) -> None:
         raise FlowError(f"the embed frame responded {status}: {embed_body[:300]!r}")
     if 'id="wb-animation-center"' in embed_body:
         raise FlowError("the inline embed gained the centring style (it must stay native-size)")
+    if "wb-animation-page-link" in embed_body:
+        raise FlowError("the inline embed gained the Animation-info page link (it belongs to the full view)")
 
 
 def check_download_centering(ctx: Context) -> None:

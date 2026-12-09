@@ -662,6 +662,16 @@ jobs:
             --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
+      # The Content-format toggle is a client-side form behaviour (the
+      # KaTeX/Wikitext radio + the live preview), so it needs a browser.
+      - name: AddMath browser UX E2E (Content format toggle)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          STACK_HOST_PORT="${BASE_URL#http://}"
+          node tests/e2e/run_addmath_ux_e2e.mjs \
+            --base-url "http://wikibase" \
+            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}"
+
       - name: Dump wiki error log on failure
         if: failure() && steps.changes.outputs.code == 'true'
         run: |

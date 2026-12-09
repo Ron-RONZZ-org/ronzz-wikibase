@@ -192,3 +192,30 @@ both axes, and a larger table keeps its scroll from the start edge.
 - **Gitea/Forgejo-hosted static files** — a deploy (or a repo change) per
   animation; loses wiki history/review. Rejected.
 - **GeoGebra** — interactive, but a rewrite of the physics, not a port.
+
+## Amendment (2026-12-08): Animation info link + metadata infobox
+
+- The `{{#animation:}}` caption groups **Open full size** and the new
+  **Animation info** link in one `.animation-caption-actions` span, so the
+  two actions stay on one line (`white-space: nowrap`). The info link targets
+  the corresponding `Animation:<page>`.
+- The `full=1` frame view carries the **same "Animation info"** action below
+  the document (`AnimationDocument::withPageLink()`), because that tab has no
+  wiki chrome. Inline embeds (no `full`) never receive it.
+- The `Animation:` page view renders the item's facts as a **centred
+  metadata infobox** below the frame (`MediaCredit::metadataHtml()`): title
+  caption, description, author, source, year, license, additional license
+  information, topic. Empty rows are omitted; a page with no item keeps the
+  existing credit line fallback.
+- No vocabulary, seed or LocalSettings change. The page-view infobox is
+  rendered by `ArticleViewHeader` (not the parser), so it reads the item at
+  request time.
+
+## References (amendment)
+
+- `extensions/Animations/src/Hooks.php`,
+  `extensions/Animations/src/SpecialAnimationFrame.php`,
+  `extensions/Animations/src/AnimationDocument.php`
+- `extensions/EmbeddableContent/includes/Media/MediaCredit.php`
+  (`metadataHtml`) and `Media/AnimationCredit.php`
+- E2E: `tests/e2e/run_animations_e2e.py`

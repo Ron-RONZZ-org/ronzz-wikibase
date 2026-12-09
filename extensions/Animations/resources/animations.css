@@ -34,8 +34,24 @@
 	content: "\2014\00a0";
 }
 
-.animation-caption-fullsize {
+.animation-caption-actions {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 0.75em;
 	margin-left: 0.5em;
+	vertical-align: baseline;
+	white-space: nowrap;
+}
+
+.animation-caption-actions a {
+	white-space: nowrap;
+}
+
+.animation-caption-fullsize {
+	white-space: nowrap;
+}
+
+.animation-caption-info {
 	white-space: nowrap;
 }
 

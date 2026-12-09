@@ -12,6 +12,7 @@ use EmbeddableContent\Spec\EntityLabelText;
 use EmbeddableContent\Spec\ImageCredit as ImageCreditSpec;
 use EmbeddableContent\Spec\ItemPageTitle;
 use EmbeddableContent\Spec\LatestRevision;
+use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Title\Title;
@@ -154,6 +155,98 @@ final class MediaCredit {
 		}
 		$type = htmlspecialchars( $namespace->type(), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		return '<span class="media-credit ' . $type . '-credit">' . $line . '</span>';
+	}
+
+	/**
+	 * The item's metadata as a centred infobox (the Animation: page shows it
+	 * below the frame). Every row is optional; an item with no facts returns
+	 * '' so the page falls back to the credit line / the missing facts
+	 * banner.
+	 */
+	public static function metadataHtml(
+		Title $title,
+		?MediaNamespace $namespace = null
+	): string {
+		$namespace ??= self::namespaceForTitle( $title );
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		if ( $namespace === null || $config === null || $item === null ) {
+			return '';
+		}
+		$provenance = $config->provenancePropertyIds();
+		$imageProps = $config->imagePropertyIds();
+		$linkRenderer = MediaWikiServices::getInstance()->getLinkRenderer();
+
+		$rows = [];
+		$add = static function ( string $labelKey, string $value ) use ( &$rows ): void {
+			if ( trim( $value ) !== '' ) {
+				$label = wfMessage( $labelKey )->inContentLanguage()->escaped();
+				$rows[] = Html::rawElement(
+					'tr',
+					[],
+					Html::rawElement( 'th', [ 'scope' => 'row' ], $label )
+					. Html::rawElement( 'td', [], $value )
+				);
+			}
+		};
+
+		$descriptions = $item->getDescriptions()->toTextArray();
+		$description = (string)( $descriptions['en'] ?? ( $descriptions !== [] ? reset( $descriptions ) : '' ) );
+		$add(
+			'embeddablecontent-media-metadata-description',
+			htmlspecialchars( trim( $description ), ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+		);
+
+		$authors = self::entityLinks( $item, $provenance['attributedTo'] ?? null, $linkRenderer );
+		foreach ( self::stringValues( $item, $config->authorNamePropertyId() ) as $authorName ) {
+			$authors[] = htmlspecialchars( $authorName, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
+		$add( 'embeddablecontent-media-metadata-author', implode( ', ', $authors ) );
+
+		$sources = self::entityLinks( $item, $provenance['source'] ?? null, $linkRenderer );
+		if ( $sources === [] ) {
+			$urls = self::stringValues( $item, $provenance['sourceUrl'] ?? null );
+			if ( $urls !== [] ) {
+				$sources[] = self::externalLink( $urls[0] );
+			}
+		}
+		$add( 'embeddablecontent-media-metadata-source', implode( ', ', $sources ) );
+
+		$year = self::yearOf( $item, $provenance['date'] ?? null );
+		$add(
+			'embeddablecontent-media-metadata-year',
+			$year !== null ? htmlspecialchars( (string)$year, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : ''
+		);
+
+		$licenses = self::entityLinks( $item, $imageProps['license'] ?? null, $linkRenderer );
+		$add( 'embeddablecontent-media-metadata-license', implode( ', ', $licenses ) );
+
+		$licenseInfo = self::firstString( $item, $imageProps['imageLicenseInfo'] ?? null );
+		$add(
+			'embeddablecontent-media-metadata-licenseinfo',
+			htmlspecialchars( $licenseInfo, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+		);
+
+		$topics = self::entityLinks( $item, $config->topicPropertyId(), $linkRenderer );
+		$add( 'embeddablecontent-media-metadata-topic', implode( ', ', $topics ) );
+
+		if ( $rows === [] ) {
+			return '';
+		}
+		$caption = Html::element(
+			'caption',
+			[],
+			wfMessage( 'embeddablecontent-media-metadata-legend' )->inContentLanguage()->text()
+		);
+		return Html::rawElement(
+			'div',
+			[ 'class' => 'wb-media-metadata' ],
+			Html::rawElement(
+				'table',
+				[ 'class' => 'wikitable' ],
+				$caption . implode( '', $rows )
+			)
+		);
 	}
 
 	/**
