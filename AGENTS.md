@@ -28,6 +28,32 @@ the instance.
 
 ---
 
+## Tooling — check `tools/` before writing a new script
+
+`tools/` holds the developer tooling (stdlib-only Python) that already solves most
+wiki automation tasks. Read `tools/AGENTS.md` for the inventory, then reuse rather
+than reimplement:
+
+- **`tools/wiki_client.py`** — the reusable bot/API client. `WikiClient.from_mcp_config()`
+  loads `~/.config/mediawiki-mcp/ronzz-wikibase.json`; `user_rights()` reports the
+  session's groups and effective rights (its grant list); `get_html()` / `post_form()`
+  drive Special pages; `require_csrf()` is the CSRF token. It documents two platform
+  rules: **bot passwords are API-only** (a bot cannot open a web Special page — use a
+  human login/Playwright for that), and a bot password can only use rights in its
+  **grants** (this MediaWiki build ignores `extension.json` `Grants`; set
+  `$wgGrantPermissions` in `LocalSettings.php` / `dev/config/Extensions.php`).
+- **`seed/wikibase_api.py`** — the underlying API client (`login`, tokens, reads,
+  writes) that `wiki_client.py` extends.
+- **Existing tools** — `backfill_*.py`, `migrate_*.py`, `tools/usertools/port_doitpoms.py`,
+  `wiki_pages.py`, `wiki_content_mirror.py`, `add-copy-to-syntaxhighlight.py`,
+  `install-*.sh`. Skim `tools/AGENTS.md` and the tool's `--help`/`--dry-run` before
+  adding a new script.
+
+Credentials come from the MCP config / `seed/.seedbot.pass` / the OWUI writer config;
+never print them. Server-side scripts use the loopback
+`http://127.0.0.1:8081/api.php`. Full credential/grant/loopback details:
+`RonzzIT:Runbook/WikibaseCLI`; deploy sequences: `RonzzIT:Runbook/Wikibase`.
+
 ## Deployment
 
 - **Production is deployed on `ronzz-linux-server-2`** (158.178.193.231),
