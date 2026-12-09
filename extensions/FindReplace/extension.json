@@ -55,7 +55,8 @@
 				"resources/findreplace.css"
 			],
 			"dependencies": [
-				"mediawiki.notification"
+				"mediawiki.notification",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"targets": [
 				"desktop"
