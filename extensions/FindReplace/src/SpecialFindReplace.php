@@ -39,6 +39,13 @@ class SpecialFindReplace extends SpecialPage {
 		return true;
 	}
 
+	/** CSRF check for a plain SpecialPage (which has no checkToken()). */
+	private function tokenOk(): bool {
+		return $this->getUser()->matchEditToken(
+			(string)$this->getRequest()->getVal( 'wpEditToken' )
+		);
+	}
+
 	/** @inheritDoc */
 	public function execute( $par ) {
 		$this->setHeaders();
@@ -68,8 +75,8 @@ class SpecialFindReplace extends SpecialPage {
 			$out->addHTML( Html::errorBox( $notice ) );
 		}
 		$pagePrefill = (string)$request->getVal( 'wpPage', (string)$request->getVal( 'page', '' ) );
-		if ( $pagePrefill === '' && $this->getTitle() !== null ) {
-			$pagePrefill = $this->getTitle()->getPrefixedText();
+		if ( $pagePrefill === '' ) {
+			$pagePrefill = $this->getPageTitle()->getPrefixedText();
 		}
 		$namespaces = '';
 		foreach ( $this->contentNamespaces() as $id => $name ) {
@@ -122,7 +129,7 @@ class SpecialFindReplace extends SpecialPage {
 	}
 
 	private function doSearch(): void {
-		if ( !$this->checkToken() ) {
+		if ( !$this->tokenOk() ) {
 			$this->showForm( 'Your session expired; try again.' );
 			return;
 		}
@@ -279,7 +286,7 @@ class SpecialFindReplace extends SpecialPage {
 	}
 
 	private function doReplace(): void {
-		if ( !$this->checkToken() ) {
+		if ( !$this->tokenOk() ) {
 			$this->showForm( 'Your session expired; try again.' );
 			return;
 		}
@@ -362,6 +369,8 @@ class SpecialFindReplace extends SpecialPage {
 			$jobQueue = $services->getJobQueueGroup();
 			foreach ( $jobs as [ $title, $entries ] ) {
 				$job = $services->getJobFactory()->newJob( 'findReplace', [
+					'namespace' => $title->getNamespace(),
+					'title' => $title->getDBkey(),
 					'user_id' => $user->getId(),
 					'term' => $options['term'],
 					'replacement' => $options['replacement'],
@@ -373,7 +382,6 @@ class SpecialFindReplace extends SpecialPage {
 					'edit_summary' => 'Find and replace via Special:FindReplace',
 				] );
 				if ( $job !== null ) {
-					$job->setTitle( $title );
 					$jobQueue->push( $job );
 					$applied++;
 				}
@@ -443,7 +451,7 @@ class SpecialFindReplace extends SpecialPage {
 	}
 
 	private function doManual(): void {
-		if ( !$this->checkToken() ) {
+		if ( !$this->tokenOk() ) {
 			$this->showForm( 'Your session expired; try again.' );
 			return;
 		}
