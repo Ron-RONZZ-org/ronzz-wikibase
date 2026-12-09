@@ -272,6 +272,9 @@ class Hooks {
 		) ) {
 			return;
 		}
+		// A NEW plain #REDIRECT page: send the post-save navigation straight
+		// to the target (one hop) instead of landing on the redirect page.
+		\EmbeddableContent\Flow\RedirectNavigation::remember( $wikiPage, $flags, $revisionRecord );
 		\EmbeddableContent\Flow\NewItemPageCreator::handle(
 			$wikiPage,
 			$user,
@@ -643,6 +646,9 @@ class Hooks {
 		if ( !$out instanceof OutputPage ) {
 			return;
 		}
+		if ( \EmbeddableContent\Flow\RedirectNavigation::apply( $redirect ) ) {
+			return;
+		}
 		$request = \MediaWiki\Context\RequestContext::getMain()->getRequest();
 		if ( !$request->getCheck( 'wpUpload' ) ) {
 			return;
@@ -832,6 +838,14 @@ class Hooks {
 
 		if ( $out->isArticle() && self::mediaNamespaceFor( $title ) !== null ) {
 			self::wireMediaFacts( $out, $title );
+			self::wireMentionToolbar( $out, $title );
+		}
+
+		// Category: pages get the same "Copy internal mention" button as the
+		// content pages (a leading colon keeps the link from categorising).
+		if ( $out->isArticle() && $title->getNamespace() === NS_CATEGORY ) {
+			self::wireMentionToolbar( $out, $title );
+			return;
 		}
 
 		// Source:<label>/archivedText: the automatic-archive disclaimer
@@ -1597,6 +1611,37 @@ class Hooks {
 			\EmbeddableContent\Spec\MentionSnippet::capitalizedFromPrefixedTitle( $prefixed, $isMain )
 		);
 		$out->addModules( 'ext.embeddableContent.sectionactions' );
+	}
+
+	/**
+	 * The page-level "Copy internal mention" action, without the per-section
+	 * controls: used on Category: pages and on the media namespaces
+	 * (Animation:, GeoGebra:) whose extension owns the rest of the view.
+	 * A Category: title is linked with a leading colon (`[[:Category:Foo]]`)
+	 * so the mention links to the category instead of adding the page to it.
+	 */
+	private static function wireMentionToolbar(
+		OutputPage $out,
+		\MediaWiki\Title\Title $title
+	): void {
+		$prefixed = $title->getPrefixedText();
+		if ( $title->getNamespace() === NS_CATEGORY ) {
+			$snippet = '[[:' . $prefixed . ']]';
+			$capitalized = $snippet;
+		} else {
+			$snippet = \EmbeddableContent\Spec\MentionSnippet::fromPrefixedTitle(
+				$prefixed,
+				false,
+				false
+			);
+			$capitalized = \EmbeddableContent\Spec\MentionSnippet::capitalizedFromPrefixedTitle(
+				$prefixed,
+				false
+			);
+		}
+		$out->addJsConfigVars( 'wbReferenceSnippet', $snippet );
+		$out->addJsConfigVars( 'wbReferenceSnippetCapitalized', $capitalized );
+		$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
 	}
 
 	/**
