@@ -436,7 +436,7 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
         raise FlowError(f"the page-view iframe does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
         raise FlowError(f"the page-view iframe does not pin a revision: {src!r}")
-    if attr(iframe, "sandbox") != "allow-scripts":
+    if attr(iframe, "sandbox") != "allow-scripts allow-popups":
         raise FlowError(f"the page-view iframe sandbox is {attr(iframe, 'sandbox')!r}")
     style = attr(iframe, "style") or ""
     if f"aspect-ratio: {VIEWPORT_WIDTH} / {VIEWPORT_HEIGHT}" not in style:
@@ -569,7 +569,7 @@ def purge_page(op, api: str, title: str) -> None:
     parser dependency; the job queue may lag in CI)."""
     result = api_call(op, api, {
         "action": "purge", "titles": title, "format": "json",
-    })
+    }, post=True)
     if "error" in result:
         raise FlowError(f"purge {title!r} failed: {result['error']}")
 
