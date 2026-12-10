@@ -680,6 +680,7 @@
 	"embeddablecontent-contentpage-copymention": "Kopii la internan mencion",
 	"embeddablecontent-contentpage-copymention-hint": "Kopias ligilon al ĉi tiu paĝo — algluu ĝin sur iun ajn vikian paĝon por mencii la paĝon. Dekstraklaku por pliaj ebloj.",
 	"embeddablecontent-contentpage-copycite-hint": "Kopias citaĵon de ĉi tiu paĝo — ĝia titolo, URL kaj dato de la lasta revizio",
+	"embeddablecontent-contentpage-copyembed-hint": "Kopias la ŝablonan enmetokodon al la tondujo",
 	"embeddablecontent-section-copymention": "Kopii la internan mencion",
 	"embeddablecontent-section-copymention-hint": "Kopias [[Paĝo#sekcio| por ke vi aldonu vian propran montrotekston ligantan al ĉi tiu sekcio. Dekstraklaku por pliaj ebloj.",
 	"embeddablecontent-section-copyurl": "Kopii la URL-on",

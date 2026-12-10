@@ -1104,6 +1104,8 @@
 				"embeddablecontent-contentpage-copymention",
 				"embeddablecontent-contentpage-copymention-hint",
 				"embeddablecontent-contentpage-copycite-hint",
+				"embeddablecontent-contentpage-copyembed-hint",
+				"embeddablecontent-gadget-copyembed",
 				"embeddablecontent-gadget-copycitation",
 				"embeddablecontent-gadget-copied"
 			],

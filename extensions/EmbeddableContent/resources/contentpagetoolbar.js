@@ -1,16 +1,18 @@
 /**
- * Classic content-page action toolbar, rendered INLINE to the right of the
- * page title (the File: page copy-button pattern). Its actions:
+ * Classic content-page / Template-page action toolbar, rendered INLINE to the
+ * right of the page title (the File: page copy-button pattern). Its actions:
  *
  *   - "Copy internal mention" — copies `[[Page name]]` so an editor can link
  *     to this page from anywhere on the wiki (the snippet is resolved by
  *     Hooks + Spec\MentionSnippet into wbReferenceSnippet);
+ *   - "Copy embed code" — Template: pages only (wbTemplateSnippet): copies
+ *     the transclusion snippet `{{Template name}}`;
  *   - "Copy citation" — opens the shared citation popup
  *     (resources/citationpopup.js) for the PAGE itself (wbCitePage): its
  *     title, canonical URL and last-revision date, formatted in APA /
  *     Vancouver / BibTeX / RIS.
  *
- * The module is deliberately generic (a content-page action toolbar): future
+ * The module is deliberately generic (a page-title action toolbar): future
  * page-level actions join the same inline row.
  */
 ( function () {
@@ -59,10 +61,14 @@
 		var snippet = mw.config.get( 'wbReferenceSnippet' );
 		var capitalizedSnippet = mw.config.get( 'wbReferenceSnippetCapitalized' ) || snippet;
 		var citePage = mw.config.get( 'wbCitePage' );
-		if ( ( !snippet && !citePage ) || $( '#firstHeading' ).length === 0 ) {
+		var templateSnippet = mw.config.get( 'wbTemplateSnippet' );
+		if ( ( !snippet && !citePage && !templateSnippet ) || $( '#firstHeading' ).length === 0 ) {
 			return;
 		}
-		if ( $( '#ca-wb-content-copymention' ).length > 0 || $( '#ca-wb-content-copycite' ).length > 0 ) {
+		if ( $( '#ca-wb-content-copymention' ).length > 0
+			|| $( '#ca-wb-content-copycite' ).length > 0
+			|| $( '#ca-wb-template-copyembed' ).length > 0
+		) {
 			return;
 		}
 		// The shared inline title-bar row (also used by print.js and the
@@ -84,6 +90,17 @@
 				copy: copyText
 			} );
 			toolbar.add( $toolbar, $mention, toolbar.ORDER.mention );
+		}
+
+		if ( templateSnippet ) {
+			var $embed = $( '<button>' )
+				.attr( 'id', 'ca-wb-template-copyembed' )
+				.attr( 'type', 'button' )
+				.addClass( 'wb-embed-toolbar-btn' )
+				.attr( 'title', mw.msg( 'embeddablecontent-contentpage-copyembed-hint' ) )
+				.text( mw.msg( 'embeddablecontent-gadget-copyembed' ) )
+				.on( 'click', function () { copyText( templateSnippet ); } );
+			toolbar.add( $toolbar, $embed, toolbar.ORDER.embed );
 		}
 
 		if ( citePage ) {

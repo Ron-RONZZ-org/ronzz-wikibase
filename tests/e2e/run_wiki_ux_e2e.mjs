@@ -261,6 +261,43 @@ async function main() {
 			}
 		}
 
+		// --- Template page: "Copy embed code" + the Hidden-proof mask icon ---
+		await page.goto(`${BASE_URL}/wiki/Template:Hidden_proof`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await page.waitForSelector('#ca-wb-template-copyembed', { timeout: 15000 });
+		if (await page.locator('#firstHeading #ca-wb-template-copyembed').count() !== 1) {
+			failures.push('Template: page copy-embed button is not inline inside the title');
+		}
+		if (await page.locator('.wb-content-page-toolbar #ca-wb-print').count() !== 1) {
+			failures.push('download button is not inside the Template page toolbar row');
+		}
+		await page.locator('#ca-wb-template-copyembed').click();
+		const copiedTemplate = await page.evaluate(() => navigator.clipboard.readText());
+		if (copiedTemplate !== '{{Hidden proof}}') {
+			failures.push(`Template: copy-embed copied ${JSON.stringify(copiedTemplate)}, expected {{Hidden proof}}`);
+		} else {
+			console.log('[ok] Template: copy-embed copies the transclusion snippet');
+		}
+
+		// The Hidden-proof toggle carries a CSS mask icon (theme-adaptive via
+		// currentColor); "Vector space" is a stable page that transcludes it.
+		await page.goto(`${BASE_URL}/wiki/Vector_space`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		const toggle = page.locator('.wb-hidden-proof .mw-collapsible-toggle').first();
+		await toggle.waitFor({ timeout: 15000 });
+		const mask = await toggle.evaluate((el) => {
+			const style = getComputedStyle(el, '::before');
+			return {
+				content: style.content,
+				mask: style.maskImage || style.webkitMaskImage || '',
+			};
+		});
+		if (!mask.content || mask.content === 'none' || mask.content === 'normal') {
+			failures.push('Hidden-proof toggle has no ::before icon');
+		} else if (!mask.mask || mask.mask === 'none') {
+			failures.push('Hidden-proof toggle ::before has no mask image');
+		} else {
+			console.log('[ok] Hidden-proof toggle renders the CSS mask icon');
+		}
+
 		// The "Download" button joins the CONTENT-page toolbar row
 		// (wbPrintToolbar='content') together with mention/citation — one row.
 		await page.goto(`${BASE_URL}/wiki/Main_Page`, { waitUntil: 'domcontentloaded', timeout: 60000 });
