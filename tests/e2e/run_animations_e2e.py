@@ -359,7 +359,7 @@ def frame_url_from_article(ctx: Context) -> str:
     """Resolve the frame URL from the article itself, so a check never depends
     on a previous one having run."""
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if not src:
         raise FlowError("the embed has no iframe src")
     return urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
@@ -391,7 +391,7 @@ def check_embed_defaults(ctx: Context) -> None:
     if expected_ratio not in style:
         raise FlowError(f"the iframe style lacks {expected_ratio!r}: {style!r}")
 
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if "Special:AnimationFrame" not in src:
         raise FlowError(f"the iframe src does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
@@ -431,7 +431,7 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     if "animation-page-frame" not in html:
         raise FlowError("the animation page did not render the page-view frame")
     iframe = only_iframe(html)
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if "Special:AnimationFrame" not in src:
         raise FlowError(f"the page-view iframe does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
@@ -588,7 +588,7 @@ def check_animation_frame_credit(ctx: Context) -> None:
 
     purge_page(ctx.op, ctx.api, ARTICLE_TITLE)
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     match = re.search(r"[?&]credit=([^&]+)", src)
     if not match:
         raise FlowError(f"the embed frame src has no credit version: {src!r}")
