@@ -41,6 +41,7 @@ services:
       DB_NAME: my_wiki
     volumes:
       - ./config:/config
+      - ../extensions/Scribunto:/var/www/html/extensions/Scribunto:ro
       - ../extensions/EmbeddableContent:/var/www/html/extensions/EmbeddableContent:ro
       - ../extensions/WikibaseCitation:/var/www/html/extensions/WikibaseCitation:ro
       - ../extensions/DPLforum:/var/www/html/extensions/DPLforum:ro

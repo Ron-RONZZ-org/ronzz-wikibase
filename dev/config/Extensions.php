@@ -30,6 +30,16 @@
 $wgNamespacesWithSubpages += array_fill_keys( range( 0, 2021 ), true );
 $wgNamespacesWithSubpages[NS_MAIN] = true;
 
+// ---- Scribunto (Lua modules; vendored at extensions/Scribunto) ----
+// The WBS image bundles the Scribunto tree and Lua 5.1 (`/usr/bin/lua`), so
+// dev/CI use the standalone engine. Production installs the same vendored
+// tree plus the `php-luasandbox` PHP extension and uses the `luasandbox`
+// engine (see RonzzIT:Deployment/Wikibase). `mw.svg` (MediaWiki 1.45+) is the
+// reusable icon library behind `Module:Icon`.
+wfLoadExtension( 'Scribunto' );
+$wgScribuntoDefaultEngine = 'luastandalone';
+$wgScribuntoEngineConf['luastandalone']['luaPath'] = '/usr/bin/lua';
+
 wfLoadExtension( 'EmbeddableContent' );
 wfLoadExtension( 'WikibaseCitation' );
 

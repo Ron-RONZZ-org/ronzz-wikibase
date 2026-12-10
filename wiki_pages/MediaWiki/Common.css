@@ -78,3 +78,21 @@
     line-height: 1.7em;
     text-align: center;
 }
+/* === Hidden proof toggle icon =====================================
+ * The proof toggle is rendered by mw-collapsible; an mw.svg <img> inside
+ * the collapsible body is hidden while collapsed, so the toggle itself
+ * carries a CSS mask icon (theme-adaptive via currentColor). The class
+ * `wb-hidden-proof` is set by Template:Hidden proof. The reusable
+ * Scribunto icon library is Module:Icon / Template:Icon.
+ */
+.mw-collapsible.wb-hidden-proof .mw-collapsible-toggle::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.35em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M3%201.5h7L13%204.5v10H3v-13zm7%201.1V5h2.4L10%202.6zM5.2%209.1l1.6%201.6%203.4-3.4%201%201-4.4%204.4-2.6-2.6%201-1z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M3%201.5h7L13%204.5v10H3v-13zm7%201.1V5h2.4L10%202.6zM5.2%209.1l1.6%201.6%203.4-3.4%201%201-4.4%204.4-2.6-2.6%201-1z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+}
