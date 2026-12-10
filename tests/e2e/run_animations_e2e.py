@@ -11,8 +11,8 @@ live instance — that an animation can be added by editing a page only:
 2. a scratch animation page (content model `text`) is created and embedded with
    `{{#animation:…}}` with NO size arguments — the declared
    `<meta name="animation-viewport">` supplies the size,
-3. the embed is a sandboxed iframe: `sandbox="allow-scripts"` and never
-   `allow-same-origin`, with the revision pinned into the `src`,
+3. the embed is a sandboxed iframe: `sandbox="allow-scripts allow-popups"` and
+   never `allow-same-origin`, with the revision pinned into the `src`,
 4. `<title>` + `<meta name="description">` become the visible caption,
 5. explicit `width=`/`height=` arguments override the declared viewport,
 6. the frame document is served anonymously with the isolation headers
@@ -369,8 +369,10 @@ def check_embed_defaults(ctx: Context) -> None:
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
 
     sandbox = attr(iframe, "sandbox")
-    if sandbox != "allow-scripts":
-        raise FlowError(f"sandbox is {sandbox!r}, expected 'allow-scripts'")
+    if sandbox != "allow-scripts allow-popups":
+        raise FlowError(
+            f"sandbox is {sandbox!r}, expected 'allow-scripts allow-popups'"
+        )
     if "allow-same-origin" in (sandbox or ""):
         raise FlowError("the frame grants allow-same-origin — the sandbox is broken")
 
@@ -560,6 +562,75 @@ def check_animation_item_and_banner(ctx: Context) -> None:
         raise FlowError("the banner/actions do not link to Special:UpdateAnimationInfo")
     if "ca-wb-animation-metadata" not in html:
         raise FlowError("the 'Edit metadata' view action is absent")
+
+
+def purge_page(op, api: str, title: str) -> None:
+    """Invalidate the parser cache after an item-fact change (the embed is a
+    parser dependency; the job queue may lag in CI)."""
+    result = api_call(op, api, {
+        "action": "purge", "titles": title, "format": "json",
+    })
+    if "error" in result:
+        raise FlowError(f"purge {title!r} failed: {result['error']}")
+
+
+def check_animation_frame_credit(ctx: Context) -> None:
+    """The item's author/licence facts become an in-frame authorship line; the
+    credit version rides the frame URL so the immutable cache cannot go stale."""
+    result = api_call(ctx.op, ctx.api, {
+        "action": "addanimation", "update": "1", "page": ANIMATION_NAME,
+        "attributedTo": "Q147", "license": "Q613", "year": "2026",
+        "summary": "E2E: animation credit facts", "token": ctx.csrf,
+        "format": "json",
+    }, post=True)
+    if "error" in result:
+        raise FlowError(f"addanimation facts failed: {result['error']}")
+
+    purge_page(ctx.op, ctx.api, ARTICLE_TITLE)
+    iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
+    src = attr(iframe, "src") or ""
+    match = re.search(r"[?&]credit=([^&]+)", src)
+    if not match:
+        raise FlowError(f"the embed frame src has no credit version: {src!r}")
+    version = urllib.parse.unquote(match.group(1))
+    if version == "none":
+        raise FlowError("the embed frame src still carries credit=none after setting the facts")
+
+    frame = urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+    status, headers, body = fetch_frame(frame)
+    if status != 200:
+        raise FlowError(f"the credit frame responded {status}: {body[:300]!r}")
+    if 'id="wb-animation-credit"' not in body:
+        raise FlowError("the frame has no in-frame authorship line")
+    if 'target="_blank"' not in body:
+        raise FlowError("the authorship line is not a new-tab link")
+    if "Rong Martin-Siebler ZHOU" not in body:
+        raise FlowError("the authorship line does not name the author")
+    if "CC BY-NC-SA 4.0" not in body:
+        raise FlowError("the authorship line does not name the licence")
+    lowered = {k.lower(): v for k, v in headers.items()}
+    if "public" not in lowered.get("cache-control", "").lower():
+        raise FlowError("a credit-versioned frame is not publicly cacheable")
+
+    # A direct/unversioned fetch must revalidate and still show the line.
+    plain = re.sub(r"([?&])credit=[^&]+&?", r"\1", frame).rstrip("?&")
+    status2, headers2, body2 = fetch_frame(plain)
+    if status2 != 200:
+        raise FlowError(f"the unversioned frame responded {status2}: {body2[:300]!r}")
+    if 'id="wb-animation-credit"' not in body2:
+        raise FlowError("the unversioned frame lost the authorship line")
+    lowered2 = {k.lower(): v for k, v in headers2.items()}
+    if "no-store" not in lowered2.get("cache-control", "").lower():
+        raise FlowError("the unversioned frame is not no-store")
+
+    # A *.js library is never decorated.
+    status3, _, body3 = fetch_frame(
+        f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
+    )
+    if status3 != 200:
+        raise FlowError(f"the library frame responded {status3}: {body3[:300]!r}")
+    if "wb-animation-credit" in body3:
+        raise FlowError("the *.js library frame was decorated with the authorship line")
 
 
 def check_update_animation_info_page(ctx: Context) -> None:
@@ -856,6 +927,7 @@ CHECKS = [
     ("edit preview renders the sandboxed frame", check_edit_preview_renders_frame),
     ("action=raw still serves the source + provenance comment", check_animation_page_source_raw),
     ("a new Animation: page auto-creates its item + missing banner", check_animation_item_and_banner),
+    ("in-frame authorship line + versioned cache", check_animation_frame_credit),
     ("Special:UpdateAnimationInfo renders the facts form", check_update_animation_info_page),
     ("*.js library pages keep the raw view", check_library_page_stays_raw),
     ("caption carries title + description", check_caption),

@@ -208,6 +208,31 @@ final class AnimationDocumentTest extends TestCase {
 		$this->assertSame( 1, substr_count( $once, 'id="wb-animation-page-link"' ) );
 	}
 
+	public function testFrameCreditIsInjectedIntoHeadAndBody(): void {
+		$out = AnimationDocument::withFrameCredit(
+			'<!DOCTYPE html><html><head><title>x</title></head><body><p>x</p></body></html>',
+			'<a href="/wiki/Animation:A" target="_blank">Rong (2026) — CC BY-NC-SA 4.0</a>'
+		);
+		$this->assertStringContainsString( 'id="wb-animation-credit-style"', $out );
+		$this->assertStringContainsString( 'id="wb-animation-credit"', $out );
+		$this->assertStringContainsString( 'target="_blank"', $out );
+		$this->assertLessThan( strpos( $out, '</head>' ), strpos( $out, 'wb-animation-credit-style' ) );
+		$this->assertLessThan( strpos( $out, '</body>' ), strpos( $out, 'wb-animation-credit"' ) );
+	}
+
+	public function testFrameCreditIsIdempotentAndAppendsWithoutABody(): void {
+		$once = AnimationDocument::withFrameCredit( '<div>x</div>', '<a href="/x">A — L</a>' );
+		$this->assertStringContainsString( 'id="wb-animation-credit"', $once );
+		$this->assertSame( $once, AnimationDocument::withFrameCredit( $once, '<a href="/x">A — L</a>' ) );
+		$this->assertSame( 1, substr_count( $once, 'id="wb-animation-credit"' ) );
+		$this->assertStringEndsWith( '</div>', $once );
+	}
+
+	public function testFrameCreditDoesNothingWithoutACredit(): void {
+		$html = '<html><head></head><body>x</body></html>';
+		$this->assertSame( $html, AnimationDocument::withFrameCredit( $html, '' ) );
+	}
+
 	public function testMetadataBeyondTheHeadLimitIsIgnored(): void {
 		$padding = str_repeat( 'x', AnimationDocument::HEAD_LIMIT );
 		$this->assertNull(
