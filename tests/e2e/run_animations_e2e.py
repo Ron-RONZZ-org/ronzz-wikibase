@@ -585,10 +585,21 @@ def check_animation_frame_credit(ctx: Context) -> None:
     }, post=True)
     if "error" in result:
         raise FlowError(f"addanimation facts failed: {result['error']}")
+    item = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "sites": "wikibase",
+        "titles": f"Animation:{ANIMATION_NAME}",
+        "props": "claims", "format": "json",
+    })
+    entity = next(iter(item.get("entities", {}).values()), {})
+    claims = sorted(entity.get("claims", {}))
+    print(f"[debug] credit claims: {claims}")
+    if "P6" not in claims or "P34" not in claims:
+        raise FlowError(f"addanimation did not write the author/licence claims: {claims}")
 
     purge_page(ctx.op, ctx.api, ARTICLE_TITLE)
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
     src = unescape(attr(iframe, "src") or "")
+    print(f"[debug] credit src: {src}")
     match = re.search(r"[?&]credit=([^&]+)", src)
     if not match:
         raise FlowError(f"the embed frame src has no credit version: {src!r}")
