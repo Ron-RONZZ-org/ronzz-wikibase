@@ -9,6 +9,7 @@ use EmbeddableContent\ParserFunctions\ContentPayload;
 use EmbeddableContent\ParserFunctions\ItemImage;
 use EmbeddableContent\ParserFunctions\QuotationsOf;
 use EmbeddableContent\ParserFunctions\SourceAccess;
+use EmbeddableContent\Media\MediaUrl;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
@@ -1006,8 +1007,15 @@ class Hooks {
 			$file = MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title );
 			if ( $file !== false ) {
 				$out->addJsConfigVars( 'wbFileName', $title->getText() );
-				$out->addJsConfigVars( 'wbFileUrl', $file->getFullUrl() );
+				$out->addJsConfigVars( 'wbFileUrl', MediaUrl::version( $file, $file->getFullUrl() ) );
 				$out->addJsConfigVars( 'wbFileMime', (string)$file->getMimeType() );
+				// Bulk-delete of every older revision (resources/filepage.js).
+				// The API enforces the same right; the flag only decides
+				// whether the button is rendered.
+				$out->addJsConfigVars(
+					'wbFileCanDeleteVersions',
+					$out->getUser()->isAllowed( 'delete' )
+				);
 				// PDF with a current Markdown extraction: the toolbar's
 				// "Read extracted text" link.
 				if ( \EmbeddableContent\Pdf\PdfTextExtractor::isPdf( $title )
@@ -1526,7 +1534,7 @@ class Hooks {
 			$credits = \EmbeddableContent\Media\ImageCredit::creditLinesFor( $fileTitle, $parser );
 			$files[] = [
 				'name' => $key,
-				'url' => $file->getFullUrl(),
+				'url' => MediaUrl::version( $file, $file->getFullUrl() ),
 				'page' => $fileTitle->getPrefixedText(),
 				// The same credit line the server appends to figure
 				// captions; captionless embeds get it client-side.
@@ -1545,6 +1553,55 @@ class Hooks {
 		}
 		$parser->getOutput()->setJsConfigVar( 'wbEmbeddedFiles', $files );
 		$parser->getOutput()->addModules( [ 'ext.embeddableContent.mediaopen' ] );
+	}
+
+	/**
+	 * Version every thumbnail's media URL with the file's timestamp.
+	 *
+	 * Core versions only File-description-page thumbnails
+	 * (`File::modifyClientThumbUrl` with `isFilePageThumb`). Content pages,
+	 * galleries, infoboxes and the `file-link` wrapper need the same
+	 * treatment because `/images/` is served `public, immutable` — a
+	 * re-upload otherwise leaves the old bytes at the stable URL for the
+	 * whole two-week TTL (see MediaUrl).
+	 *
+	 * @param \MediaWiki\Media\MediaTransformOutput $thumbnail
+	 * @param array<string,mixed> &$attribs
+	 * @param array<string,mixed>|false &$linkAttribs
+	 */
+	public static function onThumbnailBeforeProduceHTML(
+		$thumbnail,
+		array &$attribs,
+		&$linkAttribs
+	): void {
+		$file = $thumbnail->getFile();
+		if ( !$file instanceof \MediaWiki\FileRepo\File\File || !$file->getRepo()->isLocal() ) {
+			return;
+		}
+
+		if ( isset( $attribs['src'] ) && is_string( $attribs['src'] ) ) {
+			$attribs['src'] = MediaUrl::version( $file, $attribs['src'] );
+		}
+		if ( isset( $attribs['srcset'] ) && is_string( $attribs['srcset'] ) ) {
+			$attribs['srcset'] = MediaUrl::versionSrcSet( $file, $attribs['srcset'] );
+		}
+
+		// Only the `file-link` option points at the media itself; a
+		// description/title link points at a wiki page and must be left
+		// untouched.
+		if ( is_array( $linkAttribs ) && isset( $linkAttribs['href'] )
+			&& is_string( $linkAttribs['href'] )
+		) {
+			// `file-link` hrefs are exactly File::getUrl(); compare
+			// scheme-insensitively so a protocol-relative or absolute
+			// upload path both match.
+			$normalise = static function ( string $url ): string {
+				return (string)preg_replace( '#^https?://#', '//', $url );
+			};
+			if ( $normalise( $linkAttribs['href'] ) === $normalise( $file->getUrl() ) ) {
+				$linkAttribs['href'] = MediaUrl::version( $file, $linkAttribs['href'] );
+			}
+		}
 	}
 
 	/**
