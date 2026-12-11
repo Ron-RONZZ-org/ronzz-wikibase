@@ -662,7 +662,7 @@ def check_animation_frame_credit(ctx: Context) -> None:
     if not license_ids:
         raise FlowError(f"the item has no licence id (licence={license_ids})")
     label_result = api_call(ctx.op, ctx.api, {
-        "action": "wbgetentities", "ids": "|".join(author_ids + license_ids),
+        "action": "wbgetentities", "ids": "|".join(license_ids),
         "props": "labels", "format": "json",
     })
 
