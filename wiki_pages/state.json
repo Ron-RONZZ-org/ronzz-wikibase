@@ -47,8 +47,8 @@
     },
     "MediaWiki:Common.css": {
       "revid": 23798,
-      "sha256": "7541f820abc1bac2fc652f9768e54af7aba69ae60ee302efe10b49e80a7bb200",
-      "synced_at": "2026-12-11T03:21:21+00:00"
+      "sha256": "c7ae723b6b516a09350c4a37bb3850123d0bdd14c6be3f575dbcd445e0dc150b",
+      "synced_at": "2026-12-11T04:13:48+00:00"
     },
     "MediaWiki:Common.js": {
       "revid": 23495,
@@ -335,6 +335,16 @@
       "sha256": "6ee4bae1ebca6d84dffcbf6e1841e23b92231871f0806dca06fa4b3d139b2a0d",
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
+    "Template:Icon": {
+      "revid": 23801,
+      "sha256": "912c140be0161110ddb23e8c4319d1a9c277f51d93a050461b7c4fb7cdc1a0d8",
+      "synced_at": "2026-12-11T04:13:48+00:00"
+    },
+    "Template:Icon/doc": {
+      "revid": 23839,
+      "sha256": "3de0b380481e37375ce62f4e17fdfc271e2f6b78d93035b1ba15d6d26c70f53f",
+      "synced_at": "2026-12-11T04:13:48+00:00"
+    },
     "Template:Interview": {
       "revid": 18240,
       "sha256": "8bcaa0b8d1d12067e221f15c7f230830c1516b2d1b7c6d3392342751bdbf5adb",
@@ -501,6 +511,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-12-11T03:21:21+00:00",
+  "updated": "2026-12-11T04:13:48+00:00",
   "version": 1
 }

@@ -1,0 +1,1 @@
+<includeonly>{{#invoke:Icon|render|{{{1|}}}|size={{{size|}}}|alt={{{alt|}}}}}</includeonly><noinclude>{{doc}}</noinclude>
