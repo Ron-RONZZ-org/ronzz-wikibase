@@ -272,6 +272,14 @@
       "path": "Template/HowItWorks.wiki"
     },
     {
+      "title": "Template:Icon",
+      "path": "Template/Icon.wiki"
+    },
+    {
+      "title": "Template:Icon/doc",
+      "path": "Template/Icon/doc.wiki"
+    },
+    {
       "title": "Template:Interview",
       "path": "Template/Interview.wiki"
     },
