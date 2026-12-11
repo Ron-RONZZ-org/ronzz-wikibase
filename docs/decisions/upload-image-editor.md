@@ -89,6 +89,12 @@ animation), sized in pixels from the laid-out container (`uiSize`,
 `tests/e2e/run_media_ux_e2e.mjs` opens the dialog, asserts a non-zero canvas
 with painted pixels, and asserts the dialog stays inside the viewport.
 
+The E2E also exposed a latent close-path bug: the `.closed` callback read
+`dialog.static.name` (undefined — `static` lives on the constructor), threw,
+and left the `open()` promise pending, so an edited file was never applied.
+It now uses `dialog.constructor.static.name`; the test clicks **Apply** and
+asserts the edited file reaches the upload input.
+
 ## References
 
 - `resources/imageeditor.js`, `resources/imageeditor.css`,

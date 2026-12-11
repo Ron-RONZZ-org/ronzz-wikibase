@@ -141,7 +141,10 @@
 				var dialog = new Dialog( { size: 'large' } );
 				windowManager.addWindows( [ dialog ] );
 				windowManager.openWindow( dialog ).closed.then( function () {
-					windowManager.removeWindows( [ dialog.static.name ] );
+					// `static` lives on the constructor, not the instance:
+					// `dialog.static.name` threw here, leaving the open()
+					// promise pending (an edited file was never applied).
+					windowManager.removeWindows( [ dialog.constructor.static.name ] );
 					URL.revokeObjectURL( objectUrl );
 					resolve( result );
 				} );

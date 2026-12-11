@@ -66,7 +66,11 @@ function ignoredConsole(msg) {
 	return text.toLowerCase().includes('favicon.ico')
 		|| url.toLowerCase().includes('favicon.ico')
 		|| text.includes('No version information available for component')
-		|| text.includes('jquery.ui');
+		|| text.includes('jquery.ui')
+		// Core's Special:Upload still loads the deprecated MediaWiki UI
+		// button module; it is pre-existing and unrelated to this suite.
+		|| text.includes('deprecated ResourceLoader module "mediawiki.ui.button"')
+		|| text.includes('Please use Codex. See migration guidelines');
 }
 
 async function csrfToken(page) {
@@ -117,15 +121,16 @@ async function waitFor(check, timeout, interval = 500) {
 	const started = Date.now();
 	while (Date.now() - started < timeout) {
 		try {
-			if (await check()) {
-				return true;
+			const result = await check();
+			if (result) {
+				return result;
 			}
 		} catch (e) {
 			// The page may be reloading after the delete; retry.
 		}
 		await new Promise((resolve) => setTimeout(resolve, interval));
 	}
-	return false;
+	return null;
 }
 
 async function main() {
@@ -203,8 +208,9 @@ async function main() {
 		if (layout.exists) {
 			await page.click('#wb-file-deleteversions');
 			await page.waitForSelector('.oo-ui-windowManager-modal .oo-ui-messageDialog', { timeout: 15000 });
-			await page.locator('.oo-ui-windowManager-modal .oo-ui-messageDialog .oo-ui-actionWidget')
-				.first().locator('.oo-ui-buttonElement-button').click();
+			await page.locator('.oo-ui-windowManager-modal .oo-ui-messageDialog .oo-ui-actionWidget',
+				{ hasText: 'Delete versions' })
+				.locator('.oo-ui-buttonElement-button').click();
 
 			const deleted = await waitFor(async () => (await oldRevisionCount(page, filename)) === 0, 30000);
 			if (!deleted) {
@@ -275,10 +281,23 @@ async function main() {
 				console.log(`[ok] image editor canvas ${editor.width}x${editor.height} with `
 					+ `${editor.painted} painted pixels, dialog inside the viewport`);
 			}
-			await page.locator('.oo-ui-windowManager-modal .oo-ui-actionWidget', { hasText: 'Cancel' })
+			// Apply closes the dialog AND resolves the open() promise (the
+			// old dialog.static.name bug left it pending, so an edited file
+			// was never handed back to the upload pipeline).
+			await page.locator('.oo-ui-windowManager-modal .oo-ui-actionWidget', { hasText: 'Apply' })
 				.locator('.oo-ui-buttonElement-button').click();
 			await page.waitForSelector('.oo-ui-windowManager-modal .oo-ui-dialog',
 				{ state: 'detached', timeout: 15000 }).catch(() => {});
+			const applied = await page.waitForFunction(() => {
+				const input = document.getElementById('wpUploadFile');
+				return !!(input && input.files && input.files.length === 1
+					&& input.files[0].name === 'editor-e2e.png');
+			}, { timeout: 15000 }).catch(() => null);
+			if (!applied) {
+				failures.push('Apply did not hand the edited file back to the upload input');
+			} else {
+				console.log('[ok] Apply returned the edited file to the upload input');
+			}
 		}
 	} finally {
 		// Best-effort cleanup: delete the test file page + every revision.
