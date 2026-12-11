@@ -643,6 +643,14 @@ jobs:
             --base-url "$BASE_URL" --api-url "$API_URL" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
+      - name: Media URL cache-busting E2E (content embed + File page)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
+          python3 tests/e2e/run_media_cache_e2e.py \
+            --base-url "$BASE_URL" --api-url "$API_URL" \
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
       # Pyodide4MediaWiki: read-only parse-level contract (the runner module is
       # queued + the local asset URL is exported for a `class="pyodide"` block;
       # a plain block loads nothing).
@@ -669,6 +677,18 @@ jobs:
           # page, so they share this origin and the login cookies.
           STACK_HOST_PORT="${BASE_URL#http://}"
           node tests/e2e/run_pyodide_ux_e2e.mjs \
+            --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
+            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
+      # File-page bulk version delete + the Special:Upload image editor
+      # (canvas size/visibility and viewport fit).
+      - name: Media browser UX E2E (Playwright)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
+          STACK_HOST_PORT="${BASE_URL#http://}"
+          node tests/e2e/run_media_ux_e2e.mjs \
             --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
             --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
