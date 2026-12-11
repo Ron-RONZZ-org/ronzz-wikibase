@@ -3,7 +3,16 @@
  * its light chrome in step with the wiki's Codex theme tokens. */
 .wb-imageeditor-container {
 	height: 100%;
-	min-height: 420px;
+	max-height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+
+/* The editor sizes its canvas from the container measured in the READY
+ * phase; keep the frame from growing past the dialog body. */
+.wb-imageeditor-container .tui-image-editor-wrap,
+.wb-imageeditor-container .tui-image-editor-main-container {
+	overflow: hidden;
 }
 
 .wb-imageeditor-container .tui-image-editor-wrap,
