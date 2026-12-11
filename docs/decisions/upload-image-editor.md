@@ -73,6 +73,28 @@ bundle is vendored, so it was chosen.
   and opens the Add* "Add image" dialog to assert the trigger/paste work.
   `ThemeTokensTest` audits `imageeditor.css`.
 
+## Follow-up (Dec 2026): sizing across the dialog lifecycle
+
+The editor used to be constructed in `getSetupProcess`, before the OOUI
+window was attached and laid out: the container measured 0×0, TUI built a
+blank canvas ("the image is not displayed"), and `getBodyHeight` returned
+72vh plus the dialog head/foot on top, so the bottom menu bar was clipped on
+short windows.
+
+The editor is now created in `getReadyProcess` (after the opening
+animation), sized in pixels from the laid-out container (`uiSize`,
+`cssMaxWidth`/`cssMaxHeight`), and `getBodyHeight` clamps to
+`window.innerHeight - 190`. The CSS wrapper is
+`height: 100%; max-height: 100%; min-height: 0; overflow: hidden`.
+`tests/e2e/run_media_ux_e2e.mjs` opens the dialog, asserts a non-zero canvas
+with painted pixels, and asserts the dialog stays inside the viewport.
+
+The E2E also exposed a latent close-path bug: the `.closed` callback read
+`dialog.static.name` (undefined — `static` lives on the constructor), threw,
+and left the `open()` promise pending, so an edited file was never applied.
+It now uses `dialog.constructor.static.name`; the test clicks **Apply** and
+asserts the edited file reaches the upload input.
+
 ## References
 
 - `resources/imageeditor.js`, `resources/imageeditor.css`,

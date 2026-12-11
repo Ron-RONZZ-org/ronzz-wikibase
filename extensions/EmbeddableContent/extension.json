@@ -413,6 +413,7 @@
 			"fileopenlink"
 		],
 		"ImageOpenShowImageInlineBefore": "main",
+		"ThumbnailBeforeProduceHTML": "main",
 		"UserLogoutComplete": "main",
 		"UploadFormInitDescriptor": "upload",
 		"UploadFormSourceDescriptors": "upload",
@@ -1047,7 +1048,8 @@
 				"mediawiki.notification",
 				"mediawiki.util",
 				"ext.embeddableContent.toolbar",
-				"ext.embeddableContent.fileviewer"
+				"ext.embeddableContent.fileviewer",
+				"mediawiki.api"
 			],
 			"messages": [
 				"embeddablecontent-file-copyembed",
@@ -1058,7 +1060,17 @@
 				"embeddablecontent-gadget-copied",
 				"embeddablecontent-upload-copyembed-notice",
 				"embeddablecontent-upload-another-next",
-				"embeddablecontent-file-open-newtab"
+				"embeddablecontent-file-open-newtab",
+				"embeddablecontent-file-deleteversions",
+				"embeddablecontent-file-deleteversions-hint",
+				"embeddablecontent-file-deleteversions-confirm-title",
+				"embeddablecontent-file-deleteversions-confirm",
+				"embeddablecontent-file-deleteversions-confirm-action",
+				"embeddablecontent-file-deleteversions-cancel",
+				"embeddablecontent-file-deleteversions-reason",
+				"embeddablecontent-file-deleteversions-progress",
+				"embeddablecontent-file-deleteversions-done",
+				"embeddablecontent-file-deleteversions-failed"
 			],
 			"targets": [
 				"desktop",

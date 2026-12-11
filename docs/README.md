@@ -46,7 +46,8 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   reference toolbar, copy internal mention + quotation attribution,
   fictional-character aliases, source language field, client-side Python via
   Pyodide, JS/SVG animations as sandboxed content, inferred content sources
-  from inline citations)
+  from inline citations, media URL cache-busting, File page bulk version
+  delete)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 
