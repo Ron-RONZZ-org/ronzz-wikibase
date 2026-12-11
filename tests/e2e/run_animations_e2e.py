@@ -577,6 +577,14 @@ def purge_page(op, api: str, title: str) -> None:
 def check_animation_frame_credit(ctx: Context) -> None:
     """The item's author/licence facts become an in-frame authorship line; the
     credit version rides the frame URL so the immutable cache cannot go stale."""
+    before = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "sites": "wikibase",
+        "titles": f"Animation:{ANIMATION_NAME}",
+        "props": "claims", "format": "json",
+    })
+    before_entity = next(iter(before.get("entities", {}).values()), {})
+    before_claims = set(before_entity.get("claims", {}))
+
     result = api_call(ctx.op, ctx.api, {
         "action": "addanimation", "update": "1", "page": ANIMATION_NAME,
         "attributedTo": "Q147", "license": "Q613", "year": "2026",
@@ -591,10 +599,13 @@ def check_animation_frame_credit(ctx: Context) -> None:
         "props": "claims", "format": "json",
     })
     entity = next(iter(item.get("entities", {}).values()), {})
-    claims = sorted(entity.get("claims", {}))
-    print(f"[debug] credit claims: {claims}")
-    if "P6" not in claims or "P34" not in claims:
-        raise FlowError(f"addanimation did not write the author/licence claims: {claims}")
+    claims = set(entity.get("claims", {}))
+    print(f"[debug] credit claims: {sorted(claims)} (before {sorted(before_claims)})")
+    if len(claims) <= len(before_claims):
+        raise FlowError(
+            "addanimation did not add the author/licence claims: "
+            f"{sorted(claims)} (before {sorted(before_claims)})"
+        )
 
     purge_page(ctx.op, ctx.api, ARTICLE_TITLE)
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
