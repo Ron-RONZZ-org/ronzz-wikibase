@@ -626,10 +626,46 @@ def check_animation_frame_credit(ctx: Context) -> None:
         raise FlowError("the frame has no in-frame authorship line")
     if 'target="_blank"' not in body:
         raise FlowError("the authorship line is not a new-tab link")
-    if "Rong Martin-Siebler ZHOU" not in body:
-        raise FlowError("the authorship line does not name the author")
-    if "CC BY-NC-SA 4.0" not in body:
-        raise FlowError("the authorship line does not name the licence")
+    # The property ids are instance-specific (the CI seed's ids differ from
+    # production). Read them from the discovery module, then assert the line
+    # names the item's actual author and licence labels.
+    fields = api_call(ctx.op, ctx.api, {
+        "action": "addanimation-fields", "format": "json",
+    })
+    props = fields.get("properties", {})
+
+    def ids_for(prop: str) -> list[str]:
+        values = []
+        for claim in entity.get("claims", {}).get(prop, []):
+            value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+            if isinstance(value, dict) and value.get("id"):
+                values.append(value["id"])
+        return values
+
+    author_ids = ids_for(props.get("attributedTo", ""))
+    license_ids = ids_for(props.get("license", ""))
+    if not author_ids or not license_ids:
+        raise FlowError(
+            f"the item has no author/licence ids (author={author_ids}, licence={license_ids})"
+        )
+    label_result = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "ids": "|".join(author_ids + license_ids),
+        "props": "labels", "format": "json",
+    })
+
+    def label_names(qids: list[str]) -> list[str]:
+        names = []
+        for qid in qids:
+            entity = label_result.get("entities", {}).get(qid, {})
+            names.extend(term.get("value", "") for term in entity.get("labels", {}).values())
+        return [name for name in names if name]
+
+    author_labels = label_names(author_ids)
+    license_labels = label_names(license_ids)
+    if not any(name in body for name in author_labels):
+        raise FlowError(f"the authorship line does not name the author ({author_labels})")
+    if not any(name in body for name in license_labels):
+        raise FlowError(f"the authorship line does not name the licence ({license_labels})")
     lowered = {k.lower(): v for k, v in headers.items()}
     if "public" not in lowered.get("cache-control", "").lower():
         raise FlowError("a credit-versioned frame is not publicly cacheable")
