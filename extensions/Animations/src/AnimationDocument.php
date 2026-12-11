@@ -40,6 +40,20 @@ final class AnimationDocument {
 	/** Id of the injected "Animation info" link (also the idempotence marker). */
 	public const PAGE_LINK_ID = 'wb-animation-page-link';
 
+	/** Id of the injected in-frame authorship line (also the idempotence marker). */
+	public const FRAME_CREDIT_ID = 'wb-animation-credit';
+
+	/** Id of the injected in-frame authorship stylesheet. */
+	public const FRAME_CREDIT_STYLE_ID = 'wb-animation-credit-style';
+
+	/**
+	 * The in-frame authorship line is an overlay: the animation documents
+	 * frequently set `html,body{height:100%;overflow:hidden}`, so an in-flow
+	 * footer would be clipped. The bar never blocks the animation; only the
+	 * link itself takes pointer events.
+	 */
+	public const FRAME_CREDIT_CSS = '#wb-animation-credit{position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:4px 10px;font:12px/1.4 system-ui,-apple-system,\'Segoe UI\',Roboto,sans-serif;text-align:center;background:rgba(0,0,0,.72);color:#fff;pointer-events:none}#wb-animation-credit a{color:#9cc7ff;text-decoration:none;pointer-events:auto}#wb-animation-credit a:hover{text-decoration:underline}';
+
 	/**
 	 * Centre the document in the viewport: the browser full-size tab and the
 	 * downloaded source otherwise render it at the top-left of a large window.
@@ -162,6 +176,35 @@ final class AnimationDocument {
 			return substr_replace( $html, $link, $bodyEnd, 0 );
 		}
 		return $html . $link;
+	}
+
+	/**
+	 * Inject the in-frame authorship line (author(s) (year) — licence) as a
+	 * fixed overlay at the bottom of the document. `$creditHtml` is already
+	 * escaped by EmbeddableContent; the stylesheet is inserted before
+	 * `</head>` and the line before `</body>` (a document without those gets
+	 * them appended). Idempotent: a second call is a no-op.
+	 */
+	public static function withFrameCredit( string $html, string $creditHtml ): string {
+		if ( $creditHtml === '' || str_contains( $html, 'id="' . self::FRAME_CREDIT_ID . '"' ) ) {
+			return $html;
+		}
+		$style = '<style id="' . self::FRAME_CREDIT_STYLE_ID . '">'
+			. self::FRAME_CREDIT_CSS . '</style>';
+		$line = '<div id="' . self::FRAME_CREDIT_ID . '">' . $creditHtml . '</div>';
+		$headEnd = stripos( $html, '</head>' );
+		if ( $headEnd !== false ) {
+			$html = substr_replace( $html, $style, $headEnd, 0 );
+		} elseif ( preg_match( '~<body\b[^>]*>~i', $html, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$offset = $match[0][1] + strlen( $match[0][0] );
+			$html = substr_replace( $html, $style, $offset, 0 );
+		} else {
+			$html = $style . $html;
+		}
+		$bodyEnd = stripos( $html, '</body>' );
+		return $bodyEnd !== false
+			? substr_replace( $html, $line, $bodyEnd, 0 )
+			: $html . $line;
 	}
 
 	public static function extractTitle( string $html ): ?string {

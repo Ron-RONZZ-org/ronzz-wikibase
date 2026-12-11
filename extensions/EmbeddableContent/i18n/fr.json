@@ -680,6 +680,7 @@
 	"embeddablecontent-contentpage-copymention": "Copier la mention interne",
 	"embeddablecontent-contentpage-copymention-hint": "Copie un lien vers cette page — à coller sur n'importe quelle page du wiki pour mentionner la page. Clic droit pour plus d'options.",
 	"embeddablecontent-contentpage-copycite-hint": "Copie une citation de cette page — son titre, son URL et la date de sa dernière révision",
+	"embeddablecontent-contentpage-copyembed-hint": "Copie le code d'inclusion du modèle dans le presse-papiers",
 	"embeddablecontent-section-copymention": "Copier la mention interne",
 	"embeddablecontent-section-copymention-hint": "Copie [[Page#section| afin que vous ajoutiez votre propre texte d'affichage renvoyant à cette section. Clic droit pour plus d'options.",
 	"embeddablecontent-section-copyurl": "Copier l'URL",

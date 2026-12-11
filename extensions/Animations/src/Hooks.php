@@ -175,6 +175,11 @@ final class Hooks {
 			$title->getDBkey(),
 			$revision->getId()
 		);
+		// The page view's iframe is not parser-cached; recompute the credit
+		// version per request so the frame URL tracks the item's facts.
+		$frameCredit = self::frameCredit( $title, null );
+		$frameUrl .= ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'credit='
+			. rawurlencode( $frameCredit['version'] ?? 'none' );
 		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
 		$description = AnimationDocument::extractDescription( $text );
 		$iframe = Html::element( 'iframe', AnimationEmbed::iframeAttributes(
@@ -343,6 +348,15 @@ final class Hooks {
 			$title->getDBkey(),
 			$revision->getId()
 		);
+		// Pin the in-frame authorship line's version into the frame URL: the
+		// frame is cached immutably per URL, so a credit change must produce a
+		// new URL. `frameCredit` registers the item as a parser dependency, so
+		// editing the item re-parses embedding articles too.
+		$frameCredit = AnimationDocument::looksLikeHtml( $text )
+			? self::frameCredit( $title, $parser )
+			: null;
+		$frameUrl .= ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'credit='
+			. rawurlencode( $frameCredit['version'] ?? 'none' );
 
 		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
 		$description = AnimationDocument::extractDescription( $text );
@@ -438,6 +452,19 @@ final class Hooks {
 			return '';
 		}
 		return \EmbeddableContent\Media\AnimationCredit::creditHtml( $title, $parser );
+	}
+
+	/**
+	 * The in-frame credit line and its cache version, or null when
+	 * EmbeddableContent is absent or the item lacks an author/licence.
+	 *
+	 * @return array{html:string,version:string}|null
+	 */
+	private static function frameCredit( Title $title, ?Parser $parser ): ?array {
+		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
+			return null;
+		}
+		return \EmbeddableContent\Media\AnimationCredit::frameCredit( $title, $parser );
 	}
 
 	/**

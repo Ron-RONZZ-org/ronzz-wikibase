@@ -250,6 +250,61 @@ final class MediaCredit {
 	}
 
 	/**
+	 * The self-contained in-frame authorship line served inside the
+	 * `Animation:` frame (`author(s) (year) — licence`) and its cache
+	 * version. The line is an `<a target="_blank">` to the media page (the
+	 * frame sandbox carries `allow-popups`).
+	 *
+	 * Returns null when the item has no author or no licence — the frame then
+	 * renders unchanged. The caller appends the version as the frame URL's
+	 * `credit` query parameter, so the long immutable cache cannot go stale
+	 * when the item's facts change.
+	 *
+	 * @param Parser|null $parser registers the item as a parser dependency,
+	 *  so adding/changing its facts re-parses embedding articles
+	 * @return array{html:string,version:string}|null
+	 */
+	public static function frameCredit( Title $title, ?Parser $parser = null ): ?array {
+		$namespace = self::namespaceForTitle( $title );
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		if ( $namespace === null || $config === null || $item === null ) {
+			return null;
+		}
+		if ( $parser !== null ) {
+			self::registerCacheDependency( $parser, $item->getId() );
+		}
+		$provenance = $config->provenancePropertyIds();
+		$imageProps = $config->imagePropertyIds();
+		$authors = self::entityPlain( $item, $provenance['attributedTo'] ?? null );
+		if ( $authors === [] ) {
+			$freeAuthor = self::firstString( $item, $config->authorNamePropertyId() );
+			if ( $freeAuthor !== '' ) {
+				$authors[] = $freeAuthor;
+			}
+		}
+		$authors = array_values( array_unique( $authors ) );
+		$licenses = self::entityPlain( $item, $imageProps['license'] ?? null );
+		if ( $authors === [] || $licenses === [] ) {
+			return null;
+		}
+		$text = implode( ', ', $authors );
+		$year = self::yearOf( $item, $provenance['date'] ?? null );
+		if ( $year !== null ) {
+			$text .= ' (' . $year . ')';
+		}
+		$text .= ' — ' . implode( ', ', $licenses );
+		$href = $title->getFullURL();
+		$html = '<a href="' . htmlspecialchars( $href, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+			. '" target="_blank" rel="noopener noreferrer">'
+			. htmlspecialchars( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) . '</a>';
+		return [
+			'html' => $html,
+			'version' => substr( sha1( $text . '|' . $href ), 0, 16 ),
+		];
+	}
+
+	/**
 	 * The provenance comment prepended to the raw source. Always non-empty
 	 * (the page URL is always known).
 	 */

@@ -105,8 +105,8 @@
 			"description": "Upper bound, in pixels, for a width/height argument. A larger value is rendered as an error rather than a broken layout."
 		},
 		"AnimationSandbox": {
-			"value": "allow-scripts",
-			"description": "The iframe sandbox for the animation document. It must never include allow-same-origin: the opaque origin is the whole isolation contract (no cookies, no parent DOM, no forms, no top navigation)."
+			"value": "allow-scripts allow-popups",
+			"description": "The iframe sandbox for the animation document. It must never include allow-same-origin: the opaque origin is the whole isolation contract (no cookies, no parent DOM, no forms, no top navigation). allow-popups is only for the injected authorship line's target=_blank link; the popup inherits the sandbox."
 		},
 		"AnimationScriptSources": {
 			"value": [],

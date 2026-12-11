@@ -86,6 +86,11 @@ final class AnimationEmbedTest extends TestCase {
 		$this->assertSame( 'no-referrer', $attribs['referrerpolicy'] );
 		$this->assertSame( 'Butane', $attribs['title'] );
 		$this->assertSame( '/wiki/Special:AnimationFrame/Foo?rev=1', $attribs['src'] );
+		// The injected authorship line's target=_blank link needs popups; the
+		// opaque origin (no allow-same-origin) is still the isolation model.
+		$this->assertSame( 'allow-scripts allow-popups', AnimationEmbed::SANDBOX );
+		$this->assertSame( AnimationEmbed::SANDBOX, $attribs['sandbox'] );
+		$this->assertStringNotContainsString( 'allow-same-origin', $attribs['sandbox'] );
 	}
 
 	public function testContainerStyleCapsAtTheNativeWidthAndCentres(): void {
@@ -99,7 +104,10 @@ final class AnimationEmbedTest extends TestCase {
 		// The opaque origin is the whole isolation model: same-origin would give
 		// the animation the reader's cookies and the wiki DOM.
 		$this->assertStringNotContainsString( 'allow-same-origin', AnimationEmbed::SANDBOX );
-		$this->assertSame( 'allow-scripts', AnimationEmbed::SANDBOX );
+		// allow-popups is only for the injected authorship line's
+		// target=_blank link; the popup inherits the sandbox (no
+		// allow-popups-to-escape-sandbox).
+		$this->assertSame( 'allow-scripts allow-popups', AnimationEmbed::SANDBOX );
 	}
 
 	public function testSizeUsesTheArgumentFirst(): void {

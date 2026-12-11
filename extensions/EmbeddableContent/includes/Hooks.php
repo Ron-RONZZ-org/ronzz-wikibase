@@ -848,6 +848,15 @@ class Hooks {
 			return;
 		}
 
+		// Template: pages — the inline title toolbar's "Copy embed code"
+		// copies the transclusion snippet `{{Template name}}` (the same
+		// title-row primitive the content pages use). The printable-version
+		// Download button joins the same row (see wirePrintModule).
+		if ( $out->isArticle() && $title->getNamespace() === NS_TEMPLATE && $title->exists() ) {
+			$out->addJsConfigVars( 'wbTemplateSnippet', '{{' . $title->getText() . '}}' );
+			$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
+		}
+
 		// Source:<label>/archivedText: the automatic-archive disclaimer
 		// banner. OutputPage-level (not parser output) so it is not cached
 		// and can be dismissed for the current view only — a refresh brings
@@ -1372,8 +1381,11 @@ class Hooks {
 		// namespaces but carry the block `.wb-embed-toolbar` row, not the
 		// inline content-page toolbar — exclude them from the 'content'
 		// surface.
-		$contentPage = $title->isContentPage()
-			&& !self::isClassicEntityNamespace( $title->getNamespace() );
+		$contentPage = ( $title->isContentPage()
+			&& !self::isClassicEntityNamespace( $title->getNamespace() ) )
+			// Template: pages share the inline `.wb-content-page-toolbar` row
+			// (the "Copy embed code" button), so Download joins it there.
+			|| $title->getNamespace() === NS_TEMPLATE;
 		$out->addJsConfigVars( 'wbPrintToolbar', $contentPage ? 'content' : 'embed' );
 		$out->addModules( 'ext.embeddableContent.print' );
 	}

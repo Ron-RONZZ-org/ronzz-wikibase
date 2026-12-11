@@ -134,6 +134,18 @@ only in a taggable OUTER environment and errors with "`\\tag` not allowed in
 gathered environment" inside `gathered` (the `Cubic_spline_interpolation`
 report). See `SimpleMathJax/VENDORED.md`.
 
+Plus a fourth **vendored third-party** extension: **Scribunto** (Lua modules,
+`extensions/Scribunto/`). The unmodified tree from the
+`wikibase/wikibase:mw1.46.0` image — see `Scribunto/VENDORED.md`. It provides
+the **`mw.svg` SVG library** (MediaWiki 1.45+) behind `Module:Icon` /
+`Template:Icon`; `mw.svg` output is an `<img>` in secure animated mode (no
+page CSS/`currentColor`), so theme-adaptive toggle chrome uses a CSS mask
+instead (`Template:Hidden proof` → `.wb-hidden-proof` → `MediaWiki:Common.css`).
+Dev/CI load Scribunto with the `luastandalone` engine (`/usr/bin/lua`, Lua
+5.1); production installs `php-luasandbox` and uses the `luasandbox` engine
+(see `RonzzIT:Deployment/Wikibase`). Do not modify the vendored tree: upgrade
+by re-vendoring the matching MW release.
+
 ## Purpose and Expected Behavior
 
 ### EmbeddableContent
@@ -1007,6 +1019,20 @@ report). See `SimpleMathJax/VENDORED.md`.
   URL` wins) and its LAST-edition year (the latest `date`), and the source
   type map maps `web page` → `webpage` (re-publish the citation maps on
   deploy).
+- **Template-page title toolbar (2026-12)**: `Hooks::onBeforePageDisplay`
+  sets `wbTemplateSnippet` for `NS_TEMPLATE` and loads the existing
+  `ext.embeddableContent.contentpagetoolbar`; the inline row gains a **Copy
+  embed code** button (`ca-wb-template-copyembed`) that copies
+  `{{<template name>}}` (reusing `embeddablecontent-gadget-copyembed`). The
+  printable-version Download button joins the same row
+  (`wirePrintModule` treats `NS_TEMPLATE` as the content surface). E2E:
+  `run_wiki_ux_e2e.mjs` (Template:Hidden proof) and the Hidden-proof CSS mask
+  icon (`.wb-hidden-proof` in `MediaWiki:Common.css`).
+- **In-frame media credit (2026-12)**: `MediaCredit::frameCredit()` is the
+  self-contained `author(s) (year) — licence` line the Animations extension
+  injects into its frame (the item-derived caption credit is unchanged). It
+  registers the item as a parser dependency and returns a version hash the
+  frame URL pins; see the Animations section.
 - **Automatic section anchors + `Category:Proper name` (ADR
   `docs/decisions/section-auto-anchors-and-proper-name-category.md`)**:
   `Spec\SectionAnchor` (pure) derives a linkable anchor from a heading id —
@@ -2530,10 +2556,13 @@ report). See `SimpleMathJax/VENDORED.md`.
   function emits a **sandboxed `<iframe>`** pointing at
   `Special:AnimationFrame/<page>?rev=<id>`, a caption carrying the page's own
   `<title>`/`<meta name="description">`, and an "open full size" link.
-- **Isolation is the whole design.** The sandbox is `allow-scripts` **without
-  `allow-same-origin`** (`AnimationEmbed::SANDBOX` — the frame gets an opaque
-  origin: no cookies, no parent DOM, no credential-bearing API calls, no forms,
-  no top navigation). `Special:AnimationFrame` additionally sends
+- **Isolation is the whole design.** The sandbox is
+  `allow-scripts allow-popups` **without `allow-same-origin`**
+  (`AnimationEmbed::SANDBOX` — the frame gets an opaque origin: no cookies, no
+  parent DOM, no credential-bearing API calls, no forms, no top navigation).
+  `allow-popups` exists only for the wiki-injected authorship line's
+  `<a target="_blank">`; the popup inherits the sandbox (no
+  `allow-popups-to-escape-sandbox`). `Special:AnimationFrame` additionally sends
   `Content-Security-Policy: default-src 'none'; … connect-src 'none';
   form-action 'none'; base-uri 'none'; script-src 'unsafe-inline'
   'unsafe-eval' <origins>; style-src …; frame-ancestors <wiki origin>`
@@ -2561,6 +2590,16 @@ report). See `SimpleMathJax/VENDORED.md`.
   otherwise (a shared cache must never store a permission-dependent response).
   A `?rev=` pin is refused with 404 unless the revision belongs to the
   requested page.
+- **In-frame authorship credit (2026-12).** `EmbeddableContent\Media\MediaCredit::frameCredit()`
+  renders `author(s) (year) — licence` from the sitelinked item; the Animations
+  extension injects it as a fixed bottom overlay
+  (`AnimationDocument::withFrameCredit`) in the embed (not the full-size tab,
+  which keeps the "Animation info" page link; `.js` libraries are never
+  decorated). The parser appends `credit=<sha1>` to the iframe `src`; a
+  mismatched/absent `credit` (direct open, stale URL) is `private, no-store`,
+  and the item is a parser dependency, so an item edit re-parses embedding
+  articles. The old hand-rolled lines were removed from the existing
+  animations; the prompt hub forbids new ones.
 - **Namespace config lives in LocalSettings** (`dev/config/Extensions.php`
   mirrors production): `NS_ANIMATION` 2020 + `NS_ANIMATION_TALK` 2021,
   `$wgNamespacesWithSubpages` (also covered by the `array_fill_keys(range(…))`

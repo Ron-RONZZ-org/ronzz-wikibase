@@ -94,9 +94,11 @@ final class SpecialAnimationFrame extends SpecialPage {
 		}
 
 		$text = $content->getText();
+		$full = $this->getRequest()->getBool( 'full' );
+		$isHtml = AnimationDocument::looksLikeHtml( $text );
 		// The full-size tab centres the document on screen; the embed (no
 		// `full` flag) serves the document untouched at its native size.
-		if ( $this->getRequest()->getBool( 'full' ) && AnimationDocument::looksLikeHtml( $text ) ) {
+		if ( $full && $isHtml ) {
 			$text = AnimationDocument::withCenteringStyle( $text );
 			// The full tab has no wiki chrome: give the reader a way back to
 			// the Animation: page (the same "Animation info" action the embed
@@ -107,10 +109,30 @@ final class SpecialAnimationFrame extends SpecialPage {
 				$this->msg( 'animations-page-link' )->text()
 			);
 		}
-		$this->respondDocument( $title, $text, $revId > 0 );
+		// The in-frame authorship line is an EMBED overlay. The full-size tab
+		// already carries the "Animation info" page link; adding a fixed bar
+		// there would cover it and duplicate the link. A `.js` library is never
+		// decorated.
+		$credit = ( !$full && $isHtml ) ? $this->frameCredit( $title ) : null;
+		$currentCredit = $credit['version'] ?? 'none';
+		if ( $credit !== null ) {
+			$text = AnimationDocument::withFrameCredit( $text, $credit['html'] );
+		}
+		$requestedCredit = (string)$this->getRequest()->getVal( 'credit', '' );
+		// The embed's long cache is only safe when the URL carries the CURRENT
+		// credit version; a direct/unversioned request must revalidate. The
+		// full-size tab does not depend on the item, so its cache is unchanged.
+		$creditVersioned = $full
+			|| ( $requestedCredit !== '' && $requestedCredit === $currentCredit );
+		$this->respondDocument( $title, $text, $revId > 0, $creditVersioned );
 	}
 
-	private function respondDocument( Title $title, string $text, bool $isPinned ): void {
+	private function respondDocument(
+		Title $title,
+		string $text,
+		bool $isPinned,
+		bool $creditVersioned
+	): void {
 		$request = $this->getRequest();
 
 		// A pinned document has no per-user variation, so it is cacheable for
@@ -120,7 +142,7 @@ final class SpecialAnimationFrame extends SpecialPage {
 			$this->userFactory->newAnonymous(),
 			$title
 		);
-		$cacheControl = ( $isPinned && $anonymousCanRead )
+		$cacheControl = ( $isPinned && $creditVersioned && $anonymousCanRead )
 			? 'public, max-age=31536000, immutable'
 			: 'private, no-store';
 
@@ -141,6 +163,19 @@ final class SpecialAnimationFrame extends SpecialPage {
 		}
 
 		echo $text;
+	}
+
+	/**
+	 * The in-frame authorship line and its cache version, or null when
+	 * EmbeddableContent is absent or the item lacks an author/licence.
+	 *
+	 * @return array{html:string,version:string}|null
+	 */
+	private function frameCredit( Title $title ): ?array {
+		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
+			return null;
+		}
+		return \EmbeddableContent\Media\AnimationCredit::frameCredit( $title );
 	}
 
 	/**
