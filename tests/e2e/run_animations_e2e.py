@@ -565,10 +565,12 @@ def check_animation_item_and_banner(ctx: Context) -> None:
 
 
 def search_item_id(ctx: Context, term: str) -> str:
-    """Resolve a term to an item id (the CI seed's ids differ from production)."""
+    """Resolve a term to an item id via the CONTAINS entity search (the CI
+    seed's ids and labels differ from production; wbsearchentities is
+    prefix-only and case-sensitive)."""
     result = api_call(ctx.op, ctx.api, {
-        "action": "wbsearchentities", "search": term, "language": "en",
-        "type": "item", "limit": "5", "format": "json",
+        "action": "entitysearch", "search": term, "language": "en",
+        "limit": "10", "format": "json",
     })
     for hit in result.get("search", []):
         if hit.get("id"):
@@ -597,11 +599,11 @@ def check_animation_frame_credit(ctx: Context) -> None:
     before_entity = next(iter(before.get("entities", {}).values()), {})
     before_claims = set(before_entity.get("claims", {}))
 
-    author_id = search_item_id(ctx, "Rong Martin-Siebler ZHOU")
-    license_id = search_item_id(ctx, "CC BY-NC-SA 4.0")
+    author_name = "Rong Martin-Siebler ZHOU"
+    license_id = search_item_id(ctx, "CC BY-NC-SA")
     result = api_call(ctx.op, ctx.api, {
         "action": "addanimation", "update": "1", "page": ANIMATION_NAME,
-        "attributedTo": author_id, "license": license_id, "year": "2026",
+        "author": author_name, "license": license_id, "year": "2026",
         "summary": "E2E: animation credit facts", "token": ctx.csrf,
         "format": "json",
     }, post=True)
@@ -656,12 +658,9 @@ def check_animation_frame_credit(ctx: Context) -> None:
                 values.append(value["id"])
         return values
 
-    author_ids = ids_for(props.get("attributedTo", ""))
     license_ids = ids_for(props.get("license", ""))
-    if not author_ids or not license_ids:
-        raise FlowError(
-            f"the item has no author/licence ids (author={author_ids}, licence={license_ids})"
-        )
+    if not license_ids:
+        raise FlowError(f"the item has no licence id (licence={license_ids})")
     label_result = api_call(ctx.op, ctx.api, {
         "action": "wbgetentities", "ids": "|".join(author_ids + license_ids),
         "props": "labels", "format": "json",
@@ -674,10 +673,9 @@ def check_animation_frame_credit(ctx: Context) -> None:
             names.extend(term.get("value", "") for term in entity.get("labels", {}).values())
         return [name for name in names if name]
 
-    author_labels = label_names(author_ids)
+    if author_name not in body:
+        raise FlowError(f"the authorship line does not name the author ({author_name})")
     license_labels = label_names(license_ids)
-    if not any(name in body for name in author_labels):
-        raise FlowError(f"the authorship line does not name the author ({author_labels})")
     if not any(name in body for name in license_labels):
         raise FlowError(f"the authorship line does not name the licence ({license_labels})")
     lowered = {k.lower(): v for k, v in headers.items()}
