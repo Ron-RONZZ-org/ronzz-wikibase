@@ -564,6 +564,18 @@ def check_animation_item_and_banner(ctx: Context) -> None:
         raise FlowError("the 'Edit metadata' view action is absent")
 
 
+def search_item_id(ctx: Context, term: str) -> str:
+    """Resolve a term to an item id (the CI seed's ids differ from production)."""
+    result = api_call(ctx.op, ctx.api, {
+        "action": "wbsearchentities", "search": term, "language": "en",
+        "type": "item", "limit": "5", "format": "json",
+    })
+    for hit in result.get("search", []):
+        if hit.get("id"):
+            return hit["id"]
+    raise FlowError(f"no item found for {term!r}")
+
+
 def purge_page(op, api: str, title: str) -> None:
     """Invalidate the parser cache after an item-fact change (the embed is a
     parser dependency; the job queue may lag in CI)."""
@@ -585,9 +597,11 @@ def check_animation_frame_credit(ctx: Context) -> None:
     before_entity = next(iter(before.get("entities", {}).values()), {})
     before_claims = set(before_entity.get("claims", {}))
 
+    author_id = search_item_id(ctx, "Rong Martin-Siebler ZHOU")
+    license_id = search_item_id(ctx, "CC BY-NC-SA 4.0")
     result = api_call(ctx.op, ctx.api, {
         "action": "addanimation", "update": "1", "page": ANIMATION_NAME,
-        "attributedTo": "Q147", "license": "Q613", "year": "2026",
+        "attributedTo": author_id, "license": license_id, "year": "2026",
         "summary": "E2E: animation credit facts", "token": ctx.csrf,
         "format": "json",
     }, post=True)
