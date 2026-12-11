@@ -114,6 +114,161 @@
 		$( '#mw-content-text' ).first().prepend( $notice );
 	}
 
+	/**
+	 * "Delete all previous versions" (users with the delete right).
+	 *
+	 * Core renders one delete link per archived revision; this tool deletes
+	 * every older revision through action=delete&oldimage=<archivename> and
+	 * keeps the current one. Irreversible from the interface (an admin can
+	 * still undelete), so it always goes through a destructive confirmation.
+	 */
+	function wireDeleteAllVersions( name ) {
+		if ( !mw.config.get( 'wbFileCanDeleteVersions' ) ) {
+			return;
+		}
+
+		var api = new mw.Api();
+		var title = 'File:' + name;
+
+		function collect( cont ) {
+			var params = {
+				action: 'query',
+				prop: 'imageinfo',
+				iiprop: 'timestamp|archivename',
+				iilimit: 'max',
+				titles: title
+			};
+			if ( cont ) {
+				params.iicontinue = cont;
+			}
+			return api.get( params ).then( function ( data ) {
+				var pages = ( data.query && data.query.pages ) || {};
+				var rows = [];
+				Object.keys( pages ).forEach( function ( key ) {
+					( pages[ key ].imageinfo || [] ).forEach( function ( row ) {
+						if ( row.archivename ) {
+							rows.push( row );
+						}
+					} );
+				} );
+				var next = data.continue && data.continue.iicontinue;
+				if ( next ) {
+					return collect( next ).then( function ( more ) {
+						return rows.concat( more );
+					} );
+				}
+				return rows;
+			} );
+		}
+
+		function deleteRows( rows ) {
+			var total = rows.length;
+			var failed = 0;
+			var index = 0;
+
+			function finish() {
+				if ( failed ) {
+					mw.notify(
+						mw.msg( 'embeddablecontent-file-deleteversions-failed', failed, total - failed ),
+						{ type: 'error' }
+					);
+				} else {
+					mw.notify( mw.msg( 'embeddablecontent-file-deleteversions-done' ) );
+				}
+				window.setTimeout( function () {
+					window.location.reload();
+				}, 800 );
+			}
+
+			function next() {
+				if ( index >= total ) {
+					finish();
+					return;
+				}
+				var row = rows[ index ];
+				mw.notify(
+					mw.msg( 'embeddablecontent-file-deleteversions-progress', index + 1, total ),
+					{ tag: 'wb-file-deleteversions' }
+				);
+				api.postWithToken( 'csrf', {
+					action: 'delete',
+					title: title,
+					oldimage: row.archivename,
+					reason: mw.msg( 'embeddablecontent-file-deleteversions-reason' )
+				} ).then( function () {
+					index++;
+					next();
+				}, function () {
+					failed++;
+					index++;
+					next();
+				} );
+			}
+
+			next();
+		}
+
+		function confirmDelete( rows ) {
+			mw.loader.using( 'oojs-ui-windows' ).then( function () {
+				var manager = new OO.ui.WindowManager();
+				var dialog = new OO.ui.MessageDialog();
+				$( document.body ).append( manager.$element );
+				manager.addWindows( [ dialog ] );
+				manager.openWindow( dialog, {
+					title: mw.msg( 'embeddablecontent-file-deleteversions-confirm-title' ),
+					message: mw.msg( 'embeddablecontent-file-deleteversions-confirm', rows.length ),
+					actions: [
+						{
+							action: 'accept',
+							label: mw.msg( 'embeddablecontent-file-deleteversions-confirm-action' ),
+							flags: [ 'primary', 'destructive' ]
+						},
+						{
+							action: 'reject',
+							label: mw.msg( 'embeddablecontent-file-deleteversions-cancel' ),
+							flags: [ 'safe' ]
+						}
+					]
+				} ).closed.then( function ( data ) {
+					manager.clearWindows();
+					$( manager.$element ).remove();
+					if ( data && data.action === 'accept' ) {
+						deleteRows( rows );
+					}
+				} );
+			} );
+		}
+
+		collect().then( function ( rows ) {
+			if ( !rows.length || $( '#wb-file-deleteversions' ).length ) {
+				return;
+			}
+			var $box = $( '.mw-imagepage-upload-links' ).first();
+			if ( !$box.length ) {
+				return;
+			}
+			var $button = $( '<button>' )
+				.attr( { id: 'wb-file-deleteversions', type: 'button' } )
+				.addClass( 'mw-ui-button mw-ui-quiet wb-file-deleteversions' )
+				.attr( 'title', mw.msg( 'embeddablecontent-file-deleteversions-hint' ) )
+				.text( mw.msg( 'embeddablecontent-file-deleteversions' ) )
+				.on( 'click', function () {
+					confirmDelete( rows );
+				} );
+
+			// To the LEFT of "Upload a new version of this file" (the core
+			// link lives in a <p> inside the upload-links block).
+			var $reupload = $( '#mw-imagepage-reupload-link' );
+			if ( $reupload.length ) {
+				$reupload.before( $button ).before( ' ' );
+			} else {
+				$box.prepend( $button, ' ' );
+			}
+		} ).catch( function ( error ) {
+			mw.log.warn( 'wb-file-deleteversions: ' + error );
+		} );
+	}
+
 	mw.loader.using( [
 		'mediawiki.notification',
 		'mediawiki.util',
@@ -169,6 +324,9 @@
 			$( '#firstHeading' ).append( $toolbar );
 			mw.hook( 'embeddableContent.fileToolbarReady' ).fire( $toolbar );
 		}
+
+		// Admins: bulk-delete every older revision (keeps the current one).
+		wireDeleteAllVersions( name );
 
 		// PDFs: embed the browser's native viewer (no third-party PDF
 		// library; same same-origin iframe mechanism as Special:SourceFile).

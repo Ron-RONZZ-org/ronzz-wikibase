@@ -1739,6 +1739,31 @@ by re-vendoring the matching MW release.
   went wrong"), making the editor unreachable there — fixed 2026-11-23 (see
   the source-memory ADR too).
 
+- **Media URL cache-busting + File page bulk version delete (ADRs
+  `docs/decisions/media-url-cache-busting.md`,
+  `docs/decisions/file-page-bulk-version-delete.md`, Dec 2026)**:
+  (a) `Media\MediaUrl` versions every wiki-generated media URL with the
+  file timestamp (`?_=<TS_MW>`, core's parameter). The new
+  `ThumbnailBeforeProduceHTML` handler rewrites `src`, every `srcset`
+  candidate and the `file-link` href (content embeds, galleries, infoboxes,
+  the File page `fullImageLink`, file-history thumbs); `wbEmbeddedFiles.url`,
+  `wbFileUrl` and the `{{#item-image:}}` gallery are versioned explicitly.
+  `/images/` is `public, immutable`, so a re-upload now changes the URL
+  instead of leaving the old bytes in Cloudflare/browser caches for 14 days.
+  Foreign repos, already-versioned URLs and wiki-page links are skipped.
+  Deploy needs the parser-cache purge so cached pages re-render with the
+  new URLs. Tests: `tests/Unit/MediaUrlTest.php`,
+  `tests/e2e/run_media_cache_e2e.py`.
+  (b) `resources/filepage.js` adds **Delete all previous versions** to the
+  left of the re-upload link for users with the `delete` right
+  (`wbFileCanDeleteVersions`): a destructive OOUI confirmation, then one
+  `action=delete&oldimage=<archivename>` per archived revision (current
+  kept), progress via `mw.notify`, i18n en/fr/eo. Irreversible from the
+  interface; admin undelete remains. Browser test:
+  `tests/e2e/run_media_ux_e2e.mjs` (also asserts the image editor canvas is
+  non-empty and the dialog fits the viewport — the editor now initializes in
+  the READY phase with pixel sizing instead of a 0×0 `getSetupProcess`).
+
 - **Copy internal mention + quotation attribution + fictional-character
   aliases (ADR `docs/decisions/mention-and-quotation-attribution.md`,
   `docs/decisions/fictional-character-alias.md`)**: (a) every classic per-kind
