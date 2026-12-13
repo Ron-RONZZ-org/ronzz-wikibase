@@ -1,0 +1,45 @@
+{
+	"name": "CloudflarePurge",
+	"version": "1.0.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"description": "Purge Cloudflare's cached copy of a file's public URLs after an upload or a thumbnail purge.",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.46.0"
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\CloudflarePurge\\": "src/"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\CloudflarePurge\\Hooks"
+		}
+	},
+	"Hooks": {
+		"UploadComplete": "main",
+		"LocalFilePurgeThumbnails": "main"
+	},
+	"config": {
+		"RonzzCloudflarePurgeEnabled": {
+			"value": true,
+			"description": "Purge the Cloudflare cache for uploaded file URLs."
+		},
+		"RonzzCloudflarePurgeZoneId": {
+			"value": "",
+			"description": "Cloudflare zone id (ronzz.org: f4aead805ba816ad82a3d53d267678fd)."
+		},
+		"RonzzCloudflarePurgeTokenFile": {
+			"value": "/etc/cloudflare/wikibase-purge.token",
+			"description": "Path to a file holding a Cloudflare API token with Zone.Cache Purge. Never commit the token; the file must be readable by the web user."
+		},
+		"RonzzCloudflarePurgeTimeout": {
+			"value": 5,
+			"description": "Timeout in seconds for one purge request."
+		}
+	},
+	"manifest_version": 2
+}

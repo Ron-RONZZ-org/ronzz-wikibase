@@ -50,6 +50,8 @@ editors and multi-page mode for administrators. It reuses the vendored
 its case-sensitive search path. See `FindReplace/AGENTS.md` +
 `../docs/decisions/findreplace.md`.
 
+Plus **CloudflarePurge** (a standalone house extension): purges a file's **unversioned** `/images/…` URL (original + renditions) from Cloudflare after an upload. The wiki's own media URLs are versioned and safe; this covers hand-typed links and API clients, which otherwise see the previous revision for the 14-day `immutable` TTL. Best-effort: a missing token leaves the hook inert and a failed purge never fails the upload. See `CloudflarePurge/AGENTS.md` + `../docs/decisions/cloudflare-purge.md`.
+
 Plus **vendored third-party** extensions: **DPLforum** (the forum — see
 `DPLforum/VENDORED.md` for provenance and `../docs/decisions/forum-dplforum.md`
 for the choice rationale) and **InputBox** (the `<inputbox type=create>`

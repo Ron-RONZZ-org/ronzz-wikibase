@@ -34,7 +34,10 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   document in the `Animation:` namespace shown on its own page in the same
   sandboxed frame, embedded with `{{#animation:Page}}`, with a copy-embed /
   download-source toolbar and native-width-capped embeds —
-  `extensions/Animations/` — see `docs/decisions/animations.md`)
+  `extensions/Animations/` — see `docs/decisions/animations.md`); **CloudflarePurge** (house
+  extension, purges a file's unversioned `/images/…` URL from Cloudflare after
+  an upload — `extensions/CloudflarePurge/` — see
+  `docs/decisions/cloudflare-purge.md`)
 - seed/ (bootstrap orchestrator), tools/, tests/, dev/ (CI stack)
 - `wiki_pages/` — the tracked production `MediaWiki:` / `Template:` page
   mirror (manifest + state + `tools/wiki_pages.py`; see
