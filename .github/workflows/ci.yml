@@ -160,6 +160,17 @@ jobs:
           curl -s "$API_URL" | head -120 || true
           exit 1
 
+      - name: FindReplace special page smoke
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/wiki/Special:FindReplace" || true)
+          echo "Special:FindReplace -> $code"
+          # The page is login-restricted: 302 is fine; 500 is a fatal.
+          test "$code" != "500"
+          # An anonymous viewer must not get the form (checkPermissions()).
+          body=$(curl -s "$BASE_URL/wiki/Special:FindReplace" || true)
+          ! printf '%s' "$body" | grep -q 'name="wpTerm"'
+
       # Issue follow-up: entity descriptions up to 2000 chars. The term
       # store's wbt_text.wbx_text column is VARBINARY(255) by default — the
       # validator raise (dev/config/Extensions.php) is useless without the
@@ -632,6 +643,14 @@ jobs:
             --base-url "$BASE_URL" --api-url "$API_URL" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
+      - name: Media URL cache-busting E2E (content embed + File page)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
+          python3 tests/e2e/run_media_cache_e2e.py \
+            --base-url "$BASE_URL" --api-url "$API_URL" \
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
       # Pyodide4MediaWiki: read-only parse-level contract (the runner module is
       # queued + the local asset URL is exported for a `class="pyodide"` block;
       # a plain block loads nothing).
@@ -661,6 +680,28 @@ jobs:
             --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
             --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
+      # File-page bulk version delete + the Special:Upload image editor
+      # (canvas size/visibility and viewport fit).
+      - name: Media browser UX E2E (Playwright)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
+          STACK_HOST_PORT="${BASE_URL#http://}"
+          node tests/e2e/run_media_ux_e2e.mjs \
+            --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
+            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
+      # The Content-format toggle is a client-side form behaviour (the
+      # KaTeX/Wikitext radio + the live preview), so it needs a browser.
+      - name: AddMath browser UX E2E (Content format toggle)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          STACK_HOST_PORT="${BASE_URL#http://}"
+          node tests/e2e/run_addmath_ux_e2e.mjs \
+            --base-url "http://wikibase" \
+            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}"
 
       - name: Dump wiki error log on failure
         if: failure() && steps.changes.outputs.code == 'true'

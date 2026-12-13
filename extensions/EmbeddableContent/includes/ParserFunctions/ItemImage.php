@@ -6,6 +6,7 @@ namespace EmbeddableContent\ParserFunctions;
 
 use DataValues\StringValue;
 use EmbeddableContent\EmbeddableContentConfig;
+use EmbeddableContent\Media\MediaUrl;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Title\Title;
@@ -108,6 +109,9 @@ final class ItemImage {
 			} else {
 				$src = $file->getFullUrl();
 			}
+			// The gallery is rendered outside Linker/ThumbnailImage::toHtml,
+			// so it misses the ThumbnailBeforeProduceHTML cache-busting hook.
+			$src = MediaUrl::version( $file, $src );
 			$label = htmlspecialchars( $title->getText() );
 			$slides[] = '<figure class="wb-image-gallery-slide">'
 				. '<a href="' . htmlspecialchars( $title->getFullURL() ) . '"'

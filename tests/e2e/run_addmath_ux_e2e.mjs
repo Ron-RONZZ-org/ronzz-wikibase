@@ -42,6 +42,7 @@ function arg(name, def) {
 const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
 const HEADED = process.argv.includes('--headed');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
+const HOST_RESOLVER_RULES = arg('--host-resolver-rules', '');
 
 const failures = [];
 const pageErrors = [];
@@ -53,7 +54,12 @@ function ignoredConsole(msg) {
 	return text.toLowerCase().includes('favicon.ico')
 		|| url.toLowerCase().includes('favicon.ico')
 		|| text.includes('jquery.ui')
-		|| text.includes('No version information available for component');
+		|| text.includes('No version information available for component')
+		// Core skin deprecation notices (not this extension's modules).
+		|| text.includes('mediawiki.ui.button')
+		|| text.includes('deprecated ResourceLoader module')
+		// The local dev checkout may not have the gitignored MathJax assets.
+		|| url.includes('SimpleMathJax/resources/MathJax');
 }
 
 const INPUT = '#mw-input-wppayload textarea, #mw-input-wppayload input';
@@ -79,7 +85,11 @@ async function preview(page, tex) {
 }
 
 async function main() {
-	const browser = await chromium.launch({ headless: !HEADED, executablePath: CHROME_PATH });
+	const browser = await chromium.launch({
+		headless: !HEADED,
+		executablePath: CHROME_PATH,
+		args: HOST_RESOLVER_RULES ? [ `--host-resolver-rules=${ HOST_RESOLVER_RULES }` ] : [],
+	});
 	const page = await browser.newPage();
 	page.on('pageerror', (err) => pageErrors.push(String(err)));
 	page.on('console', (msg) => {
@@ -265,13 +275,28 @@ async function main() {
 		} else {
 			console.log('[ok] note $$…$$ renders as display math with no literal $');
 		}
-		// --- "Content is free wikitext" checkbox -------------------------
-		// Below the Content field; checking it makes the preview parse the
-		// payload as wikitext (a table) instead of typesetting LaTeX.
-		const hasWikitextCheckbox = await page.locator('input[name="wpcontentIsWikitext"]').count();
-		if (hasWikitextCheckbox === 0) {
-			failures.push('Special:AddMath is missing the "Content is free wikitext" checkbox');
+		// --- Content-format toggle (KaTeX / Wikitext) ---------------------
+		// Below the Content field; choosing Wikitext makes the preview parse
+		// the payload as wikitext (a table) instead of typesetting LaTeX.
+		// OOUI's RadioSelectInputWidget renders the visible radios WITHOUT a
+		// name; the selected value rides a hidden input named after the field.
+		const format = await page.evaluate(() => {
+			const root = document.getElementById('mw-input-wpcontentIsWikitext');
+			if (!root) {
+				return null;
+			}
+			const state = root.querySelector('input[name="wpcontentIsWikitext"]');
+			return {
+				values: [ ...root.querySelectorAll('input[type="radio"]') ].map((el) => el.value),
+				state: state ? state.value : null,
+			};
+		});
+		if (!format || !format.values.includes('katex') || !format.values.includes('wikitext')) {
+			failures.push('Special:AddMath is missing the Content-format toggle (KaTeX / Wikitext)');
 		} else {
+			if (format.state !== 'katex') {
+				failures.push(`the Content-format default is not KaTeX (${JSON.stringify(format.state)})`);
+			}
 			const below = await page.evaluate(() => {
 				const payload = document.getElementById('mw-input-wppayload');
 				const box = document.getElementById('mw-input-wpcontentIsWikitext');
@@ -281,16 +306,19 @@ async function main() {
 				return (payload.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 			});
 			if (!below) {
-				failures.push('the wikitext checkbox does not sit below the Content field');
+				failures.push('the Content-format toggle does not sit below the Content field');
+			}
+			// Click the visible Wikitext option; OOUI updates the hidden state.
+			await page.locator('#mw-input-wpcontentIsWikitext .oo-ui-radioOptionWidget')
+				.filter({ hasText: 'Wikitext' }).first().click();
+			const selected = await page.evaluate(() => {
+				const state = document.querySelector('input[name="wpcontentIsWikitext"]');
+				return state ? state.value : null;
+			});
+			if (selected !== 'wikitext') {
+				failures.push(`clicking Wikitext did not select it (${JSON.stringify(selected)})`);
 			}
 			const table = '{| class="wikitable"\n|-\n! x !! y\n|-\n| a || b\n|}';
-			await page.evaluate(() => {
-				const el = document.querySelector('input[name="wpcontentIsWikitext"]');
-				if (el) {
-					el.checked = true;
-					el.dispatchEvent(new Event('change', { bubbles: true }));
-				}
-			});
 			await page.locator(INPUT).first().fill(table);
 			await page.click('#wb-form-preview');
 			await page.waitForFunction(() => {
@@ -307,13 +335,13 @@ async function main() {
 				};
 			});
 			if (!wikitextState.table) {
-				failures.push('checking "Content is free wikitext" did not parse the preview as wikitext');
+				failures.push('choosing Wikitext did not parse the preview as wikitext');
 			} else if (wikitextState.katex !== 0) {
-				failures.push('free-wikitext preview still ran KaTeX');
+				failures.push('the Wikitext preview still ran KaTeX');
 			} else if (!/wikitext/i.test(wikitextState.title)) {
-				failures.push(`free-wikitext preview title not updated (${JSON.stringify(wikitextState.title)})`);
+				failures.push(`Wikitext preview title not updated (${JSON.stringify(wikitextState.title)})`);
 			} else {
-				console.log('[ok] free-wikitext checkbox: below Content, preview parses the table');
+				console.log('[ok] Content-format toggle: KaTeX default, Wikitext preview parses the table');
 			}
 		}
 

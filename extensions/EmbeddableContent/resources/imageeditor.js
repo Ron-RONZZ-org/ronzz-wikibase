@@ -72,22 +72,34 @@
 					);
 				};
 				Dialog.prototype.getBodyHeight = function () {
-					return Math.max( 420, Math.min( Math.round( window.innerHeight * 0.72 ), 820 ) );
+					// The frame adds the dialog head and foot on top of this
+					// height; leave room for them and a small viewport margin
+					// so the bottom menu bar is never clipped.
+					return Math.max( 260, Math.min( window.innerHeight - 190, 820 ) );
 				};
-				Dialog.prototype.getSetupProcess = function ( data ) {
-					return Dialog.super.prototype.getSetupProcess.call( this, data ).next( function () {
+				// Construct the editor in the READY phase: the OOUI window is
+				// attached and laid out after the opening animation, so the
+				// container has its real size. Building it in getSetupProcess
+				// measured a 0x0 container (blank canvas) and the bottom
+				// toolbar overflowed short viewports.
+				Dialog.prototype.getReadyProcess = function ( data ) {
+					return Dialog.super.prototype.getReadyProcess.call( this, data ).next( function () {
 						var container = this.$body.find( '.wb-imageeditor-container' )[ 0 ];
+						var width = Math.max( 320, container.clientWidth || this.$body[ 0 ].clientWidth || 800 );
+						var height = Math.max( 240, container.clientHeight || this.getBodyHeight() );
 						try {
 							this.editor = new tui.ImageEditor( container, {
 								includeUI: {
 									loadImage: { path: objectUrl, name: file.name },
 									menu: [ 'crop', 'flip', 'rotate', 'filter' ],
 									initMenu: 'filter',
-									uiSize: { width: '100%', height: '100%' },
+									uiSize: { width: width, height: height },
 									menuBarPosition: 'bottom'
 								},
-								cssMaxWidth: 1600,
-								cssMaxHeight: 1200,
+								// The image canvas shares the editor height with
+								// the header and the bottom menu bar.
+								cssMaxWidth: Math.max( 200, width - 40 ),
+								cssMaxHeight: Math.max( 160, height - 150 ),
 								usageStatistics: false
 							} );
 						} catch ( e ) {
@@ -129,7 +141,10 @@
 				var dialog = new Dialog( { size: 'large' } );
 				windowManager.addWindows( [ dialog ] );
 				windowManager.openWindow( dialog ).closed.then( function () {
-					windowManager.removeWindows( [ dialog.static.name ] );
+					// `static` lives on the constructor, not the instance:
+					// `dialog.static.name` threw here, leaving the open()
+					// promise pending (an edited file was never applied).
+					windowManager.removeWindows( [ dialog.constructor.static.name ] );
 					URL.revokeObjectURL( objectUrl );
 					resolve( result );
 				} );

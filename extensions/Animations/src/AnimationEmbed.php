@@ -18,8 +18,14 @@ final class AnimationEmbed {
 	 * The frame is isolated: scripts run in an opaque origin — no cookies, no
 	 * parent DOM, no form submission, no top navigation. `allow-same-origin`
 	 * would defeat the entire model and must never be added here.
+	 *
+	 * `allow-popups` is the documented exception for the injected authorship
+	 * line: its `<a target="_blank">` opens the Animation: page in a new tab.
+	 * The popup inherits the sandbox (opaque origin) unless
+	 * `allow-popups-to-escape-sandbox` is also added — which is deliberately
+	 * NOT done, so the new tab stays anonymous and isolated.
 	 */
-	public const SANDBOX = 'allow-scripts';
+	public const SANDBOX = 'allow-scripts allow-popups';
 
 	/** Hard upper bound for a width/height value (guards a broken article). */
 	public const MAX_SIZE = 4000;

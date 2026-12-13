@@ -84,7 +84,7 @@
 		var button = document.createElement( 'button' );
 		button.type = 'button';
 		button.id = id;
-		button.className = 'animation-toolbar-btn';
+		button.className = 'wb-embed-toolbar-btn wb-embed-toolbar-btn--compact';
 		button.textContent = mw.msg( messageKey );
 		button.addEventListener( 'click', handler );
 		return button;
@@ -94,7 +94,7 @@
 	function makeLink( id, messageKey, href ) {
 		var link = document.createElement( 'a' );
 		link.id = id;
-		link.className = 'animation-toolbar-btn';
+		link.className = 'wb-embed-toolbar-btn wb-embed-toolbar-btn--compact';
 		link.href = href;
 		link.target = '_blank';
 		link.rel = 'noopener noreferrer';
@@ -102,28 +102,9 @@
 		return link;
 	}
 
-	/** The toolbar row: inline in the title bar (fallback: before content). */
+	/** The shared inline title-bar row (created on first use). */
 	function toolbarRow() {
-		var row = document.createElement( 'span' );
-		row.className = 'animation-page-toolbar';
-		var heading = document.getElementById( 'firstHeading' );
-		if ( heading ) {
-			row.classList.add( 'animation-title-toolbar' );
-			heading.appendChild( row );
-			return row;
-		}
-		var contentText = document.getElementById( 'mw-content-text' );
-		if ( contentText && contentText.parentNode ) {
-			contentText.parentNode.insertBefore( row, contentText );
-		} else {
-			var body = document.getElementById( 'bodyContent' );
-			if ( body ) {
-				body.insertBefore( row, body.firstChild );
-			} else {
-				document.body.appendChild( row );
-			}
-		}
-		return row;
+		return mw.embeddableContent.toolbar.inlineRow()[ 0 ];
 	}
 
 	function init() {

@@ -261,6 +261,43 @@ async function main() {
 			}
 		}
 
+		// --- Template page: "Copy embed code" + the Hidden-proof mask icon ---
+		await page.goto(`${BASE_URL}/wiki/Template:Hidden_proof`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await page.waitForSelector('#ca-wb-template-copyembed', { timeout: 15000 });
+		if (await page.locator('#firstHeading #ca-wb-template-copyembed').count() !== 1) {
+			failures.push('Template: page copy-embed button is not inline inside the title');
+		}
+		if (await page.locator('.wb-content-page-toolbar #ca-wb-print').count() !== 1) {
+			failures.push('download button is not inside the Template page toolbar row');
+		}
+		await page.locator('#ca-wb-template-copyembed').click();
+		const copiedTemplate = await page.evaluate(() => navigator.clipboard.readText());
+		if (copiedTemplate !== '{{Hidden proof}}') {
+			failures.push(`Template: copy-embed copied ${JSON.stringify(copiedTemplate)}, expected {{Hidden proof}}`);
+		} else {
+			console.log('[ok] Template: copy-embed copies the transclusion snippet');
+		}
+
+		// The Hidden-proof toggle carries a CSS mask icon (theme-adaptive via
+		// currentColor); "Vector space" is a stable page that transcludes it.
+		await page.goto(`${BASE_URL}/wiki/Vector_space`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		const toggle = page.locator('.wb-hidden-proof .mw-collapsible-toggle').first();
+		await toggle.waitFor({ timeout: 15000 });
+		const mask = await toggle.evaluate((el) => {
+			const style = getComputedStyle(el, '::before');
+			return {
+				content: style.content,
+				mask: style.maskImage || style.webkitMaskImage || '',
+			};
+		});
+		if (!mask.content || mask.content === 'none' || mask.content === 'normal') {
+			failures.push('Hidden-proof toggle has no ::before icon');
+		} else if (!mask.mask || mask.mask === 'none') {
+			failures.push('Hidden-proof toggle ::before has no mask image');
+		} else {
+			console.log('[ok] Hidden-proof toggle renders the CSS mask icon');
+		}
+
 		// The "Download" button joins the CONTENT-page toolbar row
 		// (wbPrintToolbar='content') together with mention/citation — one row.
 		await page.goto(`${BASE_URL}/wiki/Main_Page`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -1280,7 +1317,8 @@ async function main() {
 			+ 'Body two.\n\n=== <span id="my_anchor"></span>Anchored $x$ ===\n\nBody three.\n\n'
 			+ '=== Math heading $x$ ===\n\nBody four.\n\n'
 			+ '=== $\\mathcal{S}_{n}$ ===\n\nBody five.\n\n'
-			+ '=== Plain heading ===\n\nBody six.';
+			+ '=== History<ref>{{#cite:Q4666}}</ref> ===\n\nBody six.\n\n'
+			+ '=== Plain heading ===\n\nBody seven.';
 		await page.waitForFunction(() => window.mw && window.mw.loader && typeof window.mw.loader.using === 'function');
 		await page.evaluate(async ([title, text]) => {
 			await new Promise((r) => mw.loader.using('mediawiki.api', r));
@@ -1451,10 +1489,35 @@ async function main() {
 				}
 			}
 
+			// A heading that cites a source renders `[1]` in its id
+			// (`History[1]`); the automatic anchor must ignore the marker
+			// and stay `History`, so both copy controls link #History.
+			await page.waitForSelector('.mw-editsection #wb-section-copymention-History', { timeout: 15000 });
+			const cited = await page.evaluate(() => {
+				const button = document.getElementById('wb-section-copymention-History');
+				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
+					.find((h) => h.id === 'History[1]');
+				return {
+					button: !!button,
+					heading: !!heading,
+					auto: !!(heading && heading.querySelector('span.wb-section-auto-anchor#History')),
+				};
+			});
+			if (!cited.button || !cited.heading || !cited.auto) {
+				failures.push('a cited heading did not get the marker-free automatic anchor History');
+			} else {
+				await page.click('.mw-editsection #wb-section-copymention-History');
+				const citedMention = await page.evaluate(() => navigator.clipboard.readText());
+				if (!citedMention.endsWith('#History|')) {
+					failures.push(`cited-heading copy-mention copied ${JSON.stringify(citedMention)}, expected #History|`);
+				} else {
+					console.log('[ok] cited heading (History<ref>…) copies #History, not #History_1');
+				}
+			}
+
 			// A plain heading needs no alias: the generated id is used and no
 			// automatic span is injected.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-Plain_heading', { timeout: 15000 });
-			const plain = await page.evaluate(() => {
+			await page.waitForSelector('.mw-editsection #wb-section-copymention-Plain_heading', { timeout: 15000 });			const plain = await page.evaluate(() => {
 				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
 					.find((h) => h.id === 'Plain_heading');
 				return {

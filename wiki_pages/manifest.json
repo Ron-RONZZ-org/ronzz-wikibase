@@ -43,6 +43,11 @@
       "model": "css"
     },
     {
+      "title": "MediaWiki:Common.js",
+      "path": "MediaWiki/Common.js",
+      "model": "javascript"
+    },
+    {
       "title": "MediaWiki:Copyupload-allowed-domains",
       "path": "MediaWiki/Copyupload-allowed-domains.wiki"
     },
@@ -93,6 +98,10 @@
     {
       "title": "MediaWiki:Toolbox",
       "path": "MediaWiki/Toolbox.wiki"
+    },
+    {
+      "title": "Template:1-0",
+      "path": "Template/1-0.wiki"
     },
     {
       "title": "Template:Agent",
@@ -183,6 +192,10 @@
       "path": "Template/End hidden.wiki"
     },
     {
+      "title": "Template:End hidden hint",
+      "path": "Template/End hidden hint.wiki"
+    },
+    {
       "title": "Template:End solution",
       "path": "Template/End solution.wiki"
     },
@@ -243,6 +256,10 @@
       "path": "Template/Hidden explanation.wiki"
     },
     {
+      "title": "Template:Hidden hint",
+      "path": "Template/Hidden hint.wiki"
+    },
+    {
       "title": "Template:Hidden proof",
       "path": "Template/Hidden proof.wiki"
     },
@@ -253,6 +270,14 @@
     {
       "title": "Template:HowItWorks",
       "path": "Template/HowItWorks.wiki"
+    },
+    {
+      "title": "Template:Icon",
+      "path": "Template/Icon.wiki"
+    },
+    {
+      "title": "Template:Icon/doc",
+      "path": "Template/Icon/doc.wiki"
     },
     {
       "title": "Template:Interview",
@@ -285,6 +310,10 @@
     {
       "title": "Template:Map",
       "path": "Template/Map.wiki"
+    },
+    {
+      "title": "Template:Maxiter N",
+      "path": "Template/Maxiter N.wiki"
     },
     {
       "title": "Template:NewspaperArticle",

@@ -41,6 +41,15 @@ The distribution is installed per environment by `tools/install-pyodide.sh`
 own origin. See `Pyodide4MediaWiki/AGENTS.md` +
 `../docs/decisions/pyodide4mediawiki.md`.
 
+Plus **FindReplace** (a standalone house extension): `Special:FindReplace`
+— per-occurrence find/replace with a case-aware replacement (`number
+sequence` → `scalar sequence`, `Number sequence` → `Scalar sequence`, `NUMBER
+SEQUENCE` → `SCALAR SEQUENCE`), a fuzzy score, single-page mode for logged-in
+editors and multi-page mode for administrators. It reuses the vendored
+**ReplaceText** engine (`extensions/ReplaceText`, see its `VENDORED.md`) for
+its case-sensitive search path. See `FindReplace/AGENTS.md` +
+`../docs/decisions/findreplace.md`.
+
 Plus **vendored third-party** extensions: **DPLforum** (the forum — see
 `DPLforum/VENDORED.md` for provenance and `../docs/decisions/forum-dplforum.md`
 for the choice rationale) and **InputBox** (the `<inputbox type=create>`
@@ -125,6 +134,18 @@ only in a taggable OUTER environment and errors with "`\\tag` not allowed in
 gathered environment" inside `gathered` (the `Cubic_spline_interpolation`
 report). See `SimpleMathJax/VENDORED.md`.
 
+Plus a fourth **vendored third-party** extension: **Scribunto** (Lua modules,
+`extensions/Scribunto/`). The unmodified tree from the
+`wikibase/wikibase:mw1.46.0` image — see `Scribunto/VENDORED.md`. It provides
+the **`mw.svg` SVG library** (MediaWiki 1.45+) behind `Module:Icon` /
+`Template:Icon`; `mw.svg` output is an `<img>` in secure animated mode (no
+page CSS/`currentColor`), so theme-adaptive toggle chrome uses a CSS mask
+instead (`Template:Hidden proof` → `.wb-hidden-proof` → `MediaWiki:Common.css`).
+Dev/CI load Scribunto with the `luastandalone` engine (`/usr/bin/lua`, Lua
+5.1); production installs `php-luasandbox` and uses the `luasandbox` engine
+(see `RonzzIT:Deployment/Wikibase`). Do not modify the vendored tree: upgrade
+by re-vendoring the matching MW release.
+
 ## Purpose and Expected Behavior
 
 ### EmbeddableContent
@@ -208,15 +229,28 @@ report). See `SimpleMathJax/VENDORED.md`.
   malformed expression shows the TeX renderer's error message
   (`.wb-form-preview-error`) instead of a red span whose message is only a
   tooltip.
-- **Math "content is free wikitext" (ADR
+- **Math Content format (ADR
   `docs/decisions/addmath-free-wikitext.md`)**: `Special:AddMath` /
-  `Special:UpdateMath` carry a checkbox below Content. When set, the payload is
-  stored verbatim (`contentIsWikitext` marker property = `yes`, string —
-  the instance has no boolean datatype) and parsed as wikitext (tables, links,
-  `$…$`) by `ContentRenderer` / `{{#content:}}` instead of KaTeX; the live
-  preview switches from KaTeX to `action=parse`. Unchecking removes the marker
-  via the Update form's snapshot clear. The API/MCP flow accepts the same
-  `contentIsWikitext` field.
+  `Special:UpdateMath` carry a **Content format** radio toggle (KaTeX default /
+  Wikitext) below Content, with the short help "Parse the content as wikitext
+  instead of LaTeX". Choosing Wikitext stores the payload verbatim
+  (`contentIsWikitext` marker property = `yes`, string — the instance has no
+  boolean datatype) and parses it as wikitext (tables, links, `$…$`) by
+  `ContentRenderer` / `{{#content:}}` instead of KaTeX; the live preview
+  switches from KaTeX to `action=parse`. The field key stays
+  `contentIsWikitext` (values `katex`/`wikitext` in the form; `1`/`''` in the
+  flow), and the API/MCP flow accepts the same field. Choosing KaTeX removes
+  the marker via the Update form's snapshot clear.
+- **Content sources inferred from `#cite` refs (ADR
+  `docs/decisions/content-source-refs.md`)**: a
+  `<ref>{{#cite:Q…}}</ref>` in a math payload / `note` / `preNote` or a
+  quotation payload / translation adds the cited item to the item's `source`
+  statements (`Spec\ContentSourceRefs` + `SpecialContentFlowService`, internal
+  `inferredSource` key). On create it satisfies the quotation author-or-source
+  rule; on update it is additive (existing sources are preserved unless the
+  form provides its prefilled `source`). Backfill:
+  `maintenance/backfillContentSourceRefs.php --qid=Q4747` (dry-run default;
+  `--apply` writes).
 - **Issue #7 external authorities** (`includes/Fetch/`): provider layer
   (Wikidata hub + dblp SPARQL, OpenAlex, Crossref, Open Library, ORCID —
   SSRF-allowlisted) driving `Special:AddPerson` / `AddSource` /
@@ -985,18 +1019,34 @@ report). See `SimpleMathJax/VENDORED.md`.
   URL` wins) and its LAST-edition year (the latest `date`), and the source
   type map maps `web page` → `webpage` (re-publish the citation maps on
   deploy).
+- **Template-page title toolbar (2026-12)**: `Hooks::onBeforePageDisplay`
+  sets `wbTemplateSnippet` for `NS_TEMPLATE` and loads the existing
+  `ext.embeddableContent.contentpagetoolbar`; the inline row gains a **Copy
+  embed code** button (`ca-wb-template-copyembed`) that copies
+  `{{<template name>}}` (reusing `embeddablecontent-gadget-copyembed`). The
+  printable-version Download button joins the same row
+  (`wirePrintModule` treats `NS_TEMPLATE` as the content surface). E2E:
+  `run_wiki_ux_e2e.mjs` (Template:Hidden proof) and the Hidden-proof CSS mask
+  icon (`.wb-hidden-proof` in `MediaWiki:Common.css`).
+- **In-frame media credit (2026-12)**: `MediaCredit::frameCredit()` is the
+  self-contained `author(s) (year) — licence` line the Animations extension
+  injects into its frame (the item-derived caption credit is unchanged). It
+  registers the item as a parser dependency and returns a version hash the
+  frame URL pins; see the Animations section.
 - **Automatic section anchors + `Category:Proper name` (ADR
   `docs/decisions/section-auto-anchors-and-proper-name-category.md`)**:
   `Spec\SectionAnchor` (pure) derives a linkable anchor from a heading id —
-  it strips balanced `$…$` (keeping the math when the heading is math only)
-  and replaces `# < > [ ] | { }` with `_`; `Spec\HeadingAnchors` (pure, run
+  it strips rendered footnote markers (`[1]`, `[nb 1]`, …) and balanced
+  `$…$` (keeping the math when the heading is math only), then replaces
+  `# < > [ ] | { }` with `_`; `Spec\HeadingAnchors` (pure, run
   from `Hooks::onParserAfterTidy`) injects `<span
   class="wb-section-auto-anchor" id="…">` for headings WITHOUT an explicit
   `{{anchor}}` — it reads `data-mw-anchor` in MW 1.46's raw ParserAfterTidy
   markup and `id` in the final markup (the heading's own id is unchanged; new
   ids dedupe `_2`/`_3` case-insensitively).
   `resources/sectionactions.js` prefers explicit `{{anchor}}` → automatic
-  anchor → heading id, so the per-section mention/URL work on math headings
+  anchor → heading id, so the per-section mention/URL work on math and cited
+  headings (`=== History<ref>…</ref> ===` → `#History`, never `#History_1`)
   without a hand-written anchor. Separately, `Spec\MentionSnippet` lowercases
   the Main-namespace first letter unless the page is in the hidden
   `Category:Proper name` (the old "every word uppercase" heuristic is gone);
@@ -1688,6 +1738,31 @@ report). See `SimpleMathJax/VENDORED.md`.
   throw `ReferenceError: urlInput is not defined` on open (OOUI "Something
   went wrong"), making the editor unreachable there — fixed 2026-11-23 (see
   the source-memory ADR too).
+
+- **Media URL cache-busting + File page bulk version delete (ADRs
+  `docs/decisions/media-url-cache-busting.md`,
+  `docs/decisions/file-page-bulk-version-delete.md`, Dec 2026)**:
+  (a) `Media\MediaUrl` versions every wiki-generated media URL with the
+  file timestamp (`?_=<TS_MW>`, core's parameter). The new
+  `ThumbnailBeforeProduceHTML` handler rewrites `src`, every `srcset`
+  candidate and the `file-link` href (content embeds, galleries, infoboxes,
+  the File page `fullImageLink`, file-history thumbs); `wbEmbeddedFiles.url`,
+  `wbFileUrl` and the `{{#item-image:}}` gallery are versioned explicitly.
+  `/images/` is `public, immutable`, so a re-upload now changes the URL
+  instead of leaving the old bytes in Cloudflare/browser caches for 14 days.
+  Foreign repos, already-versioned URLs and wiki-page links are skipped.
+  Deploy needs the parser-cache purge so cached pages re-render with the
+  new URLs. Tests: `tests/Unit/MediaUrlTest.php`,
+  `tests/e2e/run_media_cache_e2e.py`.
+  (b) `resources/filepage.js` adds **Delete all previous versions** to the
+  left of the re-upload link for users with the `delete` right
+  (`wbFileCanDeleteVersions`): a destructive OOUI confirmation, then one
+  `action=delete&oldimage=<archivename>` per archived revision (current
+  kept), progress via `mw.notify`, i18n en/fr/eo. Irreversible from the
+  interface; admin undelete remains. Browser test:
+  `tests/e2e/run_media_ux_e2e.mjs` (also asserts the image editor canvas is
+  non-empty and the dialog fits the viewport — the editor now initializes in
+  the READY phase with pixel sizing instead of a 0×0 `getSetupProcess`).
 
 - **Copy internal mention + quotation attribution + fictional-character
   aliases (ADR `docs/decisions/mention-and-quotation-attribution.md`,
@@ -2506,10 +2581,13 @@ report). See `SimpleMathJax/VENDORED.md`.
   function emits a **sandboxed `<iframe>`** pointing at
   `Special:AnimationFrame/<page>?rev=<id>`, a caption carrying the page's own
   `<title>`/`<meta name="description">`, and an "open full size" link.
-- **Isolation is the whole design.** The sandbox is `allow-scripts` **without
-  `allow-same-origin`** (`AnimationEmbed::SANDBOX` — the frame gets an opaque
-  origin: no cookies, no parent DOM, no credential-bearing API calls, no forms,
-  no top navigation). `Special:AnimationFrame` additionally sends
+- **Isolation is the whole design.** The sandbox is
+  `allow-scripts allow-popups` **without `allow-same-origin`**
+  (`AnimationEmbed::SANDBOX` — the frame gets an opaque origin: no cookies, no
+  parent DOM, no credential-bearing API calls, no forms, no top navigation).
+  `allow-popups` exists only for the wiki-injected authorship line's
+  `<a target="_blank">`; the popup inherits the sandbox (no
+  `allow-popups-to-escape-sandbox`). `Special:AnimationFrame` additionally sends
   `Content-Security-Policy: default-src 'none'; … connect-src 'none';
   form-action 'none'; base-uri 'none'; script-src 'unsafe-inline'
   'unsafe-eval' <origins>; style-src …; frame-ancestors <wiki origin>`
@@ -2537,6 +2615,16 @@ report). See `SimpleMathJax/VENDORED.md`.
   otherwise (a shared cache must never store a permission-dependent response).
   A `?rev=` pin is refused with 404 unless the revision belongs to the
   requested page.
+- **In-frame authorship credit (2026-12).** `EmbeddableContent\Media\MediaCredit::frameCredit()`
+  renders `author(s) (year) — licence` from the sitelinked item; the Animations
+  extension injects it as a fixed bottom overlay
+  (`AnimationDocument::withFrameCredit`) in the embed (not the full-size tab,
+  which keeps the "Animation info" page link; `.js` libraries are never
+  decorated). The parser appends `credit=<sha1>` to the iframe `src`; a
+  mismatched/absent `credit` (direct open, stale URL) is `private, no-store`,
+  and the item is a parser dependency, so an item edit re-parses embedding
+  articles. The old hand-rolled lines were removed from the existing
+  animations; the prompt hub forbids new ones.
 - **Namespace config lives in LocalSettings** (`dev/config/Extensions.php`
   mirrors production): `NS_ANIMATION` 2020 + `NS_ANIMATION_TALK` 2021,
   `$wgNamespacesWithSubpages` (also covered by the `array_fill_keys(range(…))`
@@ -2552,7 +2640,11 @@ report). See `SimpleMathJax/VENDORED.md`.
 - **The Animation: page shows the animation itself (2026-12).**
   `Hooks::onArticleViewHeader` renders the document in the same sandboxed
   frame and suppresses the raw-text `<pre>`; the source stays on **Edit** /
-  `action=raw`. `resources/page.js|css` (module `ext.animations.page`) adds
+  `action=raw`. Below the frame it renders the item facts as a centred
+  metadata infobox (description, author, source, year, license, additional
+  license information, topic), and the embed caption groups **Open full size**
+  with **Animation info** (the full-view tab carries the same link below the
+  document). `resources/page.js|css` (module `ext.animations.page`) adds
   "Copy internal embed code" (`{{#animation:Page}}`) and "Download source"
   (`action=raw`, named from the db key). There is **no external-embed
   flavour** — `frame-ancestors` lists the wiki origin only. Embeds are

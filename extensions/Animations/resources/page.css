@@ -1,43 +1,7 @@
 /*
- * Animation: page toolbar (resources/page.js): the same visual language as
- * the EmbeddableContent page toolbars, self-contained so the Animations
- * extension keeps no cross-extension ResourceLoader dependency.
+ * Animation: page toolbar.
+ *
+ * The inline title-bar row and the button primitive are owned by
+ * EmbeddableContent (resources/toolbar.js + toolbarbutton.css); this module
+ * only builds the Animation: page's buttons into that shared row.
  */
-.animation-page-toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 4px 0 12px;
-}
-
-/* Inline in the Vector 2022 title bar (resources/page.js): the same small
- * fixed size as the File:/classic content-page toolbars. */
-.animation-page-toolbar.animation-title-toolbar {
-	display: inline-flex;
-	flex-wrap: nowrap;
-	gap: 6px;
-	margin: 0 0 0 10px;
-	vertical-align: middle;
-	font-size: 0.8rem;
-}
-
-.animation-page-toolbar.animation-title-toolbar .animation-toolbar-btn {
-	font-size: 1em;
-	padding: 2px 8px;
-}
-
-.animation-toolbar-btn {
-	border: 1px solid var(--border-color-base, #a2a9b1);
-	background: var(--background-color-neutral-subtle, #f8f9fa);
-	color: var(--color-base, #202122);
-	border-radius: 2px;
-	padding: 4px 12px;
-	font-family: inherit;
-	font-size: 0.9em;
-	cursor: pointer;
-}
-
-.animation-toolbar-btn:hover {
-	background: var(--background-color-base, #ffffff);
-	border-color: var(--border-color-base, #72777d);
-}

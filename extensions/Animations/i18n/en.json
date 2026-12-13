@@ -23,5 +23,7 @@
 	"animations-copyembed": "Copy internal embed code",
 	"animations-copied": "Embed code copied to the clipboard.",
 	"animations-copyfailed": "Could not copy the embed code.",
-	"animations-downloadsource": "Download source"
+	"animations-downloadsource": "Download source",
+	"animations-caption-info": "Animation info",
+	"animations-page-link": "Animation info"
 }

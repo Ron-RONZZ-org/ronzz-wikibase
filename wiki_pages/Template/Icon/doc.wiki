@@ -1,0 +1,38 @@
+__NOTOC__
+The '''icon''' template renders a small SVG icon from [[Module:Icon]]. It is built with Scribunto's <code>mw.svg</code> library and returns an <code>&lt;img&gt;</code> (secure animated mode); the fill is a fixed progressive blue, so it does not inherit <code>currentColor</code>.
+
+== Usage ==
+
+<syntaxhighlight lang="wikitext">
+{{Icon|proof}}
+{{Icon|proof|size=20|alt=Proof of the theorem}}
+{{Icon|check}}
+</syntaxhighlight>
+
+The first positional argument is the icon name; <code>size</code> is 8–64 (default 16); <code>alt</code> overrides the default alt text.
+
+{| class="wikitable"
+|-
+! Name !! Default alt !! Shape
+|-
+| proof || Proof || page with a check
+|-
+| check || Done || check mark
+|-
+| info || Information || circled i
+|-
+| warning || Warning || warning triangle
+|-
+| question || Question || circled question mark
+|-
+| example || Example || light bulb
+|}
+
+An unknown name renders nothing. The Hidden-proof toggle uses a CSS-mask icon instead (see [[Template:Hidden proof]] and [[MediaWiki:Common.css]]); <code>mw.svg</code> output cannot sit in the generated <code>mw-collapsible</code> toggle text.
+
+== See also ==
+
+* [[Template:Icon]]
+* [[Module:Icon]]
+* [[Help:Contributing/icons]] — the creation/usage workflow and the official Scribunto reference
+* [[Help:Contributing/templates]]

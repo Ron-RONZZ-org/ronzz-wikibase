@@ -118,3 +118,27 @@ whole exercise tree is declared once on its top page.
   respectively.
 
 On-wiki: `Help:Contributing/links` documents the inheritance rule.
+
+## Amendment (2026-12-08): footnote markers are not part of the anchor
+
+A heading that cites a source renders the marker in its generated id:
+`=== History<ref>{{#cite:Q4666}}</ref> ===` becomes
+`<h2 id="History[1]">`. The automatic-anchor pass replaced the brackets
+with `_`, so the copied fragments were `#History_1` — not the section a
+reader would name.
+
+- `Spec\SectionAnchor::fromHeadingId()` now removes rendered footnote
+  markers (`[1]`, `[1][2]`, `[nb 1]`, `[note_1]`) before the math and
+  fragment rules, so the alias is `History` and both `[Copy internal mention]`
+  and `[Copy URL]` use `#History`.
+- The heading's own id is still `History[1]`; the alias is an additional
+  span (`<span class="wb-section-auto-anchor" id="History">`), so existing
+  links are unaffected.
+- A heading whose literal text contains a bracketed number (`Report [2026]`)
+  is indistinguishable at this layer and loses it; add `{{anchor|…}}` when
+  the brackets are meant to stay.
+- Coverage: `SectionAnchorTest`, `HeadingAnchorsTest`, the browser suite
+  (`run_wiki_ux_e2e.mjs`) and the CI parse check in
+  `run_section_actions_e2e.py`.
+
+On-wiki: `Help:Contributing/links` §Automatic anchors documents the rule.

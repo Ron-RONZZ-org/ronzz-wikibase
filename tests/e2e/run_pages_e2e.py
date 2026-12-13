@@ -4891,7 +4891,7 @@ def flow_math(op, base: str, api: str, label: str, latex: str, describes_qid: st
     if note:
         payload["wpnote"] = note
     if wikitext:
-        payload["wpcontentIsWikitext"] = "1"
+        payload["wpcontentIsWikitext"] = "wikitext"
     url, body = page_post(op, url, payload)
     m = re.search(r"/wiki/Item:(Q\d+)$", url)
     if not m:

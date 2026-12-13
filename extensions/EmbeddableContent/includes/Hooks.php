@@ -9,6 +9,7 @@ use EmbeddableContent\ParserFunctions\ContentPayload;
 use EmbeddableContent\ParserFunctions\ItemImage;
 use EmbeddableContent\ParserFunctions\QuotationsOf;
 use EmbeddableContent\ParserFunctions\SourceAccess;
+use EmbeddableContent\Media\MediaUrl;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
@@ -272,6 +273,9 @@ class Hooks {
 		) ) {
 			return;
 		}
+		// A NEW plain #REDIRECT page: send the post-save navigation straight
+		// to the target (one hop) instead of landing on the redirect page.
+		\EmbeddableContent\Flow\RedirectNavigation::remember( $wikiPage, $flags, $revisionRecord );
 		\EmbeddableContent\Flow\NewItemPageCreator::handle(
 			$wikiPage,
 			$user,
@@ -643,6 +647,9 @@ class Hooks {
 		if ( !$out instanceof OutputPage ) {
 			return;
 		}
+		if ( \EmbeddableContent\Flow\RedirectNavigation::apply( $redirect ) ) {
+			return;
+		}
 		$request = \MediaWiki\Context\RequestContext::getMain()->getRequest();
 		if ( !$request->getCheck( 'wpUpload' ) ) {
 			return;
@@ -832,6 +839,23 @@ class Hooks {
 
 		if ( $out->isArticle() && self::mediaNamespaceFor( $title ) !== null ) {
 			self::wireMediaFacts( $out, $title );
+			self::wireMentionToolbar( $out, $title );
+		}
+
+		// Category: pages get the same "Copy internal mention" button as the
+		// content pages (a leading colon keeps the link from categorising).
+		if ( $out->isArticle() && $title->getNamespace() === NS_CATEGORY ) {
+			self::wireMentionToolbar( $out, $title );
+			return;
+		}
+
+		// Template: pages — the inline title toolbar's "Copy embed code"
+		// copies the transclusion snippet `{{Template name}}` (the same
+		// title-row primitive the content pages use). The printable-version
+		// Download button joins the same row (see wirePrintModule).
+		if ( $out->isArticle() && $title->getNamespace() === NS_TEMPLATE && $title->exists() ) {
+			$out->addJsConfigVars( 'wbTemplateSnippet', '{{' . $title->getText() . '}}' );
+			$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
 		}
 
 		// Source:<label>/archivedText: the automatic-archive disclaimer
@@ -983,8 +1007,15 @@ class Hooks {
 			$file = MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title );
 			if ( $file !== false ) {
 				$out->addJsConfigVars( 'wbFileName', $title->getText() );
-				$out->addJsConfigVars( 'wbFileUrl', $file->getFullUrl() );
+				$out->addJsConfigVars( 'wbFileUrl', MediaUrl::version( $file, $file->getFullUrl() ) );
 				$out->addJsConfigVars( 'wbFileMime', (string)$file->getMimeType() );
+				// Bulk-delete of every older revision (resources/filepage.js).
+				// The API enforces the same right; the flag only decides
+				// whether the button is rendered.
+				$out->addJsConfigVars(
+					'wbFileCanDeleteVersions',
+					$out->getUser()->isAllowed( 'delete' )
+				);
 				// PDF with a current Markdown extraction: the toolbar's
 				// "Read extracted text" link.
 				if ( \EmbeddableContent\Pdf\PdfTextExtractor::isPdf( $title )
@@ -1358,8 +1389,11 @@ class Hooks {
 		// namespaces but carry the block `.wb-embed-toolbar` row, not the
 		// inline content-page toolbar — exclude them from the 'content'
 		// surface.
-		$contentPage = $title->isContentPage()
-			&& !self::isClassicEntityNamespace( $title->getNamespace() );
+		$contentPage = ( $title->isContentPage()
+			&& !self::isClassicEntityNamespace( $title->getNamespace() ) )
+			// Template: pages share the inline `.wb-content-page-toolbar` row
+			// (the "Copy embed code" button), so Download joins it there.
+			|| $title->getNamespace() === NS_TEMPLATE;
 		$out->addJsConfigVars( 'wbPrintToolbar', $contentPage ? 'content' : 'embed' );
 		$out->addModules( 'ext.embeddableContent.print' );
 	}
@@ -1500,7 +1534,7 @@ class Hooks {
 			$credits = \EmbeddableContent\Media\ImageCredit::creditLinesFor( $fileTitle, $parser );
 			$files[] = [
 				'name' => $key,
-				'url' => $file->getFullUrl(),
+				'url' => MediaUrl::version( $file, $file->getFullUrl() ),
 				'page' => $fileTitle->getPrefixedText(),
 				// The same credit line the server appends to figure
 				// captions; captionless embeds get it client-side.
@@ -1519,6 +1553,55 @@ class Hooks {
 		}
 		$parser->getOutput()->setJsConfigVar( 'wbEmbeddedFiles', $files );
 		$parser->getOutput()->addModules( [ 'ext.embeddableContent.mediaopen' ] );
+	}
+
+	/**
+	 * Version every thumbnail's media URL with the file's timestamp.
+	 *
+	 * Core versions only File-description-page thumbnails
+	 * (`File::modifyClientThumbUrl` with `isFilePageThumb`). Content pages,
+	 * galleries, infoboxes and the `file-link` wrapper need the same
+	 * treatment because `/images/` is served `public, immutable` — a
+	 * re-upload otherwise leaves the old bytes at the stable URL for the
+	 * whole two-week TTL (see MediaUrl).
+	 *
+	 * @param \MediaWiki\Media\MediaTransformOutput $thumbnail
+	 * @param array<string,mixed> &$attribs
+	 * @param array<string,mixed>|false &$linkAttribs
+	 */
+	public static function onThumbnailBeforeProduceHTML(
+		$thumbnail,
+		array &$attribs,
+		&$linkAttribs
+	): void {
+		$file = $thumbnail->getFile();
+		if ( !$file instanceof \MediaWiki\FileRepo\File\File || !$file->getRepo()->isLocal() ) {
+			return;
+		}
+
+		if ( isset( $attribs['src'] ) && is_string( $attribs['src'] ) ) {
+			$attribs['src'] = MediaUrl::version( $file, $attribs['src'] );
+		}
+		if ( isset( $attribs['srcset'] ) && is_string( $attribs['srcset'] ) ) {
+			$attribs['srcset'] = MediaUrl::versionSrcSet( $file, $attribs['srcset'] );
+		}
+
+		// Only the `file-link` option points at the media itself; a
+		// description/title link points at a wiki page and must be left
+		// untouched.
+		if ( is_array( $linkAttribs ) && isset( $linkAttribs['href'] )
+			&& is_string( $linkAttribs['href'] )
+		) {
+			// `file-link` hrefs are exactly File::getUrl(); compare
+			// scheme-insensitively so a protocol-relative or absolute
+			// upload path both match.
+			$normalise = static function ( string $url ): string {
+				return (string)preg_replace( '#^https?://#', '//', $url );
+			};
+			if ( $normalise( $linkAttribs['href'] ) === $normalise( $file->getUrl() ) ) {
+				$linkAttribs['href'] = MediaUrl::version( $file, $linkAttribs['href'] );
+			}
+		}
 	}
 
 	/**
@@ -1597,6 +1680,37 @@ class Hooks {
 			\EmbeddableContent\Spec\MentionSnippet::capitalizedFromPrefixedTitle( $prefixed, $isMain )
 		);
 		$out->addModules( 'ext.embeddableContent.sectionactions' );
+	}
+
+	/**
+	 * The page-level "Copy internal mention" action, without the per-section
+	 * controls: used on Category: pages and on the media namespaces
+	 * (Animation:, GeoGebra:) whose extension owns the rest of the view.
+	 * A Category: title is linked with a leading colon (`[[:Category:Foo]]`)
+	 * so the mention links to the category instead of adding the page to it.
+	 */
+	private static function wireMentionToolbar(
+		OutputPage $out,
+		\MediaWiki\Title\Title $title
+	): void {
+		$prefixed = $title->getPrefixedText();
+		if ( $title->getNamespace() === NS_CATEGORY ) {
+			$snippet = '[[:' . $prefixed . ']]';
+			$capitalized = $snippet;
+		} else {
+			$snippet = \EmbeddableContent\Spec\MentionSnippet::fromPrefixedTitle(
+				$prefixed,
+				false,
+				false
+			);
+			$capitalized = \EmbeddableContent\Spec\MentionSnippet::capitalizedFromPrefixedTitle(
+				$prefixed,
+				false
+			);
+		}
+		$out->addJsConfigVars( 'wbReferenceSnippet', $snippet );
+		$out->addJsConfigVars( 'wbReferenceSnippetCapitalized', $capitalized );
+		$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
 	}
 
 	/**

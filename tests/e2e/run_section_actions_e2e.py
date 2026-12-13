@@ -530,6 +530,34 @@ def section_action_flow(op, api: str, base: str, keep: bool) -> None:
                 print(f"[warn] cleanup of {title} failed: {exc}")
 
 
+def cited_heading_anchor_flow(op, api: str, base: str, keep: bool) -> None:
+    """A heading that carries a <ref> renders `[1]` in its generated id
+    (`History[1]`); the automatic anchor must ignore that marker and be
+    `History`, so the copy controls link #History."""
+    stamp = int(time.time())
+    title = f"Cited heading E2E {stamp}"
+    try:
+        create_page(op, api, title,
+                    "Lead.\n\n== History<ref>Note.</ref> ==\n\nBody.\n")
+        html = page_get(op, base, rendered_path(title))
+        if not _has_attr(html, "id", "History[1]"):
+            raise FlowError("the cited heading did not get MediaWiki's History[1] id")
+        if not re.search(r'class="wb-section-auto-anchor" id="History"', html):
+            raise FlowError(
+                "the cited heading has no marker-free automatic anchor History "
+                "(the copied fragment would be #History_1)")
+        print("[ok] cited heading ids ignore the ref marker (History[1] -> #History)")
+    finally:
+        if keep:
+            print(f"[keep] leaving scratch page {title}")
+        else:
+            try:
+                delete_page(op, api, title)
+                print(f"[ok] cleanup: {title} deleted")
+            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                print(f"[warn] cleanup of {title} failed: {exc}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base-url", required=True)
@@ -547,6 +575,7 @@ def main() -> int:
     section_action_flow(op, args.api_url, args.base_url, args.keep)
     scope_expansion_flow(op, args.api_url, args.base_url, args.keep)
     proper_name_inheritance_flow(op, args.api_url, args.base_url, args.keep)
+    cited_heading_anchor_flow(op, args.api_url, args.base_url, args.keep)
     print("section-actions E2E: all checks passed")
     return 0
 

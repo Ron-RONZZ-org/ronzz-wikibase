@@ -11,8 +11,8 @@ live instance — that an animation can be added by editing a page only:
 2. a scratch animation page (content model `text`) is created and embedded with
    `{{#animation:…}}` with NO size arguments — the declared
    `<meta name="animation-viewport">` supplies the size,
-3. the embed is a sandboxed iframe: `sandbox="allow-scripts"` and never
-   `allow-same-origin`, with the revision pinned into the `src`,
+3. the embed is a sandboxed iframe: `sandbox="allow-scripts allow-popups"` and
+   never `allow-same-origin`, with the revision pinned into the `src`,
 4. `<title>` + `<meta name="description">` become the visible caption,
 5. explicit `width=`/`height=` arguments override the declared viewport,
 6. the frame document is served anonymously with the isolation headers
@@ -359,7 +359,7 @@ def frame_url_from_article(ctx: Context) -> str:
     """Resolve the frame URL from the article itself, so a check never depends
     on a previous one having run."""
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if not src:
         raise FlowError("the embed has no iframe src")
     return urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
@@ -369,8 +369,10 @@ def check_embed_defaults(ctx: Context) -> None:
     iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
 
     sandbox = attr(iframe, "sandbox")
-    if sandbox != "allow-scripts":
-        raise FlowError(f"sandbox is {sandbox!r}, expected 'allow-scripts'")
+    if sandbox != "allow-scripts allow-popups":
+        raise FlowError(
+            f"sandbox is {sandbox!r}, expected 'allow-scripts allow-popups'"
+        )
     if "allow-same-origin" in (sandbox or ""):
         raise FlowError("the frame grants allow-same-origin — the sandbox is broken")
 
@@ -389,7 +391,7 @@ def check_embed_defaults(ctx: Context) -> None:
     if expected_ratio not in style:
         raise FlowError(f"the iframe style lacks {expected_ratio!r}: {style!r}")
 
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if "Special:AnimationFrame" not in src:
         raise FlowError(f"the iframe src does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
@@ -429,12 +431,12 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     if "animation-page-frame" not in html:
         raise FlowError("the animation page did not render the page-view frame")
     iframe = only_iframe(html)
-    src = attr(iframe, "src") or ""
+    src = unescape(attr(iframe, "src") or "")
     if "Special:AnimationFrame" not in src:
         raise FlowError(f"the page-view iframe does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
         raise FlowError(f"the page-view iframe does not pin a revision: {src!r}")
-    if attr(iframe, "sandbox") != "allow-scripts":
+    if attr(iframe, "sandbox") != "allow-scripts allow-popups":
         raise FlowError(f"the page-view iframe sandbox is {attr(iframe, 'sandbox')!r}")
     style = attr(iframe, "style") or ""
     if f"aspect-ratio: {VIEWPORT_WIDTH} / {VIEWPORT_HEIGHT}" not in style:
@@ -453,6 +455,10 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
         raise FlowError("the Animation: page still renders the raw source as <pre>")
     if "animation probe marker" in html:
         raise FlowError("the raw animation body leaked into the page HTML")
+    if "wb-media-metadata" not in html:
+        raise FlowError("the Animation: page has no metadata infobox below the frame")
+    if "An end-to-end animation probe." not in html:
+        raise FlowError("the metadata infobox does not show the item description")
 
     for key in ("wbAnimationEmbedSnippet", "wbAnimationSourceUrl", "wbAnimationDownloadName"):
         if key not in html:
@@ -558,6 +564,145 @@ def check_animation_item_and_banner(ctx: Context) -> None:
         raise FlowError("the 'Edit metadata' view action is absent")
 
 
+def search_item_id(ctx: Context, term: str) -> str:
+    """Resolve a term to an item id via the CONTAINS entity search (the CI
+    seed's ids and labels differ from production; wbsearchentities is
+    prefix-only and case-sensitive)."""
+    result = api_call(ctx.op, ctx.api, {
+        "action": "entitysearch", "search": term, "language": "en",
+        "limit": "10", "format": "json",
+    })
+    for hit in result.get("search", []):
+        if hit.get("id"):
+            return hit["id"]
+    raise FlowError(f"no item found for {term!r}")
+
+
+def purge_page(op, api: str, title: str) -> None:
+    """Invalidate the parser cache after an item-fact change (the embed is a
+    parser dependency; the job queue may lag in CI)."""
+    result = api_call(op, api, {
+        "action": "purge", "titles": title, "format": "json",
+    }, post=True)
+    if "error" in result:
+        raise FlowError(f"purge {title!r} failed: {result['error']}")
+
+
+def check_animation_frame_credit(ctx: Context) -> None:
+    """The item's author/licence facts become an in-frame authorship line; the
+    credit version rides the frame URL so the immutable cache cannot go stale."""
+    before = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "sites": "wikibase",
+        "titles": f"Animation:{ANIMATION_NAME}",
+        "props": "claims", "format": "json",
+    })
+    before_entity = next(iter(before.get("entities", {}).values()), {})
+    before_claims = set(before_entity.get("claims", {}))
+
+    author_name = "Rong Martin-Siebler ZHOU"
+    license_id = search_item_id(ctx, "CC BY-NC-SA")
+    result = api_call(ctx.op, ctx.api, {
+        "action": "addanimation", "update": "1", "page": ANIMATION_NAME,
+        "author": author_name, "license": license_id, "year": "2026",
+        "summary": "E2E: animation credit facts", "token": ctx.csrf,
+        "format": "json",
+    }, post=True)
+    if "error" in result:
+        raise FlowError(f"addanimation facts failed: {result['error']}")
+    item = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "sites": "wikibase",
+        "titles": f"Animation:{ANIMATION_NAME}",
+        "props": "claims", "format": "json",
+    })
+    entity = next(iter(item.get("entities", {}).values()), {})
+    claims = set(entity.get("claims", {}))
+    print(f"[debug] credit claims: {sorted(claims)} (before {sorted(before_claims)})")
+    if len(claims) <= len(before_claims):
+        raise FlowError(
+            "addanimation did not add the author/licence claims: "
+            f"{sorted(claims)} (before {sorted(before_claims)})"
+        )
+
+    purge_page(ctx.op, ctx.api, ARTICLE_TITLE)
+    iframe = only_iframe(parse_page(ctx.api, ARTICLE_TITLE))
+    src = unescape(attr(iframe, "src") or "")
+    print(f"[debug] credit src: {src}")
+    match = re.search(r"[?&]credit=([^&]+)", src)
+    if not match:
+        raise FlowError(f"the embed frame src has no credit version: {src!r}")
+    version = urllib.parse.unquote(match.group(1))
+    if version == "none":
+        raise FlowError("the embed frame src still carries credit=none after setting the facts")
+
+    frame = urllib.parse.urljoin(ctx.base + "/", src.lstrip("/"))
+    status, headers, body = fetch_frame(frame)
+    if status != 200:
+        raise FlowError(f"the credit frame responded {status}: {body[:300]!r}")
+    if 'id="wb-animation-credit"' not in body:
+        raise FlowError("the frame has no in-frame authorship line")
+    if 'target="_blank"' not in body:
+        raise FlowError("the authorship line is not a new-tab link")
+    # The property ids are instance-specific (the CI seed's ids differ from
+    # production). Read them from the discovery module, then assert the line
+    # names the item's actual author and licence labels.
+    fields = api_call(ctx.op, ctx.api, {
+        "action": "addanimation-fields", "format": "json",
+    })
+    props = fields.get("properties", {})
+
+    def ids_for(prop: str) -> list[str]:
+        values = []
+        for claim in entity.get("claims", {}).get(prop, []):
+            value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+            if isinstance(value, dict) and value.get("id"):
+                values.append(value["id"])
+        return values
+
+    license_ids = ids_for(props.get("license", ""))
+    if not license_ids:
+        raise FlowError(f"the item has no licence id (licence={license_ids})")
+    label_result = api_call(ctx.op, ctx.api, {
+        "action": "wbgetentities", "ids": "|".join(license_ids),
+        "props": "labels", "format": "json",
+    })
+
+    def label_names(qids: list[str]) -> list[str]:
+        names = []
+        for qid in qids:
+            entity = label_result.get("entities", {}).get(qid, {})
+            names.extend(term.get("value", "") for term in entity.get("labels", {}).values())
+        return [name for name in names if name]
+
+    if author_name not in body:
+        raise FlowError(f"the authorship line does not name the author ({author_name})")
+    license_labels = label_names(license_ids)
+    if not any(name in body for name in license_labels):
+        raise FlowError(f"the authorship line does not name the licence ({license_labels})")
+    lowered = {k.lower(): v for k, v in headers.items()}
+    if "public" not in lowered.get("cache-control", "").lower():
+        raise FlowError("a credit-versioned frame is not publicly cacheable")
+
+    # A direct/unversioned fetch must revalidate and still show the line.
+    plain = re.sub(r"([?&])credit=[^&]+&?", r"\1", frame).rstrip("?&")
+    status2, headers2, body2 = fetch_frame(plain)
+    if status2 != 200:
+        raise FlowError(f"the unversioned frame responded {status2}: {body2[:300]!r}")
+    if 'id="wb-animation-credit"' not in body2:
+        raise FlowError("the unversioned frame lost the authorship line")
+    lowered2 = {k.lower(): v for k, v in headers2.items()}
+    if "no-store" not in lowered2.get("cache-control", "").lower():
+        raise FlowError("the unversioned frame is not no-store")
+
+    # A *.js library is never decorated.
+    status3, _, body3 = fetch_frame(
+        f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
+    )
+    if status3 != 200:
+        raise FlowError(f"the library frame responded {status3}: {body3[:300]!r}")
+    if "wb-animation-credit" in body3:
+        raise FlowError("the *.js library frame was decorated with the authorship line")
+
+
 def check_update_animation_info_page(ctx: Context) -> None:
     # The metadata form is login-gated like Special:UpdateFile: fetch it with
     # the suite's authenticated opener (fetch_page is anonymous).
@@ -601,6 +746,18 @@ def check_caption(ctx: Context) -> None:
         raise FlowError("the full-size new-tab link lacks rel=noopener")
     if "full=1" not in (attr(link.group(0), "href") or ""):
         raise FlowError("the full-size link does not request the centred stage (full=1)")
+
+    info = re.search(r'<a\b[^>]*class="animation-caption-info"[^>]*>', html)
+    if info is None:
+        raise FlowError(f"the caption has no Animation-info link: {html[:400]!r}")
+    info_href = unescape(attr(info.group(0), "href") or "")
+    if "Animation:" + ANIMATION_NAME not in info_href:
+        raise FlowError(f"the Animation-info link does not target the Animation: page: {info_href!r}")
+    actions = re.search(r'<span class="animation-caption-actions">(.*?)</span>', html, re.S)
+    if actions is None:
+        raise FlowError("the caption actions are not grouped on one line")
+    if "animation-caption-fullsize" not in actions.group(1) or "animation-caption-info" not in actions.group(1):
+        raise FlowError("the full-size and Animation-info links are not in one action group")
 
 
 def check_explicit_size(ctx: Context) -> None:
@@ -692,6 +849,10 @@ def check_fullsize_centering(ctx: Context) -> None:
         raise FlowError(f"the full-size frame responded {status}: {body[:300]!r}")
     if 'id="wb-animation-center"' not in body:
         raise FlowError("the full-size document is not centred (no wb-animation-center style)")
+    if 'id="wb-animation-page-link"' not in body:
+        raise FlowError("the full-size document has no Animation-info link below the frame")
+    if f"Animation:{ANIMATION_NAME}" not in unescape(body):
+        raise FlowError("the full-size Animation-info link does not point at the Animation: page")
 
     iframe = only_iframe(html)
     embed_url = urllib.parse.urljoin(ctx.base + "/", unescape(attr(iframe, "src") or "").lstrip("/"))
@@ -700,6 +861,8 @@ def check_fullsize_centering(ctx: Context) -> None:
         raise FlowError(f"the embed frame responded {status}: {embed_body[:300]!r}")
     if 'id="wb-animation-center"' in embed_body:
         raise FlowError("the inline embed gained the centring style (it must stay native-size)")
+    if "wb-animation-page-link" in embed_body:
+        raise FlowError("the inline embed gained the Animation-info page link (it belongs to the full view)")
 
 
 def check_download_centering(ctx: Context) -> None:
@@ -834,6 +997,7 @@ CHECKS = [
     ("edit preview renders the sandboxed frame", check_edit_preview_renders_frame),
     ("action=raw still serves the source + provenance comment", check_animation_page_source_raw),
     ("a new Animation: page auto-creates its item + missing banner", check_animation_item_and_banner),
+    ("in-frame authorship line + versioned cache", check_animation_frame_credit),
     ("Special:UpdateAnimationInfo renders the facts form", check_update_animation_info_page),
     ("*.js library pages keep the raw view", check_library_page_stays_raw),
     ("caption carries title + description", check_caption),

@@ -25,6 +25,32 @@ HTML;
 		);
 	}
 
+	public function testCitedHeadingGetsTheMarkerFreeAutomaticAnchor(): void {
+		// `=== History<ref>{{#cite:Q4666}}</ref> ===` renders `id="History[1]"`
+		// with the legacy escaped span; the automatic anchor must be History,
+		// not History_1.
+		$html = <<<'HTML'
+<h2 id="History[1]"><span id="History.5B1.5D"></span>History<sup class="reference">[1]</sup></h2>
+HTML;
+		$out = HeadingAnchors::inject( $html );
+		$this->assertStringContainsString(
+			'<span id="History.5B1.5D"></span>'
+			. '<span class="wb-section-auto-anchor" id="History"></span>',
+			$out
+		);
+	}
+
+	public function testCitedHeadingInTheRawShapeGetsTheMarkerFreeAnchor(): void {
+		$html = <<<'HTML'
+<h2 data-mw-anchor="History[1]" data-mw-fallback-anchor="History.5B1.5D">History<sup class="reference">[1]</sup><mw:editsection page="X" section="1">edit</mw:editsection></h2>
+HTML;
+		$out = HeadingAnchors::inject( $html );
+		$this->assertStringContainsString(
+			'<span class="wb-section-auto-anchor" id="History"></span>History',
+			$out
+		);
+	}
+
 	public function testRawParserAfterTidyShapeUsesDataMwAnchor(): void {
 		// MW 1.46's ParserAfterTidy output has no id/legacy span yet: the
 		// anchor rides data-mw-anchor and the output transform adds the rest.

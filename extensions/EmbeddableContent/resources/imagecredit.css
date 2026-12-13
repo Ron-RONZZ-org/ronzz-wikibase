@@ -35,3 +35,22 @@
 .wb-table-credit-item a {
 	color: inherit;
 }
+
+/* The media item's metadata infobox (the Animation: page view renders it
+ * below the frame). Centred in the content column; the table itself keeps
+ * the ordinary wikitable shape. */
+.wb-media-metadata {
+	margin: 1em auto 0;
+	width: fit-content;
+	max-width: 100%;
+}
+
+.wb-media-metadata table.wikitable {
+	margin: 0 auto;
+	font-size: 0.9em;
+}
+
+.wb-media-metadata th[scope="row"] {
+	white-space: nowrap;
+	text-align: left;
+}

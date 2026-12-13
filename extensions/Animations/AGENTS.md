@@ -37,6 +37,11 @@ same licence as this wiki) keep their markup untouched.
   (`AnimationDocument::withCenteringStyle`) so the document is centred in the
   tab instead of sitting at the top-left. The inline embed (no `full`) is
   served untouched at its native size.
+- **Animation info** is the uniform next step from both surfaces: the embed
+  caption groups it with "Open full size" in one nowrap row, and the `full=1`
+  tab appends the same link below the document
+  (`AnimationDocument::withPageLink`). It targets the corresponding
+  `Animation:` page. Inline embeds (no `full`) never carry the page link.
 - **The namespace is closed (2026-12).** `MovePageIsValidMove`
   (`Hooks::onMovePageIsValidMove`) rejects any move into or out of
   `Animation:`; a rename within the namespace is handled by
@@ -48,8 +53,10 @@ same licence as this wiki) keep their markup untouched.
 - **The `Animation:` page renders the animation itself** (2026-12): the
   `ArticleViewHeader` hook (`Hooks::onArticleViewHeader`) replaces the raw
   source `<pre>` with the same sandboxed frame the embeds use, and sets
-  `$outputDone = true`. The source stays available through **Edit** and
-  `action=raw` (unchanged). Only a complete HTML document is treated this
+  `$outputDone = true`. Below the frame it renders the item's facts as a
+  centred metadata infobox (`MediaCredit::metadataHtml`, via
+  `AnimationCredit`); the embed caption keeps the compact credit line. The
+  source stays available through **Edit** and `action=raw` (unchanged). Only a complete HTML document is treated this
   way (`AnimationDocument::looksLikeHtml`); a `.js` library and a plain docs
   page keep the normal raw view.
 - **The page toolbar** (`ext.animations.page`, `resources/page.js|css`) adds
@@ -67,6 +74,16 @@ same licence as this wiki) keep their markup untouched.
   EmbeddableContent's hooks. The `Animation:` page's item (`<leaf> (Animation)`,
   `instance of animation`) is created on first save; see
   `docs/decisions/animation-entities.md`.
+- **The in-frame authorship line (2026-12)** is injected by
+  `SpecialAnimationFrame` (embed only) as a fixed bottom overlay:
+  `MediaCredit::frameCredit()` renders `author(s) (year) — licence` from the
+  item as an `<a target="_blank">`, and
+  `AnimationDocument::withFrameCredit()` adds the stylesheet + line. The
+  full-size tab keeps its "Animation info" page link instead (no duplicate
+  fixed bar); a `.js` library is never decorated. The iframe `src` carries
+  `credit=<sha1>`; a missing/mismatched version (direct open, stale URL) is
+  `private, no-store`, and the item is a parser dependency, so an item edit
+  re-parses embedding articles.
 - **Embeds never upscale past the declared native width.** The container
   carries `max-width: <resolved width>px; margin-inline: auto;`
   (`AnimationEmbed::containerStyle`), so a wide content column shows the
@@ -86,7 +103,10 @@ same licence as this wiki) keep their markup untouched.
 - **Never add `allow-same-origin` to the sandbox.** The opaque origin is the
   entire isolation model: no cookies, no parent DOM, no credential-bearing
   requests, no form submission, no top navigation. `AnimationEmbed::SANDBOX`
-  is the single source of truth and `AnimationEmbedTest` guards it.
+  is the single source of truth (`allow-scripts allow-popups`; the popup is
+  only for the injected authorship line's `target="_blank"` link and inherits
+  the sandbox — never add `allow-popups-to-escape-sandbox`).
+  `AnimationEmbedTest` guards it.
 - **Never use `'self'` in the CSP.** A sandboxed document's origin is opaque;
   the wiki origin and CDN origins are listed explicitly.
 - **`Special:AnimationFrame` serves only the `Animation:` namespace.** It is
@@ -117,17 +137,22 @@ same licence as this wiki) keep their markup untouched.
 - `tests/Unit/AnimationEmbedTest.php` — frame URL encoding, revision pin,
   iframe attributes, sandbox has no `allow-same-origin`, size precedence.
 - `tests/Unit/AnimationDocumentTest.php` — title/description/viewport
-  extraction, `.js` MIME, the head-scan bound.
+  extraction, `.js` MIME, the head-scan bound, `withPageLink` (insertion,
+  escaping, idempotence).
 - `tests/Unit/AnimationCspTest.php` — required closed directives, CDN
   allowlist, explicit `frame-ancestors`, no `'self'`, origin validation.
 - `tests/e2e/run_animations_e2e.py` (CI integration job) — creates a scratch
   animation page, embeds it, asserts the sandbox/caption/viewport/CSP/MIME/
   revision-pin/error paths, the native-width cap, the Animation-page view
-  (sandboxed frame, no raw `<pre>`, toolbar config), `action=raw`, the
+  (sandboxed frame, no raw `<pre>`, metadata infobox, toolbar config), the
+  caption's two-action row + the full-view Animation-info link, `action=raw`, the
   `.js`-page raw view, the `full=1` full-size centering (the embed stays
   untouched), the `download=1` centering (plain `action=raw` stays
-  untouched), the in-namespace move item sync (default label refreshed, a
-  custom label conserved), the create-on-move when no item is sitelinked,
+  untouched), the in-frame authorship line + `credit` cache versioning (the
+  item facts are written via `action=addanimation`, then the article is
+  purged; versioned `public` vs unversioned `no-store`, and the `.js` page is
+  never decorated), the in-namespace move item sync (default label refreshed,
+  a custom label conserved), the create-on-move when no item is sitelinked,
   the cross-namespace move guard (both directions), then deletes everything.
 
 ## Deployment
@@ -168,3 +193,20 @@ itself shows the frame (not the raw source) with the toolbar.
   sandboxed `srcdoc` iframe whose CSP meta comes from
   `AnimationDocument::withCspMeta` + `AnimationCsp::forConfigValues` (the
   same policy `Special:AnimationFrame` sends as a header).
+
+## 2026-12: in-frame authorship line
+
+- The old hand-rolled credit lines were removed from the existing animations;
+  the item is the single source of truth.
+- `SpecialAnimationFrame` injects the line in the **embed** only; the
+  full-size tab keeps the "Animation info" page link, and `.js` libraries are
+  skipped.
+- The sandbox gained `allow-popups` (the credit link opens a new tab). The
+  popup inherits the opaque origin — do **not** add
+  `allow-popups-to-escape-sandbox`.
+- Cache: the iframe `src` carries `credit=<sha1>`; an absent/mismatched
+  version is `private, no-store` (the full-size tab is unaffected). The item
+  is a parser dependency, so editing the item re-parses embedding articles.
+- Tests: `AnimationDocumentTest` (injection + idempotence), `AnimationEmbedTest`
+  (sandbox), and the animation E2E's credit check (author/licence text,
+  `target="_blank"`, versioned `public` vs unversioned `no-store`, `.js` skip).
