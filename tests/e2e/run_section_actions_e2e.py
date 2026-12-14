@@ -20,7 +20,10 @@ known inputs and POST it back.
 5. the rendered section `[edit]` link carries the `section` number the
    controls and the actions rely on;
 6. the controls + Add section action also load on a non-content classic page
-   (the `Help:` namespace), which the pre-change scope excluded.
+   (the `Help:` namespace), which the pre-change scope excluded;
+7. a page using `{{#statement-row:}}` stays parser-cacheable and follows a
+   claim add/remove on its sitelinked item on the very next view (the
+   post-commit purge deletes the parser-cache entry explicitly).
 
 Self-cleaning: the scratch pages (and the item the page→item hook may have
 auto-created) are deleted on the way out.
@@ -103,6 +106,21 @@ def login(op, api: str, user: str, password: str) -> None:
 def csrf_token(op, api: str) -> str:
     r = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
     return r["query"]["tokens"]["csrftoken"]
+
+
+def resolve_label(op, api: str, label: str, entity_type: str) -> str | None:
+    """Exact-label resolution (wbsearchentities ranks fuzzy hits first)."""
+    wanted = label.strip().lower()
+    r = api_call(op, api, {
+        "action": "wbsearchentities", "search": label, "language": "en",
+        "type": entity_type, "limit": 5, "format": "json",
+    })
+    for hit in r.get("search", []):
+        match = hit.get("match") or {}
+        match_text = str(match.get("text", "")).strip().lower()
+        if match_text == wanted or str(hit.get("label", "")).strip().lower() == wanted:
+            return hit.get("id")
+    return None
 
 
 def page_get(op, base: str, path: str) -> str:
@@ -558,6 +576,103 @@ def cited_heading_anchor_flow(op, api: str, base: str, keep: bool) -> None:
                 print(f"[warn] cleanup of {title} failed: {exc}")
 
 
+def statement_row_cache_flow(op, api: str, base: str, keep: bool) -> None:
+    """A page using {{#statement-row:}} must stay parser-cacheable while an
+    entity save still invalidates it immediately (post-commit purge +
+    explicit ParserCache::deleteOptionsKey).
+
+    Creates a scratch Main page whose wikitext uses {{#statement-row:}} on
+    its auto-created sitelinked item (PageItemCreator), warms the page, then
+    adds and removes a DOI claim through the Wikibase API and asserts on the
+    VERY NEXT view that the row appears (add) and disappears (remove) with no
+    manual purge. Two cycles run back-to-back so the invalidation is
+    exercised within the page_touched 1-second granularity window.
+    """
+    stamp = int(time.time())
+    title = f"Statement row cache E2E {stamp}"
+    marker = f"StatementRowCache{stamp}"
+    claim_id = None
+    try:
+        create_page(
+            op, api, title,
+            '{| class="wikitable"\n{{#statement-row:' + marker + '|DOI}}\n|}',
+        )
+        # PageItemCreator creates the sitelinked item synchronously on the
+        # new Main-namespace save; resolve it through the sitelink store API.
+        qid = None
+        for _ in range(20):
+            r = api_call(op, api, {
+                "action": "wbgetentities", "sites": "wikibase", "titles": title,
+                "props": "sitelinks", "format": "json",
+            })
+            for eid in r.get("entities", {}):
+                if eid.startswith("Q"):
+                    qid = eid
+                    break
+            if qid:
+                break
+            time.sleep(0.5)
+        if not qid:
+            raise FlowError(f"the Main page {title!r} did not get a sitelinked item")
+        prop = resolve_label(op, api, "DOI", "property")
+        if not prop:
+            raise FlowError("vocabulary label not found: DOI")
+
+        html = page_get(op, base, rendered_path(title))
+        if marker in html:
+            raise FlowError(f"{title}: the statement-row is visible before the claim exists")
+
+        token = csrf_token(op, api)
+        for cycle in (1, 2):
+            r = api_call(op, api, {
+                "action": "wbcreateclaim", "entity": qid, "property": prop,
+                "snaktype": "value",
+                "value": json.dumps(f"10.0000/e2e-{stamp}-{cycle}"),
+                "token": token, "summary": "statement-row cache E2E",
+                "format": "json",
+            }, post=True)
+            claim_id = (r.get("claim") or {}).get("id")
+            if not claim_id:
+                raise FlowError(f"wbcreateclaim failed for {qid}/{prop}: {r!r}")
+            after_add = page_get(op, base, rendered_path(title))
+            if marker not in after_add:
+                raise FlowError(
+                    f"{title}: the statement-row did not appear on the next view after "
+                    "the claim was added (post-commit purge did not clear the parser cache)")
+            r = api_call(op, api, {
+                "action": "wbremoveclaims", "claim": claim_id, "token": token,
+                "summary": "statement-row cache E2E cleanup", "format": "json",
+            }, post=True)
+            if "error" in r:
+                raise FlowError(f"wbremoveclaims failed for {claim_id}: {r!r}")
+            claim_id = None
+            after_remove = page_get(op, base, rendered_path(title))
+            if marker in after_remove:
+                raise FlowError(
+                    f"{title}: the statement-row stayed visible on the next view after "
+                    "the claim was removed (parser cache not deleted on the post-commit purge)")
+        print("[ok] {{#statement-row:}} row follows claim add/remove on the next view "
+              "(parser cache stays enabled + explicit delete)")
+    finally:
+        if claim_id:
+            try:
+                api_call(op, api, {
+                    "action": "wbremoveclaims", "claim": claim_id,
+                    "token": csrf_token(op, api),
+                    "summary": "statement-row cache E2E cleanup", "format": "json",
+                }, post=True)
+            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                print(f"[warn] cleanup of claim {claim_id} failed: {exc}")
+        if keep:
+            print(f"[keep] leaving scratch page {title}")
+        else:
+            try:
+                delete_page(op, api, title)
+                print(f"[ok] cleanup: {title} deleted")
+            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                print(f"[warn] cleanup of {title} failed: {exc}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base-url", required=True)
@@ -576,6 +691,7 @@ def main() -> int:
     scope_expansion_flow(op, args.api_url, args.base_url, args.keep)
     proper_name_inheritance_flow(op, args.api_url, args.base_url, args.keep)
     cited_heading_anchor_flow(op, args.api_url, args.base_url, args.keep)
+    statement_row_cache_flow(op, args.api_url, args.base_url, args.keep)
     print("section-actions E2E: all checks passed")
     return 0
 

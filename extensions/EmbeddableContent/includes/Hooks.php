@@ -368,8 +368,9 @@ class Hooks {
 
 	/**
 	 * Purge the classic pages that embed the item's statements: the
-	 * `wikibase`-sitelinked classic page (doPurge — parser + HTML cache) and
-	 * the Item:Q title (StatementRow registers it as a template dependency).
+	 * `wikibase`-sitelinked classic page (doPurge + explicit parser-cache
+	 * delete) and the Item:Q title (StatementRow registers it as a template
+	 * dependency).
 	 */
 	private static function purgeStatementRowForItemId( ItemId $itemId ): void {
 		// WikibaseChangeNotification fires BEFORE the entity save is
@@ -387,21 +388,30 @@ class Hooks {
 
 	private static function doPurgeStatementRowForItemId( ItemId $itemId ): void {
 		try {
+			$services = MediaWikiServices::getInstance();
 			$classic = \EmbeddableContent\Spec\ItemPageTitle::forItem(
 				$itemId->getSerialization()
 			);
-			if ( $classic !== null && $classic->exists() ) {
-				// doPurge() is the explicit page purge (parser + HTML cache),
-				// not just a page_touched bump: the classic infobox must show
-				// the new statement on the very next request.
-				MediaWikiServices::getInstance()->getWikiPageFactory()
-					->newFromTitle( $classic )
-					->doPurge();
+			if ( $classic !== null && $classic->getArticleID() > 0 ) {
+				$page = $services->getWikiPageFactory()->newFromTitle( $classic );
+				// doPurge() is the explicit page purge (page_touched +
+				// HTML/CDN cache), not just a page_touched bump: the classic
+				// infobox must show the new statement on the very next request.
+				$page->doPurge();
+				// Title::invalidateCache() only bumps page_touched, which has
+				// 1-second granularity: a parser-cache entry rendered in the
+				// same second as the touch has cache_time == touched, and
+				// CacheTime::expired() (cache_time < touched) keeps it fresh
+				// indefinitely. Delete the parser-cache entry explicitly too
+				// (the UpdateExternalEntityFlow / ApiImageFacts pattern).
+				$services->getParserCache()->deleteOptionsKey( $page );
 			}
-			$entityTitle = WikibaseRepo::getEntityTitleStoreLookup( MediaWikiServices::getInstance() )
+			$entityTitle = WikibaseRepo::getEntityTitleStoreLookup( $services )
 				->getTitleForId( $itemId );
-			if ( $entityTitle !== null ) {
+			if ( $entityTitle !== null && $entityTitle->getArticleID() > 0 ) {
 				$entityTitle->invalidateCache();
+				$entityPage = $services->getWikiPageFactory()->newFromTitle( $entityTitle );
+				$services->getParserCache()->deleteOptionsKey( $entityPage );
 			}
 		} catch ( \Throwable $e ) {
 			wfLogWarning( 'EmbeddableContent: statement-row purge failed for '
