@@ -144,7 +144,8 @@ final class SpecialAnimationFrame extends SpecialPage {
 		return AnimationCsp::forConfigValues(
 			(string)$this->config->get( 'Server' ),
 			(array)$this->config->get( 'AnimationScriptSources' ),
-			(array)$this->config->get( 'AnimationStyleSources' )
+			(array)$this->config->get( 'AnimationStyleSources' ),
+			(array)$this->config->get( 'AnimationImageSources' )
 		);
 	}
 

@@ -110,6 +110,10 @@
 			"value": [],
 			"description": "Extra CSP style-src origins allowed inside the animation frame (same policy exception as AnimationScriptSources)."
 		},
+		"AnimationImageSources": {
+			"value": [],
+			"description": "Extra CSP img-src origins allowed inside the animation frame, on top of data: and the wiki's own origin. Leave empty to let animations show only inline data: images and File: media hosted on the wiki; add an origin (e.g. https://upload.wikimedia.org) only for a deliberate hotlink exception."
+		},
 		"AnimationAllowIndexing": {
 			"value": false,
 			"description": "Let crawlers index the raw animation document. Off by default: the animation page is a full HTML file, not article prose, and robots.txt already disallows /wiki/Special/."

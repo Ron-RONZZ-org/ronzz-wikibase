@@ -180,6 +180,9 @@ wfLoadExtension( 'Pyodide4MediaWiki' );
 // (the documented no-CDN policy exception — see RonzzIT:Deployment/Wikibase).
 wfLoadExtension( 'Animations' );
 $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com' ];
+// The frame's img-src always allows data: and the wiki's own origin (so an
+// animation can show a File: hosted on the wiki); extra image origins go here.
+$wgAnimationImageSources = [];
 
 // Dev-only: surface exception details instead of a bare 500.
 $wgShowExceptionDetails = true;
