@@ -14,3 +14,42 @@
 	border-radius: 2px;
 	background: var(--background-color-neutral-subtle, #f8f9fa);
 }
+
+
+/* {{#geogebra:}} embed — the frame plus the same caption shape as
+ * {{#animation:}} (title, "Open full size", authorship credit). */
+.geogebra-embed {
+	margin: 1em 0;
+	max-width: 100%;
+	clear: both;
+}
+
+.geogebra-embed iframe {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-width: 100%;
+}
+
+.geogebra-caption {
+	margin: 0.35em 0 0;
+	font-size: 0.875em;
+	line-height: 1.4;
+	color: var(--color-subtle, #54595d);
+}
+
+.geogebra-caption-fullsize {
+	margin-left: 0.5em;
+	white-space: nowrap;
+}
+
+.geogebra-credit {
+	display: block;
+	margin-top: 4px;
+	font-size: 0.85em;
+	color: var(--color-subtle, #54595d);
+}
+
+.geogebra-credit a {
+	color: inherit;
+}

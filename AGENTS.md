@@ -28,6 +28,32 @@ the instance.
 
 ---
 
+## Tooling — check `tools/` before writing a new script
+
+`tools/` holds the developer tooling (stdlib-only Python) that already solves most
+wiki automation tasks. Read `tools/AGENTS.md` for the inventory, then reuse rather
+than reimplement:
+
+- **`tools/wiki_client.py`** — the reusable bot/API client. `WikiClient.from_mcp_config()`
+  loads `~/.config/mediawiki-mcp/ronzz-wikibase.json`; `user_rights()` reports the
+  session's groups and effective rights (its grant list); `get_html()` / `post_form()`
+  drive Special pages; `require_csrf()` is the CSRF token. It documents two platform
+  rules: **bot passwords are API-only** (a bot cannot open a web Special page — use a
+  human login/Playwright for that), and a bot password can only use rights in its
+  **grants** (this MediaWiki build ignores `extension.json` `Grants`; set
+  `$wgGrantPermissions` in `LocalSettings.php` / `dev/config/Extensions.php`).
+- **`seed/wikibase_api.py`** — the underlying API client (`login`, tokens, reads,
+  writes) that `wiki_client.py` extends.
+- **Existing tools** — `backfill_*.py`, `migrate_*.py`, `tools/usertools/port_doitpoms.py`,
+  `wiki_pages.py`, `wiki_content_mirror.py`, `add-copy-to-syntaxhighlight.py`,
+  `install-*.sh`. Skim `tools/AGENTS.md` and the tool's `--help`/`--dry-run` before
+  adding a new script.
+
+Credentials come from the MCP config / `seed/.seedbot.pass` / the OWUI writer config;
+never print them. Server-side scripts use the loopback
+`http://127.0.0.1:8081/api.php`. Full credential/grant/loopback details:
+`RonzzIT:Runbook/WikibaseCLI`; deploy sequences: `RonzzIT:Runbook/Wikibase`.
+
 ## Deployment
 
 - **Production is deployed on `ronzz-linux-server-2`** (158.178.193.231),
@@ -89,7 +115,7 @@ the instance.
 | Wiki platform | MediaWiki 1.46 + Wikibase (repo), self-hosted at wikibase.ronzz.org |
 | Query service | WDQS (Blazegraph SPARQL 0.3.156) |
 | Database | MySQL / MariaDB |
-| Custom extensions | EmbeddableContent (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — `$…$`/`$$…$$`/`<math>` typeset client-side by MathJax 4, `extensions/SimpleMathJax/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`) |
+| Custom extensions | EmbeddableContent (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — `$…$`/`$$…$$`/`<math>` typeset client-side by MathJax 4, `extensions/SimpleMathJax/`); Scribunto (vendored third-party Lua modules — the unmodified MediaWiki 1.46 release tree, providing the `mw.svg` icon library behind `Module:Icon`/`Template:Icon`, `extensions/Scribunto/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`); CloudflarePurge (purges a file's unversioned `/images/…` URL from Cloudflare after an upload, so API clients and hand-typed links are not stale for the 14-day `immutable` TTL — a house extension, `extensions/CloudflarePurge/`) |
 | Seed/tooling | Python 3 (stdlib only) |
 | Unit tests | PHPUnit 10 (pure-PHP) + Python `unittest` |
 | E2E | Python suites in `tests/e2e/` (curl the live endpoints) |

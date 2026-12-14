@@ -15,6 +15,9 @@ namespace EmbeddableContent\Spec;
  * wikitext fragment, so contributors had to add `{{anchor|…}}` by hand.
  *
  * The contract (pure PHP, unit-tested):
+ *  - remove rendered footnote markers (`[1]`, `[2][3]`, `[nb 1]`, …) — a
+ *    heading that cites a source (`=== History<ref>…</ref> ===`) otherwise
+ *    gets `History[1]` as its id, and the brackets are illegal in a fragment;
  *  - remove every balanced `$…$` inline-math segment;
  *  - if nothing but separators remains — the heading is math ONLY — keep the
  *    math, because stripping it would leave no anchor at all;
@@ -33,6 +36,15 @@ final class SectionAnchor {
 	private const ILLEGAL_CHARS = [ '#', '<', '>', '[', ']', '|', '{', '}' ];
 
 	/**
+	 * A rendered footnote marker: `[1]`, `[1][2]`, `[nb 1]` / `[nb_1]` (a
+	 * named ref group), and the optional group prefix MediaWiki puts before
+	 * the number. The brackets of a marker are illegal in a fragment, so a
+	 * cited heading would otherwise be linked as `History_1`, never
+	 * `History`.
+	 */
+	private const FOOTNOTE_MARKER_PATTERN = '/\[\s*(?:[^\[\]\d]+[\s_]+)?\d+\s*\]/u';
+
+	/**
 	 * @param string $headingId the heading id as rendered (HTML entities
 	 *  already decoded)
 	 * @return string the automatic anchor, or '' for an empty id
@@ -42,12 +54,27 @@ final class SectionAnchor {
 		if ( $text === '' ) {
 			return '';
 		}
+		$text = self::stripFootnoteMarkers( $text );
 		$anchor = self::normalize( self::stripMath( $text ) );
 		if ( $anchor === '' ) {
 			// The heading is math only — stripping it would leave nothing.
 			$anchor = self::normalize( $text );
 		}
 		return $anchor;
+	}
+
+	/**
+	 * Removes the rendered `[n]` citation markers from a heading id.
+	 *
+	 * A heading whose text carries a `<ref>` gets the marker in its generated
+	 * id (`History[1]`), because the id is derived from the rendered text.
+	 * The marker is not part of the heading a reader would name, so it is
+	 * dropped before the fragment rules run. A literal `[1]` in a heading is
+	 * indistinguishable at this layer; add `{{anchor|…}}` when the brackets
+	 * are meant to stay.
+	 */
+	private static function stripFootnoteMarkers( string $text ): string {
+		return preg_replace( self::FOOTNOTE_MARKER_PATTERN, '', $text ) ?? $text;
 	}
 
 	/**

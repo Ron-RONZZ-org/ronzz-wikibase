@@ -39,6 +39,26 @@ class SectionAnchorTest extends TestCase {
 		);
 	}
 
+	public function testRenderedFootnoteMarkersAreStripped(): void {
+		// A heading that cites a source gets the rendered `[1]` in its id.
+		$this->assertSame( 'History', SectionAnchor::fromHeadingId( 'History[1]' ) );
+		$this->assertSame( 'History', SectionAnchor::fromHeadingId( 'History[1][2]' ) );
+		$this->assertSame( 'History', SectionAnchor::fromHeadingId( 'History[nb_1]' ) );
+		$this->assertSame( 'History', SectionAnchor::fromHeadingId( 'History[note 1]' ) );
+		$this->assertSame( 'History_today', SectionAnchor::fromHeadingId( 'History[1]_today[2]' ) );
+	}
+
+	public function testFootnoteMarkersAndMathAreBothStripped(): void {
+		$this->assertSame(
+			'History',
+			SectionAnchor::fromHeadingId( 'History_$x$[1]' )
+		);
+	}
+
+	public function testNonNumericBracketsAreNotStripped(): void {
+		$this->assertSame( 'A_x_B', SectionAnchor::fromHeadingId( 'A_[x]_B' ) );
+	}
+
 	public function testMathOnlyKeepsTheNormalisedMath(): void {
 		// Stripping would leave nothing, so the math is kept; braces become
 		// underscores so the fragment stays linkable.

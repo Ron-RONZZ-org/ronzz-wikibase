@@ -134,12 +134,29 @@
 		return $row;
 	}
 
+	/**
+	 * The inline title-bar action row (`.wb-content-page-toolbar`), created on
+	 * first use. Every namespace that puts buttons next to the page title
+	 * (File:, content pages, Animation:, GeoGebra:) shares this one row.
+	 *
+	 * @return {jQuery}
+	 */
+	function inlineRow() {
+		var $row = $( '.wb-content-page-toolbar' ).first();
+		if ( $row.length === 0 ) {
+			$row = $( '<span class="wb-content-page-toolbar"></span>' );
+			$( '#firstHeading' ).append( $row );
+		}
+		return $row;
+	}
+
 	mw.embeddableContent = mw.embeddableContent || {};
 	mw.embeddableContent.toolbar = {
 		ORDER: ORDER,
 		add: add,
 		sort: sort,
 		insertBelowTitle: insertBelowTitle,
-		getRow: getRow
+		getRow: getRow,
+		inlineRow: inlineRow
 	};
 }() );

@@ -35,6 +35,15 @@ final class AnimationCredit {
 		return MediaCredit::creditHtml( $title, $parser );
 	}
 
+	/** @return array{html:string,version:string}|null */
+	public static function frameCredit( Title $title, ?Parser $parser = null ): ?array {
+		return MediaCredit::frameCredit( $title, $parser );
+	}
+
+	public static function metadataHtml( Title $title ): string {
+		return MediaCredit::metadataHtml( $title );
+	}
+
 	public static function commentForTitle( Title $title ): string {
 		return MediaCredit::commentForTitle( $title );
 	}

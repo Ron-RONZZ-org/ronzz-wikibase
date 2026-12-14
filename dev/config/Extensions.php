@@ -30,6 +30,16 @@
 $wgNamespacesWithSubpages += array_fill_keys( range( 0, 2021 ), true );
 $wgNamespacesWithSubpages[NS_MAIN] = true;
 
+// ---- Scribunto (Lua modules; vendored at extensions/Scribunto) ----
+// The WBS image bundles the Scribunto tree and Lua 5.1 (`/usr/bin/lua`), so
+// dev/CI use the standalone engine. Production installs the same vendored
+// tree plus the `php-luasandbox` PHP extension and uses the `luasandbox`
+// engine (see RonzzIT:Deployment/Wikibase). `mw.svg` (MediaWiki 1.45+) is the
+// reusable icon library behind `Module:Icon`.
+wfLoadExtension( 'Scribunto' );
+$wgScribuntoDefaultEngine = 'luastandalone';
+$wgScribuntoEngineConf['luastandalone']['luaPath'] = '/usr/bin/lua';
+
 wfLoadExtension( 'EmbeddableContent' );
 wfLoadExtension( 'WikibaseCitation' );
 
@@ -183,6 +193,32 @@ $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudfl
 // The frame's img-src always allows data: and the wiki's own origin (so an
 // animation can show a File: hosted on the wiki); extra image origins go here.
 $wgAnimationImageSources = [];
+
+// ---- ReplaceText (vendored at extensions/ReplaceText, REL1_46 v1.8) ----
+// The mature Wikimedia global find/replace engine: Special:ReplaceText, the
+// `replacetext` right (sysop), SQL LIKE/REGEXP search and the replaceText
+// job queue. Vendored unmodified; FindReplace reuses its Search class.
+wfLoadExtension( 'ReplaceText' );
+
+// ---- FindReplace (Special:FindReplace, extensions/FindReplace) ----
+// Per-occurrence find/replace with case-aware replacement and a fuzzy
+// threshold. Single-page mode is for logged-in editors (findreplace-page);
+// multi-page mode is administrator-only (findreplace-bulk). The toolbar
+// action sits directly below Move.
+wfLoadExtension( 'FindReplace' );
+
+// Bot-password grants for FindReplace (this MW build ignores extension.json
+// "Grants"; $wgGrantPermissions is the instance config). Self-contained so a
+// bot password created with just `findreplace-admin` can read/edit and use
+// the page. See docs/decisions/findreplace.md.
+$wgGrantPermissions['findreplace'] = [
+	'read' => true, 'edit' => true, 'createpage' => true, 'minoredit' => true,
+	'writeapi' => true, 'findreplace-page' => true,
+];
+$wgGrantPermissions['findreplace-admin'] = [
+	'read' => true, 'edit' => true, 'createpage' => true, 'minoredit' => true,
+	'writeapi' => true, 'findreplace-page' => true, 'findreplace-bulk' => true,
+];
 
 // Dev-only: surface exception details instead of a bare 500.
 $wgShowExceptionDetails = true;

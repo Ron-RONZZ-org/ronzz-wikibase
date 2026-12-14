@@ -413,6 +413,7 @@
 			"fileopenlink"
 		],
 		"ImageOpenShowImageInlineBefore": "main",
+		"ThumbnailBeforeProduceHTML": "main",
 		"UserLogoutComplete": "main",
 		"UploadFormInitDescriptor": "upload",
 		"UploadFormSourceDescriptors": "upload",
@@ -641,7 +642,9 @@
 				"oojs-ui"
 			],
 			"messages": [
-				"embeddablecontent-add-math-preview"
+				"embeddablecontent-add-math-preview",
+				"embeddablecontent-add-math-preview-label",
+				"embeddablecontent-add-math-preview-label-wikitext"
 			],
 			"targets": [
 				"desktop",
@@ -659,7 +662,8 @@
 				"mediawiki.api",
 				"mediawiki.notification",
 				"ext.embeddableContent.entityactions",
-				"ext.embeddableContent.toolbar"
+				"ext.embeddableContent.toolbar",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"targets": [
 				"desktop"
@@ -678,7 +682,8 @@
 				"mediawiki.util",
 				"ext.embeddableContent.toolbar",
 				"ext.embeddableContent.citationpopup",
-				"oojs-ui"
+				"oojs-ui",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-gadget-copyembed",
@@ -697,6 +702,15 @@
 				"embeddablecontent-gadget-embed-option-external-hint",
 				"embeddablecontent-sourcecite-button",
 				"embeddablecontent-sourcecite-hint"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.toolbarbutton": {
+			"styles": [
+				"toolbarbutton.css"
 			],
 			"targets": [
 				"desktop",
@@ -870,7 +884,8 @@
 				"gadget.css"
 			],
 			"dependencies": [
-				"ext.embeddableContent.toolbar"
+				"ext.embeddableContent.toolbar",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-update-button",
@@ -913,7 +928,8 @@
 			],
 			"dependencies": [
 				"ext.embeddableContent.toolbar",
-				"ext.embeddableContent.entityactions"
+				"ext.embeddableContent.entityactions",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"targets": [
 				"desktop",
@@ -937,7 +953,8 @@
 			"dependencies": [
 				"mediawiki.notification",
 				"ext.embeddableContent.toolbar",
-				"ext.embeddableContent.mentioncontext"
+				"ext.embeddableContent.mentioncontext",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"targets": [
 				"desktop",
@@ -959,6 +976,9 @@
 			"targets": [
 				"desktop",
 				"mobile"
+			],
+			"dependencies": [
+				"ext.embeddableContent.toolbarbutton"
 			]
 		},
 		"ext.embeddableContent.editsessionretry": {
@@ -1028,7 +1048,8 @@
 				"mediawiki.notification",
 				"mediawiki.util",
 				"ext.embeddableContent.toolbar",
-				"ext.embeddableContent.fileviewer"
+				"ext.embeddableContent.fileviewer",
+				"mediawiki.api"
 			],
 			"messages": [
 				"embeddablecontent-file-copyembed",
@@ -1039,7 +1060,17 @@
 				"embeddablecontent-gadget-copied",
 				"embeddablecontent-upload-copyembed-notice",
 				"embeddablecontent-upload-another-next",
-				"embeddablecontent-file-open-newtab"
+				"embeddablecontent-file-open-newtab",
+				"embeddablecontent-file-deleteversions",
+				"embeddablecontent-file-deleteversions-hint",
+				"embeddablecontent-file-deleteversions-confirm-title",
+				"embeddablecontent-file-deleteversions-confirm",
+				"embeddablecontent-file-deleteversions-confirm-action",
+				"embeddablecontent-file-deleteversions-cancel",
+				"embeddablecontent-file-deleteversions-reason",
+				"embeddablecontent-file-deleteversions-progress",
+				"embeddablecontent-file-deleteversions-done",
+				"embeddablecontent-file-deleteversions-failed"
 			],
 			"targets": [
 				"desktop",
@@ -1078,12 +1109,15 @@
 				"mediawiki.util",
 				"ext.embeddableContent.toolbar",
 				"ext.embeddableContent.citationpopup",
-				"ext.embeddableContent.mentioncontext"
+				"ext.embeddableContent.mentioncontext",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-contentpage-copymention",
 				"embeddablecontent-contentpage-copymention-hint",
 				"embeddablecontent-contentpage-copycite-hint",
+				"embeddablecontent-contentpage-copyembed-hint",
+				"embeddablecontent-gadget-copyembed",
 				"embeddablecontent-gadget-copycitation",
 				"embeddablecontent-gadget-copied"
 			],
@@ -1101,7 +1135,8 @@
 			],
 			"dependencies": [
 				"mediawiki.notification",
-				"mediawiki.util"
+				"mediawiki.util",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-section-copymention",
@@ -1198,7 +1233,8 @@
 				"mediawiki.notification",
 				"oojs-ui",
 				"ext.embeddableContent.toolbar",
-				"ext.embeddableContent.license"
+				"ext.embeddableContent.license",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-print-button",
@@ -1258,7 +1294,8 @@
 			"dependencies": [
 				"mediawiki.api",
 				"mediawiki.notification",
-				"oojs-ui"
+				"oojs-ui",
+				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-gadget-copycitation",
@@ -1518,6 +1555,9 @@
 			"targets": [
 				"desktop",
 				"mobile"
+			],
+			"dependencies": [
+				"ext.embeddableContent.toolbarbutton"
 			]
 		},
 		"ext.embeddableContent.contentlayout": {

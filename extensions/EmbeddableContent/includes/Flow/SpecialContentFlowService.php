@@ -9,6 +9,7 @@ use DataValues\StringValue;
 use DataValues\TimeValue;
 use EmbeddableContent\Content\MathRenderer;
 use EmbeddableContent\Spec\AdditionalStatements;
+use EmbeddableContent\Spec\ContentSourceRefs;
 use EmbeddableContent\Content\PayloadCodec;
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\PropertyIdFactory;
@@ -34,7 +35,7 @@ use Wikibase\DataModel\Statement\StatementList;
 final class SpecialContentFlowService {
 
 	/** Browser-form-only record keys the API contract does not expose. */
-	private const INTERNAL_FIELDS = [ 'additionalStatements' ];
+	private const INTERNAL_FIELDS = [ 'additionalStatements', 'inferredSource' ];
 
 	public const ERROR_TITLE_REQUIRED = 'label is required when creating a content item.';
 	public const ERROR_PAYLOAD_REQUIRED = 'content is required when creating a content item.';
@@ -70,6 +71,16 @@ final class SpecialContentFlowService {
 				. '. Its fields are ' . implode( ', ', SpecialContentFieldMap::fieldsForKind( $kind ) ) . '.';
 		}
 
+		// Sources cited in the content itself: a `<ref>{{#cite:Q…}}</ref>`
+		// in the payload or a math note names a source work. Add those items
+		// to the source statements, so the author does not have to enter the
+		// same fact twice. `inferredSource` stays an internal key; the public
+		// field vocabulary is unchanged.
+		$inferred = self::inferSources( $kind, $record );
+		if ( $inferred !== [] ) {
+			$record['inferredSource'] = $inferred;
+		}
+
 		if ( $creating ) {
 			foreach ( SpecialContentFieldMap::requiredOnCreate( $kind ) as $required ) {
 				if ( !isset( $provided[$required] ) ) {
@@ -86,6 +97,11 @@ final class SpecialContentFlowService {
 				$present = false;
 				foreach ( $group as $field ) {
 					if ( isset( $provided[$field] ) ) {
+						$present = true;
+						break;
+					}
+					// A quotation citing a source inline is attributed.
+					if ( $field === 'source' && $inferred !== [] ) {
 						$present = true;
 						break;
 					}
@@ -275,7 +291,10 @@ final class SpecialContentFlowService {
 				$authorIds
 			);
 		}
-		$sourceIds = $this->splitItemIds( (string)( $record['source'] ?? '' ) );
+		$sourceIds = array_values( array_unique( array_merge(
+			$this->splitItemIds( (string)( $record['source'] ?? '' ) ),
+			self::inferredSourceIds( $record )
+		) ) );
 		if ( $sourceIds !== [] && isset( $provenance['source'] ) ) {
 			$specs[$provenance['source']] = array_map(
 				static fn ( string $id ): EntityIdValue => new EntityIdValue( new ItemId( strtoupper( $id ) ) ),
@@ -360,6 +379,24 @@ final class SpecialContentFlowService {
 	 * @param string[] $clearProperties statement properties to remove
 	 */
 	public function applyUpdate( string $kind, Item $item, array $record, array $clearProperties = [] ): void {
+		// Inferred sources are ADDITIVE. When the caller did not provide a
+		// `source` field (an API partial update), merge the item's existing
+		// sources into the record so the managed source list keeps them and
+		// only appends the refs. A provided `source` (the form always sends
+		// its prefilled value) stays authoritative.
+		if ( !empty( $record['inferredSource'] ) && !array_key_exists( 'source', $record ) ) {
+			$sourceProperty = $this->config->provenancePropertyIds()['source'] ?? null;
+			// An explicit form clear (the page-open snapshot) is authoritative
+			// even when the content has refs: only the refs are re-added.
+			$clearingSource = $sourceProperty !== null
+				&& in_array( $sourceProperty, $clearProperties, true );
+			if ( !$clearingSource ) {
+				$existing = $this->entityIdsForProperty( $item, $sourceProperty );
+				if ( $existing !== [] ) {
+					$record['source'] = implode( ', ', $existing );
+				}
+			}
+		}
 		$provided = array_filter( $record, static fn ( $v ) => $v !== null && $v !== '' );
 		$managed = [];
 		foreach ( $this->statementSpecs( $kind, $provided ) as $propertyId => $_ ) {
@@ -422,6 +459,77 @@ final class SpecialContentFlowService {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * The distinct source items cited by `<ref>{{#cite:Q…}}</ref>` in the
+	 * payload, the math notes and the quotation translations. Code snippets
+	 * have no citation surface, so they are skipped.
+	 *
+	 * @param array<string,mixed> $record
+	 * @return string[]
+	 */
+	private static function inferSources( string $kind, array $record ): array {
+		if ( $kind !== 'math' && $kind !== 'quotation' ) {
+			return [];
+		}
+		$texts = [
+			(string)( $record['content'] ?? '' ),
+			(string)( $record['note'] ?? '' ),
+			(string)( $record['preNote'] ?? '' ),
+		];
+		if ( $kind === 'quotation' && is_array( $record['translations'] ?? null ) ) {
+			foreach ( $record['translations'] as $row ) {
+				if ( is_array( $row ) ) {
+					$texts[] = (string)( $row['content'] ?? '' );
+				}
+			}
+		}
+		return ContentSourceRefs::extract( ...$texts );
+	}
+
+	/**
+	 * @param array<string,mixed> $record
+	 * @return string[]
+	 */
+	private static function inferredSourceIds( array $record ): array {
+		$value = $record['inferredSource'] ?? [];
+		if ( is_string( $value ) ) {
+			return array_values( array_filter( preg_split( '/[,;]/', $value ) ?: [] ) );
+		}
+		if ( !is_array( $value ) ) {
+			return [];
+		}
+		$out = [];
+		foreach ( $value as $id ) {
+			$id = trim( (string)$id );
+			if ( $id !== '' && !in_array( $id, $out, true ) ) {
+				$out[] = $id;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The distinct item ids of one entity-valued property on an item.
+	 *
+	 * @return string[]
+	 */
+	private function entityIdsForProperty( Item $item, ?string $propertyId ): array {
+		if ( $propertyId === null || $propertyId === '' ) {
+			return [];
+		}
+		$ids = [];
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$value = $statement->getMainSnak()->getDataValue();
+			if ( $value instanceof EntityIdValue ) {
+				$id = $value->getEntityId()->getSerialization();
+				if ( !in_array( $id, $ids, true ) ) {
+					$ids[] = $id;
+				}
+			}
+		}
+		return $ids;
 	}
 
 	private function isHttpUrl( string $url ): bool {
