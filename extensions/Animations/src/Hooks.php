@@ -111,7 +111,8 @@ final class Hooks {
 		$csp = AnimationCsp::forConfigValues(
 			(string)$this->config->get( 'Server' ),
 			(array)$this->config->get( 'AnimationScriptSources' ),
-			(array)$this->config->get( 'AnimationStyleSources' )
+			(array)$this->config->get( 'AnimationStyleSources' ),
+			(array)$this->config->get( 'AnimationImageSources' )
 		);
 		$document = AnimationDocument::withCspMeta( $text, $csp );
 		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );

@@ -15,8 +15,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class AnimationCspTest extends TestCase {
 
-	private function policy( array $script = [], array $style = [], array $ancestors = [] ): string {
-		return AnimationCsp::build( $script, $style, $ancestors );
+	private function policy(
+		array $script = [],
+		array $style = [],
+		array $ancestors = [],
+		array $images = []
+	): string {
+		return AnimationCsp::build( $script, $style, $ancestors, $images );
 	}
 
 	public function testClosedDirectivesArePresent(): void {
@@ -116,6 +121,53 @@ final class AnimationCspTest extends TestCase {
 			$csp
 		);
 		$this->assertStringContainsString( 'frame-ancestors https://wikibase.ronzz.org', $csp );
+	}
+
+	public function testForConfigValuesAlwaysAllowsWikiOriginImages(): void {
+		$csp = AnimationCsp::forConfigValues( 'https://wikibase.ronzz.org', [], [] );
+
+		// A File: image served by the wiki is reachable from the opaque-origin frame.
+		$this->assertStringContainsString( 'img-src data: https://wikibase.ronzz.org', $csp );
+	}
+
+	public function testExtraImageOriginsJoinTheImageDirectiveOnly(): void {
+		$csp = AnimationCsp::forConfigValues(
+			'https://wikibase.ronzz.org',
+			[],
+			[],
+			[ 'https://upload.wikimedia.org' ]
+		);
+
+		$this->assertStringContainsString(
+			'img-src data: https://wikibase.ronzz.org https://upload.wikimedia.org',
+			$csp
+		);
+		$this->assertStringNotContainsString(
+			'script-src ' . "'unsafe-inline' 'unsafe-eval' https://upload.wikimedia.org",
+			$csp
+		);
+		$this->assertStringContainsString( "connect-src 'none'", $csp );
+	}
+
+	public function testImageOriginsAreSanitizedAndDeduplicated(): void {
+		$csp = $this->policy(
+			[],
+			[],
+			[ 'https://wikibase.ronzz.org' ],
+			[ 'https://wikibase.ronzz.org', 'https://wikibase.ronzz.org', 'javascript:alert(1)' ]
+		);
+
+		$this->assertStringContainsString( 'img-src data: https://wikibase.ronzz.org;', $csp );
+		$this->assertStringNotContainsString( 'javascript:', $csp );
+	}
+
+	public function testNoEgressStaysClosedWhenImagesAreAllowed(): void {
+		$csp = $this->policy( [], [], [], [ 'https://wikibase.ronzz.org' ] );
+
+		// Image loads are not a network escape hatch for scripts: fetch/XHR
+		// stay blocked, so nothing can POST a reader's input anywhere.
+		$this->assertStringContainsString( "connect-src 'none'", $csp );
+		$this->assertStringContainsString( "form-action 'none'", $csp );
 	}
 
 	/** @return array<string,array{0:string,1:?string}> */
