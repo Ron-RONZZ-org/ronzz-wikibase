@@ -87,9 +87,12 @@ plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
   assembled page; "Add section below" (`wbsection`) inserts below the target
   section and shares the section-only preview contract; a blank Summary
   auto-infers the section-edit comment (`/* Heading */`); "Delete section"
-  removes the whole section; and the controls + Add section action also load
-  on a non-content classic page (`Help:`); **self-cleaning** (pages +
-  auto-created item).
+  removes the whole section; the controls + Add section action also load on
+  a non-content classic page (`Help:`); and the `{{#statement-row:}}` cache
+  purge flow adds then removes a claim on a scratch classic page's sitelinked
+  item and asserts the rendered row appears/disappears on the very next view
+  (no manual purge; the page stays parser-cacheable); **self-cleaning**
+  (pages + auto-created item).
 - **`tests/e2e/run_search_e2e.py`** — `Special:Search`'s **Items** section
   (EmbeddableContent): creates a scratch item whose label does not start
   with the search term, searches a mid-label fragment, and asserts the item

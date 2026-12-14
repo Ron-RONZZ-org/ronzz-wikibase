@@ -2961,10 +2961,13 @@ by re-vendoring the matching MW release.
   empty row invalidates it); `Hooks::purgeStatementRowDependents()` runs from
   `PageSaveComplete` + `WikibaseChangeNotification`, deferred with
   `DeferredUpdates::PRESEND` (the notification fires before the commit), and
-  `doPurge()`s the sitelinked classic page + invalidates `Item:Q`. The
-  function also marks the page uncacheable (`updateCacheExpiry(0)`) — the
-  parser cache was the stale layer on a claim removal. Verified on production
-  (add/remove ORCID on Q4524). See the
+  `doPurge()`s the sitelinked classic page + invalidates `Item:Q`, then
+  deletes the parser-cache entries explicitly (`ParserCache::deleteOptionsKey`)
+  because `page_touched` has 1-second granularity. Pages using the function
+  stay parser-cacheable (the earlier `updateCacheExpiry(0)` disable was
+  removed 2026-12-14 — it forced a full re-parse of every infobox page on
+  every view). Verified on production (add/remove ORCID on Q4524) and by
+  `run_section_actions_e2e.py`'s claim add/remove flow. See the
   `content-preview-and-infobox-rows.md` amendment.
 - **GeoGebra / Animations page toolbars** moved inline into the Vector 2022
   title bar and gained **Open in new tab** (GeoGebra player `full=1` sizes to
@@ -2984,6 +2987,6 @@ by re-vendoring the matching MW release.
   `AnimationCspTest` (CSP meta / shared policy), `ImageFactsRecordTest`
   (describes), and the CI E2E additions in
   `run_geogebra_namespace_e2e.py`, `run_animations_e2e.py`,
-  `run_imagefacts_e2e.py` / `run_pages_e2e.py`; the statement-row purge is
-  verified on deploy (add a property to a classic per-kind item and reload
-  its page).
+  `run_imagefacts_e2e.py` / `run_pages_e2e.py`; the statement-row cache purge
+  is covered in CI by `run_section_actions_e2e.py` (add/remove a claim on a
+  scratch classic page's item; the row must follow on the very next view).

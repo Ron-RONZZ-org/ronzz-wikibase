@@ -43,6 +43,9 @@ use Wikibase\Repo\WikibaseRepo;
  *
  * The item page is registered as a parser-cache dependency (the
  * `{{#source-access:}}` pattern), so editing the item re-renders the page.
+ * Pages using the function stay parser-cacheable: an entity save purges the
+ * sitelinked classic page after the commit and deletes its parser-cache entry
+ * explicitly (Hooks::purgeStatementRowForItemId).
  *
  * Returns WIKITEXT (not HTML): the row participates in the template's
  * normal parse.
@@ -94,12 +97,6 @@ final class StatementRow {
 		// purged when the property is added later. Registering only on the
 		// rendered branch left the page stale until a manual purge.
 		self::registerCacheDependency( $parser, $itemId );
-		// The row reflects LIVE entity data and the entity-change hooks fire
-		// around the save transaction; a view can otherwise serve a cached
-		// row (observed on a claim REMOVAL). Disable the parser cache for
-		// pages using {{#statement-row:}}; the classic infobox pages are
-		// low-traffic, and the purge hooks still invalidate the HTML/CDN cache.
-		$parser->getOutput()->updateCacheExpiry( 0 );
 
 		// OSM place rows: checked against the config property behind
 		// {{#osm-place:…}}, rendered by that same function.

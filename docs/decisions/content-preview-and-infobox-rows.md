@@ -202,10 +202,19 @@ invalidate the page until a manual purge.
   parse in the same request re-cache the OLD row. It `doPurge()`s the item's
   `wikibase`-sitelinked classic page (the infobox consumer) and invalidates
   the `Item:Q` title (the template dependency registered by `StatementRow`).
-- `StatementRow` also calls `ParserOutput::updateCacheExpiry( 0 )`: pages
-  using the function are uncacheable, because the parser cache (not the
-  entity lookup) was the stale layer on a claim REMOVAL. The classic infobox
-  pages are low-traffic; the purge hooks still invalidate the HTML/CDN cache.
-- Verified by the parse-level `run_e2e.py` statement-row test and on
+- **Parser cache stays enabled** (amendment 2026-12-14): the earlier
+  `ParserOutput::updateCacheExpiry( 0 )` fix disabled the parser cache for
+  every page using `{{#statement-row:}}` — every classic infobox page — so
+  every view re-parsed the whole page. The purge now deletes the parser-cache
+  entry explicitly (`ParserCache::deleteOptionsKey()` on both the classic
+  page and `Item:Q`) after the post-commit `doPurge()`. `doPurge()` /
+  `Title::invalidateCache()` only bumps `page_touched`, which has 1-second
+  granularity: an entry rendered in the same second as the touch has
+  `cache_time == touched`, and `CacheTime::expired()` (`cache_time < touched`)
+  keeps it fresh; the explicit delete is what makes the invalidation reliable
+  (the same pattern as `UpdateExternalEntityFlow::purgeClassicPage` and
+  `Action=imagefacts`).
+- Verified by the parse-level `run_e2e.py` statement-row test, the
+  `run_section_actions_e2e.py` claim add/remove cache-purge flow (CI), and on
   production (`Person:A. Miadonna`, Q4524): add ORCID → the row appears in
   0.42 s; remove → the row disappears in 0.38 s.
