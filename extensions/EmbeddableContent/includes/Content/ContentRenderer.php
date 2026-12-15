@@ -704,7 +704,9 @@ class ContentRenderer {
 		if ( $lawLabel !== '' ) {
 			$subpage = Attribution::lawSubpage( $law );
 			if ( $subpage !== null ) {
-				$url = SpecialPage::getTitleFor( 'Law', $subpage )->getLocalURL();
+				// Full URL: Sanitizer::removeSomeTags drops a relative href from
+				// the extra-tag <a> (no protocol) while keeping an absolute one.
+				$url = SpecialPage::getTitleFor( 'Law', $subpage )->getFullURL();
 				$lawHtml = '<a href="' . $this->sanitizer->escapeUrl( $url ) . '">'
 					. $this->sanitizer->escapeText( $lawLabel ) . '</a>';
 			} else {

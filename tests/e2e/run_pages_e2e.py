@@ -569,34 +569,33 @@ def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
     if redirect.get("labels", {}).get("en", {}).get("value") != item_redirect_title:
         raise FlowError(f"{redirect_qid} label is not the redirect page title: {redirect.get('labels')}")
 
-    # Wikibase's tracking category follows the parsed content's redirect
-    # state: present while the page is a redirect, removed once the page is
-    # rewritten as content (the title's stale page-table flag used to keep
-    # the category after the redirect was removed).
-    tracking_cat = "Category:" + (
-        int_message_text(op, api, "connected-redirect-category")
-        or "Redirects connected to a Wikibase item"
-    )
-    present = False
+    # Wikibase's connected-redirect tracking category follows the parsed
+    # content's redirect state: the fresh redirect page carries it (no other
+    # categories are authored on this scratch page), and it must disappear
+    # once the page is rewritten as content (the title's stale page-table
+    # flag used to keep it after the redirect was removed). Match generically
+    # on "has a category" / "has no category" so the localized category name
+    # (French CI stack vs English production) does not matter.
+    before_cats: list[str] = []
     for _ in range(10):
-        if tracking_cat in page_categories(op, api, item_redirect_title):
-            present = True
+        before_cats = page_categories(op, api, item_redirect_title)
+        if before_cats:
             break
         time.sleep(1)
-    if not present:
+    if not before_cats:
         raise FlowError(
-            f"{item_redirect_title} is missing {tracking_cat} while still a redirect")
+            f"{item_redirect_title} has no connected-redirect tracking category while still a redirect")
     edit(item_redirect_title, "Rewritten as a content page.")
-    absent = False
+    after_cats: list[str] = []
     for _ in range(10):
-        if tracking_cat not in page_categories(op, api, item_redirect_title):
-            absent = True
+        after_cats = page_categories(op, api, item_redirect_title)
+        if not after_cats:
             break
         time.sleep(1)
-    if not absent:
+    if after_cats:
         raise FlowError(
-            f"{item_redirect_title} kept {tracking_cat} after ceasing to be a redirect")
-    print("[ok] connected-redirect tracking category removed after redirect -> content")
+            f"{item_redirect_title} kept tracking category {after_cats} after ceasing to be a redirect")
+    print(f"[ok] connected-redirect tracking category removed after redirect -> content ({before_cats})")
 
     alias_title = f"Page-flow E2E alias redirect {stamp}"
     edit(alias_title, f"#ALIASREDIRECT [[{target_title}]]")
@@ -1789,20 +1788,6 @@ def page_exists(op, api: str, title: str) -> bool:
     r = api_call(op, api, {"action": "query", "titles": title, "format": "json"})
     pages = list(r.get("query", {}).get("pages", {}).values())
     return bool(pages) and "missing" not in pages[0]
-
-
-def int_message_text(op, api: str, key: str) -> str:
-    """The content-language text of a MediaWiki interface message via
-    {{int:<key>}} (works on the French CI dev stack and the English prod)."""
-    r = api_call(op, api, {
-        "action": "parse", "text": "{{int:" + key + "}}",
-        "contentmodel": "wikitext", "prop": "text", "format": "json",
-    })
-    raw = r.get("parse", {}).get("text", {}).get("*", "")
-    m = re.search(r"<p>(.*?)</p>", raw, re.S)
-    text = m.group(1) if m else raw
-    text = re.sub(r"<[^>]+>", "", text)
-    return html.unescape(text).strip()
 
 
 def page_categories(op, api: str, title: str) -> list[str]:
