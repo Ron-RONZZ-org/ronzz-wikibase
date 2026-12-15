@@ -6,11 +6,12 @@ name: CI
 # `unit` and `integration` checks, so they must be reported on EVERY PR.
 #
 # Docs-only PRs (markdown + the licence + the sync-managed wiki_pages/) must
-# not spin up the 16 GB wikibase-docker stack. The `integration` job still
-# starts (a required check cannot be skipped — a skipped job is not a
-# success), but its first step diffs the PR against its base and every heavy
-# step is gated behind that path check. A docs-only PR therefore runs the
-# ~1-minute unit job and a ~20-second no-op integration job.
+# not build the test image/run unit tests or spin up the 16 GB
+# wikibase-docker stack. Both required jobs still start (a required check
+# cannot be skipped — a skipped job is not a success), but each job's first
+# step diffs the PR against its base and every heavy step is gated behind
+# that path check. A docs-only PR therefore reports both checks as quick
+# no-ops (seconds) instead of a ~1-minute unit job + no-op integration.
 on:
   pull_request:
   workflow_dispatch:
@@ -27,11 +28,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect code changes
+        id: changes
+        run: |
+          set -euo pipefail
+          # Manual dispatch has no base ref: always run the full suite.
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
+            | grep -qvE '\.md$|^LICENSE$|^wiki_pages/'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build test image
+        if: steps.changes.outputs.code == 'true'
         run: docker build -f Dockerfile.test -t ronzz-wikibase-test .
 
       - name: Cache composer deps
+        if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: vendor
@@ -40,6 +62,7 @@ jobs:
             composer-
 
       - name: Install dev dependencies
+        if: steps.changes.outputs.code == 'true'
         # GIT_CONFIG_COUNT: the floating composer:2 image's git enforces the
         # safe.directory ownership check on the mounted repo (runner-owned
         # files vs container root) and `git config --global` itself is
@@ -50,6 +73,7 @@ jobs:
             ronzz-wikibase-test composer install --no-interaction --prefer-dist
 
       - name: PHP lint (job class + queue backfill)
+        if: steps.changes.outputs.code == 'true'
         run: |
           docker run --rm -v "$PWD":/app -w /app ronzz-wikibase-test \
             php -l extensions/EmbeddableContent/includes/Jobs/ExtractPdfTextJob.php
@@ -57,15 +81,19 @@ jobs:
             php -l extensions/EmbeddableContent/maintenance/enqueuePdfExtractions.php
 
       - name: PHPUnit (52 unit tests)
+        if: steps.changes.outputs.code == 'true'
         run: docker run --rm -v "$PWD":/app -w /app ronzz-wikibase-test vendor/bin/phpunit
 
       - name: Seed unit tests
+        if: steps.changes.outputs.code == 'true'
         run: python3 -m unittest discover -s seed/tests
 
       - name: Tools unit tests
+        if: steps.changes.outputs.code == 'true'
         run: python3 -m unittest discover -s tools/tests
 
       - name: Seed dry-run (offline plan)
+        if: steps.changes.outputs.code == 'true'
         run: python3 -m seed.seed_instance --dry-run
 
   # Integration layer: real MediaWiki+Wikibase, seed + D1 importers + E2E/XSS.
