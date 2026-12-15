@@ -57,7 +57,11 @@ Alternatives considered:
   stop seeing stale bytes.
 - A purge cannot evict a browser that already cached the bare URL for its own
   TTL — versioned URLs (or a hard reload) remain the way to guarantee freshness.
-- The extension is a no-op until the token is installed; the runbook and the
-  deployment page record that state.
+- The token was installed on 2026-12-15 (account token `ronzz-wikibase-purge`,
+  scoped to Zone → Cache Purge only, created via the account-token API from
+  the workstation full-access token) and the one-off purge of
+  `File:Cantons-experimental-setup.svg` was verified (`cf-cache-status: MISS`
+  → `HIT`; body sha1 matches `imageinfo.sha1`). The runbook and deployment
+  page record the provisioning.
 - If the token cannot be provisioned, the documented fallback is a Cloudflare
   cache rule bypassing `/images/` (correctness over CDN efficiency).
