@@ -329,29 +329,44 @@ def assert_edit_parity(html: str) -> None:
 
 
 def scope_expansion_flow(op, api: str, base: str, keep: bool) -> None:
-    """The per-section controls + Add section action load on a non-content
-    classic page (Help:), which the pre-change code excluded."""
+    """The per-section controls + Add section action + page-level toolbar
+    load on non-content classic pages (Help:, User:)."""
     stamp = int(time.time())
-    title = f"Help:Section actions E2E {stamp}"
+    help_title = f"Help:Section actions E2E {stamp}"
+    user_title = f"User:Section actions E2E {stamp}"
+    titles = [help_title, user_title]
     try:
-        create_page(op, api, title, "Lead.\n\n== Alpha ==\n\nA.")
-        html = page_get(op, base, rendered_path(title))
+        create_page(op, api, help_title, "Lead.\n\n== Alpha ==\n\nA.")
+        html = page_get(op, base, rendered_path(help_title))
         if "wbReferenceSnippet" not in html:
             raise FlowError("section controls did not load on a Help: (non-content) page")
         if "ext.embeddableContent.sectionactions" not in html:
             raise FlowError("the section-actions module was not queued on a Help: page")
         if "action=appendsection" not in html:
             raise FlowError("the 'Add section' page action is missing on a Help: page")
-        print("[ok] section controls + Add section action load on a non-content classic page (Help:)")
+        if "ext.embeddableContent.contentpagetoolbar" not in html or "wbCitePage" not in html:
+            raise FlowError("the page-level mention/citation toolbar was not queued on a Help: page")
+
+        create_page(op, api, user_title, "Lead.\n\n== Beta ==\n\nB.")
+        user_html = page_get(op, base, rendered_path(user_title))
+        if "ext.embeddableContent.sectionactions" not in user_html:
+            raise FlowError("the section-actions module was not queued on a User: page")
+        if "ext.embeddableContent.contentpagetoolbar" not in user_html or "wbCitePage" not in user_html:
+            raise FlowError("the page-level mention/citation toolbar was not queued on a User: page")
+        snippet = js_config_string(user_html, "wbReferenceSnippet")
+        if snippet != f"[[{user_title}]]":
+            raise FlowError(f"User: page copied {snippet!r}, expected [[{user_title}]]")
+        print("[ok] section controls + page-level toolbar load on Help: and User: pages")
     finally:
         if keep:
-            print(f"[keep] leaving scratch page {title}")
+            print(f"[keep] leaving scratch pages {titles}")
         else:
-            try:
-                delete_page(op, api, title)
-                print(f"[ok] cleanup: {title} deleted")
-            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
-                print(f"[warn] cleanup of {title} failed: {exc}")
+            for title in titles:
+                try:
+                    delete_page(op, api, title)
+                    print(f"[ok] cleanup: {title} deleted")
+                except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                    print(f"[warn] cleanup of {title} failed: {exc}")
 
 
 def js_config_string(html: str, key: str) -> str | None:

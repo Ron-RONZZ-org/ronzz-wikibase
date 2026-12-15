@@ -6,9 +6,9 @@ namespace EmbeddableContent\ParserFunctions;
 
 use DataValues\MonolingualTextValue;
 use DataValues\StringValue;
+use EmbeddableContent\Content\Attribution;
 use EmbeddableContent\Content\ContentWikitext;
 use EmbeddableContent\Content\PayloadCodec;
-use EmbeddableContent\Content\ProvenanceWikitext;
 use EmbeddableContent\EmbeddableContentConfig;
 use MediaWiki\Parser\Parser;
 use Wikibase\DataModel\Entity\EntityId;
@@ -139,10 +139,27 @@ final class ContentPayload {
 			if ( $originalText === '' ) {
 				return self::emptyResult();
 			}
-			$wikitext = ContentWikitext::quotation(
-				$originalText,
-				$isLaw ? '' : self::quotationAttribution( $entity, $config, $parser )
-			);
+			$lawAttribution = '';
+			if ( $isLaw ) {
+				$law = Attribution::law(
+					$entity,
+					$config,
+					WikibaseRepo::getEntityLookup(),
+					static function ( string $key, ...$args ): string {
+						return wfMessage( $key, ...$args )->inContentLanguage()->text();
+					}
+				);
+				$lawAttribution = Attribution::lawWikitext( $law );
+				if ( $law['parentId'] !== null ) {
+					self::registerEntityDependency( $parser, $law['parentId'] );
+				}
+				$wikitext = ContentWikitext::quotation( $originalText );
+			} else {
+				$wikitext = ContentWikitext::quotation(
+					$originalText,
+					self::quotationAttribution( $entity, $config, $parser )
+				);
+			}
 			// The requested translation languages: the explicit arguments,
 			// or — for a law with no arguments — every stored translation.
 			$requested = $isLaw && $languages === [] ? array_keys( $translations ) : $languages;
@@ -156,6 +173,11 @@ final class ContentPayload {
 					];
 				}
 				$wikitext .= "\n\n" . ContentWikitext::quotationTranslations( $blocks );
+			}
+			// A legal provision's attribution line follows the clause and all
+			// translations (the quotation attribution stays before them).
+			if ( $isLaw && $lawAttribution !== '' ) {
+				$wikitext .= "\n\n" . $lawAttribution;
 			}
 		} else {
 			$text = self::stringPayload( $entity, $payloadProperty );
@@ -411,18 +433,11 @@ final class ContentPayload {
 		EmbeddableContentConfig $config,
 		Parser $parser
 	): string {
-		$provenance = $config->provenancePropertyIds();
-		$lookup = WikibaseRepo::getEntityLookup();
-
-		$authorProperty = $provenance['attributedTo'] ?? null;
-		$authors = ProvenanceWikitext::authorLabels( $item, $authorProperty, $lookup );
-		self::registerEntityDependencies( $parser, ProvenanceWikitext::entityIds( $item, $authorProperty ) );
-
-		$sourceProperty = $provenance['source'] ?? null;
-		$sources = ProvenanceWikitext::sourceWikitexts( $item, $sourceProperty, $lookup );
-		self::registerEntityDependencies( $parser, ProvenanceWikitext::entityIds( $item, $sourceProperty ) );
-
-		return ContentWikitext::quotationAttribution( $authors, $sources );
+		self::registerEntityDependencies(
+			$parser,
+			Attribution::quotationDependencyIds( $item, $config )
+		);
+		return Attribution::quotationWikitext( $item, $config, WikibaseRepo::getEntityLookup() );
 	}
 
 	/**

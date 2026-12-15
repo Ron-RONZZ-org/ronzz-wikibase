@@ -215,7 +215,7 @@
 				e.preventDefault();
 				copyText( text );
 			} );
-		if ( capitalizedText ) {
+		if ( capitalizedText && mw.embeddableContent && mw.embeddableContent.mentionContext ) {
 			mw.embeddableContent.mentionContext.attach( $button, {
 				plain: function () { return text; },
 				capitalized: function () { return capitalizedText; },

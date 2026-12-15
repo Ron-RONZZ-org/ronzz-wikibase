@@ -6,6 +6,7 @@ namespace EmbeddableContent\Content;
 
 use EmbeddableContent\EmbeddableContentConfig;
 use MediaWiki\Context\IContextSource;
+use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 use Wikimedia\ObjectCache\BagOStuff;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -189,7 +190,8 @@ class ContentRenderer {
 			// parsed HTML through the sanitizer untouched.
 			$richParts = [];
 			// Legal provisions share the quotation preview (original + one
-			// reader-language translation) but carry NO attribution line.
+			// reader-language translation) and now carry their article+law
+			// attribution line.
 			$isQuotationPreview = $preview && ( $kind === 'quotation' || $kind === 'law' );
 			if ( $isQuotationPreview ) {
 				$html = $this->renderQuotationPreview(
@@ -197,7 +199,9 @@ class ContentRenderer {
 					$payload,
 					$lang,
 					$richParts,
-					$kind !== 'law'
+					$kind === 'law'
+						? $this->lawAttributionWikitext( $item )
+						: $this->quotationAttributionWikitext( $item )
 				);
 			} elseif ( $multi ) {
 				$fragments = [];
@@ -209,7 +213,7 @@ class ContentRenderer {
 				$html = $this->renderKind( $kind, $item, $payload, $negotiated, $richParts );
 			}
 			if ( !$isQuotationPreview ) {
-				$html = $this->attachProvenance( $html, $item, $negotiated );
+				$html = $this->attachProvenance( $html, $item, $negotiated, $kind );
 			}
 			// Re-pass through MediaWiki's tag sanitizer (defense in depth,
 			// issue #6 §1.7). MW 1.46 removed removeHTMLtags; removeSomeTags
@@ -431,16 +435,14 @@ class ContentRenderer {
 	 *
 	 * @param array<string,string> $payload language => decoded text, base first
 	 * @param array<string,RichTextResult> &$richParts
-	 * @param bool $withAttribution append the `-author, ''source''` line (a
-	 *  legal provision carries none — its `part of` parent, not a person, is
-	 *  the context)
+	 * @param string $attribution the attribution wikitext line to append
 	 */
 	private function renderQuotationPreview(
 		Item $item,
 		array $payload,
 		?string $targetLang,
 		array &$richParts,
-		bool $withAttribution = true
+		string $attribution = ''
 	): string {
 		if ( $payload === [] ) {
 			return '';
@@ -458,11 +460,8 @@ class ContentRenderer {
 			$wikitext .= "\n\n'''" . $header . "'''\n\n" . $payload[$targetLang];
 		}
 
-		if ( $withAttribution ) {
-			$attribution = $this->quotationAttributionWikitext( $item );
-			if ( $attribution !== '' ) {
-				$wikitext .= "\n\n" . $attribution;
-			}
+		if ( $attribution !== '' ) {
+			$wikitext .= "\n\n" . $attribution;
 		}
 
 		return $this->quoteRenderer->wrapHtml(
@@ -476,18 +475,22 @@ class ContentRenderer {
 	 * same assembly as `{{#content:}}`), or '' when the item carries neither.
 	 */
 	private function quotationAttributionWikitext( Item $item ): string {
-		$provenance = $this->config->provenancePropertyIds();
-		$authors = ProvenanceWikitext::authorLabels(
+		return Attribution::quotationWikitext( $item, $this->config, $this->entityLookup );
+	}
+
+	/**
+	 * The law attribution wikitext line (`-Article 4, ''[[Special:Law/…|Law]]''`).
+	 */
+	private function lawAttributionWikitext( Item $item ): string {
+		$law = Attribution::law(
 			$item,
-			$provenance['attributedTo'] ?? null,
-			$this->entityLookup
+			$this->config,
+			$this->entityLookup,
+			static function ( string $key, ...$args ): string {
+				return wfMessage( $key, ...$args )->inContentLanguage()->text();
+			}
 		);
-		$sources = ProvenanceWikitext::sourceWikitexts(
-			$item,
-			$provenance['source'] ?? null,
-			$this->entityLookup
-		);
-		return ContentWikitext::quotationAttribution( $authors, $sources );
+		return Attribution::lawWikitext( $law );
 	}
 
 	/**
@@ -617,9 +620,15 @@ class ContentRenderer {
 	/**
 	 * Appends the provenance footer (attributed to / source / date / URL).
 	 */
-	private function attachProvenance( string $html, Item $item, string $lang ): string {
+	private function attachProvenance( string $html, Item $item, string $lang, string $kind = '' ): string {
 		$provenance = $this->config->provenancePropertyIds();
 		$parts = [];
+		if ( $kind === 'law' ) {
+			$lawPart = $this->lawFooterPart( $item );
+			if ( $lawPart !== null ) {
+				$parts[] = $lawPart;
+			}
+		}
 		$authors = [];
 		$sources = [];
 		$url = null;
@@ -670,6 +679,47 @@ class ContentRenderer {
 			return $html;
 		}
 		return $html . '<footer class="wb-embed-footer">' . implode( ' · ', $parts ) . '</footer>';
+	}
+
+	/**
+	 * The law source footer part for a provision's external embed:
+	 * `<span class="wb-embed-source wb-embed-law-source">Article 4,
+	 * <a href="…">Law label</a></span>`.
+	 */
+	private function lawFooterPart( Item $item ): ?string {
+		$law = Attribution::law(
+			$item,
+			$this->config,
+			$this->entityLookup,
+			static function ( string $key, ...$args ): string {
+				return wfMessage( $key, ...$args )->inContentLanguage()->text();
+			}
+		);
+		$article = trim( (string)( $law['article'] ?? '' ) );
+		$lawLabel = trim( (string)( $law['law'] ?? '' ) );
+		if ( $article === '' && $lawLabel === '' ) {
+			return null;
+		}
+		$lawHtml = '';
+		if ( $lawLabel !== '' ) {
+			$subpage = Attribution::lawSubpage( $law );
+			if ( $subpage !== null ) {
+				$url = SpecialPage::getTitleFor( 'Law', $subpage )->getLocalURL();
+				$lawHtml = '<a href="' . $this->sanitizer->escapeUrl( $url ) . '">'
+					. $this->sanitizer->escapeText( $lawLabel ) . '</a>';
+			} else {
+				$lawHtml = $this->sanitizer->escapeText( $lawLabel );
+			}
+		}
+		$inner = '';
+		if ( $article !== '' ) {
+			$inner .= $this->sanitizer->escapeText( $article );
+		}
+		if ( $article !== '' && $lawHtml !== '' ) {
+			$inner .= ', ';
+		}
+		$inner .= $lawHtml;
+		return '<span class="wb-embed-source wb-embed-law-source">' . $inner . '</span>';
 	}
 
 	/**

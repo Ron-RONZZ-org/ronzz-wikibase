@@ -6,12 +6,14 @@ declare( strict_types = 1 );
 use DataValues\MonolingualTextValue;
 use DataValues\StringValue;
 use EmbeddableContent\Content\PayloadCodec;
+use EmbeddableContent\Flow\StatementGuidAssigner;
 use EmbeddableContent\PropertyIdFactory;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
+use Wikibase\DataModel\Services\Statement\GuidGenerator;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 use Wikibase\DataModel\Statement\Statement;
 use Wikibase\DataModel\Statement\StatementList;
@@ -109,6 +111,7 @@ class RefreshLawProvisionItems extends Maintenance {
 					new StringValue( $url )
 				) ) );
 			}
+			StatementGuidAssigner::ensureGuids( $item, new GuidGenerator() );
 			WikibaseRepo::getEntityStore()->saveEntity(
 				$item,
 				'law corpus: refresh provision text',

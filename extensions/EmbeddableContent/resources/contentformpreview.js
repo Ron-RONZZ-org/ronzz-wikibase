@@ -336,58 +336,13 @@
 		} );
 	}
 
-	function renderProvenance( $el, authors, sources, asLinks ) {
-		$el.empty();
-		if ( authors.length === 0 && sources.length === 0 ) {
-			$el.prop( 'hidden', true );
-			return;
-		}
-		$el.prop( 'hidden', false );
-		if ( KIND === 'quotation' ) {
-			// The real quotation attribution: `-Author, ''Source''`.
-			$el.append( document.createTextNode( '-' ) );
-			if ( authors.length ) {
-				$el.append( document.createTextNode( authors.join( ', ' ) ) );
-			}
-			if ( sources.length ) {
-				if ( authors.length ) {
-					$el.append( document.createTextNode( ', ' ) );
-				}
-				sources.forEach( function ( source, index ) {
-					if ( index > 0 ) {
-						$el.append( document.createTextNode( ', ' ) );
-					}
-					var span = document.createElement( 'span' );
-					span.className = 'wb-form-preview-source';
-					if ( source instanceof Node ) {
-						span.appendChild( source );
-					} else {
-						span.textContent = source;
-					}
-					$el.append( span );
-				} );
-			}
-			return;
-		}
-		// Math/code: the embed's footer shape.
-		var footer = document.createElement( 'footer' );
-		footer.className = 'wb-embed-footer';
-		if ( authors.length ) {
-			var cite = document.createElement( 'cite' );
-			cite.className = 'wb-embed-author';
-			cite.textContent = authors.join( ', ' );
-			footer.appendChild( cite );
-		}
-		if ( sources.length ) {
-			if ( authors.length ) {
-				footer.appendChild( document.createTextNode( ' · ' ) );
-			}
-			var sourceSpan = document.createElement( 'span' );
-			sourceSpan.className = 'wb-embed-source';
-			sourceSpan.textContent = sources.join( ', ' );
-			footer.appendChild( sourceSpan );
-		}
-		$el.append( footer );
+	function renderProvenance( $el, authors, sources ) {
+		mw.embeddableContent.attribution.renderProvenance(
+			$el,
+			authors,
+			sources,
+			KIND === 'quotation'
+		);
 	}
 
 	function refreshProvenance( $el, el ) {
@@ -400,7 +355,7 @@
 			}
 			var authors = authorNodes( authorIds, info );
 			var sources = sourceNodes( sourceIds, info, KIND === 'quotation' );
-			renderProvenance( $el, authors, sources, KIND === 'quotation' );
+			renderProvenance( $el, authors, sources );
 		} );
 	}
 

@@ -3,6 +3,7 @@
 
 declare( strict_types = 1 );
 
+use EmbeddableContent\Flow\StatementGuidAssigner;
 use EmbeddableContent\PropertyIdFactory;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\MediaWikiServices;
@@ -10,6 +11,7 @@ use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
+use Wikibase\DataModel\Services\Statement\GuidGenerator;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 use Wikibase\DataModel\Statement\Statement;
 use Wikibase\Repo\WikibaseRepo;
@@ -84,11 +86,18 @@ class CreateLawCourtItems extends Maintenance {
 				)
 			) );
 			try {
-				$revision = WikibaseRepo::getEntityStore()->saveEntity(
+				$store = WikibaseRepo::getEntityStore();
+				// First save assigns the entity id; then generate statement
+				// GUIDs and persist them (the entity-page client matches
+				// statements by GUID — GUID-less rows render as empty edit
+				// boxes for logged-in users).
+				$store->saveEntity( $item, 'law corpus: create court item', $user, EDIT_NEW );
+				StatementGuidAssigner::ensureGuids( $item, new GuidGenerator() );
+				$revision = $store->saveEntity(
 					$item,
 					'law corpus: create court item',
 					$user,
-					EDIT_NEW
+					EDIT_UPDATE
 				);
 			} catch ( \Throwable $e ) {
 				$this->error( "FAILED $label: " . $e->getMessage() );

@@ -626,6 +626,15 @@
 				"mobile"
 			]
 		},
+		"ext.embeddableContent.attribution": {
+			"scripts": [
+				"attribution.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.embeddableContent.contentformpreview": {
 			"scripts": [
 				"contentformpreview.js"
@@ -634,6 +643,7 @@
 				"embed.css"
 			],
 			"dependencies": [
+				"ext.embeddableContent.attribution",
 				"ext.embeddableContent.embed",
 				"ext.embeddableContent.inlinekatex",
 				"ext.embeddableContent.katex",
@@ -1136,6 +1146,7 @@
 			"dependencies": [
 				"mediawiki.notification",
 				"mediawiki.util",
+				"ext.embeddableContent.mentioncontext",
 				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [

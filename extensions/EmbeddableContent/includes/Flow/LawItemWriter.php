@@ -15,6 +15,7 @@ use MediaWiki\User\UserIdentity;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
+use Wikibase\DataModel\Services\Statement\GuidGenerator;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 use Wikibase\DataModel\Statement\Statement;
 use Wikibase\Repo\WikibaseRepo;
@@ -250,6 +251,7 @@ final class LawItemWriter {
 		$entity->getStatements()->addStatement(
 			$this->statement( $property, new StringValue( $lawKey ) )
 		);
+		StatementGuidAssigner::ensureGuids( $entity, new GuidGenerator() );
 		WikibaseRepo::getEntityStore()->saveEntity(
 			$entity,
 			'law corpus: add legal identifier',
@@ -295,6 +297,7 @@ final class LawItemWriter {
 		$entity->getStatements()->addStatement(
 			$this->statement( $property, new StringValue( $lawKey ) )
 		);
+		StatementGuidAssigner::ensureGuids( $entity, new GuidGenerator() );
 		WikibaseRepo::getEntityStore()->saveEntity(
 			$entity,
 			'law corpus: add legislation number',
@@ -360,7 +363,14 @@ final class LawItemWriter {
 
 	private function save( Item $item, string $summary, UserIdentity $user ): ?string {
 		try {
-			$revision = WikibaseRepo::getEntityStore()->saveEntity( $item, $summary, $user, EDIT_NEW );
+			$store = WikibaseRepo::getEntityStore();
+			// The first save assigns the entity id; statement GUIDs are
+			// generated from it, then persisted (the entity-page client
+			// matches statements to the DOM by GUID — a GUID-less statement
+			// renders as an empty edit-mode row for logged-in users).
+			$store->saveEntity( $item, $summary, $user, EDIT_NEW );
+			StatementGuidAssigner::ensureGuids( $item, new GuidGenerator() );
+			$revision = $store->saveEntity( $item, $summary, $user, EDIT_UPDATE );
 		} catch ( \Throwable $e ) {
 			return null;
 		}

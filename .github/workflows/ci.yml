@@ -361,6 +361,22 @@ jobs:
             printf "<FilesMatch \"\\.ggb$\">\n\tHeader set Access-Control-Allow-Origin \"*\"\n\tHeader set Cross-Origin-Resource-Policy \"cross-origin\"\n</FilesMatch>\n" > /etc/apache2/conf-enabled/zz-geogebra-cors.conf
             cat /etc/apache2/conf-enabled/zz-geogebra-cors.conf'
 
+      # The Wikibase extension patch lives in the ronzz.ORG fork
+      # (canonical: forgejo.ronzz.org/ronzz-org/mediawiki-extensions-Wikibase,
+      # branch ronzz/patches; GitHub mirror for CI). It fixes the
+      # connected-redirect tracking category using the parsed content's
+      # redirect state; apply the two patched files to the stock WBS image
+      # so the redirect-category E2E exercises the production behaviour.
+      - name: Apply Wikibase fork patch (redirect tracking category)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          FORK_COMMIT=e7275dfdeb9961f309487d88db9cf7a1b485ad27
+          base="https://raw.githubusercontent.com/Ron-RONZZ-org/mediawiki-extensions-Wikibase/$FORK_COMMIT"
+          curl -fsSL "$base/client/includes/ParserOutput/ClientParserOutputDataUpdater.php" -o /tmp/ClientParserOutputDataUpdater.php
+          curl -fsSL "$base/client/includes/Hooks/ParserOutputUpdateHookHandler.php" -o /tmp/ParserOutputUpdateHookHandler.php
+          $COMPOSE cp /tmp/ClientParserOutputDataUpdater.php wikibase:/var/www/html/extensions/Wikibase/client/includes/ParserOutput/ClientParserOutputDataUpdater.php
+          $COMPOSE cp /tmp/ParserOutputUpdateHookHandler.php wikibase:/var/www/html/extensions/Wikibase/client/includes/Hooks/ParserOutputUpdateHookHandler.php
+
       - name: Restart the wiki to load the emitted config map
         if: steps.changes.outputs.code == 'true'
         run: |

@@ -625,13 +625,41 @@ by re-vendoring the matching MW release.
   accepts `config->lawClass()`, `extractPayload()` reads the quotation payload
   property + the `translation` property (so `lang=fr|eo|all` work as for
   quotations), `renderKind()` renders through the quotation blockquote path,
-  and `preview=1` uses the quotation preview minus the attribution line (a
-  provision carries no author/source). Consequence: the classic-page toolbar
-  gadget's `action=embed` probe succeeds on a provision's `Source:` page, so
-  its **"Copy embed code"** button (internal `{{#content:Q}}` + external
-  iframe) renders alongside "Copy internal citation"/"Copy internal mention".
-  A `legislation` item itself stays non-embeddable (no payload). No
+  and `preview=1` uses the quotation preview plus the article + parent-law
+  attribution line (since Dec 2026; see below). Consequence: the classic-page
+  toolbar gadget's `action=embed` probe succeeds on a provision's `Source:`
+  page, so its **"Copy embed code"** button (internal `{{#content:Q}}` +
+  external iframe) renders alongside "Copy internal citation"/"Copy internal
+  mention". A `legislation` item itself stays non-embeddable (no payload). No
   vocabulary/config change.
+- **Dec 2026 law-item UX + shared attribution + page toolbars + Wikibase fork
+  (ADRs `docs/decisions/law-item-page-and-embed.md` and
+  `wikibase-fork.md`)**: (a) **GUID-less law statements fixed** — the law
+  corpus writers (`LawItemWriter`, `createLawCourtItems.php`,
+  `refreshLawProvisionItems.php`) now call `StatementGuidAssigner::ensureGuids()`
+  (save-twice on create), and existing claims are backfilled with
+  `maintenance/assignStatementGuids.php`; (b) `Hooks::contentKindForItem()`
+  recognizes `config->lawClass()`, so law items get the Item-page preview;
+  (c) **shared attribution** — new `Content/Attribution.php` resolves quotation
+  provenance once for `ContentPayload` and `ContentRenderer`, and resolves a
+  law provision to `-Article N, ''[[Special:Law/<law_key>/<ref>|Law label]]''`
+  (article label from `reference code`, parent from `part of`); the line is
+  appended to `{{#content:}}` (after translations), the preview, and the
+  external embed footer (`wb-embed-law-source`); the client-side attribution
+  DOM is shared via `ext.embeddableContent.attribution`; (d) **section
+  controls**: `ext.embeddableContent.sectionactions` depends on
+  `ext.embeddableContent.mentioncontext` (without it the right-click
+  `mentionContext.attach()` threw on pages not loading `mentioncontext`, so
+  `User:`/`Help:` had no controls), and the page-level inline toolbar
+  (`contentpagetoolbar.js`: mention/citation/print) now loads on every classic
+  article page (including `User:` and `Help:`), with `wbPrintToolbar` using
+  the inline `content` surface; (e) **redirect tracking category** fixed in the
+  narrow upstreamable Wikibase echo fork (Forgejo canonical
+  `ronzz-org/mediawiki-extensions-Wikibase`, branch `ronzz/patches`, GitHub
+  mirror for CI): `updateTrackingCategories()` checks `$content->isRedirect()`
+  instead of the stale `$title->isRedirect()`; CI applies the two patched files
+  to the dev stack; existing stale category rows repaired with
+  `refreshLinks --category="Redirects connected to a Wikibase item"`.
 - **Law corpus v2 — constitutional bloc, CONSTIT, CASS, JADE (ADR
   `docs/decisions/law-corpus-v2.md`)**: `LawSourceParser` is the source
   boundary (LegiParser, ConstitParser, CassParser, JadeParser) and
@@ -1443,7 +1471,10 @@ by re-vendoring the matching MW release.
   assigns GUIDs inline (item id known). `maintenance/assignStatementGuids.php`
   backfills existing GUID-less claims (idempotent, `--dry-run`/`--verify`).
   E2E regression net: every flow-created item's claims must carry ids
-  (`assert_claim_ids` in `run_pages_e2e.py`).
+  (`assert_claim_ids` in `run_pages_e2e.py`). The law-corpus writers
+  (`LawItemWriter`, the court/provision maintenance scripts) missed the helper
+  and were fixed 2026-12-15 (`Q4951` had five GUID-less claims; see
+  `docs/decisions/law-item-page-and-embed.md`).
 - **Duplication guard on the Add* flows (ADR
   `docs/decisions/duplicate-guard.md`)**: an existing item carrying an
   identical authority external id (Wikidata/OpenAlex/ORCID/DOI/ISBN/VIAF/

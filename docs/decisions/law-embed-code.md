@@ -39,8 +39,10 @@ and that render clause text are the legal **provisions** created through
   for a quotation);
 - `renderKind()` renders through the quotation (rich-wikitext blockquote) path;
 - `preview=1` uses the quotation preview (original + reader-language
-  translation) but **omits** the `-author, ''source''` attribution line — a
-  provision carries no author/source attribution.
+  translation) and (since Dec 2026) the article + parent-law attribution line
+  shared with `{{#content:}}` and the external embed footer (`wb-embed-law-source`),
+  via `Content/Attribution.php` — the same quotation attribution join used by
+  quotations.
 
 With the probe succeeding, the toolbar gadget renders "Copy embed code"
 (internal `{{#content:Q…}}` and the external `Special:Embed` iframe flavour)

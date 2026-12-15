@@ -1081,20 +1081,18 @@ class Hooks {
 			return;
 		}
 
-		// Every other classic article page (Main, Help, Cheatsheet,
+		// Every other classic article page (Main, Help, User, Cheatsheet,
 		// HowItWorks, Forum, RonzzIT, …) — the per-section controls, plus the
-		// page-level "Copy internal mention"/"Copy citation" toolbar on
-		// content pages. Entity pages (Item:/Property:), Special pages,
-		// File: pages, the technical namespaces and talk pages are excluded;
-		// the per-kind classic namespaces are handled above.
+		// page-level "Copy internal mention"/"Copy citation" toolbar. Entity
+		// pages (Item:/Property:), Special pages, File: pages, the technical
+		// namespaces and talk pages are excluded; the per-kind classic
+		// namespaces are handled above.
 		if ( self::isClassicArticleTitle( $title ) ) {
 			self::wireSectionControls( $out, $title );
-			if ( $title->isContentPage() ) {
-				// The "Copy citation" action cites the PAGE itself (title +
-				// canonical URL + last-revision date) — NOT a sitelinked item.
-				$out->addJsConfigVars( 'wbCitePage', $title->getPrefixedText() );
-				$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
-			}
+			// The "Copy citation" action cites the PAGE itself (title +
+			// canonical URL + last-revision date) — NOT a sitelinked item.
+			$out->addJsConfigVars( 'wbCitePage', $title->getPrefixedText() );
+			$out->addModules( 'ext.embeddableContent.contentpagetoolbar' );
 			return;
 		}
 
@@ -1395,14 +1393,13 @@ class Hooks {
 			$out->addJsConfigVars( 'wbPrintArchive', $archive );
 		}
 		$out->addJsConfigVars( 'wbPrintTitle', $printTitle );
-		// The classic per-kind namespaces (Source:/Person:/…) ARE content
-		// namespaces but carry the block `.wb-embed-toolbar` row, not the
-		// inline content-page toolbar — exclude them from the 'content'
-		// surface.
-		$contentPage = ( $title->isContentPage()
+		// Every classic article page (Main, Help, User, Cheatsheet, …) carries
+		// the inline `.wb-content-page-toolbar` row, so Download joins it
+		// there. The classic per-kind namespaces (Source:/Person:/…) are the
+		// exception: they carry the block `.wb-embed-toolbar` row. Template:
+		// pages share the inline row too (the "Copy embed code" button).
+		$contentPage = ( self::isClassicArticleTitle( $title )
 			&& !self::isClassicEntityNamespace( $title->getNamespace() ) )
-			// Template: pages share the inline `.wb-content-page-toolbar` row
-			// (the "Copy embed code" button), so Download joins it there.
 			|| $title->getNamespace() === NS_TEMPLATE;
 		$out->addJsConfigVars( 'wbPrintToolbar', $contentPage ? 'content' : 'embed' );
 		$out->addModules( 'ext.embeddableContent.print' );
@@ -2192,9 +2189,9 @@ class Hooks {
 	 * @return array{url:string,messageKey:string}|null
 	 */
 	/**
-	 * The content kind (quotation | math | code) an item is classified
-	 * under, or null when it is not a content item. Used to decide whether
-	 * the Item page renders the embedded-content preview.
+	 * The content kind (quotation | math | code | law) an item is
+	 * classified under, or null when it is not an embeddable content item.
+	 * Used to decide whether the Item page renders the preview.
 	 */
 	private static function contentKindForItem( string $itemId ): ?string {
 		try {
@@ -2213,6 +2210,10 @@ class Hooks {
 			if ( $value instanceof \Wikibase\DataModel\Entity\EntityIdValue ) {
 				$classIds[] = $value->getEntityId()->getSerialization();
 			}
+		}
+		$lawClass = $config->lawClass();
+		if ( $lawClass !== null && in_array( $lawClass, $classIds, true ) ) {
+			return 'law';
 		}
 		foreach ( $config->classIds() as $kind => $classId ) {
 			if ( in_array( $classId, $classIds, true ) ) {
