@@ -569,6 +569,32 @@ def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
     if redirect.get("labels", {}).get("en", {}).get("value") != item_redirect_title:
         raise FlowError(f"{redirect_qid} label is not the redirect page title: {redirect.get('labels')}")
 
+    # Wikibase's tracking category follows the parsed content's redirect
+    # state: present while the page is a redirect, removed once the page is
+    # rewritten as content (the title's stale page-table flag used to keep
+    # the category after the redirect was removed).
+    tracking_cat = "Category:Redirects connected to a Wikibase item"
+    present = False
+    for _ in range(10):
+        if tracking_cat in page_categories(op, api, item_redirect_title):
+            present = True
+            break
+        time.sleep(1)
+    if not present:
+        raise FlowError(
+            f"{item_redirect_title} is missing {tracking_cat} while still a redirect")
+    edit(item_redirect_title, "Rewritten as a content page.")
+    absent = False
+    for _ in range(10):
+        if tracking_cat not in page_categories(op, api, item_redirect_title):
+            absent = True
+            break
+        time.sleep(1)
+    if not absent:
+        raise FlowError(
+            f"{item_redirect_title} kept {tracking_cat} after ceasing to be a redirect")
+    print("[ok] connected-redirect tracking category removed after redirect -> content")
+
     alias_title = f"Page-flow E2E alias redirect {stamp}"
     edit(alias_title, f"#ALIASREDIRECT [[{target_title}]]")
     r = api_call(op, api, {"action": "wbgetentities", "ids": target_qid,
@@ -1523,6 +1549,7 @@ def flow_source_law(op, base: str, api: str, resolve) -> tuple[str, str]:
         "wptranslations[0][language]": "en",
         "wptranslations[0][content]": translation,
     })
+    assert_claim_ids(op, api, law, "AddSource/law create")
     claims, _ = entity_claims(op, api, law)
     assert first_value(claims, instance_of) == law_class, \
         f"{law} instance-of != legal provision ({first_value(claims, instance_of)})"
@@ -1564,6 +1591,26 @@ def flow_source_law(op, base: str, api: str, resolve) -> tuple[str, str]:
     if "La loi est la même pour tous." not in html or "en translation:" not in html \
             or translation not in html:
         raise FlowError(f"{page_title} does not render the clause + translation")
+    # The provenance attribution line follows the clause + translations.
+    if "-Article 5" not in html:
+        raise FlowError(f"{page_title} does not render the law attribution line")
+    embed = api_call(op, api, {"action": "embed", "entity": law, "format": "json"})
+    embed_html = embed.get("embed", {}).get("html", "")
+    if "wb-embed-law-source" not in embed_html or "Article 5" not in embed_html \
+            or parent_label not in embed_html:
+        raise FlowError(
+            f"action=embed did not include the law source attribution: {embed_html[:400]}")
+    preview = api_call(op, api, {
+        "action": "embed", "entity": law, "preview": 1, "format": "json",
+    })
+    preview_html = preview.get("embed", {}).get("html", "")
+    if "Article 5" not in preview_html or parent_label not in preview_html:
+        raise FlowError(
+            f"action=embed&preview=1 did not include the law attribution: {preview_html[:400]}")
+    _, item_body = page_get(op, base, f"/wiki/Item:{law}")
+    if "wbContentPreviewItem" not in item_body \
+            or "ext.embeddableContent.contentpreview" not in item_body:
+        raise FlowError(f"Item:{law} does not wire the content preview")
 
     # Task 2: the classic page's Update URL carries the frompage marker and
     # the update submit returns to the Source: page.
@@ -1677,6 +1724,8 @@ def flow_source_law_addmore(op, base: str, api: str, resolve) -> tuple[str, str,
     law2 = flow_final_item(op, base, api, url2, body2, "AddSource/law/manual")
 
     # The first provision exists (resolved from the ?created= id).
+    assert_claim_ids(op, api, created1, "AddSource/law addmore")
+    assert_claim_ids(op, api, law2, "AddSource/law addmore second")
     claims, _ = entity_claims(op, api, created1)
     assert first_value(claims, instance_of_prop) == law_class, \
         f"{created1} instance-of != legal provision ({first_value(claims, instance_of_prop)})"
@@ -1695,6 +1744,9 @@ def flow_source_law_addmore(op, base: str, api: str, resolve) -> tuple[str, str,
     if "wb-embed-quotation" not in html or content1 not in html or translation1 not in html:
         raise FlowError(
             f"action=embed did not render the legal provision + translation: {html[:400]}")
+    if "wb-embed-law-source" not in html or "Article 1" not in html:
+        raise FlowError(
+            f"action=embed did not include the law source attribution: {html[:400]}")
 
     # The provision's Source: page loads the embed gadget (wbEmbedItem), so
     # entityactions.js probes action=embed successfully and renders the
@@ -1734,6 +1786,18 @@ def page_exists(op, api: str, title: str) -> bool:
     r = api_call(op, api, {"action": "query", "titles": title, "format": "json"})
     pages = list(r.get("query", {}).get("pages", {}).values())
     return bool(pages) and "missing" not in pages[0]
+
+
+def page_categories(op, api: str, title: str) -> list[str]:
+    """Category titles (without prefix) currently in categorylinks for a page."""
+    r = api_call(op, api, {
+        "action": "query", "titles": title, "prop": "categories",
+        "cllimit": "50", "format": "json", "formatversion": "2",
+    })
+    pages = r.get("query", {}).get("pages", [])
+    if not pages:
+        return []
+    return [c.get("title", "") for c in pages[0].get("categories", [])]
 
 
 def page_is_redirect(op, api: str, title: str) -> bool:

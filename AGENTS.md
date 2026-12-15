@@ -154,12 +154,15 @@ never print them. Server-side scripts use the loopback
 
 ## Coding Guidelines
 
-1. **Standalone MediaWiki extensions, never forks of Wikibase** — deep
+1. **Standalone MediaWiki extensions; Wikibase only via the narrow upstreamable fork** — deep
    integration via the stable Wikibase service API
    (`WikibaseRepo::getEntityLookup()`, `WikibaseRepoEntityTypes` hooks), like
-   WikibaseMediaInfo / EntitySchema. See `docs/decisions/opaque-id.md` (fork
-   maintenance rejected) and the citation acceptance criterion "no forked
-   code".
+   WikibaseMediaInfo / EntitySchema. The one exception is the two-file,
+   upstreamable `mediawiki-extensions-Wikibase` fork
+   (`docs/decisions/wikibase-fork.md`, canonical Forgejo
+   `ronzz-org/mediawiki-extensions-Wikibase`, replayed on each upgrade). See
+   `docs/decisions/opaque-id.md` (fork maintenance rejected) and the citation
+   acceptance criterion "no forked code".
 2. **Opaque Q/P entity IDs** (no custom slugs; `[A-Z]\d+` contract).
 3. **Ontology alignment as data** — mirror properties + equivalent-property
    statements; **no number-mirroring** of Wikidata P-numbers.
@@ -337,7 +340,7 @@ seed's self-verification, which is the production safety net for this quirk.
 
 ## What to Avoid
 
-- Do not fork or patch Wikibase itself — extensions only.
+- Do not fork MediaWiki core or make ad-hoc patch edits to Wikibase — house extensions only; the single sanctioned exception is the narrow upstreamable `mediawiki-extensions-Wikibase` fork (`docs/decisions/wikibase-fork.md`).
 - Do not add Node sidecars/services (the citation sidecar was removed; D4 is
   in-process citeproc-php).
 - Do not add pip dependencies to seed/tools/E2E — stdlib only.
