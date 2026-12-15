@@ -37,9 +37,9 @@ upstreamable change.
   `$content->isRedirect()` (mirroring `updateUnconnectedPageProperty()`),
   updating `ParserOutputUpdateHookHandler` and
   `ClientParserOutputDataUpdaterTest`.
-- **Upstream**: a Wikimedia Phabricator task + patch is filed for the same
-  change; once it lands and the deployed MediaWiki tree contains it, drop
-  the commit from the fork.
+- **Upstream**: filed as Wikimedia Phabricator [[phab:T449097|T449097]] with
+  patch [[phab:F122929863|F122929863]]; once it lands and the deployed
+  MediaWiki tree contains it, drop the commit from the fork.
 - **Upgrade replay**: on every MediaWiki/Wikibase upgrade, rebase
   `ronzz/patches` onto the new upstream `REL1_xx` tag, review the diff, and
   deploy the patched files (at minimum
