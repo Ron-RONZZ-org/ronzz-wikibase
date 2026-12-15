@@ -576,6 +576,15 @@ def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
     # flag used to keep it after the redirect was removed). Match generically
     # on "has a category" / "has no category" so the localized category name
     # (French CI stack vs English production) does not matter.
+    # The redirect was normalized in a deferred save whose parse can race the
+    # sitelink store; force a fresh parse + LinksUpdate so the tracking
+    # category is present deterministically while the page is still a redirect.
+    purge = api_call(op, api, {
+        "action": "purge", "titles": item_redirect_title,
+        "forcelinkupdate": "1", "token": token, "format": "json",
+    }, post=True)
+    if "purge" not in purge:
+        raise FlowError(f"action=purge {item_redirect_title} failed: {purge}")
     before_cats: list[str] = []
     for _ in range(10):
         before_cats = page_categories(op, api, item_redirect_title)
