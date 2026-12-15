@@ -573,7 +573,10 @@ def flow_redirect_directives(op, base: str, api: str) -> tuple[str, str]:
     # state: present while the page is a redirect, removed once the page is
     # rewritten as content (the title's stale page-table flag used to keep
     # the category after the redirect was removed).
-    tracking_cat = "Category:Redirects connected to a Wikibase item"
+    tracking_cat = "Category:" + (
+        int_message_text(op, api, "connected-redirect-category")
+        or "Redirects connected to a Wikibase item"
+    )
     present = False
     for _ in range(10):
         if tracking_cat in page_categories(op, api, item_redirect_title):
@@ -1786,6 +1789,20 @@ def page_exists(op, api: str, title: str) -> bool:
     r = api_call(op, api, {"action": "query", "titles": title, "format": "json"})
     pages = list(r.get("query", {}).get("pages", {}).values())
     return bool(pages) and "missing" not in pages[0]
+
+
+def int_message_text(op, api: str, key: str) -> str:
+    """The content-language text of a MediaWiki interface message via
+    {{int:<key>}} (works on the French CI dev stack and the English prod)."""
+    r = api_call(op, api, {
+        "action": "parse", "text": "{{int:" + key + "}}",
+        "contentmodel": "wikitext", "prop": "text", "format": "json",
+    })
+    raw = r.get("parse", {}).get("text", {}).get("*", "")
+    m = re.search(r"<p>(.*?)</p>", raw, re.S)
+    text = m.group(1) if m else raw
+    text = re.sub(r"<[^>]+>", "", text)
+    return html.unescape(text).strip()
 
 
 def page_categories(op, api: str, title: str) -> list[str]:
