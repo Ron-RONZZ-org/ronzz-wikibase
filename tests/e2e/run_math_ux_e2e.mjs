@@ -409,18 +409,31 @@ async function main() {
 			const containers = [...document.querySelectorAll('mjx-container')];
 			const normalise = (text) => text.replace(/[^A-Za-z0-9=]/g, '');
 			const eq = containers.find((c) => normalise(c.textContent).includes('E=mc2'));
+			const tagMatch = eq ? eq.textContent.match(/\((\d+)\)/) : null;
+			const eqTag = tagMatch ? tagMatch[0] : null;
+			// The \eqref result is an inline container holding only the tag
+			// number (its number depends on how many AMS environments were
+			// numbered before it).
+			const tagNumber = eqTag ? eqTag.replace(/\D/g, '') : '';
+			const ref = tagNumber
+				? containers.find((c) => c !== eq
+					&& /^\d+$/.test(normalise(c.textContent))
+					&& normalise(c.textContent).includes(tagNumber))
+				: null;
 			return {
 				equation: !!eq,
-				tag: eq ? eq.textContent.includes('(1)') : false,
+				tag: eqTag,
 				tagId: !!document.querySelector('mjx-mtd[id^="mjx-eqn"]'),
+				refResolved: !!ref,
 				question: document.body.innerText.includes('??'),
 				texts: containers.map((c) => c.textContent.replace(/\s+/g, '')),
 			};
 		});
-		if (!labelled.equation || !labelled.tag || !labelled.tagId || labelled.question) {
+		if (!labelled.equation || !labelled.tag || !labelled.tagId
+			|| !labelled.refResolved || labelled.question) {
 			failures.push(`\\label + \\eqref failed on the MathJax page: ${JSON.stringify(labelled)}`);
 		} else {
-			console.log('[ok] \\label + \\eqref resolved to the (1) equation tag');
+			console.log(`[ok] \\label + \\eqref resolved to the ${labelled.tag} equation tag`);
 		}
 		const codeMath = await page2.locator('.mw-highlight mjx-container, pre mjx-container').count();
 		if (codeMath !== 0) {
