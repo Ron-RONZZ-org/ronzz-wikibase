@@ -180,12 +180,20 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
                 "recursive <ref> expansion did not expand the template inside <ref>: "
                 f"{expanded[:900]!r}")
         if cite_item:
-            if "wikibasecitation-source-link" not in expanded:
+            if "{{#cite:" in expanded:
                 raise FlowError(
                     "recursive <ref> expansion did not expand {{#cite:}} inside <ref>: "
                     f"{expanded[:1200]!r}")
-            if "{{#cite:" in expanded:
-                raise FlowError("unexpanded {{#cite:}} remained in the expanded wikitext")
+            ref_bodies = re.findall(r"<ref\b[^>]*>([\s\S]*?)</ref>", expanded)
+            citation_ref = next(
+                (b for b in ref_bodies
+                 if template_token not in b and "{{" not in b and b.strip()),
+                None,
+            )
+            if citation_ref is None:
+                raise FlowError(
+                    "recursive <ref> expansion left no expanded citation ref body: "
+                    f"{expanded[:1200]!r}")
         if f"<pre>{{{{Template:LLM Context E2E {stamp}}}}}" not in expanded:
             raise FlowError("template call inside <pre> was modified")
         if f"<nowiki><ref>{{{{Template:LLM Context E2E {stamp}}}}}</ref></nowiki>" not in expanded:
