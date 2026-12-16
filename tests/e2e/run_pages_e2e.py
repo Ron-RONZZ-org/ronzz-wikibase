@@ -1067,8 +1067,18 @@ def flow_source_class_first(op, base: str, api: str, class_key: str, search_fiel
     fields = dict(search_fields)
     fields["wpEditToken"] = token
     fields["wpSubmit"] = "1"
-    url, body = page_post(op, url, fields)
-    m = re.search(rf"/wiki/Special:AddSource/{class_key}/([0-9a-f]+)$", url)
+    # The external authority lookup (e.g. the Wikidata SPARQL provider) can
+    # time out on a slow CI runner; retry the search once before failing.
+    for attempt in range(3):
+        url, body = page_post(op, url, fields)
+        m = re.search(rf"/wiki/Special:AddSource/{class_key}/([0-9a-f]+)$", url)
+        if m:
+            break
+        if attempt < 2 and re.search(
+                r"WikidataWorkProvider: HTTP request .* failed|Operation timed out", body):
+            time.sleep(2)
+            continue
+        break
     if not m:
         snippet = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:700]
         raise FlowError(
