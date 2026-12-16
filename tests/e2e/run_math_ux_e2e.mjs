@@ -407,12 +407,14 @@ async function main() {
 		}
 		const labelled = await page2.evaluate(() => {
 			const containers = [...document.querySelectorAll('mjx-container')];
-			const eq = containers.find((c) => c.textContent.replace(/\s+/g, '').includes('E=mc2'));
+			const normalise = (text) => text.replace(/[^A-Za-z0-9=]/g, '');
+			const eq = containers.find((c) => normalise(c.textContent).includes('E=mc2'));
 			return {
 				equation: !!eq,
 				tag: eq ? eq.textContent.includes('(1)') : false,
 				tagId: !!document.querySelector('mjx-mtd[id^="mjx-eqn"]'),
 				question: document.body.innerText.includes('??'),
+				texts: containers.map((c) => c.textContent.replace(/\s+/g, '')),
 			};
 		});
 		if (!labelled.equation || !labelled.tag || !labelled.tagId || labelled.question) {
