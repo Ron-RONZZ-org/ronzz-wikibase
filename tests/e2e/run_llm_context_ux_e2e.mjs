@@ -171,9 +171,26 @@ async function main() {
 		}
 		await page.click('#ca-wb-llmcontext');
 		const copied = await page.evaluate(() => window.__wbClipboard || '');
-		const expectedUrl = `${BASE_URL}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}?action=raw&templates=expand`;
-		if (copied !== `Reference: ${expectedUrl}`) {
-			failures.push(`clipboard mismatch: got ${JSON.stringify(copied)}, expected "Reference: ${expectedUrl}"`);
+		// The canonical URL shape depends on the instance's $wgArticlePath
+		// (/wiki/Title in production, /w/index.php?title=Title in the CI
+		// stack); both must point at the page's ?action=raw&templates=expand.
+		const prefix = 'Reference: ';
+		let urlOk = false;
+		if (copied.startsWith(prefix)) {
+			try {
+				const parsed = new URL(copied.slice(prefix.length));
+				const expectedTitle = title.replace(/ /g, '_');
+				const titleMatches = decodeURIComponent(parsed.pathname) === `/wiki/${expectedTitle}`
+					|| parsed.searchParams.get('title') === expectedTitle;
+				urlOk = parsed.origin === BASE_URL && titleMatches
+					&& parsed.searchParams.get('action') === 'raw'
+					&& parsed.searchParams.get('templates') === 'expand';
+			} catch (e) {
+				urlOk = false;
+			}
+		}
+		if (!urlOk) {
+			failures.push(`clipboard mismatch: got ${JSON.stringify(copied)}, expected "Reference: <page URL>?action=raw&templates=expand"`);
 		} else {
 			console.log('[ok] Copy LLM context copies the exact Reference line');
 		}
