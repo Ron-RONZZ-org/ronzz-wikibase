@@ -7,10 +7,45 @@ class SimpleMathJaxHooks {
 	private static $enableHtmlAttributes;
 
 	public static function onParserFirstCallInit( Parser $parser ) {
-		global $wgOut, $wgSmjUseCdn, $wgSmjUseChem, $wgSmjDirectMathJax, $wgSmjEnableMenu,
+		global $wgOut;
+
+		$config = self::buildConfig( (int)$wgOut->getRevisionId() );
+		self::$useChem = $config["wgSmjUseChem"];
+		self::$wrapDisplaystyle = $config["wgSmjWrapDisplaystyle"];
+		self::$enableHtmlAttributes = $config["wgSmjEnableHtmlAttributes"];
+
+		// Client config vars are exported on every parse: parser-less
+		// consumers that parse a rich fragment and collect ParserOutput
+		// modules (Special:Embed / Special:QuotationsOf via RichTextRenderer)
+		// rely on them being on the request OutputPage. Content pages also
+		// get them in onOutputPageParserOutput when a renderer is loaded.
+		$clientConfigVars = [ "wgSmjUseCdn", "wgSmjDirectMathJax", "wgSmjUseChem",
+			"wgSmjDisplayMath", "wgSmjExtraInlineMath", "wgSmjIgnoreHtmlClass",
+			"wgSmjScale", "wgSmjEnableMenu", "wgSmjDisplayAlign" ];
+		foreach ( $clientConfigVars as $varname ) {
+			$wgOut->addJsConfigVars( $varname, $config[$varname] );
+		}
+
+		// Instance local patch (dual-track math renderer, 2026-12): module
+		// loading moved to onOutputPageParserOutput so the chosen renderer is
+		// picked per request (reader preference, not parser-cache state) and
+		// only loaded on pages that actually contain math. See VENDORED.md.
+		$parser->setHook( 'math', __CLASS__ . '::renderMath' );
+		if( self::$useChem ) $parser->setHook( 'chem', __CLASS__ . '::renderChem' );
+	}
+
+	/**
+	 * Build the SimpleMathJax client config for the given revision, applying
+	 * $wgSmjConfigByRevision overrides.
+	 *
+	 * @param int $revisionId
+	 * @return array<string,mixed>
+	 */
+	private static function buildConfig( int $revisionId ): array {
+		global $wgSmjUseCdn, $wgSmjUseChem, $wgSmjDirectMathJax, $wgSmjEnableMenu,
 			$wgSmjDisplayMath, $wgSmjExtraInlineMath, $wgSmjIgnoreHtmlClass,
 			$wgSmjScale, $wgSmjDisplayAlign, $wgSmjWrapDisplaystyle,
-			$wgSmjEnableHtmlAttributes, $wgSmjConfigByRevision, $wgSmjDisableNamespaces, $wgSmjDisablePages;
+			$wgSmjEnableHtmlAttributes, $wgSmjConfigByRevision;
 
 		$config = [
 			"wgSmjUseCdn" => $wgSmjUseCdn,
@@ -26,49 +61,78 @@ class SimpleMathJaxHooks {
 			"wgSmjEnableHtmlAttributes" => $wgSmjEnableHtmlAttributes,
 		];
 
-		$articlerev = (int)$wgOut->getRevisionId();
-		foreach ($wgSmjConfigByRevision as $confset) {
-			if ($articlerev == 0) break;
-			if (!isset($confset["upto"]) && !isset($confset["since"])) continue;
-			if (isset($confset["upto"]) && $confset["upto"] < $articlerev) continue;
-			if (isset($confset["since"]) && $confset["since"] > $articlerev) continue;
-			foreach( array_keys( $config ) as $varname ) {
-				if( array_key_exists($varname, $confset) ) $config[$varname] = $confset[$varname];
+		foreach ( $wgSmjConfigByRevision as $confset ) {
+			if ( $revisionId == 0 ) break;
+			if ( !isset( $confset["upto"] ) && !isset( $confset["since"] ) ) continue;
+			if ( isset( $confset["upto"] ) && $confset["upto"] < $revisionId ) continue;
+			if ( isset( $confset["since"] ) && $confset["since"] > $revisionId ) continue;
+			foreach ( array_keys( $config ) as $varname ) {
+				if ( array_key_exists( $varname, $confset ) ) $config[$varname] = $confset[$varname];
 			}
 		}
 
+		return $config;
+	}
+
+	/** Export the SimpleMathJax client config vars to the OutputPage. */
+	private static function exportClientConfig( \MediaWiki\Output\OutputPage $out ): void {
+		$config = self::buildConfig( (int)$out->getRevisionId() );
 		$clientConfigVars = [ "wgSmjUseCdn", "wgSmjDirectMathJax", "wgSmjUseChem",
-				"wgSmjDisplayMath", "wgSmjExtraInlineMath", "wgSmjIgnoreHtmlClass",
-				"wgSmjScale", "wgSmjEnableMenu", "wgSmjDisplayAlign" ];
-		foreach( $clientConfigVars as $varname ) {
-			$wgOut->addJsConfigVars( $varname, $config[$varname] );
+			"wgSmjDisplayMath", "wgSmjExtraInlineMath", "wgSmjIgnoreHtmlClass",
+			"wgSmjScale", "wgSmjEnableMenu", "wgSmjDisplayAlign" ];
+		foreach ( $clientConfigVars as $varname ) {
+			$out->addJsConfigVars( $varname, $config[$varname] );
+		}
+	}
+
+	/**
+	 * Per-request renderer module selection (instance local patch): runs for
+	 * every parser output added to an OutputPage (including parser-cache hits)
+	 * and asks the `SimpleMathJaxResourceModules` hook which module(s) to load
+	 * when the page has math. With no hook handler, the default remains the
+	 * MathJax module. Pages without math load no renderer.
+	 *
+	 * @param \MediaWiki\Output\OutputPage $out
+	 * @param \MediaWiki\Parser\ParserOutput $parserOutput
+	 */
+	public static function onOutputPageParserOutput( $out, $parserOutput ): void {
+		global $wgSmjDirectMathJax, $wgSmjDisableNamespaces, $wgSmjDisablePages;
+
+		if ( $wgSmjDirectMathJax === 'none' ) {
+			return;
+		}
+		if ( !$parserOutput->getExtensionData( 'smj-has-math' ) ) {
+			return;
+		}
+		$title = $out->getTitle();
+		if ( $title === null ) {
+			return;
+		}
+		if ( in_array( $title->getPrefixedText(), $wgSmjDisablePages, true ) ) {
+			return;
+		}
+		if ( in_array( $title->getNamespace(), $wgSmjDisableNamespaces, true ) ) {
+			return;
 		}
 
-		self::$useChem = $config["wgSmjUseChem"];
-		self::$wrapDisplaystyle = $config["wgSmjWrapDisplaystyle"];
-		self::$enableHtmlAttributes = $config["wgSmjEnableHtmlAttributes"];
-
-		// Instance local patch: never load the page-wide MathJax module on the
-		// configured namespaces (Wikibase entity pages, where the content
-		// preview is rendered by KaTeX; MathJax 3 recurses on the injected
-		// $$…$$ span). See VENDORED.md.
-		$title = \MediaWiki\Context\RequestContext::getMain()->getTitle();
-		$disabledPage = $title && in_array( $title->getPrefixedText(), $wgSmjDisablePages, true );
-		if (
-			$config["wgSmjDirectMathJax"] !== 'none' &&
-			!$disabledPage &&
-			( !$title || !in_array( $title->getNamespace(), $wgSmjDisableNamespaces, true ) )
-		) {
-			$wgOut->addModules( [ 'ext.SimpleMathJax' ] );
+		$modules = [];
+		\MediaWiki\MediaWikiServices::getInstance()->getHookContainer()->run(
+			'SimpleMathJaxResourceModules',
+			[ $title, $out->getUser(), $parserOutput, &$modules ]
+		);
+		$modules = array_values( array_filter( array_map( 'strval', (array)$modules ) ) );
+		if ( $modules === [] ) {
+			$modules = [ 'ext.SimpleMathJax' ];
 		}
-
-		$parser->setHook( 'math', __CLASS__ . '::renderMath' );
-		if( self::$useChem ) $parser->setHook( 'chem', __CLASS__ . '::renderChem' );
+		foreach ( $modules as $module ) {
+			$out->addModules( $module );
+		}
+		self::exportClientConfig( $out );
 	}
 
 	public static function renderMath($tex, array $args, Parser $parser, PPFrame $frame ) {
 		$parserOutput = $parser->getOutput();
-		$parserOutput->addModules( [ 'ext.SimpleMathJax' ] );
+		$parserOutput->setExtensionData( 'smj-has-math', true );
 		if( !self::$enableHtmlAttributes ) $args = [];
 		if( isset($args["chem"]) ) {
 			$parserOutput->setJsConfigVar( "wgSmjPreloadChem", true );
@@ -96,7 +160,7 @@ class SimpleMathJaxHooks {
 
 	public static function renderChem($tex, array $args, Parser $parser, PPFrame $frame ) {
 		$parserOutput = $parser->getOutput();
-		$parserOutput->addModules( [ 'ext.SimpleMathJax' ] );
+		$parserOutput->setExtensionData( 'smj-has-math', true );
 		$parserOutput->setJsConfigVar( "wgSmjPreloadChem", true );
 		if( !self::$enableHtmlAttributes ) $args = [];
 		return self::renderTex("\\ce{ $tex }", $parser, $args);
@@ -183,5 +247,14 @@ class SimpleMathJaxHooks {
 			true, // processEscapes — $wgSmjDirectMathJax 'full'
 			true  // \begin…\end environments
 		);
+
+		// Page-level flags for the dual-track renderer / module selection.
+		$parserOutput = $parser->getOutput();
+		if ( SimpleMathJaxFeatures::hasMath( $text ) ) {
+			$parserOutput->setExtensionData( 'smj-has-math', true );
+		}
+		if ( SimpleMathJaxFeatures::isKatexIncompatible( $text ) ) {
+			$parserOutput->setExtensionData( 'smj-katex-incompatible', true );
+		}
 	}
 }

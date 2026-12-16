@@ -147,6 +147,27 @@ plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
   immediately, no Review click) and the section **return** on cancel
   (core `[edit]`, "Add section below", page-level "Add section", delete
   cancel/success). Zero tolerance for page/console errors.
+- **`tests/e2e/run_llm_context_e2e.py`** — LLM context URL: `action=raw`
+  unchanged vs `action=raw&templates=expand` (templates + recursive
+  `<ref>`/`{{#cite:}}` expansion, `<pre>`/`<nowiki>` untouched), rendered page
+  carries `wbLLMContextUrl` + `ext.embeddableContent.llmcontext`; self-cleaning.
+  **`run_llm_context_ux_e2e.mjs`** (Playwright) — Copy LLM context button
+  copies the exact `Reference: <url>` line and the URL returns the page text.
+- **`tests/e2e/run_cookie_consent_e2e.py`** — CookieConsent server contract
+  (extension loaded, `ext.CookieConsent` + footer link, only `preference`
+  category, no consent cookie before choice). **`run_cookie_consent_ux_e2e.mjs`**
+  (Playwright) — Accept all / Reject all equal-format first-level dialog,
+  180-day `given`/`denied` cookies, footer manage link reopens the detailed
+  dialog, preference toggles write no cookie before consent and persist after.
+  `cookie_consent_ux_helpers.mjs` dismisses the notice in unrelated Playwright
+  suites.
+- **`tests/e2e/run_math_ux_e2e.mjs`** — dual-track browser UX: default KaTeX
+  rendering (`$…$`/`$$…$$`/`\ce{}`/code skip), KaTeX right-click Show/Copy TeX
+  menu, Appearance Math renderer toggle to MathJax, and a `\label` page's
+  MathJax fallback (MathJax 4, v4 `\overline`, assistive MathML, multiline,
+  tags, label resolution). `run_math_e2e.py` covers the server contract
+  (default contentmath module, `?wbmath=mathjax`, fallback, no renderer on
+  no-math pages).
 - **`tests/e2e/run_addmath_ux_e2e.mjs`** — Playwright browser UX suite for the
   shared content-form live preview (manual/production; the Add pages are
   public and the preview is client-side): the KaTeX delimiter auto-strip /

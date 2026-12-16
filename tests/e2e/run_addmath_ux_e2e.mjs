@@ -33,6 +33,7 @@
  */
 
 import { chromium } from 'playwright';
+import { dismissCookieNotice } from './cookie_consent_ux_helpers.mjs';
 
 function arg(name, def) {
 	const i = process.argv.indexOf(name);
@@ -100,6 +101,7 @@ async function main() {
 
 	try {
 		await page.goto(`${BASE_URL}/wiki/Special:AddMath`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await dismissCookieNotice(page);
 		await page.waitForSelector('#wb-form-preview', { timeout: 30000 });
 
 		const katex = await page.evaluate(() => typeof window.katex !== 'undefined');

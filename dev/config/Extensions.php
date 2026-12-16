@@ -54,6 +54,23 @@ wfLoadExtension( 'WikibaseCitation' );
 wfLoadExtension( 'ThemeToggle' );
 $wgDefaultSkin = 'vector-2022';
 
+// ---- Cookie notice / consent (vendored at extensions/CookieConsent) ----
+// CNIL/GDPR-compliant notice (délibération 2020-091 + recommandation
+// 2020-092): strictly necessary cookies are always on, preference cookies
+// (theme + math renderer) are opt-in; consent/refusal is stored for 180 days
+// (local patch — see extensions/CookieConsent/VENDORED.md). Only the
+// `preference` category is enabled; no analytics/marketing cookies are used.
+// Geolocation stays OFF (enabling it sends visitor IPs to a third-party API).
+wfLoadExtension( 'CookieConsent' );
+$wgCookieConsentCategories = [
+	'preference' => [
+		'namemsg' => 'cookieconsent-category-name-preference',
+		'descriptionmsg' => 'cookieconsent-category-desc-preference',
+		'selected' => false,
+		'disabled' => false,
+	],
+];
+
 // ---- Same-origin framing for the in-page creation dialogs ----
 // "Create it now" / the author panel open the REAL Add* flow in a
 // same-origin iframe. MediaWiki's default X-Frame-Options: DENY blocks

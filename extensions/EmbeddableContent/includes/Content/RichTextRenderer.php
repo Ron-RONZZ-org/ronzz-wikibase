@@ -69,9 +69,22 @@ final class RichTextRenderer {
 			$options = ParserOptions::newFromContext( $context );
 			$target = $title ?? $context->getTitle() ?? Title::newMainPage();
 			$output = $parser->parse( $wikitext, $target, $options );
+			$modules = array_values( array_unique( $output->getModules() ) );
+			// Parser-less rich fragments (embed surfaces, Special:QuotationsOf)
+			// do not pass through OutputPageParserOutput, so the SimpleMathJax
+			// module would otherwise never load for `$…$` in quotation text /
+			// notes. Use MathJax here (the dual-track KaTeX default is for
+			// classic content pages; semantic items/embeds use KaTeX already).
+			if ( $output->getExtensionData( 'smj-has-math' )
+				|| ( class_exists( '\SimpleMathJaxFeatures' )
+					&& \SimpleMathJaxFeatures::hasMath( $wikitext ) )
+			) {
+				$modules[] = 'ext.SimpleMathJax';
+				$modules = array_values( array_unique( $modules ) );
+			}
 			return new RichTextResult(
 				$output->getContentHolderText(),
-				array_values( array_unique( $output->getModules() ) ),
+				$modules,
 				array_values( array_unique( $output->getModuleStyles() ) )
 			);
 		} catch ( \Throwable $e ) {

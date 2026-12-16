@@ -58,7 +58,11 @@ deployed, how to operate it, and why it is designed the way it is.
   `curated-dataset-store.md` (curated scientific datasets: `Dataset:`
   namespace, manifest-as-source-of-truth, MySQL measurement store,
   `#dataset-*` parser functions, `action=datasetupsert`/`datasetquery`;
-  **Cargo rejected** — the #6/#7 Cargo decision is superseded).
+  **Cargo rejected** — the #6/#7 Cargo decision is superseded), and
+  `llm-context-toolbar.md` (Copy LLM context button + recursive
+  `action=raw&templates=expand`), `dual-track-math-rendering.md` (KaTeX default
+  / MathJax opt-in + KaTeX right-click menu), `cookie-consent.md` (vendored
+  patched CookieConsent, CNIL Reject all + 180-day consent).
 
 ## Constraints and Invariants
 

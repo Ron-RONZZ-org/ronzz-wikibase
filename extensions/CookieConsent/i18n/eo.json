@@ -1,0 +1,30 @@
+{
+	"@metadata": {
+		"authors": [
+			"Marijn van Wezel",
+			"ronzz.org"
+		]
+	},
+	"cookieconsent-desc": "Kuketa sciigo kaj konsentaj preferoj por MediaWiki",
+	"cookieconsent-extensionname": "CookieConsent",
+	"cookieconsent-manage-preferences": "Administri kuketajn preferojn",
+	"cookieconsent-manage-preferences-short": "Administri preferojn",
+	"cookieconsent-accept-all": "Akcepti ĉiujn kuketojn",
+	"cookieconsent-reject-all": "Malakcepti ĉiujn kuketojn",
+	"cookieconsent-simple-dialog-title": "Kuketoj",
+	"cookieconsent-detailed-dialog-title": "Kuketaj preferoj",
+	"cookieconsent-save-preferences": "Konservi",
+	"cookieconsent-back": "Reen",
+	"cookieconsent-cancel": "Nuligi",
+	"cookieconsent-category-name-strictly-necessary": "Devigaj kuketoj",
+	"cookieconsent-category-name-preference": "Preferaj kuketoj",
+	"cookieconsent-category-name-statistics": "Analizaj kuketoj",
+	"cookieconsent-category-name-marketing": "Reklamaj kuketoj",
+	"cookieconsent-category-desc-strictly-necessary": "Ĉi tiuj kuketoj estas esencaj por la funkciado de la retejo: ensaluto, sekureco de via seanco, kaj memoro de viaj kuketaj elektoj.",
+	"cookieconsent-category-desc-preference": "Ĉi tiuj kuketoj memoras montrajn elektojn, kiujn vi faras en ĉi tiu vikio, kiel la hela/malluma etoso kaj la matematika bildigilo. Ili estas starigataj nur kiam vi ŝanĝas tiujn preferojn.",
+	"cookieconsent-category-desc-statistics": "Ĉi tiu vikio ne uzas analizajn kuketojn.",
+	"cookieconsent-category-desc-marketing": "Ĉi tiu vikio ne uzas reklamajn kuketojn.",
+	"cookieconsent-detailed-dialog-intro": "<p>Ĉi tiu vikio uzas kuketojn kiuj estas esencaj por ĝia funkciado (ensaluto, sekureco kaj memoro de viaj kuketaj elektoj). Kun via konsento, ĝi ankaŭ memoras montrajn preferojn kiel la etoso kaj la matematika bildigilo.</p><p>Vidu [[Help:Cookies/eo|Help:Cookies]] por la kompleta listo de kuketoj, iliaj celoj kaj daŭroj.</p><p>Ĝisdatigado de viaj preferoj reŝargos la paĝon.</p>",
+	"cookieconsent-detailed-dialog-outro": "<p>Via elekto estas konservita dum proksimume ses monatoj. Vi povas ŝanĝi ĝin ĉiam ajn per la ligilo \"Administri kuketajn preferojn\" en la piedlinio.</p>",
+	"cookieconsent-simple-dialog-content": "<p>Ĉi tiu vikio uzas kuketojn kiuj estas esencaj por ĝia funkciado (ensaluto, sekureco kaj memoro de viaj kuketaj elektoj). Kun via konsento, ĝi ankaŭ memoras montrajn preferojn kiel la etoso kaj la matematika bildigilo.</p><p>Vi povas akcepti ĉiujn kuketojn, malakcepti ĉiujn kuketojn, aŭ administri viajn preferojn. Malakcepti preferajn kuketojn ne malhelpas vin legi la vikion. Vidu [[Help:Cookies/eo|Help:Cookies]] por detaloj.</p>"
+}

@@ -24,6 +24,13 @@
 	var $button = null;
 	var $icon = null;
 
+	/** Whether the reader consented to the "preference" cookie category. */
+	function preferenceConsentGranted() {
+		return !!( window.cookieConsent
+			&& typeof window.cookieConsent.isConsentGiven === 'function'
+			&& window.cookieConsent.isConsentGiven( 'preference' ) );
+	}
+
 	/** @return {string} 'day' or 'night' — the EFFECTIVE theme right now. */
 	function currentTheme() {
 		var classes = document.documentElement.classList;
@@ -72,12 +79,21 @@
 			new mw.Api().saveOption( 'vector-theme', value ).catch( function () {
 				mw.notify( mw.msg( 'themetoggle-save-failed' ), { type: 'error' } );
 			} );
-		} else {
+		} else if ( preferenceConsentGranted() ) {
 			try {
 				mw.user.clientPrefs.set( 'skin-theme', value );
 			} catch ( e ) {
 				mw.notify( mw.msg( 'themetoggle-save-failed' ), { type: 'error' } );
 			}
+		} else {
+			// No preference-cookie consent: apply for the current page only,
+			// without writing the client-preference cookie.
+			options.forEach( function ( option ) {
+				root.classList.remove( 'skin-theme-clientpref-' + option );
+			} );
+			root.classList.add( 'skin-theme-clientpref-' + value );
+			window.dispatchEvent( new Event( 'resize' ) );
+			mw.hook( 'skin-client-preference.change' ).fire( 'skin-theme', value );
 		}
 
 		// Keep the Appearance menu's radio in sync.

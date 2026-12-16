@@ -47,6 +47,7 @@
 
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { dismissCookieNotice } from './cookie_consent_ux_helpers.mjs';
 
 function arg(name, def) {
 	const i = process.argv.indexOf(name);
@@ -171,6 +172,7 @@ async function main() {
 	try {
 		// --- login (the scratch page needs edit rights) -----------------
 		await page.goto(`${BASE_URL}/wiki/Special:UserLogin`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await dismissCookieNotice(page);
 		await page.fill('#wpName1', USER);
 		await page.fill('#wpPassword1', PASSWORD);
 		await Promise.all([

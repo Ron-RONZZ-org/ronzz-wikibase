@@ -20,9 +20,13 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   (third-party diagram extension — PlantUML/GraphViz/Mscgen server-side +
   Mermaid client-side — vendored at `extensions/Diagrams/` — see
   `VENDORED.md` + `docs/decisions/diagrams.md`); **SimpleMathJax** (third-party
-  inline-LaTeX-math extension, `$…$`/`$$…$$` via client-side MathJax 3 —
-  vendored at `extensions/SimpleMathJax/` — see `VENDORED.md` +
-  `docs/decisions/inline-latex-math.md`); **CSVTable** (house media handler,
+  inline-LaTeX-math extension, dual-track `$…$`/`$$…$$` rendering: KaTeX
+  default, MathJax 4 opt-in — vendored at `extensions/SimpleMathJax/` — see
+  `VENDORED.md` + `docs/decisions/inline-latex-math.md` +
+  `docs/decisions/dual-track-math-rendering.md`); **CookieConsent** (third-party
+  GDPR/CNIL cookie notice, patched — Reject all + 180-day consent — vendored at
+  `extensions/CookieConsent/` — see `VENDORED.md` +
+  `docs/decisions/cookie-consent.md`); **CSVTable** (house media handler,
   `[[File:data.csv]]` rendered as a wikitable — `extensions/CSVTable/` —
   see `docs/decisions/csv-table-embed.md`); **Pyodide4MediaWiki** (house
   extension, client-side Python execution of `class="pyodide"` code blocks via
@@ -50,7 +54,8 @@ Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
   fictional-character aliases, source language field, client-side Python via
   Pyodide, JS/SVG animations as sandboxed content, inferred content sources
   from inline citations, media URL cache-busting, File page bulk version
-  delete)
+  delete, LLM context toolbar + recursive citation expansion, dual-track
+  KaTeX/MathJax rendering, cookie consent notice)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

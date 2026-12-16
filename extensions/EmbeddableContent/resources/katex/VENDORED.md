@@ -12,9 +12,14 @@
     `\pu{}` (chemical formulas/equations and physical units)
 - **Loading**: the `ext.embeddableContent.katex` ResourceLoader module loads
   `katex.min.js` then `contrib/mhchem.min.js` (mhchem is a UMD extension that
-  reads the global `katex`; order matters). `resources/math.js` and
-  `resources/inlinekatex.js` then render `.wb-embed-math` spans and inline
-  `$…$`/`$$…$$` through `window.katex`.
+  reads the global `katex`; order matters) and depends on
+  `ext.embeddableContent.mathmenu` (the KaTeX right-click Show/Copy TeX
+  menu). `resources/math.js` and `resources/inlinekatex.js` render
+  `.wb-embed-math` spans and preview/Item-page inline math; the dual-track
+  classic-page renderer `resources/contentmath.js` (module
+  `ext.embeddableContent.contentmath`, the default renderer) mirrors
+  SimpleMathJax's delimiters/server markers and the supported SimpleMathJax
+  macro table; `docs/decisions/dual-track-math-rendering.md`.
 
 ## Why 0.19.1
 

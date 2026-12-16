@@ -17,6 +17,7 @@
  *   40  Copy embed code     (the flavour chooser 41, the language select 42
  *                            stay grouped right after the button)
  *   50  Copy citation
+ *   55  Copy LLM context
  *   60  Download (PDF / HTML / wikitext)
  *   70  Copy claim          (least used — kept at the end of the row)
  *
@@ -43,6 +44,7 @@
 		embedChooser: 41,
 		embedLang: 42,
 		citation: 50,
+		llmContext: 55,
 		print: 60,
 		claim: 70
 	};

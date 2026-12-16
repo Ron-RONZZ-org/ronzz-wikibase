@@ -580,7 +580,12 @@ def search_item_id(ctx: Context, term: str) -> str:
 
 def purge_page(op, api: str, title: str) -> None:
     """Invalidate the parser cache after an item-fact change (the embed is a
-    parser dependency; the job queue may lag in CI)."""
+    parser dependency; the job queue may lag in CI).
+
+    Wait over a second before purging: page_touched has 1-second granularity
+    and CacheTime::expired() compares integer seconds, so a cached render
+    written in the same second as the purge would otherwise stay fresh."""
+    time.sleep(1.5)
     result = api_call(op, api, {
         "action": "purge", "titles": title, "format": "json",
     }, post=True)

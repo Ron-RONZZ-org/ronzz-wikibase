@@ -12,7 +12,8 @@
 	"AutoloadClasses": {
 		"SimpleMathJaxHooks": "SimpleMathJaxHooks.php",
 		"SimpleMathJaxQuotes": "SimpleMathJaxQuotes.php",
-		"SimpleMathJaxMultiline": "SimpleMathJaxMultiline.php"
+		"SimpleMathJaxMultiline": "SimpleMathJaxMultiline.php",
+		"SimpleMathJaxFeatures": "SimpleMathJaxFeatures.php"
 	},
 	"config": {
 		"SmjUseCdn": {"value":true, "description":"Whether to load MathJax from CDN"},
@@ -32,7 +33,8 @@
 	},
 	"Hooks": {
 		"ParserFirstCallInit": "SimpleMathJaxHooks::onParserFirstCallInit",
-		"InternalParseBeforeLinks": "SimpleMathJaxHooks::onInternalParseBeforeLinks"
+		"InternalParseBeforeLinks": "SimpleMathJaxHooks::onInternalParseBeforeLinks",
+		"OutputPageParserOutput": "SimpleMathJaxHooks::onOutputPageParserOutput"
 	},
 	"ResourceModules": {
 		"ext.SimpleMathJax": {

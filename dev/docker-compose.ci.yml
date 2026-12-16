@@ -57,6 +57,7 @@ services:
       - ../extensions/Animations:/var/www/html/extensions/Animations:ro
       - ../extensions/FindReplace:/var/www/html/extensions/FindReplace:ro
       - ../extensions/ReplaceText:/var/www/html/extensions/ReplaceText:ro
+      - ../extensions/CookieConsent:/var/www/html/extensions/CookieConsent:ro
     depends_on:
       mysql:
         condition: service_healthy

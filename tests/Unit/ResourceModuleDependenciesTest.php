@@ -53,4 +53,32 @@ final class ResourceModuleDependenciesTest extends TestCase {
 		);
 	}
 
+	public function testMathRendererModulesWiring(): void {
+		$modules = $this->modules();
+		$this->assertContains(
+			'ext.CookieConsent',
+			$modules['ext.embeddableContent.mathrenderer']['dependencies']
+		);
+		$this->assertContains(
+			'ext.embeddableContent.mathmenu',
+			$modules['ext.embeddableContent.katex']['dependencies']
+		);
+		$this->assertContains(
+			'ext.embeddableContent.katex',
+			$modules['ext.embeddableContent.contentmath']['dependencies']
+		);
+	}
+
+	public function testLlmContextDependsOnToolbar(): void {
+		$modules = $this->modules();
+		$this->assertContains(
+			'ext.embeddableContent.toolbar',
+			$modules['ext.embeddableContent.llmcontext']['dependencies']
+		);
+		$this->assertContains(
+			'embeddablecontent-contentpage-llmcontext',
+			$modules['ext.embeddableContent.llmcontext']['messages']
+		);
+	}
+
 }

@@ -1,0 +1,30 @@
+{
+	"@metadata": {
+		"authors": [
+			"Marijn van Wezel",
+			"ronzz.org"
+		]
+	},
+	"cookieconsent-desc": "Bandeau d'information sur les cookies et préférences de consentement pour MediaWiki",
+	"cookieconsent-extensionname": "CookieConsent",
+	"cookieconsent-manage-preferences": "Gérer les préférences de cookies",
+	"cookieconsent-manage-preferences-short": "Gérer les préférences",
+	"cookieconsent-accept-all": "Tout accepter",
+	"cookieconsent-reject-all": "Tout refuser",
+	"cookieconsent-simple-dialog-title": "Cookies",
+	"cookieconsent-detailed-dialog-title": "Préférences de cookies",
+	"cookieconsent-save-preferences": "Enregistrer",
+	"cookieconsent-back": "Retour",
+	"cookieconsent-cancel": "Annuler",
+	"cookieconsent-category-name-strictly-necessary": "Cookies strictement nécessaires",
+	"cookieconsent-category-name-preference": "Cookies de préférence",
+	"cookieconsent-category-name-statistics": "Cookies analytiques",
+	"cookieconsent-category-name-marketing": "Cookies publicitaires",
+	"cookieconsent-category-desc-strictly-necessary": "Ces cookies sont essentiels au fonctionnement du site : connexion, sécurité de votre session et mémorisation de vos choix en matière de cookies.",
+	"cookieconsent-category-desc-preference": "Ces cookies mémorisent les choix d'affichage que vous faites sur ce wiki, notamment le thème clair/sombre et le moteur de rendu mathématique. Ils ne sont déposés que lorsque vous modifiez ces préférences.",
+	"cookieconsent-category-desc-statistics": "Ce wiki n'utilise pas de cookies de mesure d'audience.",
+	"cookieconsent-category-desc-marketing": "Ce wiki n'utilise pas de cookies publicitaires.",
+	"cookieconsent-detailed-dialog-intro": "<p>Ce wiki utilise des cookies strictement nécessaires à son fonctionnement (connexion, sécurité et mémorisation de vos choix en matière de cookies). Avec votre consentement, il mémorise également des préférences d'affichage comme le thème et le moteur de rendu mathématique.</p><p>Voir [[Help:Cookies/fr|Help:Cookies]] pour la liste complète des cookies, leur finalité et leur durée.</p><p>La mise à jour de vos préférences rechargera la page.</p>",
+	"cookieconsent-detailed-dialog-outro": "<p>Votre choix est conservé pendant environ six mois. Vous pouvez le modifier à tout moment via le lien « Gérer les préférences de cookies » en pied de page.</p>",
+	"cookieconsent-simple-dialog-content": "<p>Ce wiki utilise des cookies strictement nécessaires à son fonctionnement (connexion, sécurité et mémorisation de vos choix en matière de cookies). Avec votre consentement, il mémorise aussi des préférences d'affichage comme le thème et le moteur de rendu mathématique.</p><p>Vous pouvez tout accepter, tout refuser ou gérer vos préférences. Refuser les cookies de préférence ne vous empêche pas de lire le wiki. Voir [[Help:Cookies/fr|Help:Cookies]] pour plus de détails.</p>"
+}
