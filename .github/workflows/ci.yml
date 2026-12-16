@@ -637,8 +637,9 @@ jobs:
 
       - name: CookieConsent E2E (extension loaded + categories config)
         if: steps.changes.outputs.code == 'true'
-        run: python3 tests/e2e/run_cookie_consent_e2e.py \
-          --base-url "$BASE_URL" --api-url "$API_URL"
+        run: |
+          python3 tests/e2e/run_cookie_consent_e2e.py \
+            --base-url "$BASE_URL" --api-url "$API_URL"
 
       - name: LanguageBar E2E (automatic languages bar on content pages)
         if: steps.changes.outputs.code == 'true'
