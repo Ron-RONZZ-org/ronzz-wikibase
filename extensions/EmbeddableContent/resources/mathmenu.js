@@ -132,7 +132,9 @@
 			}
 		} );
 		document.body.appendChild( overlay );
-		installOutsideHandlers( dialog );
+		// Track the full overlay so closing removes the backdrop too (not just
+		// the inner dialog, which would leave a click-blocking overlay behind).
+		installOutsideHandlers( overlay );
 		close.focus();
 	}
 
