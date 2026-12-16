@@ -13,6 +13,7 @@ use EmbeddableContent\Media\MediaUrl;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
+use EmbeddableContent\Spec\MathRendererPreference;
 use MediaWiki\Html\Html;
 use MediaWiki\JobQueue\JobSpecification;
 use MediaWiki\MediaWikiServices;
@@ -913,6 +914,10 @@ class Hooks {
 		// excluded (File: has its own copy toolbar).
 		self::wirePrintModule( $out, $title );
 
+		// Dual-track math renderer: expose the resolved renderer preference
+		// and the Appearance-panel toggle module on the Vector skins.
+		self::wireMathRenderer( $out, $skin );
+
 		// Content-page layout: wikitable horizontal scrolling, float clearing
 		// (a tall image must not overlap the next section), the figure width
 		// constraint (a long caption/credit line must not widen a 250 px
@@ -1403,6 +1408,87 @@ class Hooks {
 			|| $title->getNamespace() === NS_TEMPLATE;
 		$out->addJsConfigVars( 'wbPrintToolbar', $contentPage ? 'content' : 'embed' );
 		$out->addModules( 'ext.embeddableContent.print' );
+
+		// "Copy LLM context" joins the same page toolbar on classic article
+		// pages (Settings pages, templates and entity pages are excluded).
+		if ( self::isClassicArticleTitle( $title ) ) {
+			$out->addJsConfigVars(
+				'wbLLMContextUrl',
+				$title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] )
+			);
+			$out->addModules( 'ext.embeddableContent.llmcontext' );
+		}
+	}
+
+	/**
+	 * Expose the resolved math renderer preference to the client and load the
+	 * Appearance-panel toggle on the Vector skins.
+	 */
+	private static function wireMathRenderer(
+		OutputPage $out,
+		$skin
+	): void {
+		$skinName = is_object( $skin ) && method_exists( $skin, 'getSkinName' )
+			? $skin->getSkinName()
+			: '';
+		if ( !in_array( $skinName, [ 'vector-2022', 'vector' ], true ) ) {
+			return;
+		}
+		$out->addJsConfigVars( 'wbMathRenderer', self::resolveMathRendererPreference() );
+		$out->addModules( 'ext.embeddableContent.mathrenderer' );
+	}
+
+	/**
+	 * Resolve the dual-track math renderer preference for the given user /
+	 * request (defaults to the main request context).
+	 */
+	private static function resolveMathRendererPreference( $user = null, $request = null ): string {
+		$context = \MediaWiki\Context\RequestContext::getMain();
+		$user = $user ?? $context->getUser();
+		$request = $request ?? $context->getRequest();
+		$isNamed = $user->isRegistered();
+		$option = $isNamed ? (string)$user->getOption( MathRendererPreference::USER_OPTION, '' ) : '';
+		$cookie = $request->getCookie( MathRendererPreference::COOKIE_NAME );
+		$query = $isNamed ? null : (string)$request->getVal( MathRendererPreference::QUERY_PARAM, '' );
+		return MathRendererPreference::resolve(
+			$option,
+			is_string( $cookie ) ? $cookie : null,
+			$query,
+			$isNamed
+		);
+	}
+
+	/**
+	 * Register the hidden `wb-math-renderer` user preference so action=options
+	 * can save it (the Appearance toggle is the UI).
+	 */
+	public static function onGetPreferences( $user, &$prefs ): void {
+		$prefs[ MathRendererPreference::USER_OPTION ] = [ 'type' => 'api' ];
+	}
+
+	/**
+	 * SimpleMathJaxResourceModules hook: choose the per-request math renderer
+	 * module for a page that contains math. On classic article pages, the
+	 * reader's preference selects KaTeX (default) or MathJax; pages using
+	 * KaTeX-incompatible TeX automatically fall back to MathJax.
+	 */
+	public static function onSimpleMathJaxResourceModules(
+		$title,
+		$user,
+		$parserOutput,
+		array &$modules
+	): void {
+		if ( !$title instanceof \MediaWiki\Title\Title || !self::isClassicArticleTitle( $title ) ) {
+			return;
+		}
+		$preference = self::resolveMathRendererPreference( $user );
+		if ( $preference !== MathRendererPreference::KATEX ) {
+			return;
+		}
+		if ( $parserOutput->getExtensionData( 'smj-katex-incompatible' ) ) {
+			return;
+		}
+		$modules = [ 'ext.embeddableContent.contentmath' ];
 	}
 
 	/**
@@ -1924,6 +2010,14 @@ class Hooks {
 			return;
 		}
 		$title = $rawPage->getTitle();
+		$request = \MediaWiki\Context\RequestContext::getMain()->getRequest();
+		// LLM context URL: action=raw&templates=expand already runs
+		// Parser::preprocess() for templates/parser functions, but leaves
+		// extension-tag bodies raw. Recursively preprocess <ref> bodies so
+		// citations ({{#cite:Q…}}) inside references expand too.
+		if ( $title !== null && $request->getRawVal( 'templates' ) === 'expand' ) {
+			$text = self::expandNestedRefs( $text, $title );
+		}
 		$namespace = $title !== null ? self::mediaNamespaceFor( $title ) : null;
 		if ( $namespace === null || !$namespace->prependsRawComment() ) {
 			return;
@@ -1937,11 +2031,43 @@ class Hooks {
 		);
 		// "Download source" (download=1) centres the document on screen; the
 		// plain action=raw source (agents, diffs) stays uncentred.
-		if ( \MediaWiki\Context\RequestContext::getMain()->getRequest()->getBool( 'download' )
+		if ( $request->getBool( 'download' )
 			&& class_exists( \MediaWiki\Extension\Animations\AnimationDocument::class )
 		) {
 			$text = \MediaWiki\Extension\Animations\AnimationDocument::withCenteringStyle( $text );
 		}
+	}
+
+	/**
+	 * Recursively expand the wikitext inside `<ref>` tags for the LLM context
+	 * URL, using the same Parser::preprocess() semantics as the surrounding
+	 * action=raw&templates=expand output.
+	 */
+	private static function expandNestedRefs( string $text, \MediaWiki\Title\Title $title ): string {
+		if ( stripos( $text, '<ref' ) === false ) {
+			return $text;
+		}
+		$parser = MediaWikiServices::getInstance()->getParserFactory()->getInstance();
+		$options = \MediaWiki\Parser\ParserOptions::newFromContext(
+			\MediaWiki\Context\RequestContext::getMain()
+		);
+		return \EmbeddableContent\Spec\NestedRefExpansion::expand(
+			$text,
+			static function ( string $inner ) use ( $parser, $title, $options ): string {
+				if ( trim( $inner ) === '' ) {
+					return $inner;
+				}
+				try {
+					return $parser->preprocess( $inner, $title, $options );
+				} catch ( \Throwable $e ) {
+					\MediaWiki\Logger\LoggerFactory::getInstance( 'EmbeddableContent' )->warning(
+						'LLM context: ref expansion failed for {title}: {error}',
+						[ 'title' => $title->getPrefixedText(), 'error' => $e->getMessage() ]
+					);
+					return $inner;
+				}
+			}
+		);
 	}
 
 	/**

@@ -63,6 +63,13 @@ DPLforum registers the `Forum:` (110) / `Forum_talk:` (111) namespaces via
 its `extension.json` and provides the `<forum>` parser tag + `#forumlink`;
 boards and threads are ordinary wiki pages.
 
+Plus a **vendored third-party** cookie consent extension: **CookieConsent**
+(v2.2.0, GPL-2.0-or-later, patched — see `CookieConsent/VENDORED.md` and
+`../docs/decisions/cookie-consent.md`): GDPR/CNIL notice with Accept all /
+Reject all / Manage preferences, 180-day consent and refusal cookies, and the
+footer "Manage cookie preferences" link. Only the `preference` category is
+enabled; geolocation is off.
+
 Plus a second **vendored third-party** extension: **Diagrams** (integrated
 diagram rendering — see `Diagrams/VENDORED.md` for provenance and
 `../docs/decisions/diagrams.md` for the choice rationale). Same rules:
@@ -152,6 +159,10 @@ by re-vendoring the matching MW release.
 
 ### EmbeddableContent
 
+- **LLM context toolbar + dual-track math renderer (2026-12)**:
+  - `Hooks::wirePrintModule` sets `wbLLMContextUrl` (`?action=raw&templates=expand` with recursive `<ref>` citation expansion in `RawPageViewBeforeOutput` via `Spec\NestedRefExpansion`) and loads `resources/llmcontext.js`; the "Copy LLM context" button copies `Reference: <url>` (toolbar order `llmContext = 55`). See `docs/decisions/llm-context-toolbar.md`.
+  - Math renderer preference `wb-math-renderer` (`katex` default / `mathjax`): logged-in user option (`GetPreferences` api pref), anonymous cookie after preference consent (or `?wbmath=` temporary). Appearance toggle in `resources/mathrenderer.js`; `onSimpleMathJaxResourceModules` selects `ext.embeddableContent.contentmath` (KaTeX; `resources/contentmath.js` mirrors SimpleMathJax delimiters/macros + mhchem) vs the SimpleMathJax default, skipping renderers on no-math pages; `\label`/`\eqref`/`\ref`/`\unicode` pages fall back to MathJax (`smj-katex-incompatible`). KaTeX right-click menu (`resources/mathmenu.js`) offers Show/Copy TeX code. See `docs/decisions/dual-track-math-rendering.md`.
+  - `extensions/CookieConsent/` (vendored + patched) provides the cookie notice: Reject all, 180-day `given`/`denied` consent cookies, only the `preference` category enabled; anonymous ThemeToggle and math renderer cookies are gated on `cookieConsent.isConsentGiven('preference')`. See `docs/decisions/cookie-consent.md` and `extensions/CookieConsent/VENDORED.md`.
 - **Media namespaces (2026-12)**: the `Animation:` item/credit machinery is
   now descriptor-driven. `Media/MediaNamespace` + `MediaNamespaceRegistry`
   describe each media namespace (`animation`, `geogebra`); `Media/MediaCredit`,

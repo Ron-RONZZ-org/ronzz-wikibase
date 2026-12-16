@@ -1,0 +1,30 @@
+{
+	"@metadata": {
+		"authors": [
+			"Marijn van Wezel",
+			"ronzz.org"
+		]
+	},
+	"cookieconsent-desc": "Cookie notice and consent preferences for MediaWiki",
+	"cookieconsent-extensionname": "CookieConsent",
+	"cookieconsent-manage-preferences": "Manage cookie preferences",
+	"cookieconsent-manage-preferences-short": "Manage preferences",
+	"cookieconsent-accept-all": "Accept all cookies",
+	"cookieconsent-reject-all": "Reject all cookies",
+	"cookieconsent-simple-dialog-title": "Cookies",
+	"cookieconsent-detailed-dialog-title": "Cookie preferences",
+	"cookieconsent-save-preferences": "Save",
+	"cookieconsent-back": "Back",
+	"cookieconsent-cancel": "Cancel",
+	"cookieconsent-category-name-strictly-necessary": "Strictly necessary cookies",
+	"cookieconsent-category-name-preference": "Preference cookies",
+	"cookieconsent-category-name-statistics": "Analytical cookies",
+	"cookieconsent-category-name-marketing": "Advertising cookies",
+	"cookieconsent-category-desc-strictly-necessary": "These cookies are essential for the website to work: signing in, protecting your session, and remembering your cookie choices.",
+	"cookieconsent-category-desc-preference": "These cookies remember display choices you make on this wiki, such as the light/dark theme and the math renderer. They are only set when you change those preferences.",
+	"cookieconsent-category-desc-statistics": "This wiki currently does not use analytical cookies.",
+	"cookieconsent-category-desc-marketing": "This wiki currently does not use advertising cookies.",
+	"cookieconsent-detailed-dialog-intro": "<p>This wiki uses cookies that are strictly necessary for its operation (signing in, security, and remembering your cookie choices). With your consent, it also stores preference cookies for display options such as the theme and the math renderer.</p><p>See [[Help:Cookies]] for the full list of cookies, their purposes and lifetimes.</p><p>Updating your cookie preferences will reload the page.</p>",
+	"cookieconsent-detailed-dialog-outro": "<p>Your cookie choice is stored for about six months. You can change it at any time using the \"Manage cookie preferences\" link in the footer.</p>",
+	"cookieconsent-simple-dialog-content": "<p>This wiki uses cookies that are strictly necessary for its operation (signing in, security, and remembering your cookie choices). With your consent, it also stores display preferences such as the theme and the math renderer.</p><p>You can accept all cookies, reject all cookies, or manage your preferences. Rejecting preference cookies does not prevent you from reading the wiki. See [[Help:Cookies]] for details.</p>"
+}

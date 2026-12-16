@@ -1,41 +1,33 @@
 #!/usr/bin/env node
 /**
- * UX E2E for SimpleMathJax ($...$ inline LaTeX math) — Playwright browser
- * suite. MathJax typesets CLIENT-SIDE, which the curl-based math E2E
- * (run_math_e2e.py) cannot see — this suite loads a real page and asserts
- * the browser actually rendered the math:
+ * UX E2E for the dual-track math renderer — Playwright browser suite.
  *
- *   - `$e^{i\pi}+1=0$` (inline) and `$$…$$` (display) on a scratch page
- *     produce MathJax CHTML `<mjx-container>` output — the client-side
- *     rendering contract of the $…$ delimiters
- *   - the page runs MathJax **4** and `\overline` renders through the v4
- *     repeated-extender mechanism (`mjx-spacer` of U+2015 bars) — the
- *     regression guard for the v3 "invisible overline" bug
- *     (mathjax/MathJax#2701/#2795/#3357)
- *   - assistive MathML is present (the v3 accessibility profile, no
- *     semantic/speech attributes)
- *   - a code block (`<syntaxhighlight>`) containing `$` stays untouched
- *     (MathJax skips pre/code — the currency/code false-positive guard)
- *   - zero tolerance for page errors and console errors
- *   - the scratch page is deleted afterwards (self-cleaning)
+ * Default (KaTeX):
+ *   - `$…$` / `$$…$$` / `gathered` / `\tag` / `\overline` / mhchem `\ce{}`
+ *     render as `.katex` (no `mjx-container`, no `ext.SimpleMathJax`), while
+ *     `<syntaxhighlight>` code stays untouched;
+ *   - the KaTeX right-click menu offers Show TeX code / Copy TeX code and
+ *     copies the TeX source;
+ *   - the Appearance "Math renderer" radio switches to MathJax (persisted in
+ *     the preference cookie after consent) and the page reloads into
+ *     `mjx-container` output.
  *
- * Usage (run from a directory where `playwright` is installed):
+ * MathJax fallback/compatibility:
+ *   - a page carrying `\\label`/`\\eqref` loads MathJax even when the reader
+ *     preference is KaTeX; MathJax 4, its v4 `\\overline` extender, assistive
+ *     MathML, multiline rows, tags and label resolution are verified there.
  *
+ * Usage:
  *     node run_math_ux_e2e.mjs --base-url https://wikibase.ronzz.org \
+ *         --api-url https://wikibase.ronzz.org/api.php \
  *         --user SeedBot --password-file seed/.seedbot.pass [--headed] [--keep]
- *
- * Login credentials are needed to create/delete the scratch page (use the
- * main SeedBot password — a bot-password session is API-only and cannot
- * drive web pages). CHROME_PATH can point at an existing chromium binary
- * (skips the managed-browser download).
- *
- * Exit code 0 = all checks passed.
  *
  * License: GPL-2.0-or-later
  */
 
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { dismissCookieNotice } from './cookie_consent_ux_helpers.mjs';
 
 function arg(name, def) {
 	const i = process.argv.indexOf(name);
@@ -49,6 +41,7 @@ const PASSWORD_FILE = arg('--password-file');
 const HEADED = process.argv.includes('--headed');
 const KEEP = process.argv.includes('--keep');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
+const HOST_RESOLVER_RULES = arg('--host-resolver-rules', process.env.HOST_RESOLVER_RULES || '');
 
 if (!USER || !PASSWORD_FILE) {
 	console.error('run_math_ux_e2e.mjs: --user and --password-file are required '
@@ -61,13 +54,6 @@ const failures = [];
 const pageErrors = [];
 const consoleErrors = [];
 
-// Known-benign console noise on this instance (verified live):
-// - favicon.ico 404 — no favicon configured; every page logs it (the console
-//   message text carries no URL — match on the message location)
-// - "jquery.ui" deprecation — core/skin ResourceLoader warning, unrelated
-// - MathJax "No version information available for component [tex]/autoload" —
-//   the loader's version probe when MathJax is served locally (no version
-//   manifest); it loads the component anyway
 function ignoredConsole(msg) {
 	const text = msg.text();
 	const url = (msg.location && msg.location().url) || '';
@@ -77,8 +63,28 @@ function ignoredConsole(msg) {
 		|| text.includes('No version information available for component');
 }
 
-const PAGE_TITLE = `Math E2E UX ${Date.now()}`;
-const PAGE_TEXT = `MathJax UX E2E scratch page.
+const PAGE_KATEX = `KaTeX default UX E2E scratch page.
+
+Inline: $e^{i\\pi}+1=0$
+
+Display: $$\\int_0^1 x^2 \\, dx$$
+
+Multiline: $$a = b \\\\ c = d$$
+
+Tagged multiline: $$p = q \\\\ r = s \\tag{2}$$
+
+Overline: $\\overline{\\langle v, u \\rangle}$
+
+Chemistry: $\\ce{H2O}$
+
+Code stays literal:
+<syntaxhighlight lang="bash">
+price=\$5.00
+echo "total \${price}0"
+</syntaxhighlight>
+`;
+
+const PAGE_MATHJAX = `MathJax fallback UX E2E scratch page.
 
 Inline: $e^{i\\pi}+1=0$
 
@@ -100,9 +106,6 @@ echo "total \${price}0"
 </syntaxhighlight>
 `;
 
-// Minimal cookie jar — Node's fetch does NOT persist cookies, and the API
-// login → csrf-token → edit/delete sequence needs the session cookie on
-// every request.
 const jar = new Map();
 
 function storeCookies(headers) {
@@ -128,9 +131,47 @@ async function api(params, post = false) {
 	return res.json();
 }
 
+async function deleteScratch(title, token) {
+	const linked = await api({
+		action: 'wbgetentities', sites: 'wikibase', titles: title,
+		props: 'sitelinks', format: 'json',
+	});
+	for (const eid of Object.keys(linked.entities || {})) {
+		if (!eid.startsWith('Q')) continue;
+		await api({ action: 'wbsetsitelink', id: eid, linksite: 'wikibase',
+			linktitle: '', token,
+			summary: 'E2E cleanup (page→item unlink)', format: 'json' }, true);
+		await api({ action: 'delete', title: `Item:${eid}`, token,
+			reason: 'math UX E2E cleanup (page→item)', format: 'json' }, true);
+	}
+	const del = await api({
+		action: 'delete', title, token,
+		reason: 'math UX E2E cleanup (run_math_ux_e2e.mjs)', format: 'json',
+	}, true);
+	if (del.error) {
+		console.error(`[warn] cleanup of ${title} failed: ${JSON.stringify(del.error)}`);
+	} else {
+		console.log(`[ok] cleanup: ${title} deleted`);
+	}
+}
+
+function watchPage(page) {
+	page.on('pageerror', (err) => pageErrors.push(String(err)));
+	page.on('console', (msg) => {
+		if ((msg.type() === 'error' || msg.type() === 'warning') && !ignoredConsole(msg)) {
+			consoleErrors.push(`[${msg.type()}] ${msg.text()}`);
+		}
+	});
+}
+
+function pageUrl(title) {
+	return `${BASE_URL}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+}
+
 async function main() {
-	// Login (web session via the cookie jar is managed by the browser later;
-	// here the API login yields the CSRF token for the edit/delete).
+	const stamp = Date.now();
+	const katexTitle = `Math UX KaTeX ${stamp}`;
+	const mathjaxTitle = `Math UX MathJax ${stamp}`;
 	let token = null;
 	{
 		const lt = await api({ action: 'query', meta: 'tokens', type: 'login', format: 'json' });
@@ -145,50 +186,150 @@ async function main() {
 		const t = await api({ action: 'query', meta: 'tokens', format: 'json' });
 		token = t.query.tokens.csrftoken;
 	}
-
-	const edit = await api({
-		action: 'edit', title: PAGE_TITLE, text: PAGE_TEXT, token,
-		summary: 'math UX E2E scratch (run_math_ux_e2e.mjs)', format: 'json',
-	}, true);
-	if (edit.edit?.result !== 'Success') {
-		console.error(`run_math_ux_e2e.mjs: page creation failed: ${JSON.stringify(edit)}`);
-		process.exit(2);
+	for (const [title, text] of [[katexTitle, PAGE_KATEX], [mathjaxTitle, PAGE_MATHJAX]]) {
+		const edit = await api({
+			action: 'edit', title, text, token,
+			summary: 'math UX E2E scratch (run_math_ux_e2e.mjs)', format: 'json',
+		}, true);
+		if (edit.edit?.result !== 'Success') {
+			console.error(`run_math_ux_e2e.mjs: page creation failed: ${JSON.stringify(edit)}`);
+			process.exit(2);
+		}
 	}
 
-	const browser = await chromium.launch({ headless: !HEADED, executablePath: CHROME_PATH });
-	const page = await browser.newPage();
-	page.on('pageerror', (err) => pageErrors.push(String(err)));
-	page.on('console', (msg) => {
-		if ((msg.type() === 'error' || msg.type() === 'warning') && !ignoredConsole(msg)) {
-			consoleErrors.push(`[${msg.type()}] ${msg.text()}`);
-		}
+	const browser = await chromium.launch({
+		headless: !HEADED,
+		executablePath: CHROME_PATH,
+		args: HOST_RESOLVER_RULES ? [`--host-resolver-rules=${HOST_RESOLVER_RULES}`] : [],
 	});
 
 	try {
-		await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(PAGE_TITLE.replace(/ /g, '_'))}`,
-			{ waitUntil: 'domcontentloaded', timeout: 60000 });
+		// --- Default KaTeX rendering + right-click menu + Appearance toggle ---
+		const context = await browser.newContext();
+		await context.grantPermissions([ 'clipboard-read', 'clipboard-write' ], { origin: BASE_URL });
+		const page = await context.newPage();
+		watchPage(page);
+		await page.goto(pageUrl(katexTitle), { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await dismissCookieNotice(page);
+		await page.waitForSelector('.katex', { timeout: 30000 });
 
-		// MathJax typesets asynchronously after load — wait for CHTML output.
-		await page.waitForSelector('mjx-container', { timeout: 30000 });
-		const containers = await page.locator('mjx-container').count();
-		if (containers < 3) {
-			failures.push(`expected >= 3 MathJax containers ($...$ inline + $$...$$ display + overline), found ${containers}`);
+		const katexCount = await page.locator('.katex').count();
+		const mjxCount = await page.locator('mjx-container').count();
+		if (katexCount < 6) {
+			failures.push(`default KaTeX rendered ${katexCount} .katex elements, expected >= 6`);
+		} else if (mjxCount !== 0) {
+			failures.push(`default KaTeX page also has ${mjxCount} MathJax containers`);
 		} else {
-			console.log(`[ok] MathJax rendered ${containers} mjx-container elements`);
+			console.log(`[ok] default renderer: KaTeX (${katexCount} formulas, no mjx-container)`);
+		}
+		const codeKatex = await page.locator('.mw-highlight .katex, pre .katex').count();
+		if (codeKatex !== 0) {
+			failures.push(`KaTeX typeset inside a code block (${codeKatex})`);
+		} else {
+			console.log('[ok] syntaxhighlight code block untouched (no KaTeX inside)');
+		}
+		const chem = await page.evaluate(() => {
+			const els = [...document.querySelectorAll('.katex')];
+			const el = els.find((e) => e.querySelector('annotation')?.textContent.includes('\\ce{H2O}'));
+			return el ? { ok: true, text: el.textContent } : null;
+		});
+		if (!chem) {
+			failures.push('mhchem \\ce{H2O} did not render with KaTeX');
+		} else {
+			console.log('[ok] mhchem \\ce{H2O} rendered with KaTeX');
 		}
 
-		// The instance runs MathJax 4 (v4 fixes the invisible \overline).
-		const mathjaxVersion = await page.evaluate(() => window.MathJax && window.MathJax.version);
+		// Right-click menu: Copy TeX code + Show TeX code.
+		const firstKatex = page.locator('.katex').first();
+		await firstKatex.click({ button: 'right' });
+		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
+		const menuLabels = await page.evaluate(() => ({
+			copy: mw.msg('embeddablecontent-mathmenu-copy-tex'),
+			show: mw.msg('embeddablecontent-mathmenu-show-tex')
+		}));
+		await page.getByRole('menuitem', { name: menuLabels.copy }).click();
+		const copiedTex = await page.evaluate(() => navigator.clipboard.readText());
+		if (!copiedTex.includes('e^{i')) {
+			failures.push(`right-click Copy TeX code copied unexpected text: ${JSON.stringify(copiedTex)}`);
+		} else {
+			console.log('[ok] KaTeX right-click Copy TeX code copies the TeX source');
+		}
+		await firstKatex.click({ button: 'right' });
+		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
+		await page.getByRole('menuitem', { name: menuLabels.show }).click();
+		await page.waitForSelector('.wb-mathmodal .wb-mathmenu-tex', { timeout: 10000 });
+		const shownTex = await page.locator('.wb-mathmodal .wb-mathmenu-tex').textContent();
+		if (!shownTex.includes('e^{i')) {
+			failures.push(`right-click Show TeX code showed unexpected text: ${JSON.stringify(shownTex)}`);
+		} else {
+			console.log('[ok] KaTeX right-click Show TeX code shows the TeX source');
+		}
+		await page.evaluate(() => {
+			const close = document.querySelector('.wb-mathmenu-close');
+			if (close) close.click();
+		});
+
+		// Appearance toggle: two radios, default katex, switch to MathJax.
+		await page.waitForSelector('#wb-math-renderer-mathjax', { timeout: 15000 });
+		const toggleState = await page.evaluate(() => {
+			const inputs = [...document.querySelectorAll('input[name="wb-math-renderer-group"]')];
+			return {
+				count: inputs.length,
+				values: inputs.map((i) => i.value),
+				checked: inputs.filter((i) => i.checked).map((i) => i.value)
+			};
+		});
+		if (toggleState.count !== 2 || toggleState.values.join(',') !== 'katex,mathjax') {
+			failures.push(`Appearance math renderer radios missing/wrong: ${JSON.stringify(toggleState)}`);
+		} else if (toggleState.checked.join(',') !== 'katex') {
+			failures.push(`Appearance math renderer default is not katex: ${JSON.stringify(toggleState)}`);
+		} else {
+			console.log('[ok] Appearance Math renderer has KaTeX (default) / MathJax radios');
+		}
+		const nav = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
+		await page.locator('#wb-math-renderer-mathjax').check();
+		await nav;
+		await page.waitForSelector('mjx-container', { timeout: 30000 });
+		const switched = await page.evaluate(() => ({
+			mjx: document.querySelectorAll('mjx-container').length,
+			katex: document.querySelectorAll('.katex').length,
+			cookie: mw.cookie.get('wb-math-renderer')
+		}));
+		if (switched.mjx < 4 || switched.katex !== 0) {
+			failures.push(`switching to MathJax in Appearance did not re-render with MathJax: ${JSON.stringify(switched)}`);
+		} else if (switched.cookie !== 'mathjax') {
+			failures.push(`MathJax preference cookie was not stored after consent: ${JSON.stringify(switched)}`);
+		} else {
+			console.log('[ok] Appearance Math renderer switch reloads into MathJax and persists');
+		}
+		await context.close();
+
+		// --- Labelled page falls back to MathJax even with KaTeX preference ---
+		const context2 = await browser.newContext();
+		const page2 = await context2.newPage();
+		watchPage(page2);
+		await page2.goto(pageUrl(mathjaxTitle), { waitUntil: 'domcontentloaded', timeout: 60000 });
+		await dismissCookieNotice(page2);
+		await page2.goto(`${pageUrl(mathjaxTitle)}?wbmath=katex`,
+			{ waitUntil: 'domcontentloaded', timeout: 60000 });
+		await page2.waitForSelector('mjx-container', { timeout: 30000 });
+		const fallback = await page2.evaluate(() => ({
+			mjx: document.querySelectorAll('mjx-container').length,
+			katex: document.querySelectorAll('.katex').length
+		}));
+		if (fallback.mjx < 4 || fallback.katex !== 0) {
+			failures.push(`\\label page did not fall back to MathJax under KaTeX preference: ${JSON.stringify(fallback)}`);
+		} else {
+			console.log(`[ok] \\label page falls back to MathJax (${fallback.mjx} containers, no KaTeX)`);
+		}
+
+		const mathjaxVersion = await page2.evaluate(() => window.MathJax && window.MathJax.version);
 		if (!/^4\./.test(String(mathjaxVersion))) {
-			failures.push(`expected MathJax 4.x, got ${mathjaxVersion} — the v4 assets/loader are not deployed`);
+			failures.push(`expected MathJax 4.x, got ${mathjaxVersion}`);
 		} else {
 			console.log(`[ok] MathJax ${mathjaxVersion} loaded`);
 		}
-
-		// \overline must use v4's repeated-extender mechanism: an <mjx-spacer>
-		// carrying U+2015 bars inside a stretchy-h wrapper. v3 produced a
-		// single CSS-scaled glyph that could disappear at some zoom levels.
-		const overline = await page.evaluate(() => {
+		const overline = await page2.evaluate(() => {
 			for (const c of document.querySelectorAll('mjx-container')) {
 				if (!c.textContent.replace(/\s+/g, '').includes('v,u')) continue;
 				const spacer = c.querySelector('mjx-spacer');
@@ -201,27 +342,20 @@ async function main() {
 		if (!overline || !overline.text.includes('\u2015') || !(overline.width > 0)) {
 			failures.push(`overline did not render through the v4 extender mechanism: ${JSON.stringify(overline)}`);
 		} else {
-			console.log(`[ok] \\overline rendered (mjx-spacer ${overline.text.length} bars, ${overline.width.toFixed(1)}px wide)`);
+			console.log('[ok] \\overline rendered with the v4 extender mechanism');
 		}
-
-		// The v4 config keeps the v3 accessibility profile: assistive MathML,
-		// no semantic/speech attributes (which bloat each formula ~9x).
-		const a11y = await page.evaluate(() => ({
+		const a11y = await page2.evaluate(() => ({
 			amml: document.querySelectorAll('mjx-assistive-mml').length,
 			semantic: document.querySelectorAll('[data-semantic-speech]').length,
 		}));
 		if (a11y.amml < 2) {
 			failures.push(`expected >= 2 mjx-assistive-mml elements, found ${a11y.amml}`);
 		} else if (a11y.semantic !== 0) {
-			failures.push(`semantic/speech attributes are enabled (${a11y.semantic}); the v4 config should keep the v3 profile`);
+			failures.push(`semantic/speech attributes are enabled (${a11y.semantic})`);
 		} else {
 			console.log(`[ok] assistive MathML present (${a11y.amml}), no semantic/speech attributes`);
 		}
-
-		// Multiline display math: a top-level `\\` must render as TWO rows
-		// (the server wraps it in \begin{gathered}); MathJax renders a
-		// bare top-level `\\` as a space, so an unwrapped block is one row.
-		const multilineRows = await page.evaluate(() => {
+		const multilineRows = await page2.evaluate(() => {
 			for (const c of document.querySelectorAll('mjx-container')) {
 				const t = c.textContent.replace(/\s+/g, '');
 				if (t.includes('a=b') && t.includes('c=d')) {
@@ -231,16 +365,11 @@ async function main() {
 			return -1;
 		});
 		if (multilineRows < 2) {
-			failures.push(`multiline display math rendered ${multilineRows} table row(s), expected >= 2 — the top-level \\\\ was not wrapped in gathered`);
+			failures.push(`multiline display math rendered ${multilineRows} row(s), expected >= 2`);
 		} else {
 			console.log(`[ok] multiline display math rendered ${multilineRows} rows`);
 		}
-
-		// A top-level \tag in multiline math must typeset, not error: the
-		// server wraps it in \begin{gather} (a taggable outer environment);
-		// \begin{gathered} would render "\\tag not allowed in gathered
-		// environment" and no tag.
-		const tagged = await page.evaluate(() => {
+		const tagged = await page2.evaluate(() => {
 			for (const c of document.querySelectorAll('mjx-container')) {
 				const t = c.textContent.replace(/\s+/g, '');
 				if (t.includes('p=q') && t.includes('r=s')) {
@@ -253,20 +382,12 @@ async function main() {
 			}
 			return null;
 		});
-		if (!tagged) {
-			failures.push('tagged multiline display math did not render a MathJax container');
-		} else if (tagged.error) {
-			failures.push('tagged multiline display math rendered a MathJax error (\\tag rejected by the wrapper environment)');
-		} else if (tagged.rows < 2 || !tagged.tag) {
-			failures.push(`tagged multiline display math rendered ${tagged.rows} row(s), tag=${tagged.tag}; expected >= 2 rows and the (2) tag`);
+		if (!tagged || tagged.error || tagged.rows < 2 || !tagged.tag) {
+			failures.push(`tagged multiline display math failed: ${JSON.stringify(tagged)}`);
 		} else {
-			console.log(`[ok] tagged multiline display math rendered ${tagged.rows} rows with tag (2)`);
+			console.log('[ok] tagged multiline display math rendered with tag (2)');
 		}
-
-		// A \label in a single-line display equation is wrapped in the
-		// taggable gather by the server and numbered (tex.tags = 'ams'), so
-		// \eqref resolves instead of rendering "??".
-		const labelled = await page.evaluate(() => {
+		const labelled = await page2.evaluate(() => {
 			const containers = [...document.querySelectorAll('mjx-container')];
 			const eq = containers.find((c) => c.textContent.replace(/\s+/g, '').includes('E=mc2'));
 			return {
@@ -276,54 +397,25 @@ async function main() {
 				question: document.body.innerText.includes('??'),
 			};
 		});
-		if (!labelled.equation) {
-			failures.push('labelled display math did not render a MathJax container');
-		} else if (!labelled.tag || !labelled.tagId) {
-			failures.push('labelled display math rendered without its (1) tag — the label was not registered');
-		} else if (labelled.question) {
-			failures.push('an \\eqref rendered "??" — the label did not resolve');
+		if (!labelled.equation || !labelled.tag || !labelled.tagId || labelled.question) {
+			failures.push(`\\label + \\eqref failed on the MathJax page: ${JSON.stringify(labelled)}`);
 		} else {
 			console.log('[ok] \\label + \\eqref resolved to the (1) equation tag');
 		}
-
-		// The code block must NOT have been typeset (MathJax skips pre/code).
-		const codeBlockMath = await page.locator('.mw-highlight mjx-container, pre mjx-container').count();
-		if (codeBlockMath !== 0) {
-			failures.push(`MathJax typeset inside a code block (${codeBlockMath} containers) — the pre/code skip failed`);
+		const codeMath = await page2.locator('.mw-highlight mjx-container, pre mjx-container').count();
+		if (codeMath !== 0) {
+			failures.push(`MathJax typeset inside a code block (${codeMath})`);
 		} else {
 			console.log('[ok] syntaxhighlight code block untouched (no MathJax inside)');
 		}
+		await context2.close();
 	} finally {
 		await browser.close();
-
 		if (!KEEP) {
-			// The page→item hook auto-creates an item for a new Main page;
-			// unlink (wbsetsitelink with an empty linktitle — synchronous)
-			// then delete it (the item delete alone only enqueues an async
-			// PurgeEntityData job).
-			const linked = await api({
-				action: 'wbgetentities', sites: 'wikibase', titles: PAGE_TITLE,
-				props: 'sitelinks', format: 'json',
-			});
-			for (const eid of Object.keys(linked.entities || {})) {
-				if (!eid.startsWith('Q')) continue;
-				await api({ action: 'wbsetsitelink', id: eid, linksite: 'wikibase',
-					linktitle: '', token,
-					summary: 'E2E cleanup (page→item unlink)', format: 'json' }, true);
-				await api({ action: 'delete', title: `Item:${eid}`, token,
-					reason: 'math UX E2E cleanup (page→item)', format: 'json' }, true);
-			}
-			const del = await api({
-				action: 'delete', title: PAGE_TITLE, token,
-				reason: 'math UX E2E cleanup (run_math_ux_e2e.mjs)', format: 'json',
-			}, true);
-			if (del.error) {
-				console.error(`[warn] cleanup of ${PAGE_TITLE} failed: ${JSON.stringify(del.error)}`);
-			} else {
-				console.log(`[ok] cleanup: ${PAGE_TITLE} deleted`);
-			}
+			await deleteScratch(katexTitle, token);
+			await deleteScratch(mathjaxTitle, token);
 		} else {
-			console.log(`[keep] leaving ${PAGE_TITLE} on the instance`);
+			console.log(`[keep] leaving ${katexTitle} and ${mathjaxTitle} on the instance`);
 		}
 	}
 

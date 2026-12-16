@@ -1,0 +1,95 @@
+/* KaTeX right-click menu + Show TeX dialog (theme-token colours only). */
+.wb-mathmenu {
+	position: fixed;
+	z-index: 1000;
+	min-width: 11em;
+	padding: 4px 0;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 2px;
+	background: var(--background-color-base, #fff);
+	color: var(--color-base, #202122);
+	box-shadow: 0 2px 6px var(--box-shadow-color-base, rgba(0, 0, 0, 0.2));
+}
+
+.wb-mathmenu-item {
+	display: block;
+	width: 100%;
+	padding: 6px 12px;
+	border: 0;
+	background: transparent;
+	color: var(--color-base, #202122);
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: left;
+	cursor: pointer;
+}
+
+.wb-mathmenu-item:hover,
+.wb-mathmenu-item:focus {
+	background: var(--background-color-interactive-subtle, #eaecf0);
+	outline: none;
+}
+
+.wb-mathmodal-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 1001;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--background-color-backdrop-light, rgba(255, 255, 255, 0.75));
+}
+
+.wb-mathmodal {
+	box-sizing: border-box;
+	width: min(40em, 92vw);
+	max-height: 80vh;
+	overflow: auto;
+	padding: 1em;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 2px;
+	background: var(--background-color-base, #fff);
+	color: var(--color-base, #202122);
+	box-shadow: 0 4px 16px var(--box-shadow-color-base, rgba(0, 0, 0, 0.25));
+}
+
+.wb-mathmodal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	margin-bottom: 0.75em;
+}
+
+.wb-mathmenu-close,
+.wb-mathmenu-copy {
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 2px;
+	padding: 4px 12px;
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	font: inherit;
+	cursor: pointer;
+}
+
+.wb-mathmenu-close:hover,
+.wb-mathmenu-copy:hover {
+	background: var(--background-color-base, #fff);
+}
+
+.wb-mathmenu-tex {
+	margin: 0 0 0.75em;
+	padding: 0.75em;
+	overflow: auto;
+	border: 1px solid var(--border-color-subtle, #c8ccd1);
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	font-family: monospace;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.wb-mathmodal-actions {
+	display: flex;
+	justify-content: flex-end;
+}

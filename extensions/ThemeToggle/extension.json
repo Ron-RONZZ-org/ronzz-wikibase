@@ -38,7 +38,8 @@
 			"dependencies": [
 				"mediawiki.api",
 				"mediawiki.notification",
-				"mediawiki.user"
+				"mediawiki.user",
+				"ext.CookieConsent"
 			],
 			"messages": [
 				"themetoggle-dark",

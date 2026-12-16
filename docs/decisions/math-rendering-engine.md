@@ -1,6 +1,9 @@
 # Decision: keep MathJax for classic-page math; KaTeX for semantic math items
 
-- **Status**: Accepted (Nov 30 2026)
+- **Status**: Accepted (Nov 30 2026); **superseded in part (2026-12-16)** by
+  `dual-track-math-rendering.md` — classic pages now default to KaTeX with
+  MathJax as the opt-in compatibility/accessibility renderer, with a KaTeX
+  right-click menu; MathJax remains the fallback for `\label`/`\eqref` pages.
 - **Scope**: `wikibase.ronzz.org` — in-page math (`$…$`, `$$…$$`, `<math>`)
   on classic pages; semantic math items (`Special:AddMath`,
   `{{#content:Q…}}`, live preview)

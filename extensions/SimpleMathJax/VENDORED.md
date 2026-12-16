@@ -306,3 +306,40 @@ same strip-marker pass keeps the caption whole.
 untouched) and a server-side assertion in `tests/e2e/run_math_e2e.py` (a
 wikitable with `$|\theta|$` parses to one cell and the pipe survives in the
 math span).
+
+## Local patch — dual-track renderer + per-request module selection (2026-12)
+
+**Modified files**: `extension.json` (+`SimpleMathJaxFeatures` autoload,
++`OutputPageParserOutput` hook), `SimpleMathJaxHooks.php`, new pure
+`SimpleMathJaxFeatures.php`.
+
+**Why**: the instance's dual-track renderer defaults classic content pages to
+KaTeX (with MathJax as the opt-in compatibility/accessibility renderer; see
+`docs/decisions/dual-track-math-rendering.md`). Upstream SimpleMathJax added
+`ext.SimpleMathJax` to the global OutputPage in `ParserFirstCallInit` (and to
+ParserOutput in the `<math>` tag hooks) on every page, so a reader preference
+could not be honoured per request and pages without math still shipped
+MathJax. Module loading must also be per-request (parser cache is
+per-page, not per-reader).
+
+**Fix**:
+
+- `SimpleMathJaxFeatures` (pure) detects `hasMath()` and
+  `isKatexIncompatible()` (`\label`, `\eqref`, `\ref`, `\unicode{`);
+  `onInternalParseBeforeLinks` and the tag hooks record the page-level
+  ParserOutput extension data `smj-has-math` / `smj-katex-incompatible`;
+- `onParserFirstCallInit` no longer adds modules/client config vars; the
+  `<math>`/`<chem>` tag hooks no longer call `ParserOutput::addModules`;
+- `onOutputPageParserOutput` runs per request (including parser-cache hits),
+  skips pages without math and the configured disabled namespaces/pages,
+  then asks the `SimpleMathJaxResourceModules` hook which module(s) to load
+  (default `['ext.SimpleMathJax']` when no handler responds; EmbeddableContent
+  returns `['ext.embeddableContent.contentmath']` for KaTeX pages);
+- `exportClientConfig()` exports the existing `wgSmj*` vars whenever a
+  renderer module is loaded (the contentmath renderer reads the configured
+  delimiters too).
+
+**Testing**: `tests/Unit/SimpleMathJaxFeaturesTest.php`,
+`tests/e2e/run_math_e2e.py` (default KaTeX module, `?wbmath=mathjax`,
+`\label` fallback, no renderer on no-math pages) and
+`tests/e2e/run_math_ux_e2e.mjs`.

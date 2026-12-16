@@ -22,7 +22,10 @@ instance):
 3. the self-hosted MathJax 4 assets + NewCM font return HTTP 200 (installed by
    `tools/install-mathjax.sh` into
    `extensions/SimpleMathJax/resources/MathJax/` — never a CDN),
-4. cleanup: the scratch page is deleted (self-cleaning).
+4. the dual-track renderer (default KaTeX; `?wbmath=mathjax` temporary opt-in;
+   a `\\label` page falls back to MathJax; a page with no math loads no
+   renderer module at all),
+5. cleanup: the scratch page is deleted (self-cleaning).
 
 Usage::
 
@@ -384,14 +387,46 @@ def assert_no_xss(body: str, title: str) -> None:
 
 
 def assert_page_contract(body: str, title: str) -> None:
-    """The rendered page loads the module + self-hosted $…$ client config."""
-    if "ext.SimpleMathJax" not in body:
-        raise FlowError(f"{title}: page does not load the ext.SimpleMathJax module")
+    """The rendered page loads the default KaTeX module + client config."""
+    if "ext.embeddableContent.contentmath" not in body:
+        raise FlowError(f"{title}: page does not load the default KaTeX contentmath module")
+    if "ext.SimpleMathJax" in body:
+        raise FlowError(f"{title}: default KaTeX page also loads ext.SimpleMathJax (opt-out broken)")
     if not re.search(r'"wgSmjUseCdn"\s*:\s*false', body):
         raise FlowError(f"{title}: jsconfig wgSmjUseCdn is not false (must be self-hosted)")
     if "wgSmjExtraInlineMath" not in body:
         raise FlowError(f"{title}: jsconfig wgSmjExtraInlineMath missing (the $…$ delimiters)")
-    print(f"[ok] {title}: loads ext.SimpleMathJax + self-hosted $…$ client config")
+    if not re.search(r'"wbMathRenderer"\s*:\s*"katex"', body):
+        raise FlowError(f"{title}: wbMathRenderer config is not katex by default")
+    print(f"[ok] {title}: default KaTeX renderer module + self-hosted config")
+
+
+def assert_mathjax_opt_in(op, base: str, page: str) -> None:
+    """?wbmath=mathjax switches an anonymous request to MathJax (no cookie)."""
+    body = page_get(op, base, rendered_path(page) + "?wbmath=mathjax")
+    if "ext.SimpleMathJax" not in body:
+        raise FlowError("wbmath=mathjax page does not load ext.SimpleMathJax")
+    if "ext.embeddableContent.contentmath" in body:
+        raise FlowError("wbmath=mathjax page still loads the KaTeX contentmath module")
+    print("[ok] ?wbmath=mathjax opts in to the MathJax renderer")
+
+
+def assert_label_fallback(op, api: str, base: str, page: str) -> None:
+    """A page with \\label falls back to MathJax even with default KaTeX."""
+    body = page_get(op, base, rendered_path(page))
+    if "ext.SimpleMathJax" not in body:
+        raise FlowError("\\label page did not fall back to ext.SimpleMathJax")
+    if "ext.embeddableContent.contentmath" in body:
+        raise FlowError("\\label page also loaded the KaTeX contentmath module")
+    print("[ok] KaTeX-incompatible (\\label) page falls back to MathJax")
+
+
+def assert_no_math_page(op, api: str, base: str, page: str) -> None:
+    """A page with no math loads neither renderer module."""
+    body = page_get(op, base, rendered_path(page))
+    if "ext.SimpleMathJax" in body or "ext.embeddableContent.contentmath" in body:
+        raise FlowError("no-math page loaded a math renderer module")
+    print("[ok] no-math page loads neither math renderer module")
 
 
 def assert_assets(op, base: str) -> None:
@@ -435,9 +470,15 @@ def cleanup(op, api: str, page: str, keep: bool) -> None:
 def math_flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     page = f"Math E2E {stamp}"
+    label_page = f"Math E2E Label {stamp}"
+    nomath_page = f"Math E2E Nomath {stamp}"
 
     create_page(op, api, page, SCRATCH_TEMPLATE,
                 "math E2E scratch (run_math_e2e.py)")
+    create_page(op, api, label_page, "$$x = 1 \\label{eq:e2e}$$",
+                "math E2E label scratch (run_math_e2e.py)")
+    create_page(op, api, nomath_page, "Plain prose with no formulas.",
+                "math E2E no-math scratch (run_math_e2e.py)")
 
     try:
         assert_apostrophe_guard(op, api)
@@ -449,11 +490,18 @@ def math_flow(op, api: str, base: str, keep: bool) -> None:
         assert_server_markers(body, page)
         assert_no_xss(body, page)
         assert_page_contract(body, page)
+        assert_mathjax_opt_in(op, base, page)
+        assert_label_fallback(op, api, base, label_page)
+        assert_no_math_page(op, api, base, nomath_page)
         assert_assets(op, base)
     except Exception:
         cleanup(op, api, page, keep)
+        cleanup(op, api, label_page, keep)
+        cleanup(op, api, nomath_page, keep)
         raise
     cleanup(op, api, page, keep)
+    cleanup(op, api, label_page, keep)
+    cleanup(op, api, nomath_page, keep)
 
 
 def main() -> int:

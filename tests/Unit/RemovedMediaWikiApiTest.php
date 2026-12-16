@@ -24,7 +24,8 @@ use SplFileInfo;
  * regression instead of waiting for a page to report it.
  *
  * Vendored third-party extensions (Diagrams, DPLforum, InputBox,
- * SimpleMathJax) are upstream code and deliberately not audited here.
+ * SimpleMathJax, CookieConsent) are upstream code and deliberately not
+ * audited here.
  *
  * @license GPL-2.0-or-later
  */
@@ -37,7 +38,7 @@ final class RemovedMediaWikiApiTest extends TestCase {
 	];
 
 	/** Vendored upstream extensions — never audited. */
-	private const VENDORED_EXTENSIONS = [ 'Diagrams', 'DPLforum', 'InputBox', 'SimpleMathJax' ];
+	private const VENDORED_EXTENSIONS = [ 'Diagrams', 'DPLforum', 'InputBox', 'SimpleMathJax', 'CookieConsent' ];
 
 	/** Directories that hold third-party code inside a house extension. */
 	private const SKIPPED_DIRECTORIES = [ 'vendor', 'node_modules' ];

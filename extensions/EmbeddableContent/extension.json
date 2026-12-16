@@ -407,6 +407,8 @@
 		"ParserFirstCallInit": "main",
 		"ParserAfterTidy": "main",
 		"RawPageViewBeforeOutput": "main",
+		"GetPreferences": "main",
+		"SimpleMathJaxResourceModules": "main",
 		"ImageBeforeProduceHTML": [
 			"internalfile",
 			"imagecredit",
@@ -736,6 +738,82 @@
 				"mobile"
 			]
 		},
+		"ext.embeddableContent.llmcontext": {
+			"scripts": [
+				"llmcontext.js"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"ext.embeddableContent.toolbar",
+				"ext.embeddableContent.toolbarbutton"
+			],
+			"messages": [
+				"embeddablecontent-contentpage-llmcontext",
+				"embeddablecontent-contentpage-llmcontext-hint",
+				"embeddablecontent-gadget-copied"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.mathrenderer": {
+			"scripts": [
+				"mathrenderer.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.cookie",
+				"mediawiki.notification",
+				"mediawiki.user",
+				"mediawiki.util",
+				"ext.CookieConsent"
+			],
+			"messages": [
+				"embeddablecontent-mathrenderer-name",
+				"embeddablecontent-mathrenderer-katex",
+				"embeddablecontent-mathrenderer-mathjax",
+				"embeddablecontent-mathrenderer-save-failed"
+			],
+			"targets": [
+				"desktop"
+			]
+		},
+		"ext.embeddableContent.mathmenu": {
+			"scripts": [
+				"mathmenu.js"
+			],
+			"styles": [
+				"mathmenu.css"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"embeddablecontent-gadget-copied",
+				"embeddablecontent-mathmenu-title",
+				"embeddablecontent-mathmenu-show-tex",
+				"embeddablecontent-mathmenu-copy-tex",
+				"embeddablecontent-mathmenu-tex-title",
+				"embeddablecontent-mathmenu-close"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.embeddableContent.contentmath": {
+			"scripts": [
+				"contentmath.js"
+			],
+			"dependencies": [
+				"ext.embeddableContent.katex"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.embeddableContent.addmore": {
 			"scripts": [
 				"addmore.js"
@@ -927,6 +1005,9 @@
 			],
 			"styles": [
 				"katex/katex.min.css"
+			],
+			"dependencies": [
+				"ext.embeddableContent.mathmenu"
 			]
 		},
 		"ext.embeddableContent.sourcecite": {
