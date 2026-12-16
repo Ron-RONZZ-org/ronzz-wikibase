@@ -100,7 +100,13 @@ def main() -> int:
         raise FlowError("Main_Page does not load ext.CookieConsent")
     if "manage-cookie-preferences" not in body:
         raise FlowError("Main_Page lacks the footer Manage cookie preferences link")
-    categories = extract_js_object(body, "wgCookieConsentCategories")
+    # ResourceLoaderGetConfigVars values ship in the mediawiki.base module
+    # (site configuration), not in the inline RLCONF page state.
+    base_status, _base_headers, base_js = get(
+        args.base_url + "/load.php?lang=en&modules=mediawiki.base&only=scripts&raw=1&skin=vector-2022")
+    if base_status != 200:
+        raise FlowError(f"mediawiki.base module returned HTTP {base_status}")
+    categories = extract_js_object(base_js, "wgCookieConsentCategories")
     if not isinstance(categories, dict) or "preference" not in categories:
         raise FlowError(f"wgCookieConsentCategories lacks preference: {categories!r}")
     if "statistics" in categories or "marketing" in categories:
