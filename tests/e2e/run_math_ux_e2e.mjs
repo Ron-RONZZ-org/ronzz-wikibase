@@ -270,7 +270,7 @@ async function main() {
 		});
 
 		// Appearance toggle: two radios, default katex, switch to MathJax.
-		await page.waitForSelector('#wb-math-renderer-mathjax', { timeout: 15000 });
+		await page.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const toggleState = await page.evaluate(() => {
 			const inputs = [...document.querySelectorAll('input[name="wb-math-renderer-group"]')];
 			return {
@@ -287,7 +287,7 @@ async function main() {
 			console.log('[ok] Appearance Math renderer has KaTeX (default) / MathJax radios');
 		}
 		const nav = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
-		await page.locator('#wb-math-renderer-mathjax').check();
+		await page.locator('label[for="wb-math-renderer-mathjax"]').click();
 		await nav;
 		await page.waitForSelector('mjx-container', { timeout: 30000 });
 		const switched = await page.evaluate(() => ({

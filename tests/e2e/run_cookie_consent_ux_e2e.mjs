@@ -168,6 +168,7 @@ async function main() {
 				.find((b) => /cancel|annuler|nuligi/i.test(b.textContent));
 			if (cancel) cancel.click();
 		});
+		await p1.waitForSelector('.cookie-consent-detailed-dialog', { state: 'detached', timeout: 10000 }).catch(() => {});
 		await p1.waitForSelector('#wb-theme-toggle', { timeout: 15000 });
 		await p1.locator('#wb-theme-toggle').click();
 		const themed = await p1.evaluate(() => document.documentElement.classList.contains('skin-theme-clientpref-night'));
@@ -180,9 +181,9 @@ async function main() {
 		} else {
 			console.log('[ok] ThemeToggle applies without consent and writes no preference cookie');
 		}
-		await p1.waitForSelector('#wb-math-renderer-mathjax', { timeout: 15000 });
+		await p1.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav = p1.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
-		await p1.locator('#wb-math-renderer-mathjax').check();
+		await p1.locator('label[for="wb-math-renderer-mathjax"]').click();
 		await nav;
 		cookies = await c1.cookies();
 		if (!p1.url().includes('wbmath=mathjax')) {
@@ -221,9 +222,9 @@ async function main() {
 		} else {
 			console.log('[ok] after consent ThemeToggle persists the theme preference');
 		}
-		await p2.waitForSelector('#wb-math-renderer-mathjax', { timeout: 15000 });
+		await p2.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav2 = p2.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
-		await p2.locator('#wb-math-renderer-mathjax').check();
+		await p2.locator('label[for="wb-math-renderer-mathjax"]').click();
 		await nav2;
 		cookies = await c2.cookies();
 		const mathPref = cookieBySuffix(cookies, 'wb-math-renderer');
