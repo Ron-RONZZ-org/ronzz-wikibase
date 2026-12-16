@@ -403,12 +403,39 @@ def assert_page_contract(body: str, title: str) -> None:
 
 def assert_mathjax_opt_in(op, base: str, page: str) -> None:
     """?wbmath=mathjax switches an anonymous request to MathJax (no cookie)."""
-    body = page_get(op, base, rendered_path(page) + "?wbmath=mathjax")
+    anon = make_opener(base)
+    body = page_get(anon, base, rendered_path(page) + "?wbmath=mathjax")
     if "ext.SimpleMathJax" not in body:
         raise FlowError("wbmath=mathjax page does not load ext.SimpleMathJax")
     if "ext.embeddableContent.contentmath" in body:
         raise FlowError("wbmath=mathjax page still loads the KaTeX contentmath module")
     print("[ok] ?wbmath=mathjax opts in to the MathJax renderer")
+
+
+def assert_logged_in_option(op, api: str, base: str, page: str) -> None:
+    """The wb-math-renderer user option drives a logged-in reader's renderer."""
+    token = csrf_token(op, api)
+    try:
+        for value in ("mathjax", "katex"):
+            r = api_call(op, api, {
+                "action": "options", "change": f"wb-math-renderer={value}",
+                "token": token, "format": "json",
+            }, post=True)
+            if r.get("options") != "success":
+                raise FlowError(f"action=options wb-math-renderer={value} failed: {r!r}")
+            body = page_get(op, base, rendered_path(page))
+            if value == "mathjax":
+                if "ext.SimpleMathJax" not in body or "ext.embeddableContent.contentmath" in body:
+                    raise FlowError("logged-in wb-math-renderer=mathjax did not load MathJax only")
+            else:
+                if "ext.embeddableContent.contentmath" not in body or "ext.SimpleMathJax" in body:
+                    raise FlowError("logged-in wb-math-renderer=katex did not load KaTeX only")
+    finally:
+        api_call(op, api, {
+            "action": "options", "change": "wb-math-renderer=katex",
+            "token": token, "format": "json",
+        }, post=True)
+    print("[ok] logged-in wb-math-renderer option switches KaTeX/MathJax")
 
 
 def assert_label_fallback(op, api: str, base: str, page: str) -> None:
@@ -491,6 +518,7 @@ def math_flow(op, api: str, base: str, keep: bool) -> None:
         assert_no_xss(body, page)
         assert_page_contract(body, page)
         assert_mathjax_opt_in(op, base, page)
+        assert_logged_in_option(op, api, base, page)
         assert_label_fallback(op, api, base, label_page)
         assert_no_math_page(op, api, base, nomath_page)
         assert_assets(op, base)
