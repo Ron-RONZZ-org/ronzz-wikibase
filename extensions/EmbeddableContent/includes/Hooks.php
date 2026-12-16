@@ -1447,7 +1447,10 @@ class Hooks {
 		$user = $user ?? $context->getUser();
 		$request = $request ?? $context->getRequest();
 		$isNamed = $user->isRegistered();
-		$option = $isNamed ? (string)$user->getOption( MathRendererPreference::USER_OPTION, '' ) : '';
+		$option = $isNamed
+			? (string)MediaWikiServices::getInstance()->getUserOptionsLookup()
+				->getOption( $user, MathRendererPreference::USER_OPTION, '' )
+			: '';
 		$cookie = $request->getCookie( MathRendererPreference::COOKIE_NAME );
 		$query = $isNamed ? null : (string)$request->getVal( MathRendererPreference::QUERY_PARAM, '' );
 		return MathRendererPreference::resolve(

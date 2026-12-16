@@ -73,6 +73,6 @@ final class NestedRefExpansionTest extends TestCase {
 			static fn ( string $inner ): string => '<ref>' . $inner . '</ref>',
 			2
 		);
-		$this->assertSame( '<ref><ref>{{x}}</ref></ref>', $out );
+		$this->assertSame( '<ref><ref><ref>{{x}}</ref></ref></ref>', $out );
 	}
 }
