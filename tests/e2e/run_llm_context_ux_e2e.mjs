@@ -134,6 +134,24 @@ async function main() {
 	try {
 		const context = await browser.newContext();
 		await context.grantPermissions([ 'clipboard-read', 'clipboard-write' ], { origin: BASE_URL });
+		await context.addInitScript(() => {
+			window.__wbClipboard = '';
+			const nativeClipboard = navigator.clipboard;
+			try {
+				Object.defineProperty(navigator, 'clipboard', {
+					configurable: true,
+					value: {
+						writeText: (text) => {
+							window.__wbClipboard = String(text);
+							if (nativeClipboard && typeof nativeClipboard.writeText === 'function') {
+								try { return nativeClipboard.writeText(text); } catch (e) { /* ignore */ }
+							}
+							return Promise.resolve();
+						}
+					}
+				});
+			} catch (e) { /* keep native */ }
+		});
 		const page = await context.newPage();
 		page.on('pageerror', (err) => pageErrors.push(String(err)));
 		page.on('console', (msg) => {
@@ -152,7 +170,7 @@ async function main() {
 			failures.push('Copy LLM context button is not in the inline content-page toolbar');
 		}
 		await page.click('#ca-wb-llmcontext');
-		const copied = await page.evaluate(() => navigator.clipboard.readText());
+		const copied = await page.evaluate(() => window.__wbClipboard || '');
 		const expectedUrl = `${BASE_URL}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}?action=raw&templates=expand`;
 		if (copied !== `Reference: ${expectedUrl}`) {
 			failures.push(`clipboard mismatch: got ${JSON.stringify(copied)}, expected "Reference: ${expectedUrl}"`);

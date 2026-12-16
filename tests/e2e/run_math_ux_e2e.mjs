@@ -207,6 +207,24 @@ async function main() {
 		// --- Default KaTeX rendering + right-click menu + Appearance toggle ---
 		const context = await browser.newContext();
 		await context.grantPermissions([ 'clipboard-read', 'clipboard-write' ], { origin: BASE_URL });
+		await context.addInitScript(() => {
+			window.__wbClipboard = '';
+			const nativeClipboard = navigator.clipboard;
+			try {
+				Object.defineProperty(navigator, 'clipboard', {
+					configurable: true,
+					value: {
+						writeText: (text) => {
+							window.__wbClipboard = String(text);
+							if (nativeClipboard && typeof nativeClipboard.writeText === 'function') {
+								try { return nativeClipboard.writeText(text); } catch (e) { /* ignore */ }
+							}
+							return Promise.resolve();
+						}
+					}
+				});
+			} catch (e) { /* keep native */ }
+		});
 		const page = await context.newPage();
 		watchPage(page);
 		await page.goto(pageUrl(katexTitle), { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -248,7 +266,7 @@ async function main() {
 			show: mw.msg('embeddablecontent-mathmenu-show-tex')
 		}));
 		await page.getByRole('menuitem', { name: menuLabels.copy }).click();
-		const copiedTex = await page.evaluate(() => navigator.clipboard.readText());
+		const copiedTex = await page.evaluate(() => window.__wbClipboard || '');
 		if (!copiedTex.includes('e^{i')) {
 			failures.push(`right-click Copy TeX code copied unexpected text: ${JSON.stringify(copiedTex)}`);
 		} else {
