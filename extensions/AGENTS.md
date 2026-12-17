@@ -29,6 +29,15 @@ with `class="pyodide"` (typically a `<syntaxhighlight lang="python"
 class="pyodide">`) gains a Run button and an output panel and executes Python
 **in the reader's browser** via Pyodide (CPython/WASM) — no server execution.
 
+Plus **Portal** (a standalone house extension): the public RonzzWikiBase
+surfaces — `Special:Browse` (server-rendered category browser, roots =
+unparented non-hidden categories, permission-filtered listings),
+`{{#portal-home:}}` (home search + random "May we suggest"), and the
+`{{#page-icon:...}}` page/category icon mechanism (`wb_page_icon` page
+property; uploaded `File:` icons or `Module:Icon` catalog names; content pages
+fall back to the literally first article image). See `Portal/AGENTS.md` +
+`../docs/decisions/public-portal.md`.
+
 Plus **ThemeToggle** (a standalone house extension): a sun/moon quick toggle
 next to the Vector 2022 Appearance menu. It writes the skin's own
 `vector-theme` client preference (logged-in users via `action=options`,

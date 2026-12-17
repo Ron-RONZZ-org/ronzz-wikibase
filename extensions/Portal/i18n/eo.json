@@ -1,0 +1,26 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"portal-desc": "Publika ĉefpaĝo, kategoria foliumado kaj paĝaj/kategoriaj bildetoj",
+	"portal-browse-title": "Foliumi",
+	"portal-browse-root-heading": "Foliumi laŭ kategorio",
+	"portal-browse-subcategories": "Subkategorioj",
+	"portal-browse-pages": "Paĝoj",
+	"portal-browse-empty": "Ankoraŭ ne estas kategorioj por foliumi.",
+	"portal-browse-category-empty": "Ĉi tiu kategorio ankoraŭ ne havas subkategoriojn aŭ paĝojn.",
+	"portal-browse-bad-category": "« $1 » ne estas valida kategorio.",
+	"portal-browse-parents": "Parto de:",
+	"portal-browse-pagination": "Paĝigo",
+	"portal-browse-prev": "Antaŭa",
+	"portal-browse-next": "Sekva",
+	"portal-search-placeholder": "Serĉi en RonzzWikiBase",
+	"portal-search-button": "Serĉi",
+	"portal-home-title": "RonzzWikiBase",
+	"portal-home-lucky": "Mi sentas min bonŝanca",
+	"portal-home-browse": "Foliumi laŭ kategorio",
+	"portal-home-suggestions": "Eble interesas vin",
+	"portal-home-suggestion-error": "Ne eblas ŝargi sugestojn nun."
+}

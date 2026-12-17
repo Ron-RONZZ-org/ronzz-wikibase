@@ -46,6 +46,7 @@ final class ThemeTokensTest extends TestCase {
 		'extensions/GeoGebra/resources/ext.geogebra.css',
 		'extensions/LanguageBar/resources/languages-bar.css',
 		'extensions/Pyodide4MediaWiki/resources/ext.pyodide4mediawiki.css',
+		'extensions/Portal/resources/portal.css',
 	];
 
 	/** Properties whose value carries a colour (or a colour shorthand). */

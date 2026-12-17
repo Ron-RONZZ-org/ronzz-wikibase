@@ -23,7 +23,8 @@
       "MediaWiki\\Extension\\Pyodide4MediaWiki\\": "extensions/Pyodide4MediaWiki/src/",
       "MediaWiki\\Extension\\ThemeToggle\\": "extensions/ThemeToggle/includes/",
       "MediaWiki\\Extension\\Animations\\": "extensions/Animations/src/",
-      "MediaWiki\\Extension\\FindReplace\\": "extensions/FindReplace/src/"
+      "MediaWiki\\Extension\\FindReplace\\": "extensions/FindReplace/src/",
+      "MediaWiki\\Extension\\Portal\\": "extensions/Portal/src/"
     }
   },
   "autoload-dev": {

@@ -62,7 +62,10 @@ deployed, how to operate it, and why it is designed the way it is.
   `llm-context-toolbar.md` (Copy LLM context button + recursive
   `action=raw&templates=expand`), `dual-track-math-rendering.md` (KaTeX default
   / MathJax opt-in + KaTeX right-click menu), `cookie-consent.md` (vendored
-  patched CookieConsent, CNIL Reject all + 180-day consent).
+  patched CookieConsent, CNIL Reject all + 180-day consent),
+  `public-portal.md` (public home page, `Special:Browse` category browser,
+  `wb_page_icon` page/category icon mechanism, anonymous Vector 2022
+  Appearance/Page tools defaults; Forgejo issue #11).
 
 ## Constraints and Invariants
 
