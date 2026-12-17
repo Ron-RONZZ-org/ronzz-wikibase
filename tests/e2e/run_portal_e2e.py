@@ -37,6 +37,7 @@ import argparse
 import base64
 import http.cookiejar
 import json
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -293,7 +294,10 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
 
         # Anonymous Vector 2022 defaults + page tools accessible.
         article_html = page_get(op, base, rendered_path(article))
-        html_tag = article_html.split(">", 1)[0]
+        html_match = re.search(r"<html\b[^>]*>", article_html)
+        if html_match is None:
+            raise FlowError("anonymous view has no <html> tag")
+        html_tag = html_match.group(0)
         if "wb-anon" not in html_tag:
             raise FlowError("anonymous view lacks the wb-anon html class")
         if "vector-feature-appearance-pinned-clientpref-0" not in html_tag:
