@@ -222,6 +222,7 @@ def check_extension(op, api: str) -> None:
 
 
 def portal_flow(op, api: str, base: str, keep: bool) -> None:
+    anon_op = make_opener(base)
     stamp = int(time.time())
     icon_name = f"Portal E2E Icon {stamp}.png"
     icon_title = f"File:{icon_name}"
@@ -270,7 +271,7 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         print(f"[ok] page default first image: {page_icon}")
 
         # Anonymous root browse.
-        root_html = page_get(op, base, "/wiki/Special:Browse")
+        root_html = page_get(anon_op, base, "/wiki/Special:Browse")
         if "wb-portal-search" not in root_html or "data-wb-portal-browse=\"root\"" not in root_html:
             raise FlowError("Special:Browse root is missing the search form or root marker")
         if root_cat not in root_html:
@@ -284,7 +285,7 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         print("[ok] browse root: search form, roots, hidden + gated excluded")
 
         # Anonymous category drill-down.
-        cat_html = page_get(op, base, rendered_path(f"Special:Browse/{child_cat}"))
+        cat_html = page_get(anon_op, base, rendered_path(f"Special:Browse/{child_cat}"))
         if "data-wb-portal-browse=\"category\"" not in cat_html:
             raise FlowError("category browse view missing category marker")
         if article not in cat_html:
@@ -298,7 +299,7 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         print("[ok] browse category: article card, file icon, parent link, search form")
 
         # Home widget.
-        home_html = page_get(op, base, rendered_path(home_page))
+        home_html = page_get(anon_op, base, rendered_path(home_page))
         for needle in (
             "wb-portal-home", "wb-portal-search--home", "wb-portal-button",
             "May we suggest", "data-wb-portal-suggestions",
@@ -309,7 +310,7 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         print("[ok] portal home: search, lucky/browse actions, suggestions container")
 
         # Anonymous Vector 2022 defaults + page tools accessible.
-        article_html = page_get(op, base, rendered_path(article))
+        article_html = page_get(anon_op, base, rendered_path(article))
         html_match = re.search(r"<html\b[^>]*>", article_html)
         if html_match is None:
             raise FlowError("anonymous view has no <html> tag")
