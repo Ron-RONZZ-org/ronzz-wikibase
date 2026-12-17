@@ -1,7 +1,7 @@
 # Decision: interactive GeoGebra worksheets via `[[File:x.ggb]]`
 
 - **Status**: Accepted (Sep 23 2026)
-- **Scope**: `wikibase.ronzz.org` — upload a GeoGebra worksheet (`.ggb`) and
+- **Scope**: `librescience.org` — upload a GeoGebra worksheet (`.ggb`) and
   embed it interactively in a classic wiki page with `[[File:name.ggb]]`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

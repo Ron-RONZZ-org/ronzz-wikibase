@@ -144,7 +144,7 @@ config links to it).
 
 - **Config**: Vite 2 + Vue 3 app; all values are build-time env vars in
   `.env.production` (NOT runtime — rebuild to change):
-  `VUE_APP_WIKIBASE_API_URL=https://wikibase.ronzz.org/w/api.php`,
+  `VUE_APP_WIKIBASE_API_URL=https://librescience.org/w/api.php`,
   `VUE_APP_QUERY_SERVICE_URL=https://query.ronzz.org/`,
   `VUE_APP_QUERY_SERVICE_EMBED_URL=https://query.ronzz.org/embed.html`,
   `VUE_APP_SUBCLASS_PROPERTY_MAP={"default": "P31"}` (our subclass-of property —

@@ -1,7 +1,7 @@
 # Decision: Sep-2026 UX batch B — file toolbar, picker sort, upload flow, footnote links
 
 - **Status**: Accepted (Sep 27 2026)
-- **Scope**: `wikibase.ronzz.org` — on-wiki UX for files, the Add\* pickers, `Special:Upload` and citations
+- **Scope**: `librescience.org` — on-wiki UX for files, the Add\* pickers, `Special:Upload` and citations
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

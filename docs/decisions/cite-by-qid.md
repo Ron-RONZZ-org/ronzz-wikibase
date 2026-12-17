@@ -1,7 +1,7 @@
 # Decision: Cite-by-QID — citations as a derived view over items
 
 - **Status**: Accepted (Aug 20 2026) — implementation tracked in issues #24 (v1), #25 (v2)
-- **Scope**: `wikibase.ronzz.org` — on-wiki citations of Wikibase items
+- **Scope**: `librescience.org` — on-wiki citations of Wikibase items
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

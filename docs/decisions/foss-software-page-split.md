@@ -1,7 +1,7 @@
 # Decision: FOSS:/Software: page split on `Special:AddSoftware`, collective-author citations, fulltext combobox search
 
 - **Status**: Accepted (Aug 31 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSoftware` / `Special:UpdateSoftware` /
+- **Scope**: `librescience.org` — `Special:AddSoftware` / `Special:UpdateSoftware` /
   `action=addsemanticentity` (classic-page namespace), the `{{#cite:}}` author rendering,
   the entity comboboxes on the `Special:Add*` / `Special:Upload` pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)

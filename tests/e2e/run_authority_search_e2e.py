@@ -9,9 +9,9 @@ shapes into Add* fields.
 Usage::
 
     python3 tests/e2e/run_authority_search_e2e.py live \
-        --api-url https://wikibase.ronzz.org/api.php
+        --api-url https://librescience.org/api.php
     python3 tests/e2e/run_authority_search_e2e.py offline \
-        --api-url https://wikibase.ronzz.org/api.php
+        --api-url https://librescience.org/api.php
 
 `offline` needs no internet path to the authorities (only the wiki): it
 checks registration and enum validation. `live` also calls Wikidata,
@@ -183,7 +183,7 @@ def main() -> int:
     parser.add_argument("mode", choices=["offline", "live"])
     parser.add_argument(
         "--api-url",
-        default="https://wikibase.ronzz.org/api.php",
+        default="https://librescience.org/api.php",
         help="wiki api.php URL",
     )
     args = parser.parse_args()

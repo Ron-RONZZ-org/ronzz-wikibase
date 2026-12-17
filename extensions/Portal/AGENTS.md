@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`extensions/Portal` provides the RonzzWikiBase public surfaces:
+`extensions/Portal` provides the Libre Science public surfaces:
 
 - **Home page**: `{{#portal-home:}}` (search bar, "I am feeling lucky",
   "Browse by category", client-side "May we suggest" random main-namespace

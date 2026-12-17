@@ -1,10 +1,10 @@
 # Public portal: home page, category browser, page icons
 
-Status: accepted (RonzzWikiBase public début prep, Forgejo issue #11).
+Status: accepted (Libre Science public début prep, Forgejo issue #11).
 
 ## Context
 
-RonzzWikiBase (wikibase.ronzz.org) is preparing its public début. The wiki has
+Libre Science (librescience.org) is preparing its public début. The wiki has
 247 categories, most without a category page and 105 with no parent, and the
 default `Main Page` is a short list of links. Anonymous visitors see the
 Vector 2022 Appearance panel pinned, while Page tools is already unpinned
@@ -75,7 +75,7 @@ own `AGENTS.md`, unit tests and E2E suite.
   (`grnnamespace=0`, limit 6) and `prop=pageprops|info`; file icons are
   resolved in a second batched `imageinfo` call. The home page stays
   parser-cacheable and suggestions vary per visit.
-- The home widget supplies the `RonzzWikiBase` heading; the wiki page title
+- The home widget supplies the `Libre Science` heading; the wiki page title
   is hidden on the main page via `.wb-portal-main-page` CSS.
 
 ### Anonymous Vector 2022

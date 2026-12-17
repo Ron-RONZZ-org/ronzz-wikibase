@@ -1,7 +1,7 @@
 # Decision: `Special:Upload` — destination tab + same-origin fetch POST
 
 - **Status**: Accepted (Oct 2026; revised after the iframe probe)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload`, the **Submit and upload
+- **Scope**: `librescience.org` — `Special:Upload`, the **Submit and upload
   another image from same author** flow (`resources/uploadform.js`,
   `resources/uploadmeta.js`, `resources/filepage.js`,
   `Hooks::onBeforePageDisplay`)

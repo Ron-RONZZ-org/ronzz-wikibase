@@ -1,10 +1,10 @@
 {
-  "defaultWiki": "wikibase.ronzz.org",
+  "defaultWiki": "librescience.org",
   "uploadDirs": ["/mnt/uploads"],
   "wikis": {
-    "wikibase.ronzz.org": {
+    "librescience.org": {
       "sitename": "Wikibase",
-      "server": "https://wikibase.ronzz.org",
+      "server": "https://librescience.org",
       "articlepath": "/wiki",
       "scriptpath": "",
       "username": "RonzzWikiCowriterAI@Writer",

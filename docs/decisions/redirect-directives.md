@@ -1,7 +1,7 @@
 # Decision: easy-sitelinking redirects (`#ITEMREDIRECT` / `#ALIASREDIRECT`)
 
 - **Status**: Accepted (2026-12-06)
-- **Scope**: `wikibase.ronzz.org` — page saves in the main namespace, the
+- **Scope**: `librescience.org` — page saves in the main namespace, the
   Sitelink tab dialog, and item sitelinks/aliases
 - **Decider**: Rong Zhou (`ron@ronzz.org`)
 

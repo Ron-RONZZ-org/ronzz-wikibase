@@ -16,7 +16,7 @@ Usage::
 
     python3 tools/report_group_authors.py \
         --sparql-url https://query.ronzz.org/sparql \
-        --api-url https://wikibase.ronzz.org/w/api.php \
+        --api-url https://librescience.org/w/api.php \
         --output group-authors.json \
         [--resolve]
 
@@ -36,8 +36,8 @@ import urllib.request
 
 UA = "ronzz-wikibase-report-group-authors/1.0"
 
-SPARQL = """PREFIX wd: <https://wikibase.ronzz.org/entity/>
-PREFIX wdt: <https://wikibase.ronzz.org/prop/direct/>
+SPARQL = """PREFIX wd: <https://librescience.org/entity/>
+PREFIX wdt: <https://librescience.org/prop/direct/>
 SELECT ?group ?groupLabel ?source ?sourceLabel ?sitelink WHERE {
   ?group wdt:P1 wd:Q8 .
   OPTIONAL { ?group wikibase:sitelinks ?sitelink }
@@ -114,7 +114,7 @@ def collect(sparql_url: str, api_url: str, resolve: bool, language: str) -> list
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sparql-url", default="https://query.ronzz.org/sparql")
-    parser.add_argument("--api-url", default="https://wikibase.ronzz.org/w/api.php")
+    parser.add_argument("--api-url", default="https://librescience.org/w/api.php")
     parser.add_argument("--output", default="-", help="output file, or - for stdout")
     parser.add_argument("--resolve", action="store_true",
                         help="resolve each group label through action=authorresolve")

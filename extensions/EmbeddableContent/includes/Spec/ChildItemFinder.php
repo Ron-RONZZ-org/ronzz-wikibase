@@ -49,7 +49,7 @@ final class ChildItemFinder {
 	 *                                      count as children
 	 * @param string   $partOfPropertyId    the child→parent link property (P…)
 	 * @param string   $instanceOfPropertyId the instance-of property (P…)
-	 * @param string   $wd   entity URI base, e.g. https://wikibase.ronzz.org/entity/
+	 * @param string   $wd   entity URI base, e.g. https://librescience.org/entity/
 	 * @param string   $wdt  prop/direct base
 	 * @return array<int,array{qid:string,label:string}>|null
 	 *         null when WDQS is unreachable / the query failed

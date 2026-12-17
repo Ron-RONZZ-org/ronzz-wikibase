@@ -18,7 +18,7 @@
  *
  * Usage (from a directory with `playwright` installed):
  *
- *     node run_codeblock_spaces_ux_e2e.mjs --base-url https://wikibase.ronzz.org \
+ *     node run_codeblock_spaces_ux_e2e.mjs --base-url https://librescience.org \
  *         --user SeedBot --password-file seed/.seedbot.pass [--headed]
  *
  * A real login is needed to create/delete the scratch page. CHROME_PATH can
@@ -37,7 +37,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://librescience.org');
 const API_URL = arg('--api-url', BASE_URL + '/api.php');
 const USER = arg('--user');
 const PASSWORD_FILE = arg('--password-file');

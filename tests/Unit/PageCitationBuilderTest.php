@@ -16,7 +16,7 @@ class PageCitationBuilderTest extends TestCase {
 	public function testBuildsWebpageCslFromPageMetadata(): void {
 		$csl = PageCitationBuilder::build(
 			'Orthonormality',
-			'https://wikibase.ronzz.org/wiki/Orthonormality',
+			'https://librescience.org/wiki/Orthonormality',
 			'Wikibase',
 			'20261001131203' // TS_MW of the last revision
 		);
@@ -24,7 +24,7 @@ class PageCitationBuilderTest extends TestCase {
 		$this->assertSame( 'webpage', $csl['type'] );
 		$this->assertSame( 'Orthonormality', $csl['title'] );
 		$this->assertSame( 'Wikibase', $csl['container-title'] );
-		$this->assertSame( 'https://wikibase.ronzz.org/wiki/Orthonormality', $csl['URL'] );
+		$this->assertSame( 'https://librescience.org/wiki/Orthonormality', $csl['URL'] );
 		$this->assertSame( [ 'date-parts' => [ [ 2026, 10, 1 ] ] ], $csl['issued'] );
 		$this->assertArrayNotHasKey( 'author', $csl );
 	}

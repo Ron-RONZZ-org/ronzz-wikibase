@@ -22,8 +22,8 @@ Checks on a live instance:
 Usage::
 
     python3 tests/e2e/run_portal_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
-        --api-url https://wikibase.ronzz.org/api.php \\
+        --base-url https://librescience.org \\
+        --api-url https://librescience.org/api.php \\
         --user SeedBot --password-file seed/.seedbot.pass [--keep]
 
 Exit code 0 = all checks passed. Requires edit + upload + delete rights.
@@ -318,8 +318,8 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
-    parser.add_argument("--api-url", default="https://wikibase.ronzz.org/api.php")
+    parser.add_argument("--base-url", default="https://librescience.org")
+    parser.add_argument("--api-url", default="https://librescience.org/api.php")
     parser.add_argument("--user")
     parser.add_argument("--password-file")
     parser.add_argument("--keep", action="store_true")

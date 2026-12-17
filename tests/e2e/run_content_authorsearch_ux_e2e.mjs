@@ -17,7 +17,7 @@
  *
  * Usage (from a directory where `playwright` is installed):
  *
- *     node run_content_authorsearch_ux_e2e.mjs --base-url https://wikibase.ronzz.org [--headed]
+ *     node run_content_authorsearch_ux_e2e.mjs --base-url https://librescience.org [--headed]
  *
  * CHROME_PATH can point at an existing chromium binary.
  *
@@ -34,7 +34,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://librescience.org');
 const HEADED = process.argv.includes('--headed');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
 // Special:Upload's form (and therefore its author panel) is login-gated;

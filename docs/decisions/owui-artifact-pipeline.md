@@ -1,7 +1,7 @@
 # Decision: AI-generated graphics → wiki (Open WebUI artifact pipeline)
 
 - **Status**: Accepted (Oct 14 2026) — implemented + deployed
-- **Scope**: `llm.ronzz.org` (Open WebUI) code interpreter → `wikibase.ronzz.org` File namespace, through the wiki-writer MCP
+- **Scope**: `llm.ronzz.org` (Open WebUI) code interpreter → `librescience.org` File namespace, through the wiki-writer MCP
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

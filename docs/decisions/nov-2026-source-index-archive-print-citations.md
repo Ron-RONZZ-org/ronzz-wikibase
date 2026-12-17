@@ -1,7 +1,7 @@
 # Decision: namespace index, archive print cover, multi-author citations
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — content-page H1s, `Source:*/archivedText`
+- **Scope**: `librescience.org` — content-page H1s, `Source:*/archivedText`
   pages, `Special:AddSource`, and the WikibaseCitation engine
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

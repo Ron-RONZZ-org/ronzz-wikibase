@@ -3,7 +3,7 @@
 		"authors": [
 			"ronzz.org"
 		],
-		"description": "Public home and category-browse surfaces for RonzzWikiBase."
+		"description": "Public home and category-browse surfaces for Libre Science."
 	},
 	"portal-desc": "Public home page, category browser and page/category icons",
 	"portal-browse-title": "Browse",
@@ -17,9 +17,9 @@
 	"portal-browse-pagination": "Pagination",
 	"portal-browse-prev": "Previous",
 	"portal-browse-next": "Next",
-	"portal-search-placeholder": "Search RonzzWikiBase",
+	"portal-search-placeholder": "Search Libre Science",
 	"portal-search-button": "Search",
-	"portal-home-title": "RonzzWikiBase",
+	"portal-home-title": "Libre Science",
 	"portal-home-lucky": "I am feeling lucky",
 	"portal-home-browse": "Browse by category",
 	"portal-home-suggestions": "May we suggest",

@@ -1,7 +1,7 @@
 # Decision: Upload enhancements — Special:Upload, Add\* portrait/logo fields, Wikimedia 429 fix
 
 - **Status**: Accepted (Aug 24 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload`, the Add\* portrait/logo
+- **Scope**: `librescience.org` — `Special:Upload`, the Add\* portrait/logo
   sections, the fetch layer, and the image vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

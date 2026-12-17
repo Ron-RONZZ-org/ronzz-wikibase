@@ -15,7 +15,7 @@
  *   - after preference consent, those controls persist their cookies.
  *
  * Usage:
- *     node run_cookie_consent_ux_e2e.mjs --base-url https://wikibase.ronzz.org \
+ *     node run_cookie_consent_ux_e2e.mjs --base-url https://librescience.org \
  *         [--host-resolver-rules "MAP wikibase 127.0.0.1:8082"] [--headed]
  *
  * License: GPL-2.0-or-later
@@ -28,7 +28,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://librescience.org');
 const HEADED = process.argv.includes('--headed');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
 const HOST_RESOLVER_RULES = arg('--host-resolver-rules', process.env.HOST_RESOLVER_RULES || '');

@@ -1,7 +1,7 @@
 # owui-writer — Open WebUI wiki writer (MCP endpoint + least-privilege bot)
 
 Deploy kit for the **LLM-assisted wiki writing** integration: Open WebUI (llm.ronzz.org)
-gains the wiki (wikibase.ronzz.org) as a **native MCP tool server** so a "Wiki Writer"
+gains the wiki (librescience.org) as a **native MCP tool server** so a "Wiki Writer"
 model can research, outline, draft and rewrite wiki sections — with human approval at every
 write. Decision record: [`docs/decisions/owui-wiki-writer.md`](../../docs/decisions/owui-wiki-writer.md).
 
@@ -10,7 +10,7 @@ Editor → llm.ronzz.org (Open WebUI, OIDC) ──tools──▶ mediawiki-mcp-w
         "Wiki Writer" model, BYOK key        MCP Streamable HTTP http://mediawiki-mcp-writer:8080/mcp)
                                                           │
                                                           ▼
-                                              wikibase.ronzz.org/api.php
+                                              librescience.org/api.php
                                               (identity: RonzzWikiCowriterAI@Writer bot password)
 ```
 
@@ -28,7 +28,7 @@ and the ProfessionalWiki mediawiki-mcp-server does too (fixed `/mcp` path, `MCP_
 
 ### 1. Create the wiki account (registration is closed)
 
-As admin (Rongzhou): `Special:CreateAccount` on wikibase.ronzz.org → user `RonzzWikiCowriterAI`
+As admin (Rongzhou): `Special:CreateAccount` on librescience.org → user `RonzzWikiCowriterAI`
 (plain user, no groups). Alternative, server-side:
 
 ```bash
@@ -105,15 +105,15 @@ No host ports are published — the endpoint is reachable only from the compose 
 ### 6. "Wiki Writer" system prompt
 
 ```
-You are "Wiki Writer", an editor assistant for wikibase.ronzz.org. You create and edit wiki
+You are "Wiki Writer", an editor assistant for librescience.org. You create and edit wiki
 pages through the MediaWiki tools (get-page, update-page, create-page, parse-wikitext,
 search-page-by-prefix, wikibase-query, ...).
 
 Rules:
 1. Follow the on-wiki style guide:
-   https://wikibase.ronzz.org/wiki/Help:Contributing/styleGuide
+   https://librescience.org/wiki/Help:Contributing/styleGuide
    Reference sheets (Cheatsheet:) and dissections (HowItWorks:) follow their own namespace
-   conventions (see https://wikibase.ronzz.org/wiki/Category:HowItWorks).
+   conventions (see https://librescience.org/wiki/Category:HowItWorks).
 2. Preservation: keep [[links]], entity IDs (Q/P), URLs, <syntaxhighlight>/<pre>/<code>
    blocks, table structure and template calls verbatim; translate visible prose only.
 3. Verify before claiming: run queries live; after every edit confirm rendering with
@@ -204,7 +204,7 @@ Task-prompt template for one-off chats (no system change needed — discovery is
 self-service):
 
 ```
-On wikibase.ronzz.org, create a <kind> entity for <X> (search for duplicates
+On librescience.org, create a <kind> entity for <X> (search for duplicates
 first), then on <page> cite it inline, embed its content, and sitelink the page
 to its item. Verify the created entities and the rendered page.
 ```

@@ -1,7 +1,7 @@
 # Decision: Wikimedia file DESCRIPTION pages resolve to the file for uploads
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload` URL mode and the Add\*/
+- **Scope**: `librescience.org` — `Special:Upload` URL mode and the Add\*/
   Update\* portrait/logo URL fields (`includes/Fetch/WikimediaFileUrl.php`,
   `includes/Fetch/UploadMetadataFetcher.php`,
   `includes/Fetch/CommonsMetadataParser.php`,

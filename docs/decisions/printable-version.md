@@ -1,7 +1,7 @@
 # Decision: Page download / printable-version enhancements
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — the core sidebar "Printable version" link
+- **Scope**: `librescience.org` — the core sidebar "Printable version" link
   and the page-toolbar "Download" button (PDF / HTML / wikitext)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

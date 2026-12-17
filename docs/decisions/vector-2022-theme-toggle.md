@@ -1,7 +1,7 @@
 # Decision: Vector 2022 + quick day/night toggle
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — default skin, `extensions/ThemeToggle`,
+- **Scope**: `librescience.org` — default skin, `extensions/ThemeToggle`,
   `LocalSettings.php` / `dev/config/Extensions.php`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

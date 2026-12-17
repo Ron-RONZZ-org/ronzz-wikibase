@@ -1,7 +1,7 @@
 # Decision: Subpages in every namespace (Main included)
 
 - **Status**: Accepted (Sep 29 2026; Main included Oct 18 2026)
-- **Scope**: `wikibase.ronzz.org` — the `/`-based page hierarchy and the
+- **Scope**: `librescience.org` — the `/`-based page hierarchy and the
   breadcrumb link at the top of a subpage
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

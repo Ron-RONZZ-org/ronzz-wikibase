@@ -1,7 +1,7 @@
 # Decision: surface Wikibase items in Special:Search
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — the site search box / `Special:Search`
+- **Scope**: `librescience.org` — the site search box / `Special:Search`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

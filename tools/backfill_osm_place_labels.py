@@ -25,7 +25,7 @@ missing a label afterwards.
 
 Usage (mirrors the seed/E2E credential pattern):
   python3 tools/backfill_osm_place_labels.py \
-      --base-url https://wikibase.ronzz.org \
+      --base-url https://librescience.org \
       --sparql-url http://127.0.0.1:9999/bigdata/namespace/wdq/sparql \
       --user SeedBot --password-file seed/.seedbot.pass [--dry-run]
 
@@ -58,9 +58,9 @@ LOOKUP_API = "https://nominatim.openstreetmap.org/lookup"
 USER_AGENT = "ronzz-wikibase-backfill/1.0 (place labels)"
 
 SPARQL_PREFIXES = (
-    "PREFIX wd: <https://wikibase.ronzz.org/entity/>\n"
-    "PREFIX p: <https://wikibase.ronzz.org/prop/>\n"
-    "PREFIX ps: <https://wikibase.ronzz.org/prop/statement/>\n"
+    "PREFIX wd: <https://librescience.org/entity/>\n"
+    "PREFIX p: <https://librescience.org/prop/>\n"
+    "PREFIX ps: <https://librescience.org/prop/statement/>\n"
 )
 
 
@@ -252,7 +252,7 @@ SELECT (COUNT(DISTINCT ?st) AS ?n) WHERE {{
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Backfill person OSM place display labels")
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--sparql-url", required=True)
     parser.add_argument("--user", default="SeedBot")
     parser.add_argument("--password-file", help="file containing the bot password (0600)")

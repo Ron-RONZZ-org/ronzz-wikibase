@@ -1,7 +1,7 @@
 # Decision: Classic wiki pages for `Special:AddPerson` / `AddSource` / `AddCollective`, source-field fixes, person lifecycle fields, collective classes
 
 - **Status**: Accepted (Aug 23 2026)
-- **Scope**: `wikibase.ronzz.org` — the external-entity creation flows (`Special:AddPerson`,
+- **Scope**: `librescience.org` — the external-entity creation flows (`Special:AddPerson`,
   `Special:AddSource`, `Special:AddCollective`), their classic wiki pages, and their vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

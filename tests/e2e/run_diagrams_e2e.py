@@ -30,7 +30,7 @@ via `tools/install-plantuml.sh` — CI installs them (see
 Usage::
 
     python3 tests/e2e/run_diagrams_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
+        --base-url https://librescience.org \\
         --user SeedBot --password-file seed/.seedbot.pass \\
         [--keep]
 

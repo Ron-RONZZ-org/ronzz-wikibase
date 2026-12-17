@@ -7,7 +7,7 @@ them.
 
 MediaWiki serves uploaded files with
 `Cache-Control: public, max-age=1209600, immutable`, and
-**wikibase.ronzz.org runs behind Cloudflare**, so a bare
+**librescience.org runs behind Cloudflare**, so a bare
 `/images/…` URL can keep returning a previous revision for up to 14 days after
 a re-upload. The wiki's own media URLs are versioned with
 `?_=<file timestamp>` (see `RonzzIT:Runbook/Cloudflare` §Caching), so pages are
@@ -47,6 +47,6 @@ sudo -u ronzz php maintenance/run.php \
 ## Verify
 
 ```bash
-curl -sI 'https://wikibase.ronzz.org/images/f/fc/<name>' \
+curl -sI 'https://librescience.org/images/f/fc/<name>' \
   | grep -iE 'cf-cache-status|age|last-modified'   # MISS, then a fresh object
 ```

@@ -75,10 +75,10 @@ class SiteRootMatcherTest extends TestCase {
 
 	public function testFindByHostReturnsFirstMatch(): void {
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q562' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q562' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://example.org' ],
 				'label' => [ 'type' => 'literal', 'value' => 'Example Domain' ] ],
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q999' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q999' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://www.bbc.co.uk' ] ],
 		];
 		$match = SiteRootMatcher::findByHost( $rows, 'https://example.org/some/page' );
@@ -91,7 +91,7 @@ class SiteRootMatcherTest extends TestCase {
 
 	public function testFindByHostSubdomainMatchesAncestorRecord(): void {
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q700' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q700' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://www.univ-lorraine.fr' ],
 				'label' => [ 'type' => 'literal', 'value' => 'Université de Lorraine' ] ],
 		];
@@ -108,10 +108,10 @@ class SiteRootMatcherTest extends TestCase {
 
 	public function testFindByHostMostSpecificAncestorWins(): void {
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q700' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q700' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://univ-lorraine.fr' ],
 				'label' => [ 'type' => 'literal', 'value' => 'Université de Lorraine' ] ],
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q701' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q701' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://scifa.univ-lorraine.fr' ],
 				'label' => [ 'type' => 'literal', 'value' => 'SCIFA' ] ],
 		];
@@ -129,7 +129,7 @@ class SiteRootMatcherTest extends TestCase {
 
 	public function testFindByHostNoMatch(): void {
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q1' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q1' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://example.org' ] ],
 		];
 		$this->assertNull( SiteRootMatcher::findByHost( $rows, 'https://other-site.example/' ) );
@@ -145,7 +145,7 @@ class SiteRootMatcherTest extends TestCase {
 		// univ-lorraine.fr — the subdomain site is not the parent of the
 		// apex page (the reverse direction of the feature).
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q701' ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q701' ],
 				'url' => [ 'type' => 'literal', 'value' => 'https://scifa.univ-lorraine.fr' ] ],
 		];
 		$this->assertNull( SiteRootMatcher::findByHost( $rows, 'https://univ-lorraine.fr' ) );

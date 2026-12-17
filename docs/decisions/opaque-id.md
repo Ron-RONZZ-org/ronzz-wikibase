@@ -1,7 +1,7 @@
 # Decision: Opaque entity IDs (Q/P numbers), not human-readable slugs
 
 - **Status**: Accepted (Aug 15 2026)
-- **Scope**: `wikibase.ronzz.org` — entity identity model
+- **Scope**: `librescience.org` — entity identity model
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context
@@ -118,7 +118,7 @@ Supporting practice:
   (bytecode inspection) — custom slugs cannot sync via stock tooling.
 - `update.php` applied the previously missing Wikibase schema; baseline item `Q1`
   created via API; updater synced it (`Got 1 changes… Q1@2@…`); SPARQL serves
-  `wikibase.ronzz.org/entity/Q1` — full pipeline verified for numeric IDs.
+  `librescience.org/entity/Q1` — full pipeline verified for numeric IDs.
 - `Special:EntityData/Q1.ttl` returns WDQS-style RDF; Blazegraph `:9999/bigdata/
   namespace/wdq/sparql` accepts SPARQL Update (HTTP 200 probe).
 

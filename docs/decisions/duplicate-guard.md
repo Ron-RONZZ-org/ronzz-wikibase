@@ -1,7 +1,7 @@
 # Decision: Duplication guard on the Add* creation flows
 
 - **Status**: Accepted (Aug 31 2026)
-- **Scope**: `wikibase.ronzz.org` — all `Special:Add*` entity-creation flows
+- **Scope**: `librescience.org` — all `Special:Add*` entity-creation flows
   (AddPerson/AddSource/AddSoftware/AddCollective/AddFictionalCharacter and
   the content pages), the entity-mode API modules (`addsemanticentity`,
   `addsource`, `addspecialcontent`)

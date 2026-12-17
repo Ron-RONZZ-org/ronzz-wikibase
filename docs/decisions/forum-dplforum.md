@@ -1,13 +1,13 @@
 # Decision: Discussion forum via DPLforum (vendored)
 
 - **Status**: Accepted (Aug 24 2026)
-- **Scope**: `wikibase.ronzz.org` — a multi-thread discussion space for future editorial / instance-dev plans
+- **Scope**: `librescience.org` — a multi-thread discussion space for future editorial / instance-dev plans
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context
 
 Editors requested a forum to discuss future editorial and instance-development
-plans on RonzzWikiBase. Someone proposed installing the "MiniForum" extension.
+plans on Libre Science. Someone proposed installing the "MiniForum" extension.
 
 **"MiniForum" does not exist as a MediaWiki extension** (verified 2026-08-24:
 mediawiki.org page 404s, mediawiki.org full-text search has no such extension,
@@ -15,7 +15,7 @@ GitHub has only unrelated projects; the name collides with a DokuWiki plugin
 and the MINISFORUM hardware brand). The plausible intended extensions were
 evaluated against the stated requirements:
 
-- **Built into RonzzWikiBase MediaWiki, reusing existing helpers — no new
+- **Built into Libre Science MediaWiki, reusing existing helpers — no new
   standalone service.**
 - **Lightweight: no auto topic creation per page; only what users need — a
   multi-thread discussion space.**

@@ -4,7 +4,7 @@
   `dual-track-math-rendering.md` — classic pages now default to KaTeX with
   MathJax as the opt-in compatibility/accessibility renderer, with a KaTeX
   right-click menu; MathJax remains the fallback for `\label`/`\eqref` pages.
-- **Scope**: `wikibase.ronzz.org` — in-page math (`$…$`, `$$…$$`, `<math>`)
+- **Scope**: `librescience.org` — in-page math (`$…$`, `$$…$$`, `<math>`)
   on classic pages; semantic math items (`Special:AddMath`,
   `{{#content:Q…}}`, live preview)
 - **Decider**: Rongzhou (`ron@ronzz.org`)

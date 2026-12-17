@@ -626,9 +626,9 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="One-time bootstrap of the fresh ronzz-wikibase instance (issue #6, D2)."
     )
-    parser.add_argument("--api-url", default="https://wikibase.ronzz.org/api.php")
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
-    parser.add_argument("--sparql-url", default="https://wikibase.ronzz.org/sparql")
+    parser.add_argument("--api-url", default="https://librescience.org/api.php")
+    parser.add_argument("--base-url", default="https://librescience.org")
+    parser.add_argument("--sparql-url", default="https://librescience.org/sparql")
     parser.add_argument(
         "--config-sparql-url",
         default=None,

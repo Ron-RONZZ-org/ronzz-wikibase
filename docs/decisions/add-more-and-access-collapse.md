@@ -1,7 +1,7 @@
 # Decision: Content-page "Add more" + label prefill, Add* markup-label page fix, Update* access collapse
 
 - **Status**: Accepted (Aug 30 2026)
-- **Scope**: `wikibase.ronzz.org` — the v1 content pages
+- **Scope**: `librescience.org` — the v1 content pages
   (`Special:AddQuotation`/`AddCodeSnippet`/`AddMath`), the Add*/Update*
   classic-page machinery (`SpecialAddExternalEntity`,
   `UpdateExternalEntityFlow`), `Special:UpdateSource`, and the on-wiki

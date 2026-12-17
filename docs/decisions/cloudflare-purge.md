@@ -1,7 +1,7 @@
 # Decision: purge a file's unversioned URL from Cloudflare on upload
 
 - **Status**: Accepted (2026-12-13)
-- **Scope**: `wikibase.ronzz.org` — `extensions/CloudflarePurge`,
+- **Scope**: `librescience.org` — `extensions/CloudflarePurge`,
   `LocalSettings.php`, `/etc/cloudflare/wikibase-purge.token`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

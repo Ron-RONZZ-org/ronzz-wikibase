@@ -75,6 +75,6 @@ class ApiLawSearch extends ApiBase {
 	}
 
 	public function getModuleDescription() {
-		return 'Search the RonzzWikiBase law corpus (laws and articles).';
+		return 'Search the Libre Science law corpus (laws and articles).';
 	}
 }

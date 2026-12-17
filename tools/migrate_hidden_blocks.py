@@ -84,7 +84,7 @@ sys.path.insert(0, str(ROOT))
 
 from seed.wikibase_api import WikibaseApi, WikibaseApiError  # noqa: E402
 
-API_URL = "https://wikibase.ronzz.org/api.php"
+API_URL = "https://librescience.org/api.php"
 SUMMARY = "Migrate: wrap Proof/Solution/Example blocks in Hidden templates"
 MCP_CONFIG = Path.home() / ".config" / "mediawiki-mcp" / "ronzz-wikibase.json"
 DEFAULT_NAMESPACES = [0, 2000, 2002, 2004, 2006, 2008, 2010, 2012, 2014, 2016]

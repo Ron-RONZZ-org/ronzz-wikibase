@@ -29,12 +29,12 @@ class QuotationFinderTest extends TestCase {
 		$captured = null;
 		$finder = $this->finderWithCapture( $captured, [
 			[
-				'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q1402' ],
+				'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q1402' ],
 				'content' => [ 'type' => 'literal', 'xml:lang' => 'en', 'value' => "First line.\\nSecond line." ],
 				'label' => [ 'type' => 'literal', 'value' => 'A quotation' ],
 			],
 			[
-				'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q9' ],
+				'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q9' ],
 				'label' => [ 'type' => 'literal', 'value' => 'No content' ],
 			],
 			// A row without an item IRI is skipped.
@@ -43,8 +43,8 @@ class QuotationFinderTest extends TestCase {
 
 		$rows = $finder->findForSource(
 			'Q1521', 'Q42', 'P7', 'P8', 'P1',
-			'https://wikibase.ronzz.org/entity/',
-			'https://wikibase.ronzz.org/prop/direct/'
+			'https://librescience.org/entity/',
+			'https://librescience.org/prop/direct/'
 		);
 
 		$this->assertCount( 2, $rows );
@@ -77,8 +77,8 @@ class QuotationFinderTest extends TestCase {
 		$finder = $this->finderWithCapture( $captured, [] );
 		$finder->findForPredicate(
 			'Q100', 'P9', 'Q42', 'P7', 'P1',
-			'https://wikibase.ronzz.org/entity/',
-			'https://wikibase.ronzz.org/prop/direct/'
+			'https://librescience.org/entity/',
+			'https://librescience.org/prop/direct/'
 		);
 		// The predicate property (P9, the `attributed to` author link) is
 		// what connects the quotation to the listed item — the Person:

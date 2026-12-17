@@ -1,7 +1,7 @@
 # Decision: Wikimedia transcoded audio/video URLs in the upload flow
 
 - **Status**: Accepted (2026-12-06)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload` URL mode, the shared
+- **Scope**: `librescience.org` — `Special:Upload` URL mode, the shared
   upload metadata path, and the dev/CI upload allow-list
 - **Decider**: Rong Zhou (`ron@ronzz.org`)
 

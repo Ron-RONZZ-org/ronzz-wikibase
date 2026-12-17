@@ -1,7 +1,7 @@
 # Decision: Automatic page-text archive (`Source:<label>/archivedText`)
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource` (webpage class), the
+- **Scope**: `librescience.org` — `Special:AddSource` (webpage class), the
   `Source:` namespace, the `Template:Webpage` infobox
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

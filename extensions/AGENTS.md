@@ -29,7 +29,7 @@ with `class="pyodide"` (typically a `<syntaxhighlight lang="python"
 class="pyodide">`) gains a Run button and an output panel and executes Python
 **in the reader's browser** via Pyodide (CPython/WASM) — no server execution.
 
-Plus **Portal** (a standalone house extension): the public RonzzWikiBase
+Plus **Portal** (a standalone house extension): the public Libre Science
 surfaces — `Special:Browse` (server-rendered category browser, roots =
 unparented non-hidden categories, permission-filtered listings),
 `{{#portal-home:}}` (home search + random "May we suggest"), and the

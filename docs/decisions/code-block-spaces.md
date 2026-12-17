@@ -1,7 +1,7 @@
 # Decision: CodeBlockSpaces — literal spaces inside `<pre>`/`<code>` (French-space armoring fix)
 
 - **Status**: Accepted (Sep 29 2026)
-- **Scope**: `wikibase.ronzz.org` — the rendered HTML of every `<pre>`/`<code>`
+- **Scope**: `librescience.org` — the rendered HTML of every `<pre>`/`<code>`
   and SyntaxHighlight block (server-side)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

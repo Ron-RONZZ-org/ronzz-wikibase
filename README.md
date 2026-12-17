@@ -1,7 +1,8 @@
 # ronzz-wikibase
 
-Customization project for **wikibase.ronzz.org** — the self-hosted Wikibase
-(structured-data wiki) at ronzz.org.
+Customization project for **Libre Science** (**librescience.org**) — the
+self-hosted Wikibase (structured-data wiki). The former host
+`wikibase.ronzz.org` redirects to `librescience.org`.
 
 [![CI](https://github.com/Ron-RONZZ-org/ronzz-wikibase/actions/workflows/ci.yml/badge.svg)](https://github.com/Ron-RONZZ-org/ronzz-wikibase/actions/workflows/ci.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
@@ -241,12 +242,12 @@ debugging, see `dev/README.md` (local stack, ~2.5 GiB RAM).
 E2E acceptance + XSS suite (against a seeded instance):
 
 ```bash
-python3 tests/e2e/run_e2e.py check --base-url https://wikibase.ronzz.org \
+python3 tests/e2e/run_e2e.py check --base-url https://librescience.org \
     --quote Q5 --code Q6 --math Q7 --instance-of P1 --quotation-class Q1
 python3 tests/e2e/run_e2e.py xss --api-url ... --user 'User@bot' --password '***'
-python3 tests/e2e/run_pages_e2e.py --base-url https://wikibase.ronzz.org \
+python3 tests/e2e/run_pages_e2e.py --base-url https://librescience.org \
     --user SeedBot --password-file seed/.seedbot.pass   # page flows, self-cleaning
-python3 tests/e2e/run_diagrams_e2e.py --base-url https://wikibase.ronzz.org \
+python3 tests/e2e/run_diagrams_e2e.py --base-url https://librescience.org \
     --user SeedBot --password-file seed/.seedbot.pass   # diagrams tags + SANDBOX probe + XSS
 ```
 
@@ -274,7 +275,7 @@ Instance documentation: design decisions and contribution pointers stay
 
 **Instance deployment details (stack, endpoints, access control, uploads,
 CLI ops) live on the gated wiki** at `RonzzIT:Wikibase`,
-`RonzzIT:Wikibase/Reference`, `RonzzIT:Wikibase/CLI` (wikibase.ronzz.org,
+`RonzzIT:Wikibase/Reference`, `RonzzIT:Wikibase/CLI` (librescience.org,
 `it` group) — moved out of this public repo on 2026-08-20. Private
 ops/credentials (server config, OCI identity, `.env` paths) stay there too.
 

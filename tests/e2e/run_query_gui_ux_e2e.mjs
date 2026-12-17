@@ -18,7 +18,7 @@
  * Usage (run from a directory where `playwright` is installed):
  *
  *     node run_query_gui_ux_e2e.mjs [--base-url https://query.ronzz.org]
- *         [--entity-base https://wikibase.ronzz.org/entity/]
+ *         [--entity-base https://librescience.org/entity/]
  *         [--run-query "SELECT ?item WHERE { ?item wdt:P1 wd:Q6 } LIMIT 5"]
  *         [--headed]
  *
@@ -39,7 +39,7 @@ function arg(name, def) {
 }
 
 const BASE_URL = arg('--base-url', 'https://query.ronzz.org');
-const ENTITY_BASE = arg('--entity-base', 'https://wikibase.ronzz.org/entity/');
+const ENTITY_BASE = arg('--entity-base', 'https://librescience.org/entity/');
 const RUN_QUERY = arg(
 	'--run-query',
 	'SELECT ?item WHERE { ?item wdt:P1 wd:Q6 } LIMIT 5'

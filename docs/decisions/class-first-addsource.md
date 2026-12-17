@@ -1,7 +1,7 @@
 # Decision: Class-first `Special:AddSource`, source child/parent classes, YouTube import, required authors, Sitelink tab
 
 - **Status**: Accepted (Aug 22 2026)
-- **Scope**: `wikibase.ronzz.org` — the source-import flow (`Special:AddSource`), the page↔item Sitelink tab, and their vocabulary
+- **Scope**: `librescience.org` — the source-import flow (`Special:AddSource`), the page↔item Sitelink tab, and their vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

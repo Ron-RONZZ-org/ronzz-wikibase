@@ -2,7 +2,7 @@
 """Audit the wiki category hierarchy (read-only).
 
 Prints a per-category report and a summary used to plan the public
-``Special:Browse`` category cleanup (RonzzWikiBase issue #11). The script is
+``Special:Browse`` category cleanup (Libre Science issue #11). The script is
 stdlib-only and only issues read API calls; it never edits the wiki.
 
 Usage (on the server host, over the loopback API)::
@@ -11,7 +11,7 @@ Usage (on the server host, over the loopback API)::
 
 or against the public endpoint::
 
-    python3 tools/category_audit.py --api-url https://wikibase.ronzz.org/api.php
+    python3 tools/category_audit.py --api-url https://librescience.org/api.php
 
 Output formats: ``markdown`` (default), ``json`` or ``csv``.
 
@@ -308,7 +308,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--api-url",
-        default="https://wikibase.ronzz.org/api.php",
+        default="https://librescience.org/api.php",
         help="MediaWiki api.php URL (default: %(default)s)",
     )
     parser.add_argument(

@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://wikibase.ronzz.org/contract/dataset-manifest.schema.json",
-    "title": "RonzzWikiBase curated dataset manifest",
+    "$id": "https://librescience.org/contract/dataset-manifest.schema.json",
+    "title": "Libre Science curated dataset manifest",
     "description": "One dataset with N tables. The extractor, the MCP client and the wiki API all use this shape.",
     "type": "object",
     "additionalProperties": false,

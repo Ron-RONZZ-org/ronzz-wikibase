@@ -1,7 +1,7 @@
 # Decision: AddSource round 4 — optional fields, multi-value jurisdiction, international marker, `text` class
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource` / `Special:UpdateSource`,
+- **Scope**: `librescience.org` — `Special:AddSource` / `Special:UpdateSource`,
   the `action=addsource` API contract, the `{{#osm-place:jurisdiction}}`
   renderer, and the source vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)

@@ -196,8 +196,8 @@ final class DatasetSchema {
 	public static function manifestSchema(): array {
 		return [
 			'$schema' => 'https://json-schema.org/draft/2020-12/schema',
-			'$id' => 'https://wikibase.ronzz.org/contract/dataset-manifest.schema.json',
-			'title' => 'RonzzWikiBase curated dataset manifest',
+			'$id' => 'https://librescience.org/contract/dataset-manifest.schema.json',
+			'title' => 'Libre Science curated dataset manifest',
 			'description' => 'One dataset with N tables. The extractor, the MCP client and the wiki API all use this shape.',
 		] + self::objectSchema( '', self::fields() );
 	}
@@ -208,7 +208,7 @@ final class DatasetSchema {
 	public static function envelopeSchema(): array {
 		return [
 			'$schema' => 'https://json-schema.org/draft/2020-12/schema',
-			'$id' => 'https://wikibase.ronzz.org/contract/dataset-envelope.schema.json',
+			'$id' => 'https://librescience.org/contract/dataset-envelope.schema.json',
 			'title' => 'Dataset manifest transport envelope',
 			'type' => 'object',
 			'additionalProperties' => false,
@@ -227,7 +227,7 @@ final class DatasetSchema {
 	public static function validationReportSchema(): array {
 		return [
 			'$schema' => 'https://json-schema.org/draft/2020-12/schema',
-			'$id' => 'https://wikibase.ronzz.org/contract/validation-report.schema.json',
+			'$id' => 'https://librescience.org/contract/validation-report.schema.json',
 			'title' => 'Dataset manifest validation report',
 		] + self::validationReportSchemaBody();
 	}

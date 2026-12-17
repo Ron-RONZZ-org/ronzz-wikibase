@@ -1,7 +1,7 @@
 # Decision: Content-item "Edit content" pages (UpdateQuotation / UpdateMath / UpdateCodeSnippet)
 
 - **Status**: Accepted (Sep 3 2026)
-- **Scope**: `wikibase.ronzz.org` — the v1 content items
+- **Scope**: `librescience.org` — the v1 content items
   (`Special:AddQuotation`/`AddCodeSnippet`/`AddMath`) and their Item pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

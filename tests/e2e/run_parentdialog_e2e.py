@@ -14,7 +14,7 @@ read-only contract check.
 
 Usage::
 
-    python3 tests/e2e/run_parentdialog_e2e.py --base-url https://wikibase.ronzz.org
+    python3 tests/e2e/run_parentdialog_e2e.py --base-url https://librescience.org
 
 Exit 0 = pass.
 
@@ -75,7 +75,7 @@ def get_with_headers(opener: urllib.request.OpenerDirector, url: str) -> tuple[s
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
     opener = make_opener(base)

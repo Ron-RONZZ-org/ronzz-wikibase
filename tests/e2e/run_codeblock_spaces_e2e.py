@@ -27,7 +27,7 @@ needs to exist, no login is needed):
 Usage::
 
     python3 tests/e2e/run_codeblock_spaces_e2e.py \\
-        --api-url https://wikibase.ronzz.org/api.php
+        --api-url https://librescience.org/api.php
 
 Exit code 0 = all checks passed. Safe against production (read-only).
 

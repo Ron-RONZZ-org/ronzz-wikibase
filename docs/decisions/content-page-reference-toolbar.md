@@ -3,7 +3,7 @@
 - **Status**: Accepted (Oct 1 2026; renamed + normalized Oct 7 2026; the
   proper-name rule replaced by `Category:Proper name` on Oct 19 2026 — see
   `section-auto-anchors-and-proper-name-category.md`)
-- **Scope**: `wikibase.ronzz.org` — ordinary content pages (Main, Help,
+- **Scope**: `librescience.org` — ordinary content pages (Main, Help,
   Cheatsheets, HowItWorks, …), `includes/Hooks.php` + a new
   `resources/contentpagetoolbar.js`
 - **Decider**: Rongzhou (`ron@ronzz.org`)

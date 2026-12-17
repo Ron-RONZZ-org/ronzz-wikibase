@@ -8,7 +8,7 @@ javascript:) must never survive into rendered fragments.
 
 Usage::
 
-    python3 tests/e2e/run_e2e.py check --base-url https://wikibase.ronzz.org \\
+    python3 tests/e2e/run_e2e.py check --base-url https://librescience.org \\
         --quote Q5 --code Q6 --math Q7 --instance-of P1 --quotation-class Q1
 
     python3 tests/e2e/run_e2e.py xss --api-url ... --user 'User@bot' --password '***'
@@ -1009,7 +1009,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     check_p.add_argument("--api-url", required=True)
     check_p.add_argument("--base-url", required=True)
     check_p.add_argument("--sparql-url", required=True)
-    check_p.add_argument("--concept-uri", default="https://wikibase.ronzz.org",
+    check_p.add_argument("--concept-uri", default="https://librescience.org",
                          help="WDQS entity concept URI (prefix base)")
     check_p.add_argument("--quote", required=True)
     check_p.add_argument("--code", required=True)

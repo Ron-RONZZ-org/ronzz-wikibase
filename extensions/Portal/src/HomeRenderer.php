@@ -8,7 +8,7 @@ use MediaWiki\Parser\Parser;
 use MediaWiki\SpecialPage\SpecialPage;
 
 /**
- * `{{#portal-home:}}` — the RonzzWikiBase home page widget.
+ * `{{#portal-home:}}` — the Libre Science home page widget.
  *
  * Renders the search form, the "I am feeling lucky" / "Browse by category"
  * actions and the "May we suggest" container. The random suggestions are

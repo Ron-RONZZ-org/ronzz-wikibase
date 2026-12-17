@@ -26,7 +26,7 @@ Usage::
 
     python3 tools/backfill_group_members.py \
         --report group-authors.json \
-        --api-url https://wikibase.ronzz.org/w/api.php \
+        --api-url https://librescience.org/w/api.php \
         --user SeedBot --password-file seed/.seedbot.pass \
         [--apply] [--verify]
 
@@ -200,8 +200,8 @@ def replace_group_claims(op, api: str, source: str, property_id: str,
 
 def remaining_sources(sparql_url: str, group: str, property_id: str) -> int:
     query = (
-        "PREFIX wd: <https://wikibase.ronzz.org/entity/> "
-        "PREFIX wdt: <https://wikibase.ronzz.org/prop/direct/> "
+        "PREFIX wd: <https://librescience.org/entity/> "
+        "PREFIX wdt: <https://librescience.org/prop/direct/> "
         "SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?s wdt:%s wd:%s . }"
         % (property_id, group)
     )
@@ -330,7 +330,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", help="JSON from report_group_authors.py")
     parser.add_argument("--sparql-url", default="https://query.ronzz.org/sparql")
-    parser.add_argument("--api-url", default="https://wikibase.ronzz.org/w/api.php")
+    parser.add_argument("--api-url", default="https://librescience.org/w/api.php")
     parser.add_argument("--author-property", default="P6")
     parser.add_argument("--language", default="en")
     parser.add_argument("--user")

@@ -29,7 +29,7 @@ Usage::
     python3 tests/e2e/run_query_gui_e2e.py check \
         --gui-base-url https://query.ronzz.org \
         --sparql-url https://query.ronzz.org/sparql \
-        --api-url https://wikibase.ronzz.org/w/api.php \
+        --api-url https://librescience.org/w/api.php \
         --gui-origin https://query.ronzz.org
 
     # dev stack in CI (SPARQL + API contract only)
@@ -280,8 +280,8 @@ def main() -> int:
     parser.add_argument("--sparql-url", help="SPARQL endpoint (the /sparql proxy on production, the dev WDQS in CI)")
     parser.add_argument("--api-url", help="Wikibase api.php URL")
     parser.add_argument("--gui-origin", help="Origin the GUI runs from (for the CORS contract check)")
-    parser.add_argument("--entity-base", default="https://wikibase.ronzz.org/entity/", help="expected entity URI prefix")
-    parser.add_argument("--prop-direct", default="https://wikibase.ronzz.org/prop/direct/", help="prop/direct namespace URI")
+    parser.add_argument("--entity-base", default="https://librescience.org/entity/", help="expected entity URI prefix")
+    parser.add_argument("--prop-direct", default="https://librescience.org/prop/direct/", help="prop/direct namespace URI")
     parser.add_argument("--instance-of", default="P1", help="'instance of' property id")
     parser.add_argument("--person-class", default="Q6", help="'person' class item id")
     args = parser.parse_args()

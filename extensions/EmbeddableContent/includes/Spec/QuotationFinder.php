@@ -49,7 +49,7 @@ final class QuotationFinder {
 	 * @param string $contentPropertyId   the quotation payload property (P…)
 	 * @param string $sourcePropertyId    the `source` provenance property (P…)
 	 * @param string $instanceOfPropertyId the instance-of property (P…)
-	 * @param string $wd   entity URI base, e.g. https://wikibase.ronzz.org/entity/
+	 * @param string $wd   entity URI base, e.g. https://librescience.org/entity/
 	 * @param string $wdt  prop/direct base
 	 * @return array<int,array{qid:string,content:string,label:string}>|null
 	 *         null when WDQS is unreachable / the query failed
@@ -89,7 +89,7 @@ final class QuotationFinder {
 	 * @param string $quotationClassId    the quotation class item (Q…)
 	 * @param string $contentPropertyId   the quotation payload property (P…)
 	 * @param string $instanceOfPropertyId the instance-of property (P…)
-	 * @param string $wd   entity URI base, e.g. https://wikibase.ronzz.org/entity/
+	 * @param string $wd   entity URI base, e.g. https://librescience.org/entity/
 	 * @param string $wdt  prop/direct base
 	 * @return array<int,array{qid:string,content:string,label:string}>|null
 	 *         null when WDQS is unreachable / the query failed

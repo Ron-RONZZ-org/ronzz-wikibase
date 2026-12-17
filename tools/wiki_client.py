@@ -27,7 +27,7 @@ Two hard rules learned the hard way (2026-12):
 
 Server-side scripts should point `api_url` at the loopback
 `http://127.0.0.1:8081/api.php` (bypasses Cloudflare/mTLS and the public 429);
-keep `https://wikibase.ronzz.org` for links.
+keep `https://librescience.org` for links.
 
 License: GPL-2.0-or-later
 """

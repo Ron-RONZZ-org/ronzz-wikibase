@@ -1,7 +1,7 @@
 # Decision: Userspace subpage titles
 
 - **Status**: Accepted (Oct 18 2026)
-- **Scope**: `wikibase.ronzz.org` — the H1 of `User:<name>/<subpage>` pages
+- **Scope**: `librescience.org` — the H1 of `User:<name>/<subpage>` pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

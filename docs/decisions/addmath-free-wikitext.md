@@ -1,7 +1,7 @@
 # Decision: free-wikitext content for math snippets
 
 - **Status**: Accepted (Dec 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddMath` / `Special:UpdateMath`,
+- **Scope**: `librescience.org` — `Special:AddMath` / `Special:UpdateMath`,
   the math embed surfaces and `{{#content:}}`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

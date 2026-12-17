@@ -47,7 +47,7 @@ class WikibaseApi:
         # (error 1010) — the seed/backfill tools run against the public host.
         self._opener.addheaders = [(
             "User-Agent",
-            "ronzz-wikibase-seed/1.0 (https://wikibase.ronzz.org; ron@ronzz.org)",
+            "ronzz-wikibase-seed/1.0 (https://librescience.org; ron@ronzz.org)",
         )]
 
     # ------------------------------------------------------------------ auth

@@ -1,7 +1,7 @@
 # Decision: Statement-driven infobox image cell (`{{#item-image:}}`)
 
 - **Status**: Accepted (Aug 28 2026)
-- **Scope**: `wikibase.ronzz.org` — the classic-page infobox templates
+- **Scope**: `librescience.org` — the classic-page infobox templates
   (`Template:Collective`, `Template:Person`, `Template:FOSS/Infobox`) and the
   Add\* page machinery that feeds them
 - **Decider**: Rongzhou (`ron@ronzz.org`)

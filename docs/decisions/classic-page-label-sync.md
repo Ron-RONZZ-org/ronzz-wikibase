@@ -1,7 +1,7 @@
 # Decision: a direct label edit renames the sitelinked classic page
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `EmbeddableContent` (`PageSaveComplete`
+- **Scope**: `librescience.org` — `EmbeddableContent` (`PageSaveComplete`
   hook + the shared classic-page rename primitive)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

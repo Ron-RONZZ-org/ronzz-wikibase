@@ -19,8 +19,8 @@ Checks the full contract of a GeoGebra worksheet embed on a live instance:
 Usage::
 
     python3 tests/e2e/run_geogebra_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
-        --api-url https://wikibase.ronzz.org/api.php \\
+        --base-url https://librescience.org \\
+        --api-url https://librescience.org/api.php \\
         --user SeedBot --password-file seed/.seedbot.pass \\
         [--player-url https://ggb.ronzz.org/player.html] [--keep]
 

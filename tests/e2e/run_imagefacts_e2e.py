@@ -18,8 +18,8 @@ proves the API counterpart writes the same facts:
 Usage::
 
     python3 tests/e2e/run_imagefacts_e2e.py \
-        --base-url https://wikibase.ronzz.org \
-        --api-url https://wikibase.ronzz.org/api.php \
+        --base-url https://librescience.org \
+        --api-url https://librescience.org/api.php \
         --user SeedBot --password-file seed/.seedbot.pass \
         [--keep]
 

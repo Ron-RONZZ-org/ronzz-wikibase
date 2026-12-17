@@ -1,7 +1,7 @@
 # Decision: Label language on the semantic-entity Add* forms
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddPerson` / `AddSoftware` /
+- **Scope**: `librescience.org` — `Special:AddPerson` / `AddSoftware` /
   `AddCollective` / `AddFictionalCharacter` (and their `Update*` counterparts)
   + the `action=addsemanticentity` API contract
 - **Decider**: Rongzhou (`ron@ronzz.org`)

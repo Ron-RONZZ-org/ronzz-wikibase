@@ -19,7 +19,7 @@ too. This suite verifies:
 Usage::
 
     python3 tests/e2e/run_llm_context_e2e.py \\
-        --base-url https://wikibase.ronzz.org --api-url .../api.php \\
+        --base-url https://librescience.org --api-url .../api.php \\
         --user SeedBot --password-file seed/.seedbot.pass \\
         [--cite-item Q123] [--keep]
 

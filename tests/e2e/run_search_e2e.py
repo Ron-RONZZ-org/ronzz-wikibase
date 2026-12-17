@@ -12,7 +12,7 @@ term, so wbsearchentities' prefix matching cannot be what finds it.
 Usage::
 
     python3 tests/e2e/run_search_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
+        --base-url https://librescience.org \\
         --user SeedBot --password-file seed/.seedbot.pass [--keep]
 
 Self-cleaning (the scratch item is deleted). Exit 0 = pass.
@@ -270,7 +270,7 @@ def run(args: argparse.Namespace) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="E2E: Special:Search Items section")
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--api-url", default=None)
     parser.add_argument("--user", required=True)
     parser.add_argument("--password-file", required=True)

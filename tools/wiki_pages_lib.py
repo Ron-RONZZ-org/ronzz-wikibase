@@ -24,7 +24,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = ROOT / "wiki_pages" / "manifest.json"
 DEFAULT_STATE = ROOT / "wiki_pages" / "state.json"
-DEFAULT_WIKI = "https://wikibase.ronzz.org"
+DEFAULT_WIKI = "https://librescience.org"
 UA = "ronzz-wiki-pages-sync/1.0"
 EXIT_OK = 0
 EXIT_ERROR = 1

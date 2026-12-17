@@ -30,7 +30,7 @@ class CitationFormatterTest extends TestCase {
 			'author' => [ [ 'given' => 'Ada', 'family' => 'Lovelace' ] ],
 			'container-title' => 'Notes by the Translator',
 			'issued' => [ 'date-parts' => [ [ 1843 ] ] ],
-			'URL' => 'https://wikibase.ronzz.org/wiki/Item:Q5',
+			'URL' => 'https://librescience.org/wiki/Item:Q5',
 		];
 	}
 

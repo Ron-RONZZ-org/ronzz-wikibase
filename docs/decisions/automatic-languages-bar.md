@@ -1,7 +1,7 @@
 # Decision: automatic languages bar on content pages
 
 - **Status**: Accepted (2026-09-10) — extends `static-llm-translation.md`
-- **Scope**: `wikibase.ronzz.org` — the static-copy translation model's
+- **Scope**: `librescience.org` — the static-copy translation model's
   language switcher (page content only; entity terms stay Wikibase-native)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

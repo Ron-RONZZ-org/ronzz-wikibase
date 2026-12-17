@@ -73,7 +73,7 @@ final class DuplicateFinder {
 	 * form does.
 	 *
 	 * @param array<string,string> $pairs property id (P12) => exact value
-	 * @param string $wd   entity URI base, e.g. https://wikibase.ronzz.org/entity/
+	 * @param string $wd   entity URI base, e.g. https://librescience.org/entity/
 	 * @param string $wdt  prop/direct base (wd with /entity/ → /prop/direct/)
 	 * @param string $language display-label language for the matched row
 	 * @return array{itemId:string,label:string}|null

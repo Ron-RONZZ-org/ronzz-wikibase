@@ -1,7 +1,7 @@
 # Decision: Find and replace (Special:FindReplace)
 
 - **Status**: Accepted (2026-12-09)
-- **Scope**: `wikibase.ronzz.org` — one page (any logged-in editor) or many
+- **Scope**: `librescience.org` — one page (any logged-in editor) or many
   content pages (administrators)
 - **Decider**: Rong Zhou (`ron@ronzz.org`)
 

@@ -1,7 +1,7 @@
 # Decision: Content-item preview, wikitext Note preview, conditional infobox rows, Person quotations
 
 - **Status**: Accepted (Oct 5 2026)
-- **Scope**: `wikibase.ronzz.org` — the EmbeddableContent extension
+- **Scope**: `librescience.org` — the EmbeddableContent extension
   (AddMath preview, Item: pages, the classic-page infobox templates,
   `Special:QuotationsOf`) and the on-wiki infobox templates
 - **Decider**: Rongzhou (`ron@ronzz.org`)

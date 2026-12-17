@@ -38,7 +38,7 @@ python3 -m seed.seed_instance --only=properties,classes,config --dry-run
 python3 -m seed.seed_instance --only=verify --user ... --password ...
 ```
 
-Options: `--api-url` (default `https://wikibase.ronzz.org/api.php`),
+Options: `--api-url` (default `https://librescience.org/api.php`),
 `--base-url`, `--sparql-url`, `--manifests-dir`, `--lang` (primary label
 language, default: first manifest language), `--config-out`, `--report-out`,
 `--publish-report <page>`.

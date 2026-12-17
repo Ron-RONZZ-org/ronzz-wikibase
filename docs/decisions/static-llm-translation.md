@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (Aug 19 2026) — supersedes the page-translation use of the
   Translate extension (installed Aug 18 2026)
-- **Scope**: `wikibase.ronzz.org` — multilingual content model for help/cheatsheet
+- **Scope**: `librescience.org` — multilingual content model for help/cheatsheet
   pages (entity terms stay Wikibase-native, see Consequences)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

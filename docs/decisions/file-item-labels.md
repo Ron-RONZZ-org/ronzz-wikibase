@@ -1,7 +1,7 @@
 # Decision: ` (File)` suffix on File: page item labels
 
 - **Status**: Accepted (Dec 2026)
-- **Scope**: `wikibase.ronzz.org` — image/access-file items, the AddMath
+- **Scope**: `librescience.org` — image/access-file items, the AddMath
   `describes`/`topic` combobox
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

@@ -1,7 +1,7 @@
 # Decision: instance licence — CC BY-NC-SA 4.0
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — the MediaWiki site licence, the Wikibase
+- **Scope**: `librescience.org` — the MediaWiki site licence, the Wikibase
   structured-data rights, the footer badge, the upload licence picker and the
   licence carried by page downloads
 - **Decider**: Rongzhou (`ron@ronzz.org`)

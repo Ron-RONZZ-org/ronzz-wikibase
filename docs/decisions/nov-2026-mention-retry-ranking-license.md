@@ -1,7 +1,7 @@
 # Decision: mention capitalisation, automatic token retry, Add* relevance, proprietary license
 
 - **Status**: Accepted (2026-11-05)
-- **Scope**: `wikibase.ronzz.org` — `resources/{mentioncontext,uploadform,editsessionretry,softwarelicense}.js`,
+- **Scope**: `librescience.org` — `resources/{mentioncontext,uploadform,editsessionretry,softwarelicense}.js`,
   `includes/{Hooks,Fetch/RecordRanker,Fetch/ProviderClient,Flow/SoftwarePageKind,Spec/{MentionSnippet,SameOrigin,SpecialAddSoftware}}.php`,
   `manifests/preseed.csv`
 - **Decider**: Rongzhou (`ron@ronzz.org`)

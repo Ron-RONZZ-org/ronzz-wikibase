@@ -1,13 +1,13 @@
 # Decision: Integrated diagram rendering via Extension:Diagrams (vendored)
 
 - **Status**: Accepted (Aug 24 2026)
-- **Scope**: `wikibase.ronzz.org` — render diagrams in wiki pages from inline
+- **Scope**: `librescience.org` — render diagrams in wiki pages from inline
   text (PlantUML / GraphViz / Mscgen / Mermaid), no external tool round-trip
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context
 
-Editors asked for **integrated diagram rendering** on RonzzWikiBase — the
+Editors asked for **integrated diagram rendering** on Libre Science — the
 diagram source must live in the wiki page text and render automatically on
 page view, so that editing a diagram never requires leaving the wiki and
 re-exporting an image from external software.
