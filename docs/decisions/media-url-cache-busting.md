@@ -8,7 +8,7 @@
 ## Context
 
 `/images/` is served with `Cache-Control: public, max-age=1209600, immutable`
-(nginx `wikibase.ronzz.org.conf`, enforced again by Cloudflare). MediaWiki
+(nginx `librescience.org.conf`, enforced again by Cloudflare). MediaWiki
 only appends a cache-busting `?_=<timestamp>` to thumbnails on **File
 description pages** (`File::modifyClientThumbUrl` with `isFilePageThumb`).
 Every other wiki-generated media URL was stable across re-uploads:

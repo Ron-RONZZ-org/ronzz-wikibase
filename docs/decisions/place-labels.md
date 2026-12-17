@@ -1,7 +1,7 @@
 # Decision: Human-readable OSM place labels on Person pages
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — `Template:Person`, person vocabulary,
+- **Scope**: `librescience.org` — `Template:Person`, person vocabulary,
   `Special:AddPerson`/`UpdatePerson`, the person flows' statement layer
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

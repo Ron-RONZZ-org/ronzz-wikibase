@@ -48,7 +48,7 @@ use Wikibase\Repo\WikibaseRepo;
 class BackfillAnimationItems extends Maintenance {
 
 	/** The ported DoITPoMS author line (provenance comments in the pages). */
-	private const DOITPOMS_AUTHOR = 'DoITPoMS, University of Cambridge; adapted for RonzzWikiBase by Rong Martin-Siebler ZHOU.';
+	private const DOITPOMS_AUTHOR = 'DoITPoMS, University of Cambridge; adapted for Libre Science by Rong Martin-Siebler ZHOU.';
 
 	private const YEAR = '2026';
 

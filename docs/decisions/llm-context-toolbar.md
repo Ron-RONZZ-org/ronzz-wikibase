@@ -1,7 +1,7 @@
 # Decision: "Copy LLM context" button + recursive expanded-wikitext URL
 
 - **Status**: Accepted (2026-12-16)
-- **Scope**: `wikibase.ronzz.org` — classic article-page toolbars (inline
+- **Scope**: `librescience.org` — classic article-page toolbars (inline
   `.wb-content-page-toolbar` and block `.wb-embed-toolbar`)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
@@ -18,7 +18,7 @@ The request asked for recursive citation expansion and a one-click
 ## Decision
 
 1. **LLM-friendly URL** = the existing core endpoint
-   `https://wikibase.ronzz.org/wiki/<Page>?action=raw&templates=expand`
+   `https://librescience.org/wiki/<Page>?action=raw&templates=expand`
    (`Content-Type: text/x-wiki`). No new endpoint is added.
 2. **Recursive `<ref>` expansion** via the existing
    `RawPageViewBeforeOutput` hook (`EmbeddableContent\Hooks::onRawPageViewBeforeOutput`),

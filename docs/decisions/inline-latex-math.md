@@ -4,7 +4,7 @@
   is now opt-in via the MathJax contextual menu and mhchem is enabled; see
   `docs/decisions/math-rendering-engine.md` for the decision not to
   standardise on KaTeX.
-- **Scope**: `wikibase.ronzz.org` — typeset mathematical formulas **inline in
+- **Scope**: `librescience.org` — typeset mathematical formulas **inline in
   wiki page prose** with LaTeX-style `$…$` delimiters, client-side
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

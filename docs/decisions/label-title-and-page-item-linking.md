@@ -1,7 +1,7 @@
 # Decision: Label→title capitalization + the Main-page→item auto-link
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — the classic-page title machinery
+- **Scope**: `librescience.org` — the classic-page title machinery
   (`Spec/PageTitle`, `Flow/ClassicPageCreator`, `Flow/NewItemPageCreator`,
   `Spec/SpecialAddExternalEntity`, `Spec/UpdateExternalEntityFlow`) and a new
   `Flow/PageItemCreator` hook (Main-namespace page → item)

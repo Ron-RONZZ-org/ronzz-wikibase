@@ -1,7 +1,7 @@
 # Decision: Autofill confirm + Special:Update* pages
 
 - **Status**: Accepted (Aug 26 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload` + the Add\* entity
+- **Scope**: `librescience.org` — `Special:Upload` + the Add\* entity
   fields (autofill confirmation), the Add\* portrait/logo upload-metadata
   wiring fix, and the new `Special:Update*` pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)

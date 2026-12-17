@@ -1,7 +1,7 @@
 # Decision: Entity-only publisher, source access field with uploads, manual-addition entry points, auto full-name person labels
 
 - **Status**: Accepted (Aug 23 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddPerson` / `Special:AddSource` (+ the shared base
+- **Scope**: `librescience.org` — `Special:AddPerson` / `Special:AddSource` (+ the shared base
   `SpecialAddExternalEntity`), their vocabulary, and the publisher data migration
 - **Decider**: Rongzhou (`ron@ronzz.org`); issue [#35](https://github.com/Ron-RONZZ-org/ronzz-wikibase/issues/35)
 

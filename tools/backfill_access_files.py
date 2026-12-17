@@ -21,7 +21,7 @@ Idempotent: a source that already links the file is skipped.
 
 Usage:
   python3 tools/backfill_access_files.py \
-      --base-url https://wikibase.ronzz.org \
+      --base-url https://librescience.org \
       --sparql-url http://127.0.0.1:9999/bigdata/namespace/wdq/sparql \
       --user SeedBot --password-file seed/.seedbot.pass [--apply] [--verify]
 
@@ -361,7 +361,7 @@ SELECT ?item ?file ?license WHERE {{
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--api-url", default="")
     parser.add_argument("--sparql-url", required=True)
     parser.add_argument("--user", default="")

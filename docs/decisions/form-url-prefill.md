@@ -1,7 +1,7 @@
 # Decision: URL query-param prefill for the Add* / Update* forms
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — every `Special:Add*` / `Special:Update*`
+- **Scope**: `librescience.org` — every `Special:Add*` / `Special:Update*`
   browser form (the GUI counterpart of the write API modules)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

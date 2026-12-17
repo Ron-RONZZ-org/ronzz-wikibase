@@ -128,6 +128,6 @@ class ApiAuthoritySearch extends ApiBase {
 	}
 
 	public function getHelpUrls() {
-		return [ 'https://wikibase.ronzz.org/wiki/Help:Contributing/import' ];
+		return [ 'https://librescience.org/wiki/Help:Contributing/import' ];
 	}
 }

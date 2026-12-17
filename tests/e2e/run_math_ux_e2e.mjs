@@ -18,8 +18,8 @@
  *     MathML, multiline rows, tags and label resolution are verified there.
  *
  * Usage:
- *     node run_math_ux_e2e.mjs --base-url https://wikibase.ronzz.org \
- *         --api-url https://wikibase.ronzz.org/api.php \
+ *     node run_math_ux_e2e.mjs --base-url https://librescience.org \
+ *         --api-url https://librescience.org/api.php \
  *         --user SeedBot --password-file seed/.seedbot.pass [--headed] [--keep]
  *
  * License: GPL-2.0-or-later
@@ -34,7 +34,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://librescience.org');
 const API_URL = arg('--api-url', BASE_URL + '/api.php');
 const USER = arg('--user');
 const PASSWORD_FILE = arg('--password-file');
@@ -288,6 +288,11 @@ async function main() {
 		});
 
 		// Appearance toggle: two radios, default katex, switch to MathJax.
+		// Anonymous Vector 2022 starts with Appearance unpinned: open the
+		// header dropdown so the Math renderer radio is visible.
+		if (!(await page.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await page.locator('#vector-appearance-dropdown-checkbox').click();
+		}
 		await page.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const toggleState = await page.evaluate(() => {
 			const inputs = [...document.querySelectorAll('input[name="wb-math-renderer-group"]')];

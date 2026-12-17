@@ -21,7 +21,7 @@ re-checks the sitelink afterwards.
 
 Usage:
   python3 tools/backfill_page_items.py \
-      --base-url https://wikibase.ronzz.org \
+      --base-url https://librescience.org \
       --user SeedBot --password-file seed/.seedbot.pass
   (pass --apply to write; dry-run is the default)
 
@@ -169,7 +169,7 @@ def verify(api: WikibaseApi, titles: list[str], site_id: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--user", default="SeedBot")
     parser.add_argument("--password-file", required=True)
     parser.add_argument("--lang", default="en")

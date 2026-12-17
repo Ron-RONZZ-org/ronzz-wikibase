@@ -1,7 +1,7 @@
 # Decision: Source child-items listing — Special:ChildItemsOf + Source-page auto-link
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — Source pages of child-capable classes,
+- **Scope**: `librescience.org` — Source pages of child-capable classes,
   the WDQS listing machinery, on-wiki Source templates
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

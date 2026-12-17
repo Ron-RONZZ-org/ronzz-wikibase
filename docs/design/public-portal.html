@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libre Science — public portal mockup</title>
+<style>
+	/* Vector 2022 / Codex WikimediaUI tokens (light defaults + dark variant). */
+	:root {
+		--color-base: #202122;
+		--color-subtle: #54595d;
+		--color-neutral: #404244;
+		--color-progressive: #36c;
+		--color-progressive-hover: #3056a9;
+		--color-progressive-active: #233566;
+		--color-inverted-fixed: #fff;
+		--background-color-base: #fff;
+		--background-color-neutral-subtle: #f8f9fa;
+		--background-color-interactive-subtle: #f8f9fa;
+		--background-color-interactive-subtle-hover: #eaecf0;
+		--background-color-progressive: #36c;
+		--background-color-progressive-hover: #3056a9;
+		--background-color-progressive-active: #233566;
+		--background-color-progressive-subtle: #e8eeff;
+		--border-color-base: #a2a9b1;
+		--border-color-subtle: #c8ccd1;
+		--border-color-interactive: #72777d;
+		--border-color-progressive: #36c;
+		--font-family-serif: 'Linux Libertine', Georgia, Times, 'Source Serif 4', serif;
+		--line-height-content: 1.6;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--color-base: #eaecf0;
+			--color-subtle: #a2a9b1;
+			--color-neutral: #f8f9fa;
+			--color-progressive: #88a9ff;
+			--color-progressive-hover: #b6c8ff;
+			--color-progressive-active: #d9e2ff;
+			--background-color-base: #101418;
+			--background-color-neutral-subtle: #27292d;
+			--background-color-interactive-subtle: #27292d;
+			--background-color-interactive-subtle-hover: #404244;
+			--background-color-progressive: #36c;
+			--background-color-progressive-hover: #3056a9;
+			--background-color-progressive-active: #233566;
+			--background-color-progressive-subtle: #1e2a3d;
+			--border-color-base: #72777d;
+			--border-color-subtle: #54595d;
+			--border-color-interactive: #a2a9b1;
+			--border-color-progressive: #88a9ff;
+		}
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		padding: 24px 24px 64px;
+		font-family: sans-serif;
+		font-size: 16px;
+		line-height: var(--line-height-content);
+		background-color: var(--background-color-base);
+		color: var(--color-base);
+	}
+	.wrap { max-width: 948px; margin: 0 auto; }
+	.mock-label {
+		margin: 40px 0 16px;
+		padding-bottom: 6px;
+		font-size: 0.8125rem;
+		color: var(--color-subtle);
+		border-bottom: 1px solid var(--border-color-subtle);
+	}
+	.mock-label:first-of-type { margin-top: 0; }
+	.home, .browse { padding: 0; background: transparent; border: 0; }
+	.home h1,
+	.browse h2,
+	.suggestions h2 {
+		font-family: var(--font-family-serif);
+		font-weight: normal;
+		line-height: 1.25;
+		color: var(--color-base);
+	}
+	.home h1 {
+		margin: 0 0 24px;
+		text-align: center;
+		font-size: 1.8em;
+	}
+	.browse h2 {
+		margin: 0 0 16px;
+		padding-bottom: 4px;
+		font-size: 1.5em;
+		border-bottom: 1px solid var(--border-color-subtle);
+	}
+	.search {
+		display: flex;
+		gap: 4px;
+		max-width: 640px;
+		margin: 0 0 16px;
+	}
+	.browse .search { max-width: 100%; margin-bottom: 24px; }
+	.search input {
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: 32px;
+		padding: 5px 11px;
+		font: inherit;
+		font-size: 1rem;
+		color: var(--color-base);
+		background-color: var(--background-color-base);
+		border: 1px solid var(--border-color-base);
+		border-radius: 2px;
+	}
+	.search input::placeholder { color: var(--color-subtle); }
+	.search input:focus {
+		outline: 0;
+		border-color: var(--border-color-progressive);
+		box-shadow: inset 0 0 0 1px var(--border-color-progressive);
+	}
+	.search button {
+		flex: 0 0 auto;
+		min-height: 32px;
+		padding: 5px 12px;
+		font: inherit;
+		font-size: 1rem;
+		font-weight: 700;
+		color: var(--color-inverted-fixed);
+		background-color: var(--background-color-progressive);
+		border: 1px solid transparent;
+		border-radius: 2px;
+		cursor: pointer;
+	}
+	.search button:hover { background-color: var(--background-color-progressive-hover); }
+	.search button:active { background-color: var(--background-color-progressive-active); }
+	.search--home { margin: 0 auto 16px; }
+	.search--home input,
+	.search--home button { min-height: 44px; padding: 9px 14px; }
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 4px;
+		margin: 0 0 32px;
+	}
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 32px;
+		padding: 5px 12px;
+		font-size: 1rem;
+		font-weight: 700;
+		color: var(--color-neutral);
+		background-color: var(--background-color-interactive-subtle);
+		border: 1px solid var(--border-color-interactive);
+		border-radius: 2px;
+		text-decoration: none;
+	}
+	.button:hover {
+		background-color: var(--background-color-interactive-subtle-hover);
+		color: var(--color-neutral);
+	}
+	.suggestions h2 {
+		margin: 0 0 12px;
+		padding-bottom: 4px;
+		text-align: center;
+		font-size: 1.5em;
+		border-bottom: 1px solid var(--border-color-subtle);
+	}
+	.suggestions .tile-grid {
+		grid-template-columns: repeat(auto-fit, 148px);
+		justify-content: center;
+	}
+	.tile-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+		gap: 8px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		aspect-ratio: 1;
+		padding: 12px;
+		text-align: center;
+		text-decoration: none;
+		color: var(--color-progressive);
+		background-color: var(--background-color-base);
+		border: 1px solid var(--border-color-subtle);
+		border-radius: 2px;
+	}
+	.tile:hover {
+		background-color: var(--background-color-interactive-subtle);
+		color: var(--color-progressive-hover);
+		text-decoration: underline;
+	}
+	.tile svg {
+		width: 40px;
+		height: 40px;
+		color: var(--color-progressive);
+	}
+	.tile-label {
+		font-size: 0.875rem;
+		line-height: 1.375;
+		overflow-wrap: anywhere;
+	}
+	.crumbs {
+		margin: 0 0 8px;
+		font-size: 0.875rem;
+		color: var(--color-subtle);
+	}
+	.crumbs a { color: var(--color-progressive); text-decoration: none; }
+	.crumbs a:hover { text-decoration: underline; }
+	.section-title {
+		margin: 24px 0 8px;
+		font-size: 1.2em;
+		font-weight: bold;
+		color: var(--color-base);
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: 4px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.card {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 12px;
+		color: var(--color-progressive);
+		text-decoration: none;
+		background-color: var(--background-color-base);
+		border: 1px solid var(--border-color-subtle);
+		border-radius: 2px;
+	}
+	.card:hover {
+		background-color: var(--background-color-interactive-subtle);
+		color: var(--color-progressive-hover);
+		text-decoration: underline;
+	}
+	.card .fallback-icon,
+	.card svg {
+		width: 24px;
+		height: 24px;
+		color: var(--color-progressive);
+	}
+	.note {
+		margin-top: 40px;
+		padding-top: 8px;
+		font-size: 0.875rem;
+		color: var(--color-subtle);
+		border-top: 1px solid var(--border-color-subtle);
+	}
+	:focus-visible {
+		outline: 2px solid var(--border-color-progressive);
+		outline-offset: 2px;
+	}
+</style>
+</head>
+<body>
+<div class="wrap">
+	<p class="mock-label">Home — /wiki/Main_Page (anonymous)</p>
+	<section class="home" aria-label="Home page mockup">
+		<h1>Libre Science</h1>
+		<form class="search search--home" action="#" onsubmit="return false">
+			<input type="search" placeholder="Search Libre Science" aria-label="Search Libre Science">
+			<button type="submit">Search</button>
+		</form>
+		<div class="actions">
+			<a class="button" href="#">I am feeling lucky</a>
+			<a class="button" href="#">Browse by category</a>
+		</div>
+		<div class="suggestions">
+			<h2>May we suggest</h2>
+			<ul class="tile-grid">
+				<li><a class="tile" href="#">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg>
+					<span class="tile-label">Fundamental thermodynamic relation</span>
+				</a></li>
+				<li><a class="tile" href="#">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg>
+					<span class="tile-label">Cognitive bias</span>
+				</a></li>
+				<li><a class="tile" href="#">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg>
+					<span class="tile-label">Matrix multiplication</span>
+				</a></li>
+				<li><a class="tile" href="#">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg>
+					<span class="tile-label">1st Friedmann equation</span>
+				</a></li>
+			</ul>
+		</div>
+	</section>
+
+	<p class="mock-label">Browse — /wiki/Special:Browse</p>
+	<section class="browse" aria-label="Browse root mockup">
+		<form class="search" action="#" onsubmit="return false">
+			<input type="search" placeholder="Search Libre Science" aria-label="Search Libre Science">
+			<button type="submit">Search</button>
+		</form>
+		<h2>Browse by category</h2>
+		<ul class="tile-grid">
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Mathematics</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Science</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Computing</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Law</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Psychology</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Philosophy</span></a></li>
+		</ul>
+	</section>
+
+	<p class="mock-label">Category — /wiki/Special:Browse/Mathematics</p>
+	<section class="browse" aria-label="Browse category mockup">
+		<form class="search" action="#" onsubmit="return false">
+			<input type="search" placeholder="Search Libre Science" aria-label="Search Libre Science">
+			<button type="submit">Search</button>
+		</form>
+		<p class="crumbs"><a href="#">Browse</a> › Mathematics</p>
+		<h2>Mathematics</h2>
+		<p class="section-title">Subcategories</p>
+		<ul class="tile-grid">
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Calculus</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Applied mathematics</span></a></li>
+			<li><a class="tile" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V3.5Z"/></svg><span class="tile-label">Statistics</span></a></li>
+		</ul>
+		<p class="section-title">Pages</p>
+		<ul class="cards">
+			<li><a class="card" href="#"><span class="fallback-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5h7L13 4.5v10H3v-13zm7 1.1V5h2.4L10 2.6zM5.2 9.1l1.6 1.6 3.4-3.4 1 1-4.4 4.4-2.6-2.6 1-1z"/></svg></span><span>Euclidean space</span></a></li>
+			<li><a class="card" href="#"><span class="fallback-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5h7L13 4.5v10H3v-13zm7 1.1V5h2.4L10 2.6zM5.2 9.1l1.6 1.6 3.4-3.4 1 1-4.4 4.4-2.6-2.6 1-1z"/></svg></span><span>Cauchy–Schwarz inequality</span></a></li>
+			<li><a class="card" href="#"><span class="fallback-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5h7L13 4.5v10H3v-13zm7 1.1V5h2.4L10 2.6zM5.2 9.1l1.6 1.6 3.4-3.4 1 1-4.4 4.4-2.6-2.6 1-1z"/></svg></span><span>Matrix</span></a></li>
+		</ul>
+	</section>
+
+	<p class="note">Static dummy UI sketch for issue #11 — restyled with Vector 2022 / Codex
+	WikimediaUI tokens (2px radii, Codex buttons/inputs, serif headings, blue links);
+	no production markup or assets.</p>
+</div>
+</body>
+</html>

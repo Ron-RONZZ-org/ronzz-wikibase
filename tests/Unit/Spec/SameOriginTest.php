@@ -15,31 +15,31 @@ class SameOriginTest extends TestCase {
 
 	public function testSameHostMatches(): void {
 		$this->assertTrue( SameOrigin::matches(
-			'https://wikibase.ronzz.org',
-			'https://wikibase.ronzz.org/wiki/Main_Page'
+			'https://librescience.org',
+			'https://librescience.org/wiki/Main_Page'
 		) );
 		// Scheme/port differences do not cross an attacker-controlled host.
 		$this->assertTrue( SameOrigin::matches(
-			'http://wikibase.ronzz.org:8080',
-			'https://wikibase.ronzz.org/wiki/Main_Page'
+			'http://librescience.org:8080',
+			'https://librescience.org/wiki/Main_Page'
 		) );
 	}
 
 	public function testDifferentHostDoesNotMatch(): void {
 		$this->assertFalse( SameOrigin::matches(
 			'https://evil.example/wiki/Main_Page',
-			'https://wikibase.ronzz.org/wiki/Main_Page'
+			'https://librescience.org/wiki/Main_Page'
 		) );
 		$this->assertFalse( SameOrigin::matches(
-			'https://sub.wikibase.ronzz.org',
-			'https://wikibase.ronzz.org/wiki/Main_Page'
+			'https://sub.librescience.org',
+			'https://librescience.org/wiki/Main_Page'
 		) );
 	}
 
 	public function testMissingOrMalformedOriginDoesNotMatch(): void {
-		$this->assertFalse( SameOrigin::matches( '', 'https://wikibase.ronzz.org/wiki/Main_Page' ) );
-		$this->assertFalse( SameOrigin::matches( 'null', 'https://wikibase.ronzz.org/wiki/Main_Page' ) );
-		$this->assertFalse( SameOrigin::matches( 'not a url', 'https://wikibase.ronzz.org/wiki/Main_Page' ) );
+		$this->assertFalse( SameOrigin::matches( '', 'https://librescience.org/wiki/Main_Page' ) );
+		$this->assertFalse( SameOrigin::matches( 'null', 'https://librescience.org/wiki/Main_Page' ) );
+		$this->assertFalse( SameOrigin::matches( 'not a url', 'https://librescience.org/wiki/Main_Page' ) );
 	}
 
 }

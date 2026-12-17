@@ -23,15 +23,15 @@ class DuplicateFinderTest extends TestCase {
 			static function ( string $query ) use ( &$captured ): array {
 				$captured = $query;
 				return [ [
-					'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q1402' ],
+					'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q1402' ],
 					'label' => [ 'type' => 'literal', 'value' => 'Moby Project' ],
 				] ];
 			}
 		);
 		$match = $finder->findByValues(
 			[ 'P12' => 'Q28771536', 'P37' => 'https://github.com/moby/moby' ],
-			'https://wikibase.ronzz.org/entity/',
-			'https://wikibase.ronzz.org/prop/direct/'
+			'https://librescience.org/entity/',
+			'https://librescience.org/prop/direct/'
 		);
 		$this->assertSame( 'Q1402', $match['itemId'] );
 		$this->assertSame( 'Moby Project', $match['label'] );
@@ -84,8 +84,8 @@ class DuplicateFinderTest extends TestCase {
 
 	public function testFirstItemFromRowsSkipsNonItemUrisAndFallsBackToQidLabel(): void {
 		$rows = [
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Property:P12' ] ],
-			[ 'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q99' ] ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Property:P12' ] ],
+			[ 'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q99' ] ],
 		];
 		$match = DuplicateFinder::firstItemFromRows( $rows );
 		$this->assertSame( 'Q99', $match['itemId'] );

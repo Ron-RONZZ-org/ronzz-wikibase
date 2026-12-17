@@ -1,7 +1,7 @@
-# Wikibase contribution guide — wikibase.ronzz.org
+# Wikibase contribution guide — librescience.org
 
 **This content now lives on the wiki itself** — see the
-[`Help:Contributing`](https://wikibase.ronzz.org/wiki/Help:Contributing) hub.
+[`Help:Contributing`](https://librescience.org/wiki/Help:Contributing) hub.
 Migrated from this file on 2026-08-19 so that non-technical editors, who may
 never see this repo, find the guidance where they work.
 

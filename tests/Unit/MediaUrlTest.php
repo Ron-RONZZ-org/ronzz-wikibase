@@ -15,28 +15,28 @@ final class MediaUrlTest extends TestCase {
 	/** @return iterable<string,array{string,string,bool,string}> */
 	public static function versionProvider(): iterable {
 		yield 'plain URL' => [
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg',
+			'https://librescience.org/images/a/a4/Foo.svg',
 			'20261210151820',
 			true,
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?_=20261210151820',
+			'https://librescience.org/images/a/a4/Foo.svg?_=20261210151820',
 		];
 		yield 'existing query' => [
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?format=original',
+			'https://librescience.org/images/a/a4/Foo.svg?format=original',
 			'20261210151820',
 			true,
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?format=original&_=20261210151820',
+			'https://librescience.org/images/a/a4/Foo.svg?format=original&_=20261210151820',
 		];
 		yield 'already versioned' => [
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?_=20261210151820',
+			'https://librescience.org/images/a/a4/Foo.svg?_=20261210151820',
 			'20261211023028',
 			true,
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?_=20261210151820',
+			'https://librescience.org/images/a/a4/Foo.svg?_=20261210151820',
 		];
 		yield 'fragment stays last' => [
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg#frag',
+			'https://librescience.org/images/a/a4/Foo.svg#frag',
 			'20261210151820',
 			true,
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg?_=20261210151820#frag',
+			'https://librescience.org/images/a/a4/Foo.svg?_=20261210151820#frag',
 		];
 		yield 'foreign repo untouched' => [
 			'https://upload.wikimedia.org/wikipedia/commons/8/80/Foo.svg',
@@ -46,10 +46,10 @@ final class MediaUrlTest extends TestCase {
 		];
 		yield 'empty URL' => [ '', '20261210151820', true, '' ];
 		yield 'empty timestamp' => [
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg',
+			'https://librescience.org/images/a/a4/Foo.svg',
 			'',
 			true,
-			'https://wikibase.ronzz.org/images/a/a4/Foo.svg',
+			'https://librescience.org/images/a/a4/Foo.svg',
 		];
 	}
 

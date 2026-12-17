@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (2026-12-16); supersedes points 1 and 6 of
   `math-rendering-engine.md` (the "keep MathJax only" / "no KaTeX menu" parts)
-- **Scope**: `wikibase.ronzz.org` — classic content pages' `$…$`/`$$…$$`/
+- **Scope**: `librescience.org` — classic content pages' `$…$`/`$$…$$`/
   `<math>` math, plus KaTeX surfaces (AddMath preview, Item preview, embeds)
   for the right-click menu
 - **Decider**: Rongzhou (`ron@ronzz.org`)

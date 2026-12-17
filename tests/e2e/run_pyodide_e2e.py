@@ -19,7 +19,7 @@ The browser-side run itself is exercised by
 
 Usage::
 
-    python3 tests/e2e/run_pyodide_e2e.py --api-url https://wikibase.ronzz.org/api.php
+    python3 tests/e2e/run_pyodide_e2e.py --api-url https://librescience.org/api.php
 
 Exit code 0 = all checks passed. Safe against production (read-only).
 

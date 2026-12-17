@@ -30,7 +30,7 @@ re-checks the sitelink + page existence afterwards.
 
 Usage:
   python3 tools/backfill_classic_pages.py Q1232 \
-      --base-url https://wikibase.ronzz.org \
+      --base-url https://librescience.org \
       --user SeedBot --password-file seed/.seedbot.pass \
       --ns-map '{"Q10": {"ns": "Source", "template": "ScholarlyArticle"}}'
   (pass --apply to write; dry-run is the default)
@@ -204,7 +204,7 @@ def verify(api: WikibaseApi, qids: list[str], ns_map: dict, site_id: str,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("qids", nargs="+", help="item ids to heal (e.g. Q1232)")
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--user", default="SeedBot")
     parser.add_argument("--password-file", required=True)
     parser.add_argument("--lang", default="en")

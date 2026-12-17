@@ -1,7 +1,7 @@
 # Decision: automatic section anchors + `Category:Proper name`
 
 - **Status**: Accepted (2026-10-19)
-- **Scope**: `wikibase.ronzz.org` — the per-section copy controls
+- **Scope**: `librescience.org` — the per-section copy controls
   (`resources/sectionactions.js`), `includes/Hooks.php`,
   `includes/Spec/{SectionAnchor,HeadingAnchors,MentionSnippet}.php`, and the
   on-wiki `Category:Proper name`

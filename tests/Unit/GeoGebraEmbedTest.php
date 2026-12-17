@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class GeoGebraEmbedTest extends TestCase {
 
 	private const PLAYER = 'https://ggb.ronzz.org/player.html';
-	private const FILE = 'https://wikibase.ronzz.org/images/a/ab/Parabola.ggb';
+	private const FILE = 'https://librescience.org/images/a/ab/Parabola.ggb';
 
 	public function testPlayerSrcCarriesTheFileAndSizes(): void {
 		$src = GeoGebraEmbed::playerSrc( self::PLAYER, self::FILE, 640, 480, 'classic' );
@@ -79,7 +79,7 @@ final class GeoGebraEmbedTest extends TestCase {
 	}
 
 	public function testCommandUrlPlayerSrcCarriesTheSourceAndExtras(): void {
-		$commandsUrl = 'https://wikibase.ronzz.org/wiki/Special:GeoGebraCommands/ActivationFunctions/Sigmoid?rev=42';
+		$commandsUrl = 'https://librescience.org/wiki/Special:GeoGebraCommands/ActivationFunctions/Sigmoid?rev=42';
 		$src = GeoGebraEmbed::commandUrlPlayerSrc( self::PLAYER, $commandsUrl, 'ShowLabel(S, false)', 640, 480, 'graphing' );
 
 		parse_str( (string)parse_url( $src, PHP_URL_QUERY ), $query );

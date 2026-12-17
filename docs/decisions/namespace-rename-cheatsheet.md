@@ -1,7 +1,7 @@
 # Decision: rename the `Cheatsheets` namespace to `Cheatsheet`
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — namespace 2000, sitelinks, on-wiki links,
+- **Scope**: `librescience.org` — namespace 2000, sitelinks, on-wiki links,
   runbook/reference pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
@@ -44,7 +44,7 @@ so they must be rewritten; otherwise the Sitelink tab turns red.
 
 ## Consequences
 
-- Canonical URLs become `https://wikibase.ronzz.org/wiki/Cheatsheet:<Topic>`.
+- Canonical URLs become `https://librescience.org/wiki/Cheatsheet:<Topic>`.
 - Old `Cheatsheets:…` links and bookmarks resolve via the namespace alias.
 - The category `Category:Cheatsheets`, `Template:Cheatsheet` and the
   `Cheatsheet:Main` hub keep their names (the hub page's title prefix changes

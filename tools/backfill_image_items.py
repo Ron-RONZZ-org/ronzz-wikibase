@@ -31,7 +31,7 @@ image item; --verify re-checks the count of orphaned files afterwards.
 
 Usage (mirrors the migrate_string_publishers pattern):
   python3 tools/backfill_image_items.py \
-      --base-url https://wikibase.ronzz.org \
+      --base-url https://librescience.org \
       --sparql-url http://127.0.0.1:9999/bigdata/namespace/wdq/sparql \
       --user SeedBot --password-file seed/.seedbot.pass [--dry-run]
 
@@ -58,8 +58,8 @@ LICENSE_INFO_PROP_LABEL = "additional license information"
 SOURCE_URL_PROP_LABEL = "source URL"
 
 SPARQL_PREFIXES = (
-    "PREFIX wd: <https://wikibase.ronzz.org/entity/>\n"
-    "PREFIX wdt: <https://wikibase.ronzz.org/prop/direct/>\n"
+    "PREFIX wd: <https://librescience.org/entity/>\n"
+    "PREFIX wdt: <https://librescience.org/prop/direct/>\n"
 )
 
 
@@ -84,7 +84,7 @@ def find_entity_by_label(api: WikibaseApi, label: str, entity_type: str, languag
 
 def file_title_from_url(url: str) -> str | None:
     """Extracts the "File:<name>" title from an image-statement URL
-    (https://wikibase.ronzz.org/wiki/File:European_Space_Agency-logo.png)."""
+    (https://librescience.org/wiki/File:European_Space_Agency-logo.png)."""
     m = re.search(r"/wiki/(File:[^?#]+)", url)
     return urllib.parse.unquote(m.group(1)).replace("_", " ") if m else None
 
@@ -346,8 +346,8 @@ def backfill(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
-    parser.add_argument("--sparql-url", default="https://wikibase.ronzz.org/sparql")
+    parser.add_argument("--base-url", default="https://librescience.org")
+    parser.add_argument("--sparql-url", default="https://librescience.org/sparql")
     parser.add_argument("--user", default="SeedBot")
     parser.add_argument("--password-file", required=True)
     parser.add_argument("--lang", default="en")

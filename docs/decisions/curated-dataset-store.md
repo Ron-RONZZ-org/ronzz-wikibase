@@ -11,7 +11,7 @@
 
 Epic #6 asks for curated scientific tables (a meta-analysis table cited by an
 article, for example) to be **stored, searchable, queryable and visualisable**
-on wikibase.ronzz.org, with full provenance, instead of being plain-text
+on librescience.org, with full provenance, instead of being plain-text
 tables. The original plan chose **Cargo** as the measurement store and
 Wikibase for identity/provenance, with the `Dataset:` page save acting as the
 Cargo write.

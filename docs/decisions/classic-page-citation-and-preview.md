@@ -1,7 +1,7 @@
 # Decision: classic-page citation + content-item preview batch
 
 - **Status**: Accepted (Oct 7 2026)
-- **Scope**: `wikibase.ronzz.org` — EmbeddableContent (ordinary content-page
+- **Scope**: `librescience.org` — EmbeddableContent (ordinary content-page
   toolbar, content-item preview, Add* success popup) + WikibaseCitation
   (page citation, source-level URL/year). Builds on
   `content-page-reference-toolbar.md`, `content-preview-and-infobox-rows.md`,

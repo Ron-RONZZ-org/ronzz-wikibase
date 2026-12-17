@@ -1,7 +1,7 @@
 # Decision: Add-flow follow-up — URL-first fetch, content review step, per-class Source pages, fictional characters
 
 - **Status**: Accepted (Aug 24 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource` / `Special:AddPerson` /
+- **Scope**: `librescience.org` — `Special:AddSource` / `Special:AddPerson` /
   `Special:AddFictionalCharacter`, their vocabulary, and the page-content fetch layer
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

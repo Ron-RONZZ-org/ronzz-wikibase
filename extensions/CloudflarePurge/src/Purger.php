@@ -11,7 +11,7 @@ use MediaWiki\MediaWikiServices;
  * Purge Cloudflare's cached copies of a file's public URLs.
  *
  * MediaWiki serves uploaded files with `Cache-Control: public, max-age=1209600,
- * immutable`, and wikibase.ronzz.org runs behind Cloudflare, so the bare
+ * immutable`, and librescience.org runs behind Cloudflare, so the bare
  * `/images/...` URL can keep returning a previous revision for up to 14 days
  * after a re-upload. The wiki's own media URLs are versioned with
  * `?_=<file timestamp>` (safe by construction); this class covers the

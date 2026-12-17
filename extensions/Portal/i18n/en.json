@@ -1,0 +1,27 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		],
+		"description": "Public home and category-browse surfaces for Libre Science."
+	},
+	"portal-desc": "Public home page, category browser and page/category icons",
+	"portal-browse-title": "Browse",
+	"portal-browse-root-heading": "Browse by category",
+	"portal-browse-subcategories": "Subcategories",
+	"portal-browse-pages": "Pages",
+	"portal-browse-empty": "No categories to browse yet.",
+	"portal-browse-category-empty": "This category has no subcategories or pages yet.",
+	"portal-browse-bad-category": "\"$1\" is not a valid category.",
+	"portal-browse-parents": "Part of:",
+	"portal-browse-pagination": "Pagination",
+	"portal-browse-prev": "Previous",
+	"portal-browse-next": "Next",
+	"portal-search-placeholder": "Search Libre Science",
+	"portal-search-button": "Search",
+	"portal-home-title": "Libre Science",
+	"portal-home-lucky": "I am feeling lucky",
+	"portal-home-browse": "Browse by category",
+	"portal-home-suggestions": "May we suggest",
+	"portal-home-suggestion-error": "Unable to load suggestions right now."
+}

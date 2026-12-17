@@ -1,7 +1,7 @@
 # AGENTS.md — ronzz-wikibase
 
 This is the canonical, repo-wide instruction file for AI agents working on
-**ronzz-wikibase** (the Wikibase customization for wikibase.ronzz.org).
+**ronzz-wikibase** (the Wikibase customization for librescience.org).
 
 ## Hierarchical Context Model
 
@@ -19,7 +19,9 @@ Context resolution order (highest priority first):
 ## Project Overview
 
 ronzz-wikibase is the customization and maintenance project for the
-self-hosted Wikibase (structured-data wiki) at **wikibase.ronzz.org**. This
+self-hosted Wikibase (structured-data wiki) at **librescience.org** (brand:
+*Libre Science*; the former host `wikibase.ronzz.org` redirects to the
+canonical domain). This
 repo tracks the v1 plan and follow-up issues, holds the instance
 documentation (`docs/`), and hosts the custom extension code
 (EmbeddableContent, WikibaseCitation, LanguageBar) plus the vendored
@@ -57,11 +59,11 @@ never print them. Server-side scripts use the loopback
 ## Deployment
 
 - **Production is deployed on `ronzz-linux-server-2`** (158.178.193.231),
-  serving wikibase.ronzz.org. All server-wide operations — the OS, services
+  serving librescience.org. All server-wide operations — the OS, services
   (nginx, php-fpm, WDQS/Blazegraph + updater, MySQL), OCI identity, `.env`
   paths, credentials and maintenance runbooks — are documented in the
   **private ops doc**
-  `wikibase.ronzz.org/wiki/RonzzIT:LinuxServer2` (gated wiki page).
+  `librescience.org/wiki/RonzzIT:LinuxServer2` (gated wiki page).
 - **Operational/server credentials never belong in this repo** — anything
   server-wide lives in that ops doc, never here. Instance-specific facts
   (stack, endpoints, access control, decisions) live in `docs/` in this
@@ -112,10 +114,10 @@ never print them. Server-side scripts use the loopback
 | Layer | Technology |
 |-------|-----------|
 | Production host | `ronzz-linux-server-2` (158.178.193.231) — server-wide ops doc: `RonzzIT:LinuxServer2` (gated wiki page) |
-| Wiki platform | MediaWiki 1.46 + Wikibase (repo), self-hosted at wikibase.ronzz.org |
+| Wiki platform | MediaWiki 1.46 + Wikibase (repo), self-hosted at librescience.org |
 | Query service | WDQS (Blazegraph SPARQL 0.3.156) |
 | Database | MySQL / MariaDB |
-| Custom extensions | EmbeddableContent (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — dual-track `$…$`/`$$…$$`/`<math>` rendering: KaTeX default, MathJax 4 opt-in via Appearance; `extensions/SimpleMathJax/`); CookieConsent (vendored third-party GDPR/CNIL cookie notice — Reject all + 180-day consent, `extensions/CookieConsent/`); EmbeddableContent also carries the "Copy LLM context" toolbar button (`?action=raw&templates=expand` with recursive `<ref>` expansion); Scribunto (vendored third-party Lua modules — the unmodified MediaWiki 1.46 release tree, providing the `mw.svg` icon library behind `Module:Icon`/`Template:Icon`, `extensions/Scribunto/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`); CloudflarePurge (purges a file's unversioned `/images/…` URL from Cloudflare after an upload, so API clients and hand-typed links are not stale for the 14-day `immutable` TTL — a house extension, `extensions/CloudflarePurge/`) |
+| Custom extensions | EmbeddableContent (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — dual-track `$…$`/`$$…$$`/`<math>` rendering: KaTeX default, MathJax 4 opt-in via Appearance; `extensions/SimpleMathJax/`); CookieConsent (vendored third-party GDPR/CNIL cookie notice — Reject all + 180-day consent, `extensions/CookieConsent/`); EmbeddableContent also carries the "Copy LLM context" toolbar button (`?action=raw&templates=expand` with recursive `<ref>` expansion); Scribunto (vendored third-party Lua modules — the unmodified MediaWiki 1.46 release tree, providing the `mw.svg` icon library behind `Module:Icon`/`Template:Icon`, `extensions/Scribunto/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`); CloudflarePurge (purges a file's unversioned `/images/…` URL from Cloudflare after an upload, so API clients and hand-typed links are not stale for the 14-day `immutable` TTL — a house extension, `extensions/CloudflarePurge/`); Portal (public home page `{{#portal-home:}}`, `Special:Browse` category browser, `{{#page-icon:...}}` page/category icons; a house extension, `extensions/Portal/`) |
 | Seed/tooling | Python 3 (stdlib only) |
 | Unit tests | PHPUnit 10 (pure-PHP) + Python `unittest` |
 | E2E | Python suites in `tests/e2e/` (curl the live endpoints) |
@@ -377,7 +379,7 @@ Root AGENTS.md (global rules)
     ├── content-creation/AGENTS.md  (wiki content via MCP — live pages, never local files)
     ├── dev/AGENTS.md               (dev/CI wikibase-docker stack)
     ├── docs/AGENTS.md              (instance documentation)
-    ├── extensions/AGENTS.md        (EmbeddableContent + WikibaseCitation + LanguageBar + CodeBlockSpaces + GeoGebra + CSVTable + Pyodide4MediaWiki + ThemeToggle + Animations + vendored DPLforum/Diagrams/SimpleMathJax)
+    ├── extensions/AGENTS.md        (EmbeddableContent + WikibaseCitation + LanguageBar + CodeBlockSpaces + GeoGebra + CSVTable + Pyodide4MediaWiki + ThemeToggle + Animations + Portal + vendored DPLforum/Diagrams/SimpleMathJax)
     ├── seed/AGENTS.md              (instance bootstrap orchestrator)
     ├── tests/AGENTS.md             (PHPUnit unit + E2E/XSS/page-flow suites)
     └── tools/AGENTS.md             (manifest generators + fetch smoke test)

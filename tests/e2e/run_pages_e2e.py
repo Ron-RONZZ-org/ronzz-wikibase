@@ -15,7 +15,7 @@ self-cleaning scratch page with `<ref>{{#cite:…}}</ref>` + `<references/>` +
 Usage::
 
     python3 tests/e2e/run_pages_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
+        --base-url https://librescience.org \\
         --user SeedBot --password-file seed/.seedbot.pass \\
         [--keep] [--person "Grace Hopper"] [--doi 10.1371/journal.pbio.2001414] \\
         [--collective "The Beatles"]
@@ -6053,7 +6053,7 @@ def flow_child_items_listing(op, base: str, api: str, book_qid: str,
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="E2E page flows for the issue-#7 Special pages")
-    parser.add_argument("--base-url", default="https://wikibase.ronzz.org")
+    parser.add_argument("--base-url", default="https://librescience.org")
     parser.add_argument("--api-url", default=None, help="defaults to <base-url>/api.php")
     parser.add_argument("--user", default="SeedBot")
     parser.add_argument("--password-file", required=True)

@@ -1,7 +1,7 @@
 # Decision: interactive GeoGebra worksheets via `[[File:x.ggb]]`
 
 - **Status**: Accepted (Sep 23 2026)
-- **Scope**: `wikibase.ronzz.org` — upload a GeoGebra worksheet (`.ggb`) and
+- **Scope**: `librescience.org` — upload a GeoGebra worksheet (`.ggb`) and
   embed it interactively in a classic wiki page with `[[File:name.ggb]]`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
@@ -116,7 +116,7 @@ GPL-2.0-or-later.
   (production nginx rule; a CI step enables the equivalent on the WBS image's
   Apache).
 - New infrastructure: the `ggb.ronzz.org` static vhost (DNS + TLS + nginx) —
-  the first per-feature subdomain besides `query.ronzz.org`.
+  the first per-feature subdomain besides `query.librescience.org`.
 - CI exercises the full path: `ggb` allowed extension, `application/geogebra`
   MIME, the sandboxed iframe contract, the player origin serving the app, and
   the `.ggb` CORS header (`tests/e2e/run_geogebra_e2e.py`); a Playwright UX

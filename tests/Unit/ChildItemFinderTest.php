@@ -29,11 +29,11 @@ class ChildItemFinderTest extends TestCase {
 		$captured = null;
 		$finder = $this->finderWithCapture( $captured, [
 			[
-				'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q1533' ],
+				'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q1533' ],
 				'label' => [ 'type' => 'literal', 'value' => 'A chapter of the book' ],
 			],
 			[
-				'item' => [ 'type' => 'uri', 'value' => 'https://wikibase.ronzz.org/entity/Q9' ],
+				'item' => [ 'type' => 'uri', 'value' => 'https://librescience.org/entity/Q9' ],
 			],
 			// A row without an item IRI is skipped.
 			[ 'label' => [ 'type' => 'literal', 'value' => 'ignored' ] ],
@@ -41,8 +41,8 @@ class ChildItemFinderTest extends TestCase {
 
 		$rows = $finder->findForParent(
 			'Q1521', 'Q42', 'P8', 'P1',
-			'https://wikibase.ronzz.org/entity/',
-			'https://wikibase.ronzz.org/prop/direct/'
+			'https://librescience.org/entity/',
+			'https://librescience.org/prop/direct/'
 		);
 
 		$this->assertCount( 2, $rows );

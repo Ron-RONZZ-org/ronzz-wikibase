@@ -1,7 +1,7 @@
 # Decision: classic-page toolbar parity with the Item: page
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — the classic per-kind pages
+- **Scope**: `librescience.org` — the classic per-kind pages
   (`Source:`/`FOSS:`/`Person:`/`Collective:`/`Software:`) and the item action
   toolbar (`includes/Hooks.php` + `resources/gadget.js`)
 - **Decider**: Rongzhou (`ron@ronzz.org`)

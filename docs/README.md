@@ -1,12 +1,15 @@
-# Wikibase — wikibase.ronzz.org
+# Libre Science — librescience.org
 
 Self-hosted **Wikibase** (structured-data wiki, the software behind Wikidata) on
-`ronzz-linux-server-2` (158.178.193.231). Re-enabled Aug 15 2026.
+`ronzz-linux-server-2` (158.178.193.231). Re-enabled Aug 15 2026; renamed and
+moved to `librescience.org` on Dec 17 2026 (the legacy host
+`wikibase.ronzz.org` redirects to the canonical domain — see
+`docs/decisions/domain-migration.md`).
 
 > **Instance deployment details (stack, endpoints, services, access control,
 > uploads, media, CLI operations) are documented on the gated wiki** at
 > **`RonzzIT:Wikibase`** · **`RonzzIT:Wikibase/Reference`** ·
-> **`RonzzIT:Wikibase/CLI`** (wikibase.ronzz.org, `it` user group).
+> **`RonzzIT:Wikibase/CLI`** (librescience.org, `it` user group).
 > They were moved out of this public repo on 2026-08-20 — update the wiki pages,
 > not this file.
 

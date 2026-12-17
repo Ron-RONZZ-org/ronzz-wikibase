@@ -36,7 +36,7 @@ runs (an unknown function is a wikitext error), so it is a post-deploy step.
 
 Usage:
   python3 tools/rewrite_infobox_templates.py \
-      --api-url https://wikibase.ronzz.org/api.php \
+      --api-url https://librescience.org/api.php \
       --user SeedBot --password-file seed/.seedbot.pass
   (dry-run by default; pass --apply to write)
 
@@ -145,7 +145,7 @@ def fetch_wikitext(api: WikibaseApi, title: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--api-url", default="https://wikibase.ronzz.org/api.php")
+    parser.add_argument("--api-url", default="https://librescience.org/api.php")
     parser.add_argument("--user")
     parser.add_argument("--password-file")
     parser.add_argument("--templates", nargs="*", default=DEFAULT_TEMPLATES,

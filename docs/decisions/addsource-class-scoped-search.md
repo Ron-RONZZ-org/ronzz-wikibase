@@ -1,7 +1,7 @@
 # Decision: class-scoped Wikidata search on Special:AddSource
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource/<classKey>` Wikidata
+- **Scope**: `librescience.org` — `Special:AddSource/<classKey>` Wikidata
   candidate search
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

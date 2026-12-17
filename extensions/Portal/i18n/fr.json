@@ -1,0 +1,26 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"portal-desc": "Page d'accueil publique, navigation par catégorie et icônes de pages/catégories",
+	"portal-browse-title": "Parcourir",
+	"portal-browse-root-heading": "Parcourir par catégorie",
+	"portal-browse-subcategories": "Sous-catégories",
+	"portal-browse-pages": "Pages",
+	"portal-browse-empty": "Aucune catégorie à parcourir pour le moment.",
+	"portal-browse-category-empty": "Cette catégorie ne contient encore ni sous-catégorie ni page.",
+	"portal-browse-bad-category": "« $1 » n'est pas une catégorie valide.",
+	"portal-browse-parents": "Fait partie de :",
+	"portal-browse-pagination": "Pagination",
+	"portal-browse-prev": "Précédent",
+	"portal-browse-next": "Suivant",
+	"portal-search-placeholder": "Rechercher sur Libre Science",
+	"portal-search-button": "Rechercher",
+	"portal-home-title": "Libre Science",
+	"portal-home-lucky": "J'ai de la chance",
+	"portal-home-browse": "Parcourir par catégorie",
+	"portal-home-suggestions": "Suggestions",
+	"portal-home-suggestion-error": "Impossible de charger les suggestions pour le moment."
+}

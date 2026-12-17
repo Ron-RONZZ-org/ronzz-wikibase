@@ -1,7 +1,7 @@
 # Decision: upload image tools + plain-wikitext `{{#content:}}` + AddMath note
 
 - **Status**: Accepted (Oct 2 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload`, the Add\*/Update\*
+- **Scope**: `librescience.org` — `Special:Upload`, the Add\*/Update\*
   portrait/logo sections, `Special:AddMath`/`Special:UpdateMath`, the
   `{{#content:}}` parser function
 - **Decider**: Rongzhou (`ron@ronzz.org`)

@@ -1,7 +1,7 @@
 # Decision: "Add more" on Special:AddSource/law (rapid clause entry)
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource/<law>` and the shared
+- **Scope**: `librescience.org` — `Special:AddSource/<law>` and the shared
   Add* "Add more" popup (`Flow/ClassicPageRenamer` is unaffected)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

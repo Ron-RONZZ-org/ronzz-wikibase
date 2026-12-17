@@ -1,7 +1,7 @@
 # Decision: Add* form fixes — case-insensitive search, combobox scope, Update prefill, page-title normalization, Special:NewItem pages
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — the entity comboboxes (`action=entitysearch`
+- **Scope**: `librescience.org` — the entity comboboxes (`action=entitysearch`
   + `resources/entitysuggest.js`), `Special:AddSoftware`/`UpdateSoftware`, the
   classic-page title machinery (`Spec/LabelSanitizer`,
   `Spec/SpecialAddExternalEntity`, `Flow/ClassicPageCreator`), and a new

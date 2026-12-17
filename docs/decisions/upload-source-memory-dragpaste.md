@@ -1,7 +1,7 @@
 # Decision: Special:Upload source memory + drag/paste
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload` (`resources/uploadpaste.js`,
+- **Scope**: `librescience.org` — `Special:Upload` (`resources/uploadpaste.js`,
   `resources/uploadform.js`, `resources/filepage.js`, `UploadHooks`)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

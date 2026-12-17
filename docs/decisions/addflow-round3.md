@@ -1,7 +1,7 @@
 # Decision: Add-flow round 3 — official website, webpage parent inference, label disambiguation, Item toolbar
 
 - **Status**: Accepted (Aug 29 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddCollective`/`AddPerson`
+- **Scope**: `librescience.org` — `Special:AddCollective`/`AddPerson`
   (`official website` field), `Special:AddSource` (webpage→website parent
   inference, label class-suffix), and the Item-page toolbar (single row,
   citation format chooser)

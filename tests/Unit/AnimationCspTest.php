@@ -35,10 +35,10 @@ final class AnimationCspTest extends TestCase {
 	}
 
 	public function testScriptSourcesCarryInlineAndEval(): void {
-		$csp = $this->policy( [ 'https://wikibase.ronzz.org' ], [], [ 'https://wikibase.ronzz.org' ] );
+		$csp = $this->policy( [ 'https://librescience.org' ], [], [ 'https://librescience.org' ] );
 
 		$this->assertStringContainsString(
-			"script-src 'unsafe-inline' 'unsafe-eval' https://wikibase.ronzz.org",
+			"script-src 'unsafe-inline' 'unsafe-eval' https://librescience.org",
 			$csp
 		);
 	}
@@ -47,7 +47,7 @@ final class AnimationCspTest extends TestCase {
 		$csp = $this->policy(
 			[ 'https://cdn.jsdelivr.net' ],
 			[ 'https://cdn.jsdelivr.net' ],
-			[ 'https://wikibase.ronzz.org' ]
+			[ 'https://librescience.org' ]
 		);
 
 		$this->assertStringContainsString(
@@ -61,9 +61,9 @@ final class AnimationCspTest extends TestCase {
 	}
 
 	public function testFrameAncestorsAreExplicitAndNeverSelf(): void {
-		$csp = $this->policy( [], [], [ 'https://wikibase.ronzz.org' ] );
+		$csp = $this->policy( [], [], [ 'https://librescience.org' ] );
 
-		$this->assertStringContainsString( 'frame-ancestors https://wikibase.ronzz.org', $csp );
+		$this->assertStringContainsString( 'frame-ancestors https://librescience.org', $csp );
 		// `'self'` is unreliable in a sandboxed (opaque-origin) document.
 		$this->assertStringNotContainsString( "'self'", $csp );
 	}
@@ -76,7 +76,7 @@ final class AnimationCspTest extends TestCase {
 		$csp = $this->policy(
 			[ 'https://cdn.jsdelivr.net', 'https://cdn.jsdelivr.net' ],
 			[],
-			[ 'https://wikibase.ronzz.org' ]
+			[ 'https://librescience.org' ]
 		);
 
 		$this->assertSame( 1, substr_count( $csp, 'script-src ' . "'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net" ) );
@@ -87,7 +87,7 @@ final class AnimationCspTest extends TestCase {
 		$csp = $this->policy(
 			[ 'not-an-origin', 'javascript:alert(1)', 'https://cdn.jsdelivr.net/path' ],
 			[],
-			[ 'https://wikibase.ronzz.org' ]
+			[ 'https://librescience.org' ]
 		);
 
 		$this->assertStringNotContainsString( 'not-an-origin', $csp );
@@ -96,7 +96,7 @@ final class AnimationCspTest extends TestCase {
 	}
 
 	public function testNoEgressDirectiveStaysClosed(): void {
-		$csp = $this->policy( [ 'https://cdn.jsdelivr.net' ], [], [ 'https://wikibase.ronzz.org' ] );
+		$csp = $this->policy( [ 'https://cdn.jsdelivr.net' ], [], [ 'https://librescience.org' ] );
 
 		// A script source must not open the network: only the CDN document may
 		// be fetched, never an attacker endpoint.
@@ -112,34 +112,34 @@ final class AnimationCspTest extends TestCase {
 
 	public function testForConfigValuesUsesTheWikiOriginAndAllowlists(): void {
 		$csp = AnimationCsp::forConfigValues(
-			'https://wikibase.ronzz.org',
+			'https://librescience.org',
 			[ 'https://cdn.jsdelivr.net' ],
 			[ 'https://cdn.jsdelivr.net' ]
 		);
 		$this->assertStringContainsString(
-			"script-src 'unsafe-inline' 'unsafe-eval' https://wikibase.ronzz.org https://cdn.jsdelivr.net",
+			"script-src 'unsafe-inline' 'unsafe-eval' https://librescience.org https://cdn.jsdelivr.net",
 			$csp
 		);
-		$this->assertStringContainsString( 'frame-ancestors https://wikibase.ronzz.org', $csp );
+		$this->assertStringContainsString( 'frame-ancestors https://librescience.org', $csp );
 	}
 
 	public function testForConfigValuesAlwaysAllowsWikiOriginImages(): void {
-		$csp = AnimationCsp::forConfigValues( 'https://wikibase.ronzz.org', [], [] );
+		$csp = AnimationCsp::forConfigValues( 'https://librescience.org', [], [] );
 
 		// A File: image served by the wiki is reachable from the opaque-origin frame.
-		$this->assertStringContainsString( 'img-src data: https://wikibase.ronzz.org', $csp );
+		$this->assertStringContainsString( 'img-src data: https://librescience.org', $csp );
 	}
 
 	public function testExtraImageOriginsJoinTheImageDirectiveOnly(): void {
 		$csp = AnimationCsp::forConfigValues(
-			'https://wikibase.ronzz.org',
+			'https://librescience.org',
 			[],
 			[],
 			[ 'https://upload.wikimedia.org' ]
 		);
 
 		$this->assertStringContainsString(
-			'img-src data: https://wikibase.ronzz.org https://upload.wikimedia.org',
+			'img-src data: https://librescience.org https://upload.wikimedia.org',
 			$csp
 		);
 		$this->assertStringNotContainsString(
@@ -153,16 +153,16 @@ final class AnimationCspTest extends TestCase {
 		$csp = $this->policy(
 			[],
 			[],
-			[ 'https://wikibase.ronzz.org' ],
-			[ 'https://wikibase.ronzz.org', 'https://wikibase.ronzz.org', 'javascript:alert(1)' ]
+			[ 'https://librescience.org' ],
+			[ 'https://librescience.org', 'https://librescience.org', 'javascript:alert(1)' ]
 		);
 
-		$this->assertStringContainsString( 'img-src data: https://wikibase.ronzz.org;', $csp );
+		$this->assertStringContainsString( 'img-src data: https://librescience.org;', $csp );
 		$this->assertStringNotContainsString( 'javascript:', $csp );
 	}
 
 	public function testNoEgressStaysClosedWhenImagesAreAllowed(): void {
-		$csp = $this->policy( [], [], [], [ 'https://wikibase.ronzz.org' ] );
+		$csp = $this->policy( [], [], [], [ 'https://librescience.org' ] );
 
 		// Image loads are not a network escape hatch for scripts: fetch/XHR
 		// stay blocked, so nothing can POST a reader's input anywhere.

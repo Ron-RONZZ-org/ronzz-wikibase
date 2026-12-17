@@ -1,7 +1,7 @@
 # Decision: `Agent:` namespace and `Special:AddAgent` / `UpdateAgent`
 
 - **Status**: Accepted (2026-12-06)
-- **Scope**: `wikibase.ronzz.org` — a new classic namespace, a semantic-entity
+- **Scope**: `librescience.org` — a new classic namespace, a semantic-entity
   kind, its forms/API, and the author vocabulary
 - **Decider**: Rong Zhou (`ron@ronzz.org`)
 

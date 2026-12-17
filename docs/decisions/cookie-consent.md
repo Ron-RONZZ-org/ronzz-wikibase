@@ -1,7 +1,7 @@
 # Decision: vendored CookieConsent extension (CNIL/GDPR notice)
 
 - **Status**: Accepted (2026-12-16)
-- **Scope**: `wikibase.ronzz.org` — cookie notice/consent, preference-cookie
+- **Scope**: `librescience.org` — cookie notice/consent, preference-cookie
   gating (theme + math renderer)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 - **Legal framework**: ePrivacy Directive 2002/58/EC Art. 5(3); French

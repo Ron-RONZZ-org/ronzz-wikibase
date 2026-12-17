@@ -54,6 +54,13 @@ wfLoadExtension( 'WikibaseCitation' );
 wfLoadExtension( 'ThemeToggle' );
 $wgDefaultSkin = 'vector-2022';
 
+// ---- Public portal (home page, Special:Browse, page/category icons) ----
+// extensions/Portal. Mirrors production LocalSettings.php. The anonymous
+// Vector default is the unpinned Appearance menu (header icon, Contents
+// stays pinned; Page tools remains accessible in the header dropdown).
+wfLoadExtension( 'Portal' );
+$wgDefaultUserOptions['vector-appearance-pinned'] = 0;
+
 // ---- Cookie notice / consent (vendored at extensions/CookieConsent) ----
 // CNIL/GDPR-compliant notice (délibération 2020-091 + recommandation
 // 2020-092): strictly necessary cookies are always on, preference cookies

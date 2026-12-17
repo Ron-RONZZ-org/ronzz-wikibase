@@ -1,7 +1,7 @@
 # Decision: internal-use access files (copyright-restricted copies)
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource` / `Special:UpdateSource` access field,
+- **Scope**: `librescience.org` — `Special:AddSource` / `Special:UpdateSource` access field,
   `Special:SourceFile`, File: pages, the media-serving nginx gate, the embedded
   `[[File:…]]` renderer, the preseed licence vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
@@ -94,7 +94,7 @@ and `/w/img_auth.php` therefore fail safe.
 
 ## nginx configuration (production)
 
-At the `http` level of `/etc/nginx/sites-available/wikibase.ronzz.org.conf`:
+At the `http` level of `/etc/nginx/sites-available/librescience.org.conf`:
 
 ```nginx
 map $cookie_wb_media_auth $wb_media_check {

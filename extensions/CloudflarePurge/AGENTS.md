@@ -6,7 +6,7 @@ them.
 ## Why
 
 MediaWiki serves uploaded files with `Cache-Control: public, max-age=1209600,
-immutable`, and `wikibase.ronzz.org` runs behind Cloudflare. The wiki's own
+immutable`, and `librescience.org` runs behind Cloudflare. The wiki's own
 media URLs are versioned (`?_=<file timestamp>`, see the 2026-12-11 media
 cache-busting decision), so pages are never stale — but the **bare**
 `/images/…` URL (hand-typed links, API clients such as the wiki-writer MCP)
@@ -45,5 +45,5 @@ sudo -u www-data php maintenance/run.php \
 
 ## Verify
 
-`curl -sI 'https://wikibase.ronzz.org/images/f/fc/<name>'` → `cf-cache-status:
+`curl -sI 'https://librescience.org/images/f/fc/<name>'` → `cf-cache-status:
 MISS`, then a fresh `last-modified`; the body sha1 equals `imageinfo.sha1`.

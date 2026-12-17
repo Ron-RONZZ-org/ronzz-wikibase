@@ -1,7 +1,7 @@
 # Decision: JS/SVG animations as content (`{{#animation:}}` + sandboxed frame)
 
 - **Status**: Accepted (Nov 2026)
-- **Scope**: `wikibase.ronzz.org` — `Animation:` namespace (2020/2021),
+- **Scope**: `librescience.org` — `Animation:` namespace (2020/2021),
   `extensions/Animations`, `LocalSettings.php` / `dev/config/Extensions.php`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

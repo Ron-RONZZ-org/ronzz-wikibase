@@ -1,7 +1,7 @@
 # Decision: Source access row + Special:SourceFile, description limit 2000, class-at-review, collective parent organization
 
 - **Status**: Accepted (Aug 24 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource`/`Special:AddPerson`/`Special:AddCollective`,
+- **Scope**: `librescience.org` — `Special:AddSource`/`Special:AddPerson`/`Special:AddCollective`,
   the Source:/Collective: page templates, the term-store schema, and the local config
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

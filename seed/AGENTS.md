@@ -47,7 +47,7 @@ self-verification (the production safety net).
 
 - **Input**: manifests dir (default
   `extensions/EmbeddableContent/manifests/`), API/base/SPARQL URLs (defaults
-  point at production `https://wikibase.ronzz.org`), `--user`/`--password`.
+  point at production `https://librescience.org`), `--user`/`--password`.
 - **Output**: seeded entities, `--config-out` fragment (PHP), `--ids-out`
   (JSON id map for E2E), `--report-out` (wikitext), optional published
   report page.

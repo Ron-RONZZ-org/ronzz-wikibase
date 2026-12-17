@@ -1,7 +1,7 @@
 # Decision: rich content — quotation wikitext + the math accompanying note
 
 - **Status**: Accepted (Oct 1 2026)
-- **Scope**: `wikibase.ronzz.org` — the content items (`Special:AddQuotation`/
+- **Scope**: `librescience.org` — the content items (`Special:AddQuotation`/
   `AddMath` and their Update pages), the embed renderer, `{{#content:}}`,
   `Special:QuotationsOf`
 - **Decider**: Rongzhou (`ron@ronzz.org`)

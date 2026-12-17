@@ -1,0 +1,72 @@
+{
+	"name": "Portal",
+	"version": "0.1.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://librescience.org/",
+	"descriptionmsg": "portal-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.43.0"
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\Portal\\": "src/"
+	},
+	"SpecialPages": {
+		"Browse": {
+			"class": "MediaWiki\\Extension\\Portal\\SpecialBrowse"
+		}
+	},
+	"Hooks": {
+		"ParserFirstCallInit": "main",
+		"ParserAfterTidy": "main",
+		"BeforePageDisplay": "main"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\Portal\\Hooks"
+		}
+	},
+	"MessagesDirs": {
+		"Portal": [
+			"i18n"
+		]
+	},
+	"ExtensionMessagesFiles": {
+		"PortalMagic": "i18n/Portal.i18n.magic.php"
+	},
+	"ResourceModules": {
+		"ext.portal": {
+			"styles": [
+				"portal.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.portal.home": {
+			"scripts": [
+				"home.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.user"
+			],
+			"messages": [
+				"portal-home-suggestion-error"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "resources",
+		"remoteExtPath": "Portal/resources"
+	},
+	"manifest_version": 2
+}

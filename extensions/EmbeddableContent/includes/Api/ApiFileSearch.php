@@ -73,7 +73,7 @@ class ApiFileSearch extends ApiBase {
 		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
 		// Case-insensitive CONTAINS over the File namespace's page_title:
 		//   CONVERT(page_title USING utf8mb4) LIKE '<pattern>' ESCAPE '!'
-		// The CONVERT is REQUIRED — on wikibase.ronzz.org the page table
+		// The CONVERT is REQUIRED — on librescience.org the page table
 		// stores page_title in a case-SENSITIVE (binary) charset: a
 		// lowercase "space" search missed "European_Space_Agency" (verified
 		// live; LOWER() is a no-op on such columns — MySQL's LOWER follows

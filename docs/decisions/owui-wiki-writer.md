@@ -4,14 +4,14 @@
 - **Update (Aug 22 2026)**: writer account renamed `OpenWebuiWriter` → `RonzzWikiCowriterAI`
   (bot password `RonzzWikiCowriterAI@Writer`, same grants) via core `renameUser.php` —
   bot-password login + MCP tool calls verified under the new name
-- **Scope**: `llm.ronzz.org` (Open WebUI) ↔ `wikibase.ronzz.org` integration — LLM-assisted
+- **Scope**: `llm.ronzz.org` (Open WebUI) ↔ `librescience.org` integration — LLM-assisted
   wiki article writing (research → outline → draft → iterate → human review) with
   section-targeted rewrites and BYOK (bring-your-own-key) providers
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context
 
-New user need (2026-08-21): write articles for wikibase.ronzz.org with LLM assistance —
+New user need (2026-08-21): write articles for librescience.org with LLM assistance —
 
 1. **flag a section** and give feedback for the LLM to rewrite that section specifically,
 2. a **staged content-creation workflow** (research → outline → draft → iteration → final
@@ -100,4 +100,4 @@ Existing deck (per `RonzzIT:Deployment/OpenWebUI` · `RonzzIT:Runbook/OpenWebUI`
 - Open WebUI MCP docs (Streamable HTTP only, admin-gated) — https://docs.openwebui.com/features/extensibility/mcp/
 - MCP server deployment docs (HTTP transport, static-credential fallback) —
   https://github.com/ProfessionalWiki/MediaWiki-MCP-Server/blob/master/docs/deployment.md
-- ronzz.ORG software policy — https://wikibase.ronzz.org/wiki/RonzzInt:Policies/software
+- ronzz.ORG software policy — https://librescience.org/wiki/RonzzInt:Policies/software

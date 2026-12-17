@@ -1,7 +1,7 @@
 # Decision: Upload UX fixes — validate dedupe, infobox images, reuse-existing-file, no-clobber updates
 
 - **Status**: Accepted (Aug 26 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:Upload`, the Add\* portrait/logo
+- **Scope**: `librescience.org` — `Special:Upload`, the Add\* portrait/logo
   sections, the Update\* pages, and the classic-page infobox templates
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

@@ -1,7 +1,7 @@
 # Decision: Two-worlds architecture — Wikibase (curated) + raw RDF in Blazegraph (read-only)
 
 - **Status**: Accepted (Aug 15 2026) — complementary to `decisions/ontology-alignment.md`
-- **Scope**: `wikibase.ronzz.org` — native RDF semantics (`rdf:type`, `rdfs:subClassOf`, …) queryable in SPARQL
+- **Scope**: `librescience.org` — native RDF semantics (`rdf:type`, `rdfs:subClassOf`, …) queryable in SPARQL
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context
@@ -17,7 +17,7 @@ Keep **two layers in the same Blazegraph store**:
 
 | Layer | Data | Freshness | Edited via |
 |---|---|---|---|
-| **Entity-live** | Wikibase entities (`https://wikibase.ronzz.org/entity/…`) | live (WDQS updater) | Wikibase UI/API |
+| **Entity-live** | Wikibase entities (`https://librescience.org/entity/…`) | live (WDQS updater) | Wikibase UI/API |
 | **Raw-static** | native RDF (`rdf:type`, `rdfs:subClassOf`, …) under **its own URI namespace** (e.g. `https://a-semantika.ronzz.org/…`, ontology URIs) | on demand (loader) | loader script only |
 
 **The one rule: raw data never uses the `/entity/` URI space.** The updater does full-replace per

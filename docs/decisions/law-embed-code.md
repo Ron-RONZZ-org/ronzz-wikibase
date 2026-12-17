@@ -1,7 +1,7 @@
 # Decision: legal provisions are embeddable ("Copy embed code" on their Source page)
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `EmbeddableContent` (`Content/ContentRenderer`
+- **Scope**: `librescience.org` — `EmbeddableContent` (`Content/ContentRenderer`
   + the classic-page toolbar gadget)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

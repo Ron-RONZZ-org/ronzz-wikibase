@@ -119,7 +119,7 @@ class SpecialEmbed extends SpecialPage {
 	}
 
 	/**
-	 * oEmbed responder: /embed/oembed?url=https://wikibase.ronzz.org/wiki/Item:Q1
+	 * oEmbed responder: /embed/oembed?url=https://librescience.org/wiki/Item:Q1
 	 * (or /entity/Q1, /embed/Q1). Returns { type: "rich", html, title }.
 	 */
 	private function respondOEmbed(): void {

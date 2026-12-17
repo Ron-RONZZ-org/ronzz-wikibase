@@ -1,7 +1,7 @@
 # Decision: "Update basic information" on a classic page returns to that page
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — the `Special:Update*` flows and the
+- **Scope**: `librescience.org` — the `Special:Update*` flows and the
   classic-page action toolbar (`Hooks::wireItemToolbar`)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

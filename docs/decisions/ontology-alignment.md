@@ -1,7 +1,7 @@
 # Decision: Ontology alignment — mirror properties + machine-readable equivalence
 
 - **Status**: Accepted (Aug 15 2026)
-- **Scope**: `wikibase.ronzz.org` — reusing well-known semantic properties (RDF/RDFS/OWL/SKOS)
+- **Scope**: `librescience.org` — reusing well-known semantic properties (RDF/RDFS/OWL/SKOS)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 
 ## Context

@@ -1,7 +1,7 @@
 # Decision: Zotero/CSL-aligned `Special:AddSource` classes + class-scoped entity comboboxes
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — the source-import flow (`Special:AddSource` /
+- **Scope**: `librescience.org` — the source-import flow (`Special:AddSource` /
   `Special:UpdateSource`), the shared entity comboboxes, and their vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

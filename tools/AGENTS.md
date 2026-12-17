@@ -86,6 +86,13 @@ does cover it).
   its **grants** (this MW build ignores `extension.json` `Grants`; set
   `$wgGrantPermissions` in `LocalSettings`/`dev/config/Extensions.php`).
   Unit tests: `python3 -m unittest discover -s tools/tests`.
+- **`tools/category_audit.py`** — read-only category-hierarchy audit for the
+  public `Special:Browse` cleanup (issue #11): lists every category with its
+  parents, member namespace counts and flags (`root`, `hidden`,
+  `missing-page`, `empty`, `cycle`, `multiple-parents`, `gated-member`,
+  `missing-parent`), in markdown/json/csv. Run on the server host over the
+  loopback API (`--api-url http://127.0.0.1:8081/api.php`). Unit tests:
+  `python3 -m unittest discover -s tools/tests`.
 - **`tools/migrate_hidden_blocks.py`** — migrates the legacy
   `'''Proof''':` / `'''Solution''':` / `'''Example''':` labels (colon inside
   or outside the bold) to `{{Hidden proof}}` / `{{Hidden solution}}` /

@@ -1,7 +1,7 @@
 # Decision: Source quotation listing — Special:QuotationsOf + Source-page auto-link
 
 - **Status**: Accepted (Sep 3 2026)
-- **Scope**: `wikibase.ronzz.org` — the `Source:` classic pages and the
+- **Scope**: `librescience.org` — the `Source:` classic pages and the
   quotation content items (`Special:AddQuotation`)
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

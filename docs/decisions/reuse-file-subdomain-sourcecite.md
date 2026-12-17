@@ -1,7 +1,7 @@
 # Decision: Reuse-file CONTAINS search, subdomain parent inference, Source-page internal citation
 
 - **Status**: Accepted (Sep 2 2026)
-- **Scope**: `wikibase.ronzz.org` — the Add\* portrait/logo "reuse an existing
+- **Scope**: `librescience.org` — the Add\* portrait/logo "reuse an existing
   file" comboboxes, `Special:AddSource/webpage` parent inference, and the
   Source: classic pages
 - **Decider**: Rongzhou (`ron@ronzz.org`)

@@ -1,7 +1,7 @@
 # Decision: narrow upstreamable fork of the Wikibase extension (replayed on upgrades)
 
 - **Status**: Accepted (Dec 15 2026)
-- **Scope**: `wikibase.ronzz.org` — `extensions/Wikibase` (`client`), deployed on
+- **Scope**: `librescience.org` — `extensions/Wikibase` (`client`), deployed on
   `ronzz-linux-server-2` at `/var/www/wikibase/extensions/Wikibase/`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

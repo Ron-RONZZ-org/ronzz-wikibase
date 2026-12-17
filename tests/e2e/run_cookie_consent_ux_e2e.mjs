@@ -15,7 +15,7 @@
  *   - after preference consent, those controls persist their cookies.
  *
  * Usage:
- *     node run_cookie_consent_ux_e2e.mjs --base-url https://wikibase.ronzz.org \
+ *     node run_cookie_consent_ux_e2e.mjs --base-url https://librescience.org \
  *         [--host-resolver-rules "MAP wikibase 127.0.0.1:8082"] [--headed]
  *
  * License: GPL-2.0-or-later
@@ -28,7 +28,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://wikibase.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://librescience.org');
 const HEADED = process.argv.includes('--headed');
 const CHROME_PATH = process.env.CHROME_PATH || undefined;
 const HOST_RESOLVER_RULES = arg('--host-resolver-rules', process.env.HOST_RESOLVER_RULES || '');
@@ -181,6 +181,11 @@ async function main() {
 		} else {
 			console.log('[ok] ThemeToggle applies without consent and writes no preference cookie');
 		}
+		// Anonymous Vector 2022 starts with Appearance unpinned: open the header
+		// dropdown before the Math renderer radio becomes visible.
+		if (!(await p1.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await p1.locator('#vector-appearance-dropdown-checkbox').click();
+		}
 		await p1.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav = p1.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
 		await p1.locator('label[for="wb-math-renderer-mathjax"]').click();
@@ -221,6 +226,9 @@ async function main() {
 			failures.push(`ThemeToggle did not persist mwclientpreferences after consent: ${JSON.stringify(clientPrefs)}`);
 		} else {
 			console.log('[ok] after consent ThemeToggle persists the theme preference');
+		}
+		if (!(await p2.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await p2.locator('#vector-appearance-dropdown-checkbox').click();
 		}
 		await p2.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav2 = p2.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });

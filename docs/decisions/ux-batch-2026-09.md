@@ -1,7 +1,7 @@
 # Decision: UX fixes batch (Sep 2026) — banner clicks, item toolbar, embed chooser, listings
 
 - **Status**: Accepted (Sep 2026)
-- **Scope**: `wikibase.ronzz.org` — Add\* confirm banners, Item/Source page
+- **Scope**: `librescience.org` — Add\* confirm banners, Item/Source page
   toolbars, `Special:QuotationsOf`, `Special:AddSource` label field
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

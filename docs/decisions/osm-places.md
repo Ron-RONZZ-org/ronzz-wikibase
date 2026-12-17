@@ -1,7 +1,7 @@
 # Decision: OpenStreetMap place fields on AddPerson/UpdatePerson
 
 - **Status**: Accepted (Aug 30 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddPerson`/`Special:UpdatePerson`
+- **Scope**: `librescience.org` — `Special:AddPerson`/`Special:UpdatePerson`
   place-of-birth/death fields, the person vocabulary, `Template:Person`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

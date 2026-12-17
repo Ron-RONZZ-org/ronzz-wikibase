@@ -50,7 +50,7 @@ import urllib.request
 from pathlib import Path
 
 MCP_CONFIG = Path.home() / ".config" / "mediawiki-mcp" / "ronzz-wikibase.json"
-API_URL = "https://wikibase.ronzz.org/api.php"
+API_URL = "https://librescience.org/api.php"
 SUMMARY = "Standardize: add copy button to block code snippets"
 
 # A syntaxhighlight tag and its attribute string (''-terminated at the first '>').

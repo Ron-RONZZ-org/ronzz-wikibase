@@ -26,7 +26,7 @@ class VerifyError(Exception):
 # updater's --conceptUri (see docs/README.md). Queries MUST declare their
 # prefixes explicitly — the store's default `wd:`/`wdt:` point at
 # wikidata.org, not at this instance.
-CONCEPT_URI = "https://wikibase.ronzz.org"
+CONCEPT_URI = "https://librescience.org"
 
 
 def _get(url: str, timeout: int = 60) -> tuple[int, bytes, str]:

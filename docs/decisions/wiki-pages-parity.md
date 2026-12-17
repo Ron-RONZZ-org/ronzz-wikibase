@@ -1,7 +1,7 @@
 # Decision: two-way repo ↔ production sync for wiki pages
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — the `MediaWiki:` and `Template:`
+- **Scope**: `librescience.org` — the `MediaWiki:` and `Template:`
   customisations (`MediaWiki:Common.css`, license/sidebar/message overrides,
   the source/person/FOSS infobox templates, …)
 - **Decider**: Rongzhou (`ron@ronzz.org`)

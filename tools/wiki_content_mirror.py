@@ -60,7 +60,7 @@ from pathlib import Path, PurePosixPath
 from wiki_pages_lib import SyncError, WikiApi, now_iso, sha256
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_WIKI = "https://wikibase.ronzz.org"
+DEFAULT_WIKI = "https://librescience.org"
 DEFAULT_NAMESPACES = [0, 2000, 2002, 2008, 2010, 2012, 2014, 2016]
 GATED_NAMESPACES = {2004, 2006}  # RonzzInt / RonzzIT — private mirror only
 PACE_SECONDS = 1.0

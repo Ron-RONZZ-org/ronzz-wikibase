@@ -31,8 +31,8 @@ auto-created) are deleted on the way out.
 Usage::
 
     python3 tests/e2e/run_section_actions_e2e.py \\
-        --base-url https://wikibase.ronzz.org \\
-        --api-url https://wikibase.ronzz.org/api.php \\
+        --base-url https://librescience.org \\
+        --api-url https://librescience.org/api.php \\
         --user SeedBot --password-file seed/.seedbot.pass [--keep]
 
 Exit code 0 = all checks passed. Requires an editor account (edit + delete).

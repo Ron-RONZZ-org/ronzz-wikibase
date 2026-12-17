@@ -1,7 +1,7 @@
 # Decision: AddSource `law` class (legal provision) — clause text, inherited language, translations
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddSource/law` / `Special:UpdateSource`,
+- **Scope**: `librescience.org` — `Special:AddSource/law` / `Special:UpdateSource`,
   the `action=addsource` contract, the `{{#content:}}` renderer, and the source vocabulary
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 

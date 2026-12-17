@@ -1,7 +1,7 @@
 # Decision: scope the content forms' Source combobox to Source:/Person:/Agent:
 
 - **Status**: Accepted (2026-12-06)
-- **Scope**: `wikibase.ronzz.org` — `Special:AddQuotation` / `AddMath` /
+- **Scope**: `librescience.org` — `Special:AddQuotation` / `AddMath` /
   `AddCodeSnippet` (and their Update siblings), the shared entity combobox,
   and `action=entitysearch`
 - **Decider**: Rong Zhou (`ron@ronzz.org`)

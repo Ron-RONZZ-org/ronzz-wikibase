@@ -1,7 +1,7 @@
 # Decision: law item preview + article/law attribution (shared attribution helper)
 
 - **Status**: Accepted (Dec 15 2026)
-- **Scope**: `wikibase.ronzz.org` — `EmbeddableContent` law items (`Item:` preview,
+- **Scope**: `librescience.org` — `EmbeddableContent` law items (`Item:` preview,
   `{{#content:}}`, `Special:Embed`/`action=embed`), shared attribution helper,
   section-control dependency + classic-page title toolbar
 - **Decider**: Rongzhou (`ron@ronzz.org`)

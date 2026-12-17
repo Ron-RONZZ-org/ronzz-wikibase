@@ -2,7 +2,7 @@
 
 ## Summary
 
-Instance documentation for ronzz-wikibase (wikibase.ronzz.org): the stack,
+Instance documentation for ronzz-wikibase (librescience.org): the stack,
 endpoints, access control, admin/CLI operations, contribution rules and
 ADR-style decisions. **Operational/server credentials never belong in this
 repo** — they live in the private Nextcloud docs
@@ -17,7 +17,7 @@ deployed, how to operate it, and why it is designed the way it is.
   contribution guide. **Instance deployment details (stack, endpoints,
   services, access control, uploads/media, CLI ops) moved to the gated wiki on
   2026-08-20**: `RonzzIT:Wikibase`, `RonzzIT:Wikibase/Reference`,
-  `RonzzIT:Wikibase/CLI` (wikibase.ronzz.org, `it` group). On-wiki dev
+  `RonzzIT:Wikibase/CLI` (librescience.org, `it` group). On-wiki dev
   cheatsheets live in the `Cheatsheet:` namespace (issue #20,
   LocalSettings-only change) and technology dissections in the `HowItWorks:`
   namespace (issue #23, same mechanism, NS 2002) — incl. search behaviour
@@ -62,7 +62,12 @@ deployed, how to operate it, and why it is designed the way it is.
   `llm-context-toolbar.md` (Copy LLM context button + recursive
   `action=raw&templates=expand`), `dual-track-math-rendering.md` (KaTeX default
   / MathJax opt-in + KaTeX right-click menu), `cookie-consent.md` (vendored
-  patched CookieConsent, CNIL Reject all + 180-day consent).
+  patched CookieConsent, CNIL Reject all + 180-day consent),
+  `public-portal.md` (public home page, `Special:Browse` category browser,
+  `wb_page_icon` page/category icon mechanism, anonymous Vector 2022
+  Appearance/Page tools defaults; Forgejo issue #11), and
+  `domain-migration.md` (rebrand to Libre Science at `librescience.org`,
+  legacy `wikibase.ronzz.org` redirect, entity-URI namespace move).
 
 ## Constraints and Invariants
 

@@ -1,7 +1,7 @@
 # Decision: canonical page-action-toolbar order
 
 - **Status**: Accepted (Oct 2026)
-- **Scope**: `wikibase.ronzz.org` — the block `.wb-embed-toolbar` (entity pages
+- **Scope**: `librescience.org` — the block `.wb-embed-toolbar` (entity pages
   and the classic per-kind pages `Source:`/`Person:`/`Collective:`/`FOSS:`/
   `Software:`) and the inline `.wb-content-page-toolbar` (ordinary content
   pages)

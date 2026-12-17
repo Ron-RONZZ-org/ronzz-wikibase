@@ -68,6 +68,6 @@ class ApiLawGet extends ApiBase {
 	}
 
 	public function getModuleDescription() {
-		return 'Read a law or one of its articles from the RonzzWikiBase law corpus.';
+		return 'Read a law or one of its articles from the Libre Science law corpus.';
 	}
 }
