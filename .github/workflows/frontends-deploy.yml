@@ -89,7 +89,11 @@ jobs:
 
   deploy:
     name: Deploy to ronzz-linux-server-2
-    runs-on: ubuntu-latest
+    # Pin the runner image: the post-deploy Playwright smoke uses
+    # playwright@1.55, which supports Ubuntu 24.04 but not the newer
+    # ubuntu-26.04 image (its chromium install failed silently under
+    # >/dev/null on 2026-12-17).
+    runs-on: ubuntu-24.04
     needs: [ gui, builder ]
     steps:
       - uses: actions/download-artifact@v4

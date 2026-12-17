@@ -30,7 +30,7 @@
 		},
 		"RonzzCloudflarePurgeZoneId": {
 			"value": "",
-			"description": "Cloudflare zone id (ronzz.org: f4aead805ba816ad82a3d53d267678fd)."
+			"description": "Cloudflare zone id (librescience.org: 525fbc175ed07be953fe4d4164d9cf7d; legacy ronzz.org: f4aead805ba816ad82a3d53d267678fd)."
 		},
 		"RonzzCloudflarePurgeTokenFile": {
 			"value": "/etc/cloudflare/wikibase-purge.token",
