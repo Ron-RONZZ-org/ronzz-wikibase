@@ -28,11 +28,12 @@ never fails the upload.
 In `LocalSettings.php` (after `wfLoadExtension( 'CloudflarePurge' )`):
 
 ```php
-$wgRonzzCloudflarePurgeZoneId = 'f4aead805ba816ad82a3d53d267678fd'; // ronzz.org
+$wgRonzzCloudflarePurgeZoneId = '525fbc175ed07be953fe4d4164d9cf7d'; // librescience.org
 ```
 
 The token file defaults to `/etc/cloudflare/wikibase-purge.token`. It must hold
-a **single Cloudflare API token with Zone → Cache Purge** (and nothing else),
+a **single Cloudflare API token with Zone → Cache Purge** for the configured
+zone (and nothing else),
 `0640 root:www-data`. The canonical copy lives on the server; never commit it
 and never paste it into a wiki page, an issue or a chat.
 
