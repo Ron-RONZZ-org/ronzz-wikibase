@@ -9,10 +9,10 @@
       "pagePathElement": "wiki/"
     },
     "urlShortener": "tinyurl",
-    "query-builder": { "server": "https://query.ronzz.org/querybuilder/" }
+    "query-builder": { "server": "https://query.librescience.org/querybuilder/" }
   },
   "brand": {
-    "title": "RonzzWiki Query Service",
+    "title": "Libre Science Query Service",
     "logo": "logo.svg",
     "favicon": "favicon.ico"
   },

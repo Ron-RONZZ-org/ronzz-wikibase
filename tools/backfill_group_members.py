@@ -329,7 +329,7 @@ def rename_group(op, api: str, group: str, label: str, token: str, summary: str)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", help="JSON from report_group_authors.py")
-    parser.add_argument("--sparql-url", default="https://query.ronzz.org/sparql")
+    parser.add_argument("--sparql-url", default="https://query.librescience.org/sparql")
     parser.add_argument("--api-url", default="https://librescience.org/w/api.php")
     parser.add_argument("--author-property", default="P6")
     parser.add_argument("--language", default="en")

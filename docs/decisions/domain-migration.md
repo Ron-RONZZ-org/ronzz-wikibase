@@ -30,7 +30,11 @@ of the `.org` + open-knowledge identity.
 - Legacy host: `https://wikibase.ronzz.org` redirects to the same path and query
   on `https://librescience.org`. Browser page views (GET/HEAD) use 301;
   non-GET requests (API POSTs) use 308 so the method and body are preserved.
-  The internal loopback and the SPARQL host `query.ronzz.org` are unchanged.
+  The internal loopback is unchanged.
+- Query service: the WDQS frontend moves from `query.ronzz.org` to
+  **`https://query.librescience.org`** (brand: `Libre Science Query Service`);
+  the old query host redirects to the new one. The wiki's `/sparql` proxy and
+  the query API keep working under the canonical domain.
 - The project repository keeps its technical name `ronzz-wikibase`; the
   wiki-side account names and the `RonzzIT:`/`RonzzInt:` namespaces are not
   renamed by this migration.

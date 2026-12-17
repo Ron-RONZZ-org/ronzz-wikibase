@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E2E acceptance for the query.ronzz.org frontend stack (WDQS query GUI).
+"""E2E acceptance for the query.librescience.org frontend stack (WDQS query GUI).
 
 HTTP-level checks for the SPARQL query UX against a running instance. The
 browser-level UX suite (ctrl+space autocomplete, run-and-render) lives in
@@ -27,10 +27,10 @@ Usage::
 
     # production (full)
     python3 tests/e2e/run_query_gui_e2e.py check \
-        --gui-base-url https://query.ronzz.org \
-        --sparql-url https://query.ronzz.org/sparql \
+        --gui-base-url https://query.librescience.org \
+        --sparql-url https://query.librescience.org/sparql \
         --api-url https://librescience.org/w/api.php \
-        --gui-origin https://query.ronzz.org
+        --gui-origin https://query.librescience.org
 
     # dev stack in CI (SPARQL + API contract only)
     python3 tests/e2e/run_query_gui_e2e.py check \
@@ -276,7 +276,7 @@ def check(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check"], help="run the checks")
-    parser.add_argument("--gui-base-url", help="GUI base URL (https://query.ronzz.org) — enables the GUI-serving checks")
+    parser.add_argument("--gui-base-url", help="GUI base URL (https://query.librescience.org) — enables the GUI-serving checks")
     parser.add_argument("--sparql-url", help="SPARQL endpoint (the /sparql proxy on production, the dev WDQS in CI)")
     parser.add_argument("--api-url", help="Wikibase api.php URL")
     parser.add_argument("--gui-origin", help="Origin the GUI runs from (for the CORS contract check)")

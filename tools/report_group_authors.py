@@ -15,7 +15,7 @@ canonical name parser/matcher) so the membership backfill plan can be reviewed.
 Usage::
 
     python3 tools/report_group_authors.py \
-        --sparql-url https://query.ronzz.org/sparql \
+        --sparql-url https://query.librescience.org/sparql \
         --api-url https://librescience.org/w/api.php \
         --output group-authors.json \
         [--resolve]
@@ -113,7 +113,7 @@ def collect(sparql_url: str, api_url: str, resolve: bool, language: str) -> list
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sparql-url", default="https://query.ronzz.org/sparql")
+    parser.add_argument("--sparql-url", default="https://query.librescience.org/sparql")
     parser.add_argument("--api-url", default="https://librescience.org/w/api.php")
     parser.add_argument("--output", default="-", help="output file, or - for stdout")
     parser.add_argument("--resolve", action="store_true",

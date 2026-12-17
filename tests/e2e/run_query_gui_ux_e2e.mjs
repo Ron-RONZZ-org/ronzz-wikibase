@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * UX E2E for the WDQS query GUI (query.ronzz.org) — Playwright browser suite.
+ * UX E2E for the WDQS query GUI (query.librescience.org) — Playwright browser suite.
  *
  * Exercises the user-facing query flow end to end against a running GUI:
  *   - ctrl+space entity autocomplete (wd:) and property autocomplete (wdt:)
@@ -17,7 +17,7 @@
  *
  * Usage (run from a directory where `playwright` is installed):
  *
- *     node run_query_gui_ux_e2e.mjs [--base-url https://query.ronzz.org]
+ *     node run_query_gui_ux_e2e.mjs [--base-url https://query.librescience.org]
  *         [--entity-base https://librescience.org/entity/]
  *         [--run-query "SELECT ?item WHERE { ?item wdt:P1 wd:Q6 } LIMIT 5"]
  *         [--headed]
@@ -38,7 +38,7 @@ function arg(name, def) {
 	return i >= 0 ? process.argv[i + 1] : def;
 }
 
-const BASE_URL = arg('--base-url', 'https://query.ronzz.org');
+const BASE_URL = arg('--base-url', 'https://query.librescience.org');
 const ENTITY_BASE = arg('--entity-base', 'https://librescience.org/entity/');
 const RUN_QUERY = arg(
 	'--run-query',

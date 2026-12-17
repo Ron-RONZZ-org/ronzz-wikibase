@@ -5,7 +5,7 @@
 Test suites for ronzz-wikibase: pure-PHP PHPUnit unit tests (`tests/Unit/`)
 with no MediaWiki runtime, and Python E2E suites (`tests/e2e/`) that curl the
 live endpoints of a seeded instance (acceptance, XSS, issue-#7 page flows),
-plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
+plus the Playwright browser UX suite for the query GUI (query.librescience.org).
 
 ## Purpose and Expected Behavior
 
@@ -175,7 +175,7 @@ plus the Playwright browser UX suite for the query GUI (query.ronzz.org).
   AddMath, AddQuotation and AddCodeSnippet (the labels resolve through
   `action=wbgetentities`). Zero tolerance for page/console errors.
 - **`tests/e2e/run_query_gui_e2e.py`** — HTTP-level acceptance for the
-  query.ronzz.org frontend stack (read-only): bare `wd:`/`wdt:` prefixes
+  query.librescience.org frontend stack (read-only): bare `wd:`/`wdt:` prefixes
   (the store's `prefixes.conf`) and explicit `PREFIX` clauses both return
   the instance's entity URIs; the `/sparql` read-only guard (`?update=` /
   `application/sparql-update` → 403, production proxy only);

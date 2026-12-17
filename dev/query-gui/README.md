@@ -1,4 +1,4 @@
-# query.ronzz.org — WDQS query GUI
+# query.librescience.org — WDQS query GUI
 
 The [Wikidata Query Service GUI](https://github.com/wikimedia/wikidata-query-gui)
 (query.wikidata.org's frontend) pointed at the instance's WDQS. Deployed
@@ -12,7 +12,7 @@ The [Wikidata Query Service GUI](https://github.com/wikimedia/wikidata-query-gui
   `w/api.php` (the GUI appends `origin=*` itself, anon-read OK); `api.examples`
   reads the public wiki page `SPARQL examples`; `prefixes` feeds the editor's
   autocomplete (it inserts the PREFIX declarations into the query).
-- `query.ronzz.org.conf` — nginx site: static `build/` + a **read-only**
+- `query.librescience.org.conf` — nginx site: static `build/` + a **read-only**
   `/sparql` proxy to `127.0.0.1:9999/bigdata/namespace/wdq/sparql`
   (blocks `?update=` and `Content-Type: application/sparql-update`, rate
   limited 10 r/s, CORS `*`).
@@ -37,7 +37,7 @@ Both frontends are built and deployed by the GitHub Actions workflow
   Static files only — no nginx reload needed.
 - **Post-deploy gate**: the deploy job then runs the Playwright UX E2E
   (`tests/e2e/run_query_gui_ux_e2e.mjs`, read-only) against
-  `https://query.ronzz.org` — ctrl+space autocomplete, run-a-query with
+  `https://query.librescience.org` — ctrl+space autocomplete, run-a-query with
   instance results, examples/query-builder links, zero console errors. Red =
   roll back from the nightly snapshot
   (`/var/backups/wdqs-frontends/{gui,builder}/<YYYYMMDD>/`).
@@ -80,7 +80,7 @@ The server never builds anything anymore. The old on-server GUI build steps
 - **sshd**: `/etc/ssh/sshd_config.d/99-deploy.conf` (Match User deploy: no
   password/tty/forwarding).
 - **Blast radius if the key leaks**: write access to the two served dirs
-  (defacement/XSS on query.ronzz.org) + the backup dir — nothing else (no
+  (defacement/XSS on query.librescience.org) + the backup dir — nothing else (no
   wiki, no DB, no root). GitHub secrets are never exposed to fork PRs.
 - **Rollback**: every rsync through the gate first hardlink-snapshots the
   current live dir into `/var/backups/wdqs-frontends/{gui,builder}/pre-<ts>/`
@@ -109,9 +109,9 @@ HOME=/tmp npm ci --no-audit --no-fund --ignore-scripts   # arm64: skip scripts (
 cp custom-config.json build/custom-config.json
 ```
 
-Verify after any deploy: `curl -s -o /dev/null -w '%{http_code}' https://query.ronzz.org/` (200);
-`curl -sG --data-urlencode 'query=SELECT * WHERE { ?s ?p ?o } LIMIT 1' --data 'format=json' https://query.ronzz.org/sparql`
-(JSON); `curl -s -o /dev/null -w '%{http_code}' 'https://query.ronzz.org/sparql?update=DELETE%20WHERE%20%7B%3Fs%20%3Fp%20%3Fo%7D'` (403).
+Verify after any deploy: `curl -s -o /dev/null -w '%{http_code}' https://query.librescience.org/` (200);
+`curl -sG --data-urlencode 'query=SELECT * WHERE { ?s ?p ?o } LIMIT 1' --data 'format=json' https://query.librescience.org/sparql`
+(JSON); `curl -s -o /dev/null -w '%{http_code}' 'https://query.librescience.org/sparql?update=DELETE%20WHERE%20%7B%3Fs%20%3Fp%20%3Fo%7D'` (403).
 The frontends-deploy workflow runs these automatically as the post-deploy
 gate (the Playwright UX E2E, see `tests/e2e/run_query_gui_ux_e2e.mjs`).
 
@@ -130,7 +130,7 @@ gate (the Playwright UX E2E, see `tests/e2e/run_query_gui_ux_e2e.mjs`).
 
   ```bash
   # from a directory where `playwright` is installed (npm scratch dir / ~/node_modules):
-  node /path/to/ronzz-wikibase/tests/e2e/run_query_gui_ux_e2e.mjs --base-url https://query.ronzz.org
+  node /path/to/ronzz-wikibase/tests/e2e/run_query_gui_ux_e2e.mjs --base-url https://query.librescience.org
   # a local GUI build (served anywhere) can be smoked the same way with --base-url.
   ```
 
@@ -138,15 +138,15 @@ gate (the Playwright UX E2E, see `tests/e2e/run_query_gui_ux_e2e.mjs`).
 
 Visual, form-based query building (no SPARQL needed) for users of the
 instance — Wikidata's own Query Builder, pointed at RonzzWiki. Served at
-`https://query.ronzz.org/querybuilder/` (nginx `location /querybuilder/` →
+`https://query.librescience.org/querybuilder/` (nginx `location /querybuilder/` →
 `/var/www/wdqs/query-builder/dist/`; the GUI's `api.query-builder.server`
 config links to it).
 
 - **Config**: Vite 2 + Vue 3 app; all values are build-time env vars in
   `.env.production` (NOT runtime — rebuild to change):
   `VUE_APP_WIKIBASE_API_URL=https://librescience.org/w/api.php`,
-  `VUE_APP_QUERY_SERVICE_URL=https://query.ronzz.org/`,
-  `VUE_APP_QUERY_SERVICE_EMBED_URL=https://query.ronzz.org/embed.html`,
+  `VUE_APP_QUERY_SERVICE_URL=https://query.librescience.org/`,
+  `VUE_APP_QUERY_SERVICE_EMBED_URL=https://query.librescience.org/embed.html`,
   `VUE_APP_SUBCLASS_PROPERTY_MAP={"default": "P31"}` (our subclass-of property —
   upstream defaults to P279). Omit the statsv/shortener/privacy vars (features
   hide themselves).
@@ -197,7 +197,7 @@ config links to it).
   server). Emergency on-server rebuild steps are retained above.
 - **Query Builder — DEPLOYED (2026-09-01)**: the navbar "Query Builder" button
   + the GUI config now point at the instance's own builder at
-  `https://query.ronzz.org/querybuilder/` (previously outbound to
+  `https://query.librescience.org/querybuilder/` (previously outbound to
   query.wikidata.org). See the [Query Builder](#query-builder) section below.
 - **Upstream**: no releases — master only, pinned commit above; rebuild after
   upstream merges (mirrors the mediawiki-mcp-server convention).
