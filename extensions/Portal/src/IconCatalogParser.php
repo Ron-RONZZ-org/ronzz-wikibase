@@ -18,7 +18,7 @@ namespace MediaWiki\Extension\Portal;
 final class IconCatalogParser {
 
 	/** Icon names are simple identifiers (the module's table keys). */
-	private const NAME_PATTERN = '/^[A-Za-z][A-Za-z0-9_-]*$/';
+	private const NAME_PATTERN = '/^[A-Za-z][A-Za-z0-9_]*$/';
 
 	/**
 	 * Path data allowed inside the SVG we render: coordinate/drawing
@@ -101,10 +101,13 @@ final class IconCatalogParser {
 			. '\s*=\s*\{(.*?)\n\s*\}/s';
 		if ( preg_match( $pattern, $source, $block ) ) {
 			$body = $block[1];
+			$entryPattern = '/([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\'"])((?:\\\\.|(?!\2).)*)\2/s';
 		} else {
+			// No table literal: accept only direct `TABLE.key = '...'` assignments.
 			$body = $source;
+			$entryPattern = '/\b' . preg_quote( $tableName, '/' )
+				. '\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\'"])((?:\\\\.|(?!\2).)*)\2/s';
 		}
-		$entryPattern = '/([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\'"])((?:\\\\.|(?!\2).)*)\2/s';
 		if ( preg_match_all( $entryPattern, $body, $matches, PREG_SET_ORDER ) ) {
 			foreach ( $matches as $match ) {
 				$name = $match[1];
