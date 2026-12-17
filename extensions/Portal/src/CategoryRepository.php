@@ -29,18 +29,21 @@ final class CategoryRepository {
 	 */
 	public function roots(): array {
 		$dbr = $this->connections->getReplicaDatabase();
-		$catRows = $dbr->newSelectQueryBuilder()
-			->select( [ 'cat_title', 'cat_pages', 'cat_subcats', 'cat_files' ] )
-			->from( 'category' )
+		// Non-empty categories: derived from categorylinks (synchronous with
+		// LinksUpdate) rather than the category-table counters, which are
+		// maintained asynchronously by CategoryCountUpdateJob.
+		$memberRows = $dbr->newSelectQueryBuilder()
+			->select( [ 'lt_title' ] )
+			->distinct()
+			->from( 'categorylinks' )
+			->join( 'linktarget', null, 'lt_id = cl_target_id' )
+			->where( [ 'lt_namespace' => NS_CATEGORY ] )
 			->caller( __METHOD__ )
 			->fetchResultSet();
 
 		$names = [];
-		foreach ( $catRows as $row ) {
-			$total = (int)$row->cat_pages + (int)$row->cat_subcats + (int)$row->cat_files;
-			if ( $total > 0 ) {
-				$names[] = (string)$row->cat_title;
-			}
+		foreach ( $memberRows as $row ) {
+			$names[] = (string)$row->lt_title;
 		}
 
 		$parentRows = $dbr->newSelectQueryBuilder()

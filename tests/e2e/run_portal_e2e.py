@@ -196,6 +196,21 @@ def wait_for_icon_prop(op, api: str, title: str, expected: str, timeout: int = 2
     raise FlowError(f"{title}: wb_page_icon is {last!r}, expected {expected!r}")
 
 
+def wait_for_pageprop(op, api: str, title: str, prop: str, timeout: int = 20) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        r = api_call(op, api, {
+            "action": "query", "titles": title, "prop": "pageprops",
+            "ppprop": prop, "format": "json",
+        })
+        page = next(iter(r["query"]["pages"].values()))
+        if prop in page.get("pageprops", {}):
+            return
+        time.sleep(1)
+    raise FlowError(f"{title}: page property {prop!r} never appeared")
+
+
+
 def check_extension(op, api: str) -> None:
     r = api_call(op, api, {
         "action": "query", "meta": "siteinfo", "siprop": "extensions", "format": "json",
@@ -236,6 +251,7 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         create_page(op, api, f"Category:{hidden_cat}", "__HIDDENCAT__\nHidden root.\n",
                     "Portal E2E scratch (run_portal_e2e.py)")
         created_pages.append(f"Category:{hidden_cat}")
+        wait_for_pageprop(op, api, f"Category:{hidden_cat}", "hiddencat")
         create_page(
             op, api, article,
             f"[[{icon_title}|thumb]]\n\nPortal E2E article body.\n"
