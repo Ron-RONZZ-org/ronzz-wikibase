@@ -288,6 +288,11 @@ async function main() {
 		});
 
 		// Appearance toggle: two radios, default katex, switch to MathJax.
+		// Anonymous Vector 2022 starts with Appearance unpinned: open the
+		// header dropdown so the Math renderer radio is visible.
+		if (!(await page.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await page.locator('#vector-appearance-dropdown-label').click();
+		}
 		await page.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const toggleState = await page.evaluate(() => {
 			const inputs = [...document.querySelectorAll('input[name="wb-math-renderer-group"]')];

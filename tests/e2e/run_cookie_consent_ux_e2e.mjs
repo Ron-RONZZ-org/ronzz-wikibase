@@ -181,6 +181,11 @@ async function main() {
 		} else {
 			console.log('[ok] ThemeToggle applies without consent and writes no preference cookie');
 		}
+		// Anonymous Vector 2022 starts with Appearance unpinned: open the header
+		// dropdown before the Math renderer radio becomes visible.
+		if (!(await p1.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await p1.locator('#vector-appearance-dropdown-label').click();
+		}
 		await p1.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav = p1.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
 		await p1.locator('label[for="wb-math-renderer-mathjax"]').click();
@@ -221,6 +226,9 @@ async function main() {
 			failures.push(`ThemeToggle did not persist mwclientpreferences after consent: ${JSON.stringify(clientPrefs)}`);
 		} else {
 			console.log('[ok] after consent ThemeToggle persists the theme preference');
+		}
+		if (!(await p2.locator('label[for="wb-math-renderer-mathjax"]').isVisible())) {
+			await p2.locator('#vector-appearance-dropdown-label').click();
 		}
 		await p2.waitForSelector('label[for="wb-math-renderer-mathjax"]', { timeout: 15000 });
 		const nav2 = p2.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 });
