@@ -44,9 +44,10 @@ final class CategoryRepository {
 		}
 
 		$parentRows = $dbr->newSelectQueryBuilder()
-			->select( [ 'child_title' => 'page_title', 'parent_title' => 'cl_to' ] )
+			->select( [ 'child_title' => 'page_title', 'parent_title' => 'cat_title' ] )
 			->from( 'categorylinks' )
 			->join( 'page', null, 'page_id = cl_from' )
+			->join( 'category', null, 'cat_id = cl_target_id' )
 			->where( [ 'page_namespace' => NS_CATEGORY, 'cl_type' => 'subcat' ] )
 			->caller( __METHOD__ )
 			->fetchResultSet();
@@ -125,20 +126,21 @@ final class CategoryRepository {
 	public function parentsOf( string $dbkey ): array {
 		$dbr = $this->connections->getReplicaDatabase();
 		$rows = $dbr->newSelectQueryBuilder()
-			->select( [ 'cl_to' ] )
+			->select( [ 'cat_title' ] )
 			->from( 'categorylinks' )
 			->join( 'page', null, 'page_id = cl_from' )
+			->join( 'category', null, 'cat_id = cl_target_id' )
 			->where( [
 				'page_namespace' => NS_CATEGORY,
 				'page_title' => $dbkey,
 				'cl_type' => 'subcat',
 			] )
-			->orderBy( 'cl_to' )
+			->orderBy( 'cat_title' )
 			->caller( __METHOD__ )
 			->fetchResultSet();
 		$parents = [];
 		foreach ( $rows as $row ) {
-			$parents[] = (string)$row->cl_to;
+			$parents[] = (string)$row->cat_title;
 		}
 		return $parents;
 	}
@@ -152,7 +154,8 @@ final class CategoryRepository {
 			->select( [ 'page_id', 'page_title' ] )
 			->from( 'categorylinks' )
 			->join( 'page', null, 'page_id = cl_from' )
-			->where( [ 'cl_to' => $dbkey, 'cl_type' => 'subcat' ] )
+			->join( 'category', null, 'cat_id = cl_target_id' )
+			->where( [ 'cat_title' => $dbkey, 'cl_type' => 'subcat' ] )
 			->orderBy( 'cl_sortkey' )
 			->limit( $limit )
 			->caller( __METHOD__ )
@@ -176,8 +179,9 @@ final class CategoryRepository {
 			->select( [ 'page_id', 'page_namespace', 'page_title' ] )
 			->from( 'categorylinks' )
 			->join( 'page', null, 'page_id = cl_from' )
+			->join( 'category', null, 'cat_id = cl_target_id' )
 			->where( [
-				'cl_to' => $dbkey,
+				'cat_title' => $dbkey,
 				'cl_type' => [ 'page', 'file' ],
 			] )
 			->orderBy( 'cl_sortkey' )
