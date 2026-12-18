@@ -240,11 +240,13 @@ does cover it).
   `#cc` logo block (two relative-path images that do not exist here, and the
   frame CSP allows no external images) becomes a text licence badge + text
   attribution; the `.dbutton` control sprites (`menu,previous,next,restart,
-  start,reset`) become inline SVG data URIs — **without that the "next" arrow renders
+  start,continue,reset`) become inline SVG data URIs — **without that the "next" arrow renders
   invisible and the page logs a CSP error**, the one defect only a browser
   check catches; `<meta name="animation-viewport">` +
-  `<meta name="description">` are added so the embed needs no arguments; and a
-  provenance comment (TLP page + URL + licence + the changes) is prepended.
+  `<meta name="description">` are added so the embed needs no arguments; the
+  root element is labelled `lang="en"` (upstream ships a bare `<html>`, and
+  every animation is English prose); and a provenance comment (TLP page + URL
+  + licence + the changes) is prepended.
   Local images the document references (`../imagesT/*.jpg`, `../imagesS/*.jpg`
   — any `../images<X>/` directory) are inlined as data URIs because the frame
   CSP is `img-src data:` only: static `src` attributes are replaced directly,
@@ -260,7 +262,9 @@ does cover it).
   `controls` set, optional `images` directory, source `page` and `tlp`; the
   animations ported on 2026-11-29 (two), 2026-11-30 (imagesT) and 2026-12-01
   (`imagesS`) are built in, plus the two "Brittle Fracture" animations of
-  page "When do atomic bonds break?" (2026-12-01) — those use three further
+  page "When do atomic bonds break?" (2026-12-01), the wedging animation of
+  page "Can we calculate the energy changes?" (2026-12-05) and the tension
+  animation of page "What about tension?" (2026-12-06) — those use three further
   opt-in keys: `replacements` (declared literal `[old, new]` pairs; the
   brittle-fracture port shows the zero-potential distance as the standard σ
   instead of the TLP's β; repositions both axes' tick labels to the plotted
@@ -272,7 +276,36 @@ does cover it).
   `font-src data:` only and CHTML's web fonts would be blocked with a console
   CSP error) and `extra_script` (a self-contained script appended before
   `</body>`; the Lennard-Jones port draws σ and ε guides on the graph that
-  follow the sliders and auto-scales the force graph in pN per bond). The control set of those two is just `start`.
+  follow the sliders and auto-scales the force graph in pN per bond). The
+  control set of those two is just `start`; the wedging animation is a
+  start/continue/next storyboard ending in a five-slider interactive. Its
+  entry also corrects a defect in the TLP itself: the strain and surface
+  energy terms are on different unit scales there, so its dU/dc = 0 puts the
+  equilibrium crack length 10^(1/4) short — the replacement restores the
+  scale; it also labels each slider with its symbol (E, d, h, R), fixes the
+  surface-energy unit (J/m²) and drops a stray leader line on the +cR page.
+  The appended script plots the true energies from the SI formulas as the
+  energy of the strip (the file's otherwise unused width constant b = 50,
+  read as millimetres) in mJ, auto-scales the axis and its tick labels, clips
+  the curves to the plot box, and reads out U, U_E and U_S at the current
+  crack length. A malformed,
+  unused arrowhead path that logged an SVG parse error on each story page is
+  closed at the same time.
+  The tension animation's entry applies the same `cR` definition the wedging
+  port uses: R is the fracture energy (the work per unit area of the new crack
+  surface pair), so the TLP's `2cR` — which used R for a single new surface —
+  becomes `cR`, the surface slider is labelled "Fracture energy" and the
+  unstable equilibrium becomes c_e = E R / (2πσ²) (the physics is unchanged).
+  Its replacements also correct the formula's doubled superscript, put the
+  x-tick labels on the plotted scale (they drifted up to 7 px and the last ran
+  past the box), read the axis in mJ per metre of crack front, close the
+  malformed arrowhead path (an SVG parse error and no arrowheads in Chromium)
+  and fix a misspelt reset flag (`brokem`) that stopped the crack moving after
+  one fracture and a restart. Its appended script auto-scales the energy axis
+  (the TLP fixed it at ±200 mJ, leaving the default ±25 mJ curves in the bottom
+  eighth of the frame), relabels its ticks, and reads out c_e, U, U_E and U_S
+  at the current crack length. Unit tests:
+  `tools/tests/test_port_doitpoms_tension.py`.
   Any other file needs `--title/--description/--viewport` (and a
   `SPECS` entry when its control set differs). The patched document is then
   saved as an `Animation:` page (content model `text`) and embedded with

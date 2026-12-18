@@ -468,5 +468,210 @@ class ReplacementAndMathJaxTest(unittest.TestCase):
         self.assertIn("Package 'Polymer Basics'", out)
 
 
+#: The "Wedging energies" shape: a start / continue / next storyboard, the
+#: continue rule shared by several ids (`#continue2, #continue3, …`).
+WEDGING_SPEC = {
+    "viewport": "590x450",
+    "title": "Wedging energies",
+    "description": "Drive a wedge under a peeling layer.",
+    "page": "Can we calculate the energy changes?",
+    "tlp": "Brittle Fracture",
+    "controls": ["start", "continue", "next"],
+}
+
+WEDGING_FIXTURE = """<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>upstream title</title>
+		<style>
+		#start {
+			width: 76px;
+			background-image: url('../../../images/start.png');
+		}
+		#continue2, #continue3, #continue4 {
+			width: 118px;
+			background-image: url('../../../images/continue.png');
+		}
+		#next {
+			width: 72px;
+			background-image: url('../../../images/next.png');
+		}
+		</style>
+	</head>
+	<body>
+<div id="kanvas">
+    <div id="cc" > <img src = "../../../images/by-nc-sa.svg" alt="creative commons" height=40 width=120 />
+      <img src = "../../../images/roo.png" alt="DoITPoMS logo" height=40 width=180 style="float:right"; />
+    </div>
+</div>
+</body>
+</html>
+"""
+
+
+class ContinueControlTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.out = port.patch_document(WEDGING_FIXTURE, WEDGING_SPEC, "https://example.org/tlp")
+
+    def test_continue_is_a_known_control_kind(self) -> None:
+        self.assertEqual(self.out.count("background-image: url(data:image/svg+xml;base64,"), 3)
+        self.assertNotIn("images/continue.png", self.out)
+        self.assertNotIn("images/start.png", self.out)
+
+    def test_the_continue_button_carries_its_label_and_width(self) -> None:
+        import base64
+
+        uri = port.control_image_uri(*port.CONTROL_IMAGES["continue"])
+        svg = base64.b64decode(uri.split(",", 1)[1]).decode()
+        self.assertIn('width="118"', svg)
+        self.assertIn(">Continue \u25b6</text>", svg)
+        self.assertIn(uri, self.out)
+
+    def test_a_missing_continue_rule_is_an_error(self) -> None:
+        drifted = WEDGING_FIXTURE.replace("#continue2, #continue3, #continue4 {", "#more {")
+        with self.assertRaises(ValueError) as ctx:
+            port.patch_document(drifted, WEDGING_SPEC)
+        self.assertIn("control-button", str(ctx.exception))
+
+
+#: The upstream strings the wedging SPECS entry declares, in the shape the
+#: real file has them; running the real entry against this fixture guards the
+#: replacements (the ccrit formula, the axis title, the axes, the canvas) and
+#: the appended energy script against a silent drift.
+WEDGING_SPEC_FIXTURE = """<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Wedging fiagram</title>
+		<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+</script>
+<script>
+MathJax = {
+  chtml: { displayAlign: 'left' }
+};
+</script>
+		<style>
+		#start {
+			width: 76px;
+			background-image: url('../../../images/start.png');
+		}
+		#continue2, #continue3, #continue4, #continue5 {
+			width: 118px;
+			background-image: url('../../../images/continue.png');
+		}
+		#next {
+			width: 72px;
+			background-image: url('../../../images/next.png');
+		}
+		</style>
+	</head>
+	<body>
+<div id="kanvas">
+    <div id="cc" > <img src = "../../../images/by-nc-sa.svg" alt="creative commons" height=40 width=120 />
+      <img src = "../../../images/roo.png" alt="DoITPoMS logo" height=40 width=180 style="float:right"; />
+    </div>
+    <script>setAnimDimensions(550,400);</script>
+    <svg><defs> <marker id='arrow' markerWidth='3' markerHeight='6'>
+      <path d='M0,0 V6 L3,3 3' fill='black' /> </marker> </defs>
+      <g id="graff"> <text font-family="sans-serif" font-size="11" text-anchor="end" y="80" x="220"  fill="#009">Energy
+      /mJ</text>
+      <text font-family="sans-serif" font-size="12" text-anchor="end" y="300" x="468"  fill="#009">20</text> </g>
+      <line y1="165" x1="122" y2="200" x2="270"  stroke-width="1" stroke="#000" fill="none"/>
+      <line y1="165" x1="150" y2="260" x2="280"  stroke-width="1" stroke="#000" fill="none"/>
+      <style>#nav7 { top: 30px; }
+      Wedge position<br>
+      Peeling layer thickness<br>
+      Wedge height<br>
+      Surface energy<br>
+      Young's modulus<br>
+      </style>
+      <script>document.getElementById("SEsb_txt").value = SE/10+" J/m";</script>
+    </svg>
+    <script>var ccrit = Math.pow((3*E*Math.pow(d, 3)*Math.pow(h, 2))/(8*SE), 1/4);</script>
+</div>
+</body>
+</html>
+"""
+
+
+class WedgingSpecTest(unittest.TestCase):
+    """The real SPECS entry for the wedging animation, end to end."""
+
+    def setUp(self) -> None:
+        self.spec = port.SPECS["wedging_diagram.html"]
+        self.out = port.patch_document(
+            WEDGING_SPEC_FIXTURE, self.spec, str(self.spec["source_url"])
+        )
+
+    def test_the_equilibrium_length_uses_the_corrected_scaling(self) -> None:
+        self.assertIn("(30*E*Math.pow(d, 3)*Math.pow(h, 2))/(8*SE)", self.out)
+        self.assertNotIn("(3*E*Math.pow(d, 3)*Math.pow(h, 2))/(8*SE)", self.out)
+
+    def test_the_axis_title_and_ticks_are_fixed(self) -> None:
+        # the title text is unchanged (mJ); it only moves off the left edge
+        self.assertIn(">Energy\n      /mJ</text>", self.out)
+        self.assertIn('y="80" x="230"', self.out)
+        self.assertNotIn('x="220"', self.out)
+        self.assertIn('y="300" x="460"', self.out)
+        self.assertNotIn('y="300" x="468"', self.out)
+
+    def test_the_stray_leader_line_is_dropped(self) -> None:
+        self.assertNotIn('<line y1="165" x1="150" y2="260" x2="280"', self.out)
+        # the other story pages keep their leader lines
+        self.assertIn('<line y1="165" x1="122" y2="200" x2="270"', self.out)
+
+    def test_each_slider_names_the_symbol_it_sets(self) -> None:
+        self.assertIn("Peeling layer thickness, <i>d</i><br>", self.out)
+        self.assertIn("Wedge height, <i>h</i><br>", self.out)
+        self.assertIn("Surface energy, <i>R</i><br>", self.out)
+        self.assertIn("Young's modulus, <i>E</i><br>", self.out)
+        # wedge position has no symbol in the energy expression
+        self.assertIn("Wedge position<br>", self.out)
+        self.assertNotIn("Wedge position,", self.out)
+
+    def test_the_surface_energy_unit_reads_joules_per_square_metre(self) -> None:
+        self.assertIn('SE/10+" J/m\u00b2"', self.out)
+        self.assertNotIn('SE/10+" J/m"', self.out)
+
+    def test_the_arrowhead_path_is_closed(self) -> None:
+        self.assertIn("d='M0,0 V6 L3,3 Z'", self.out)
+        self.assertNotIn("L3,3 3", self.out)
+
+    def test_the_canvas_gains_room_for_the_readout(self) -> None:
+        self.assertIn("setAnimDimensions(550,420);", self.out)
+        self.assertNotIn("setAnimDimensions(550,400);", self.out)
+
+    def test_the_energy_script_is_appended(self) -> None:
+        self.assertIn("energy_readout", self.out)
+        self.assertIn("mJ at c =", self.out)
+        self.assertIn("wikiPlotClip", self.out)
+
+    def test_the_provenance_records_the_corrections(self) -> None:
+        head = self.out.split("-->", 1)[0]
+        self.assertIn("10^(1/4)", head)
+        self.assertIn("read as millimetres", head)
+        self.assertIn("readout", head)
+        self.assertIn("Package 'Brittle Fracture'", head)
+        self.assertIn("page 'Can we calculate the energy changes?'", head)
+
+
+class DocumentLanguageTest(unittest.TestCase):
+    def test_a_bare_root_element_gets_lang_en(self) -> None:
+        self.assertIn('<html lang="en">', port.patch_document(FIXTURE, SPEC, "https://example.org/tlp"))
+
+    def test_an_existing_language_is_kept(self) -> None:
+        html = FIXTURE.replace("<html>", '<html lang="fr">')
+        self.assertEqual(port.ensure_document_language(html), html)
+
+    def test_the_provenance_records_the_language(self) -> None:
+        out = port.patch_document(FIXTURE, SPEC, "https://example.org/tlp")
+        self.assertIn('lang="en"', out.split("-->", 1)[0])
+
+    def test_a_missing_root_element_is_an_error(self) -> None:
+        with self.assertRaises(ValueError):
+            port.ensure_document_language("<div></div>")
+
+
 if __name__ == "__main__":
     unittest.main()
