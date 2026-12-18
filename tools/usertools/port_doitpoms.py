@@ -17,7 +17,7 @@ easier a re-port):
    text licence badge (hover still reveals the CC notice) plus a text
    attribution;
 2. the `.dbutton` control sprites (`/images/{menu,previous,next,restart,
-   start,reset}.png`, same problem — without this the "next" arrow renders
+   start,continue,reset}.png`, same problem — without this the "next" arrow renders
    invisible and the page logs a CSP error) become inline SVG data URIs. Each
    file's expected control set is declared in SPECS (or defaults to next/
    restart/reset) and a mismatch fails loudly;
@@ -30,7 +30,9 @@ easier a re-port):
    inlined in a static `src` (otherwise the same bytes would be stored twice,
    which can push a large port past `Maxarticlesize`);
 4. `<meta name="animation-viewport">` and `<meta name="description">` are added,
-   so the embed needs no size arguments and gets a proper caption;
+   so the embed needs no size arguments and gets a proper caption, and the
+   root element is labelled `lang="en"` (upstream ships a bare `<html>`; every
+   animation is English prose);
 5. a provenance comment (TLP page + source URL + licence + the changes) is
    prepended.
 
@@ -53,6 +55,17 @@ Three opt-in SPECS keys cover the cases a wiki-specific reason forces:
 
 The SVG and the rest of the JavaScript are left byte-for-byte upstream.
 
+The wedging animation's entry uses all three keys for a correctness fix the
+TLP itself carries: its strain term and its surface term are on different unit
+scales, so its dU/dc = 0 puts the equilibrium crack length 10^(1/4) short of
+the physical value. The replacement restores the scaling, labels each slider
+with the symbol it sets (d, h, R, E), fixes the surface-energy unit (J/m²) and
+drops a stray leader line; the appended script plots the true energies in mJ
+for the strip (the file's otherwise unused width constant b = 50, read as
+millimetres), auto-scales the y axis and its tick labels, clips the curves to
+the plot box, and reads out U, U_E and U_S at the current crack length. Record such a correction in `notation_note`/`extra_script_note` — a
+re-port must not silently drop it.
+
 Usage::
 
     # 1. download the animation's HTML file(s) from the TLP page's HTML5/ dir
@@ -74,12 +87,23 @@ Usage::
 
 The animations ported on 2026-11-29 (the TLP "Polymer Basics", page
 "Shape, size & structure I"), 2026-11-30 (page "Polymer identification"),
-2026-12-01 (page "Synthesis") and the two "Brittle Fracture" animations of
-page "When do atomic bonds break?" are in SPECS; pass --title/--description/
---viewport for any other file.
+2026-12-01 (page "Synthesis"), the two "Brittle Fracture" animations of page
+"When do atomic bonds break?", the wedging animation of page "Can we
+calculate the energy changes?" (2026-12-05) and the tension animation of page
+"What about tension?" (2026-12-06) are in SPECS; pass
+--title/--description/--viewport for any other file.
+
+The tension entry defines the surface term as cR, with R the fracture energy
+(the work per unit area of the new crack surface pair), matching the wedging
+animation; the TLP's 2cR used R for a single new surface, so the coefficient
+halves and the unstable equilibrium sits at c_e = E R / (2 * pi * sigma^2)
+(the physics is unchanged — the symbol is now consistent across the TLP). It
+also auto-scales the energy axis, which the TLP fixed at +/-200 mJ, and reads
+out c_e, U, U_E and U_S.
 
 Requires the standard library only. The pure transform is covered by
-tools/tests/test_port_doitpoms.py.
+tools/tests/test_port_doitpoms.py and
+tools/tests/test_port_doitpoms_tension.py.
 
 License: GPL-2.0-or-later
 """
@@ -93,6 +117,234 @@ import pathlib
 import re
 import sys
 from typing import Mapping
+
+#: The wiki-side script appended to the wedging animation: correct the graph
+#: and add the energy readout. Kept as a constant so the SPECS entry stays
+#: readable; see the entry's comments for the reasoning.
+WEDGING_SCRIPT = """<script>
+/* Wiki port: the TLP plotted the raw slider integers against the Flash
+   version's axis; the true energies are E d^3 h^2 / (8 c^3) and c R, per
+   unit width, so for a strip b wide: 1e-4 * b * E d^3 h^2 / (8 c^3) and
+   1e-5 * b * c * SE joule, i.e. 0.1 * b * ... and 0.01 * b * ... mJ with b
+   in metres. Plot those, auto-scale and relabel the axis, and read out the
+   energy at the current crack length. */
+(function () {
+  var strip = b * 1e-3;   /* the file's width constant b = 50, in metres */
+  function energy(c) {
+    var strain = 0.1 * strip * E * d * d * d * h * h / (8 * c * c * c);
+    var surface = 0.01 * strip * c * SE;
+    return { strain: strain, surface: surface, total: strain + surface };
+  }
+  function cstar() {
+    return Math.pow(30 * E * d * d * d * h * h / (8 * SE), 1 / 4);
+  }
+  function num(v) {
+    return v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2);
+  }
+  function niceStep(x) {
+    var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10));
+    var m = x / p, c = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < c.length; i++) if (m <= c[i]) return c[i] * p;
+    return 10 * p;
+  }
+
+  /* The eleven y-tick labels live in the shared graticule group. */
+  var yTicks = null;
+  function axisTicks() {
+    if (yTicks) return yTicks;
+    var g = document.querySelector('#p2 #graff');
+    if (!g) return null;
+    yTicks = Array.prototype.filter.call(g.querySelectorAll('text'), function (t) {
+      return t.getAttribute('x') === '257';
+    }).sort(function (a, b) { return +a.getAttribute('y') - +b.getAttribute('y'); });
+    return yTicks;
+  }
+
+  /* Scale the axis to the well, its right-hand branch (the total at four
+     times c*, or the axis end) and the point being marked, so the marker
+     stays on the visible curve while the wedge is pulled out. */
+  var focusC = null;
+  function setScale() {
+    var cs = cstar();
+    var top = Math.max(
+      energy(cs).total,
+      energy(Math.min(4 * cs, xMax)).total,
+      energy(focusC === null ? cs : focusC).total
+    );
+    yMax = 10 * niceStep(top / 10);
+    var ticks = axisTicks();
+    if (ticks) for (var i = 0; i < ticks.length; i++) {
+      ticks[i].textContent = String(Math.round(yMax * (1 - i / (ticks.length - 1)) * 100) / 100);
+    }
+  }
+
+  function px(c) { return graph_mc_x + graph_mc_width * (c / xMax); }
+  function py(v) { return graph_mc_y + graph_mc_height * (1 - v / yMax); }
+
+  /* The curves are clipped to the plot box, so a value above the axis simply
+     leaves the graph instead of being drawn over the panel. */
+  function plot(el, f) {
+    var pts = [];
+    for (var x = 1; x <= graph_mc_width; x++) {
+      pts.push(px(x) + ',' + py(Math.min(f(x), 2 * yMax)));
+    }
+    el.setAttribute('points', pts.join(' '));
+  }
+
+  var clipped = false;
+  function clipCurves() {
+    if (clipped) return;
+    var svg = document.querySelector('#p6 svg');
+    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    var clip = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    clip.setAttribute('id', 'wikiPlotClip');
+    var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', graph_mc_x);
+    rect.setAttribute('y', graph_mc_y);
+    rect.setAttribute('width', graph_mc_width);
+    rect.setAttribute('height', graph_mc_height);
+    clip.appendChild(rect);
+    defs.appendChild(clip);
+    svg.insertBefore(defs, svg.firstChild);
+    [TEG, SG, SEG].forEach(function (el) {
+      el.setAttribute('clip-path', 'url(#wikiPlotClip)');
+    });
+    clipped = true;
+  }
+
+  function marker(c) {
+    var u = Math.min(energy(c).total, yMax);
+    document.getElementById('point_mc').setAttribute('cx', px(c));
+    document.getElementById('point_mc').setAttribute('cy', py(u));
+  }
+
+  var readoutEl = null;
+  function readout(c) {
+    if (!readoutEl) {
+      readoutEl = document.createElement('div');
+      readoutEl.id = 'energy_readout';
+      readoutEl.style.cssText = 'position:absolute;left:70px;top:330px;width:260px;' +
+        'font:12px Arial,sans-serif;line-height:1.3;color:#036;';
+      document.getElementById('p6').appendChild(readoutEl);
+    }
+    var u = energy(c);
+    readoutEl.innerHTML = 'U = ' + num(u.total) + ' mJ at c = ' + (c / 10).toFixed(2) + ' mm<br>' +
+      'U<sub>E</sub> = ' + num(u.strain) + ', U<sub>S</sub> = ' + num(u.surface) + ' mJ';
+  }
+
+  var TEG = document.getElementById('TEG_mc');
+  var SG = document.getElementById('SG_mc');
+  var SEG = document.getElementById('SEG_mc');
+  window.doStrainGraph = function () { setScale(); plot(SG, function (c) { return energy(c).strain; }); };
+  window.doSEGraph = function () { setScale(); plot(SEG, function (c) { return energy(c).surface; }); };
+  window.doTotalEnergyGraph = function () {
+    setScale();
+    plot(TEG, function (c) { return energy(c).total; });
+    plot(SG, function (c) { return energy(c).strain; });
+    plot(SEG, function (c) { return energy(c).surface; });
+  };
+  window.placePoint = function () {
+    focusC = cstar();
+    wedgeposition();
+    marker(focusC);
+    readout(focusC);
+  };
+  window.placePoint2 = function () {
+    wedge2position();
+    focusC = cstar() - (WP2 - WP);
+    doTotalEnergyGraph();
+    marker(focusC);
+    readout(focusC);
+  };
+
+  clipCurves();
+  doTotalEnergyGraph();
+  placePoint();
+})();
+</script>"""
+
+#: The wiki-side script appended to the tension animation: the TLP fixes the
+#: energy axis to +/-200 mJ, which leaves the default +/-25 mJ curves in the
+#: bottom eighth of the frame, and its readout is a single dot. Auto-scale the
+#: axis to the plotted curves, relabel its ticks in mJ per metre of crack
+#: front, and read out c_e, U, U_E and U_S. Kept as a constant so the SPECS
+#: entry stays readable.
+TENSION_SCRIPT = """<script>
+/* Wiki port: the TLP's y axis is fixed at +/-200 mJ (yMax = 0.2 J), so the
+   curves of the default parameters (+/-25 mJ) sit in the bottom eighth of
+   the frame and every other slider setting is misread; the only readout is
+   the dot on the graph. Scale the axis to the plotted curves, relabel its
+   ticks in mJ per metre of crack front, and give c_e, U, U_E and U_S at the
+   current crack length. */
+(function () {
+  var svg = document.querySelector('#p1 svg');
+  var yTicks = Array.prototype.filter.call(svg.querySelectorAll('text'), function (t) {
+    return t.getAttribute('x') === '304';
+  }).sort(function (a, b) { return +a.getAttribute('y') - +b.getAttribute('y'); });
+
+  function strainMax() { return Math.PI * stress * stress * cMax * cMax / E; }
+  function surfaceMax() { return cMax * SE; }
+  function cEquil() { return SE * E / (2 * Math.PI * stress * stress); }
+
+  function niceCeil(x) {
+    var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10));
+    var m = x / p, c = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < c.length; i++) if (m <= c[i]) return c[i] * p;
+    return 10 * p;
+  }
+  function num(v) {
+    var a = Math.abs(v);
+    return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2);
+  }
+  function tick(v) {
+    return String(Number(Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1)));
+  }
+  function mm(v) { return (v * 1000).toFixed(2); }
+
+  function setScale() {
+    yMax = niceCeil(Math.max(strainMax(), surfaceMax(), cEquil() * SE / 2));
+    for (var i = 0; i < yTicks.length; i++) {
+      yTicks[i].textContent = tick(yMax * (1 - 2 * i / (yTicks.length - 1)) * 1000);
+    }
+    doTotalEnergyGraph();
+  }
+
+  function readout() {
+    var el = document.getElementById('energy_readout');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'energy_readout';
+      el.style.cssText = 'position:absolute;left:314px;top:22px;width:170px;' +
+        'font:10px Arial,sans-serif;line-height:1.35;color:#009;pointer-events:none;';
+      document.getElementById('kanvas').appendChild(el);
+    }
+    var onPage2 = document.getElementById('page2').style.visibility === 'visible';
+    var x = onPage2 ? c : cEquil();
+    var uE = -Math.PI * stress * stress * x * x / E;
+    var uS = x * SE;
+    el.innerHTML = 'c<sub>e</sub> = ' + mm(cEquil()) + ' mm<br>' +
+      'U = ' + num((uE + uS) * 1000) + ' mJ/m at c = ' + mm(x) + ' mm<br>' +
+      'U<sub>E</sub> = ' + num(uE * 1000) + ', U<sub>S</sub> = ' + num(uS * 1000);
+  }
+
+  function wrap(name, after) {
+    var original = window[name];
+    window[name] = function () {
+      var result = original.apply(this, arguments);
+      after();
+      return result;
+    };
+  }
+  wrap('SE_sb_change', function () { setScale(); readout(); });
+  wrap('stress_sb_change', function () { setScale(); readout(); });
+  wrap('E_sb_change', function () { setScale(); readout(); });
+  wrap('placePoint', readout);
+  wrap('resett', function () { setScale(); readout(); });
+
+  setScale();
+  readout();
+})();
+</script>"""
 
 SOURCE_URL = "https://www.doitpoms.ac.uk/tlplib/polymerbasics/flexibility.php"
 
@@ -370,6 +622,172 @@ SPECS: dict[str, dict[str, object]] = {
         "source_url": "https://www.doitpoms.ac.uk/tlplib/brittle_fracture/bond_break.php",
         "controls": ["start"],
     },
+    "wedging_diagram.html": {
+        "viewport": "590x450",
+        "title": "Wedging energies",
+        "description": (
+            "Drive a wedge under a peeling layer: vary the wedge position, layer "
+            "thickness and height, surface energy and Young's modulus to see the "
+            "strain, surface and total energy and the equilibrium crack length."
+        ),
+        "page": "Can we calculate the energy changes?",
+        "tlp": "Brittle Fracture",
+        "source_url": "https://www.doitpoms.ac.uk/tlplib/brittle_fracture/calculate.php",
+        "controls": ["start", "continue", "next"],
+        # The equations are \\[ ... \\] but the frame CSP is font-src data:
+        # only, so CHTML's web fonts would be blocked.
+        "mathjax_svg": True,
+        # Each of the three story pages defines the same arrowhead marker; the
+        # path is malformed (`L3,3 3` leaves the line-to short) and Chromium
+        # logs an SVG parse error per definition. The marker is never used
+        # (no marker-end in the file), so closing the triangle is enough.
+        #
+        # The unit mismatch: `U_E = E d^3 h^2 / (8 c^3)` and `U_S = c R` are
+        # both per unit width (J/m), but the code drops the SI conversions that
+        # differ between the two terms (1e-4 for the strain term, 1e-5 for the
+        # surface term), so its dU/dc = 0 sits at (3 E d^3 h^2 / 8 SE)^(1/4) —
+        # 10^(1/4) shorter than the physical equilibrium. Restoring the factor
+        # makes the drawn crack length and the marked point correct; the
+        # appended script below then plots the true energies.
+        "replacements": [
+            ["d='M0,0 V6 L3,3 3'", "d='M0,0 V6 L3,3 Z'"],
+            ["(3*E*Math.pow(d, 3)*Math.pow(h, 2))/(8*SE)",
+             "(30*E*Math.pow(d, 3)*Math.pow(h, 2))/(8*SE)"],
+            # The axis title sits 10 px from the left edge; the last x tick is
+            # left over from the Flash geometry. The leader line on the "+cR"
+            # page runs from the text across the axis into the plot.
+            ['y="80" x="220"', 'y="80" x="230"'],
+            ['y="300" x="468"', 'y="300" x="460"'],
+            ['<line y1="165" x1="150" y2="260" x2="280"  stroke-width="1" stroke="#000" fill="none"/>', ""],
+            # Name each slider's symbol in the formula; the surface energy is
+            # R (J/m^2), and its readout lost the exponent.
+            ["Peeling layer thickness<br>", "Peeling layer thickness, <i>d</i><br>"],
+            ["Wedge height<br>", "Wedge height, <i>h</i><br>"],
+            ["Surface energy<br>", "Surface energy, <i>R</i><br>"],
+            ["Young's modulus<br>", "Young's modulus, <i>E</i><br>"],
+            ['SE/10+" J/m"', 'SE/10+" J/m\u00b2"'],
+            # 20 px more canvas so the energy readout clears the licence footer.
+            ["setAnimDimensions(550,400);", "setAnimDimensions(550,420);"],
+        ],
+        "notation_note": (
+            "the unused arrowhead marker's malformed path, which logged an SVG\n"
+            "  parse error on each of the three story pages, was closed into a\n"
+            "  valid triangle; the equilibrium crack length was restored to its\n"
+            "  physical value (the code mixed the two energy terms' unit scales,\n"
+            "  which put dU/dc = 0 at 10^(1/4) of the correct c); the last\n"
+            "  x-axis tick was moved onto the plotted scale, the stray leader\n"
+            "  line on the '+cR' page was dropped, each slider now names the\n"
+            "  symbol it sets (d, h, R, E) and the surface energy reads J/m^2;"
+        ),
+        "extra_script": WEDGING_SCRIPT,
+        "extra_script_note": (
+            "the energy graph is redrawn from the corrected SI formulas as the\n"
+            "  energy of the strip, whose width is the file's otherwise unused\n"
+            "  constant b = 50 read as millimetres (the TLP plotted the raw\n"
+            "  slider integers against the Flash axis); its y axis auto-scales\n"
+            "  and its tick labels follow, and a readout under the figure gives\n"
+            "  U, U_E and U_S at the current crack length;"
+        ),
+    },
+    "tension_energies.html": {
+        "viewport": "590x450",
+        "title": "Tension energies",
+        "description": (
+            "Grow a crack in a plate held under a constant tensile stress: the "
+            "elastic strain energy released and the fracture energy consumed, "
+            "their sum, and the unstable equilibrium crack length."
+        ),
+        "page": "What about tension?",
+        "tlp": "Brittle Fracture",
+        "source_url": "https://www.doitpoms.ac.uk/tlplib/brittle_fracture/tension.php",
+        "controls": ["start", "continue", "next"],
+        # The TLP writes the surface term as 2cR, using R for the energy of one
+        # new surface. This wiki's wedging animation defines R as the fracture
+        # energy (the work per unit area of the new crack surface pair), so the
+        # term is cR and dU/dc = 0 at c_e = E R / (2 pi sigma^2). The physics
+        # is unchanged -- only the symbol's definition, now consistent across
+        # the TLP's two energy animations.
+        "replacements": [
+            # U = -pi sigma^2 c^2 / E + cR (the TLP also doubled the exponent).
+            [
+                r"\[ U=-\frac{\pi \sigma ^{2}c^{^{2}}}{E}+2cR \]",
+                r"\[ U=-\frac{\pi \sigma ^{2}c^{2}}{E}+cR \]",
+            ],
+            # The surface-energy term, its sum and the marker on the graph.
+            ["\t\ty = 2*x*SE;", "\t\ty = x*SE;"],
+            [
+                "var y = 2*x*SE-(Math.PI*Math.pow(x, 2)*Math.pow(stress, 2))/E;",
+                "var y = x*SE-(Math.PI*Math.pow(x, 2)*Math.pow(stress, 2))/E;",
+            ],
+            [
+                "(SE*E)/(Math.PI*Math.pow(stress, 2))",
+                "(SE*E)/(2*Math.PI*Math.pow(stress, 2))",
+            ],
+            ["(0.5-((2*c*SE)-", "(0.5-((c*SE)-"],
+            # Each slider names the quantity it sets; R is the fracture energy.
+            [
+                '<div id="lab1">Surface Energy</div>',
+                '<div id="lab1">Fracture energy</div>',
+            ],
+            # The energy is per unit length of crack front, so the axis reads
+            # mJ per metre (the TLP's "Energy /mJ" is per unit thickness).
+            ['fill="#009">Energy\n      /mJ</text>',
+             'fill="#009">Energy\n      /mJ per m</text>'],
+            # The x-tick labels are left over from the Flash graph geometry:
+            # the SVG is 174 px wide for 20 mm, so 4/8/12/16/20 mm sit at
+            # 341.8/376.6/411.4/446.2/481.0 px (the old 340..488 drifted by
+            # up to 7 px and the last ran past the plot box).
+            ['font-size="12" text-anchor="end" y="178" x="340"',
+             'font-size="12" text-anchor="middle" y="178" x="341.8"'],
+            ['font-size="12" text-anchor="end" y="178" x="377"',
+             'font-size="12" text-anchor="middle" y="178" x="376.6"'],
+            ['font-size="12" text-anchor="end" y="178" x="414"',
+             'font-size="12" text-anchor="middle" y="178" x="411.4"'],
+            ['font-size="12" text-anchor="end" y="178" x="451"',
+             'font-size="12" text-anchor="middle" y="178" x="446.2"'],
+            ['font-size="12" text-anchor="end" y="178" x="488"',
+             'font-size="12" text-anchor="middle" y="178" x="481.0"'],
+            # The restart handler clears the misspelt `brokem`, so after one
+            # fracture the crack could never move again on a second run.
+            ["\tbrokem = false;", "\tbroken = false;"],
+            # The arrowhead marker's path is malformed (`L3,3 3` leaves the
+            # line-to short), so Chromium logs an SVG parse error and draws
+            # none of the crack's three arrows; closing the triangle fixes both.
+            ["d='M0,0 V6 L3,3 3'", "d='M0,0 V6 L3,3 Z'"],
+            # The x-axis title sat across the plotted curves (the Flash layout
+            # had a wider plot); put it under the frame, centred on the axis.
+            [
+                "#txt25  {\n\t\t  \ttop: 180px;\n\t\t  \tleft: 425px;\n\t\t\twidth:120px;",
+                "#txt25  {\n\t\t  \ttop: 310px;\n\t\t  \tleft: 310px;\n"
+                "\t\t\twidth:170px;\n\t\t\ttext-align:center;",
+            ],
+        ],
+        "notation_note": (
+            "the surface term is cR with R the fracture energy (the work per\n"
+            "  unit area of the new crack surface pair), as in the TLP's wedging\n"
+            "  animation; the TLP's 2cR used R for one new surface, so the\n"
+            "  coefficient halves and the unstable equilibrium sits at\n"
+            "  c_e = E R / (2 pi sigma^2) (the physics is unchanged); the\n"
+            "  doubled superscript in the displayed formula was corrected, the\n"
+            "  surface-energy slider is labelled 'Fracture energy', the y axis\n"
+            "  is in mJ per metre of crack front, the x-tick labels sit on the\n"
+            "  plotted scale and its title under the frame (it ran across the\n"
+            "  curves), the arrowhead marker's malformed path (an SVG\n"
+            "  parse error, and no arrowheads, in Chromium) was closed into a\n"
+            "  valid triangle, and a misspelt reset flag that stopped the crack\n"
+            "  moving on a second run was fixed;"
+        ),
+        "extra_script": TENSION_SCRIPT,
+        "extra_script_note": (
+            "the energy axis auto-scales to the plotted curves and its tick\n"
+            "  labels follow (the TLP fixed it to +/-200 mJ, leaving the default\n"
+            "  +/-25 mJ curves in the bottom eighth of the frame), and a readout\n"
+            "  over the graph gives c_e, U, U_E and U_S at the current crack\n"
+            "  length;"
+        ),
+        # The frame CSP is font-src data: only, so CHTML web fonts are blocked.
+        "mathjax_svg": True,
+    },
 }
 
 #: The TLP a SPECS entry belongs to, when it does not name one.
@@ -404,6 +822,9 @@ DYNAMIC_IMAGE = re.compile(
     r'"\.\./images[A-Za-z0-9_]*/([^"]*)"\s*\+\s*([A-Za-z_$][\w$]*)\s*\+\s*"([^"]*)"'
 )
 
+#: The root element, with or without attributes (DoITPoMS ships a bare `<html>`).
+HTML_TAG = re.compile(r"<html([^>]*)>")
+
 #: The `#cc` block: the CC badge + the DoITPoMS (Roo) logo, both relative paths.
 OLD_LOGOS = re.compile(
     r'<div id="cc" >\s*<img src = "\.\./\.\./\.\./images/by-nc-sa\.svg"[^>]*/>\s*'
@@ -429,6 +850,7 @@ CONTROL_IMAGES: dict[str, tuple[str, int]] = {
     "next": ("Next \u25b6", 75),
     "restart": ("\u21ba Restart", 98),
     "start": ("Start \u25b6", 76),
+    "continue": ("Continue \u25b6", 118),
     "reset": ("Reset", 84),
 }
 
@@ -441,6 +863,7 @@ def provenance(tlp: str, page: str, source_url: str, spec: Mapping[str, object])
         "the control-button CSS sprites became inline SVG data URIs;",
         "local images became data URIs (the frame CSP is img-src data: only;\n"
         "  a dynamic image load points at the generated ANIMATION_IMAGES map);",
+        'the root element declares lang="en" (the document is English prose);',
     ]
     if spec.get("mathjax_svg"):
         changes.append(
@@ -648,6 +1071,26 @@ def switch_mathjax_to_svg(html: str) -> str:
     return html.replace(MATHJAX_CHTML_URL, MATHJAX_SVG_URL, 1).replace("chtml: {", "svg: {", 1)
 
 
+def ensure_document_language(html: str, lang: str = "en") -> str:
+    """Declare the document language on the root element.
+
+    The DoITPoMS files ship a bare `<html>`; every animation here is English
+    prose, so the root element is labelled `lang="en"` (screen readers pick the
+    right voice, and the wiki's animation pages all carry it). A root element
+    that already declares a language is left alone.
+    """
+    found = HTML_TAG.findall(html)
+    if len(found) != 1:
+        raise ValueError(
+            f"the root <html> element matched {len(found)} times, expected 1 — "
+            "upstream markup changed; re-check the source file"
+        )
+    attrs = found[0]
+    if re.search(r"\blang\s*=", attrs):
+        return html
+    return html.replace(f"<html{attrs}>", f'<html{attrs} lang="{lang}">', 1)
+
+
 def apply_replacements(html: str, replacements: object) -> str:
     """Apply the declared literal substitutions, failing on upstream drift.
 
@@ -696,6 +1139,7 @@ def patch_document(
         )
 
     patched, _, _ = replace_control_images(patched, spec.get("controls"))
+    patched = ensure_document_language(patched)
 
     if spec.get("mathjax_svg"):
         patched = switch_mathjax_to_svg(patched)
