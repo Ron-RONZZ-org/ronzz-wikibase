@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Portal;
 
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use MediaWiki\SpecialPage\SpecialPage;
 
@@ -25,6 +26,7 @@ final class HomeRenderer {
 		$browseUrl = SpecialPage::getTitleFor( 'Browse' )->getLinkURL();
 
 		$html = '<div class="wb-portal-home">'
+			. self::logoHtml()
 			. '<h1 class="wb-portal-home-title">'
 			. wfMessage( 'portal-home-title' )->escaped() . '</h1>'
 			. PortalHtml::searchForm(
@@ -51,5 +53,19 @@ final class HomeRenderer {
 		$parser->getOutput()->addModuleStyles( [ 'ext.portal' ] );
 		$parser->getOutput()->addModules( [ 'ext.portal.home' ] );
 		return [ 'text' => $html, 'noparse' => false, 'isHTML' => true ];
+	}
+
+	/**
+	 * The site logo ($wgLogos: svg, then icon, then 1x) shown above the home
+	 * title. Decorative next to the title text, so it carries no alt text.
+	 */
+	private static function logoHtml(): string {
+		$logos = MediaWikiServices::getInstance()->getMainConfig()->get( 'Logos' );
+		$logo = $logos['svg'] ?? $logos['icon'] ?? $logos['1x'] ?? null;
+		if ( !is_string( $logo ) || $logo === '' ) {
+			return '';
+		}
+		return '<img class="wb-portal-home-logo" src="' . htmlspecialchars( $logo, ENT_QUOTES )
+			. '" alt="" aria-hidden="true" width="96" height="96">';
 	}
 }
