@@ -74,7 +74,7 @@
 	"config": {
 		"GeoGebraPlayerUrl": {
 			"value": "",
-			"description": "Absolute URL of the sandboxed GeoGebra player page served from a cookie-less origin (e.g. https://ggb.ronzz.org/player.html). Empty = embedding disabled; [[File:x.ggb]] then renders a plain link to the file."
+			"description": "Absolute URL of the sandboxed GeoGebra player page served from a cookie-less origin (e.g. https://ggb.librescience.org/player.html). Empty = embedding disabled; [[File:x.ggb]] then renders a plain link to the file."
 		},
 		"GeoGebraDefaultApp": {
 			"value": "classic",

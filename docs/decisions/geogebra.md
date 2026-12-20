@@ -61,7 +61,7 @@ Options evaluated:
    `css/` sibling is required — the applet loads its stylesheet bundles from
    it and renders blank without them (fixed 2026-09-24; the install script
    checks the css marker so old installs self-heal).
-3. **Cookie-less player origin — `ggb.ronzz.org`** (option 2′). The applet
+3. **Cookie-less player origin — `ggb.librescience.org`** (option 2′). The applet
    runs inside a **sandboxed cross-origin `<iframe>`**; Same-Origin Policy
    isolates it from the wiki's DOM, cookies and session. The wiki serves the
    `.ggb` with `Access-Control-Allow-Origin` for the player origin (the
@@ -90,7 +90,7 @@ Options evaluated:
 
 Residual: the applet can still reach the wiki's **public** read endpoints
 (no session) — acceptable; and the GeoGebra app itself is hosted on our
-infrastructure, so a GeoGebra 0-day stays contained inside `ggb.ronzz.org`.
+infrastructure, so a GeoGebra 0-day stays contained inside `ggb.librescience.org`.
 
 ## Licensing
 
@@ -115,7 +115,7 @@ GPL-2.0-or-later.
 - The wiki must serve `.ggb` with a CORS header for the player origin
   (production nginx rule; a CI step enables the equivalent on the WBS image's
   Apache).
-- New infrastructure: the `ggb.ronzz.org` static vhost (DNS + TLS + nginx) —
+- New infrastructure: the `ggb.librescience.org` static vhost (DNS + TLS + nginx) —
   the first per-feature subdomain besides `query.librescience.org`.
 - CI exercises the full path: `ggb` allowed extension, `application/geogebra`
   MIME, the sandboxed iframe contract, the player origin serving the app, and
@@ -131,6 +131,8 @@ GPL-2.0-or-later.
 - `tests/e2e/run_geogebra_e2e.py` · `tests/e2e/run_geogebra_ux_e2e.mjs` · `tests/Unit/GeoGebraEmbedTest.php`
 - mediawiki.org: Extension:GeoGebra (tag-based, upload deprecated) ·
   Extension:3D (the `[[File:]]` media-handler precedent)
+- GeoGebra: Apps Embedding · App Parameters (`disableJavaScript`,
+  `useBrowserForJS`) · File Format (`.ggb` is a ZIP)
 
 ## Amendment (2026-12): title toolbar, full-tab open, edit preview
 
@@ -149,5 +151,21 @@ GPL-2.0-or-later.
 
 Deploy: extension rsync + php-fpm restart + message/objectcache purge. No
 config/seed change.
-- GeoGebra: Apps Embedding · App Parameters (`disableJavaScript`,
-  `useBrowserForJS`) · File Format (`.ggb` is a ZIP)
+
+## Amendment (2026-12-20): player origin moves to `ggb.librescience.org`
+
+The wiki's canonical domain moved from `wikibase.ronzz.org` to
+`librescience.org`, but the player vhost's CSP still listed the old wiki
+origin as `frame-ancestors` (and `connect-src`/`img-src`), so the browser
+refused to frame the player on the new domain. The player origin is now
+`https://ggb.librescience.org`:
+
+- `$wgGeoGebraPlayerUrl = 'https://ggb.librescience.org/player.html'` (production);
+  `Special:GeoGebraCommands` CORS follows the same config value.
+- The player CSP allows `https://librescience.org` (and `www.`) as frame
+  ancestor / connect source / image source.
+- The wiki nginx `.ggb` location answers `Access-Control-Allow-Origin` for
+  `https://ggb.librescience.org` (plus the legacy `https://ggb.ronzz.org` so
+  cached pages keep fetching until the parser cache is purged).
+- `ggb.ronzz.org` 301-redirects to `https://ggb.librescience.org` (same
+  player, one canonical origin).

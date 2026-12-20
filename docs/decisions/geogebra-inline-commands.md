@@ -56,7 +56,7 @@ by the trusted, sandboxed player instead of being pre-compiled to a `.ggb`.
   f(x) = x^2
   </geogebra>
   ```
-- Rendering, asset installation, the `ggb.ronzz.org` origin and the CORS rule
+- Rendering, asset installation, the `ggb.librescience.org` origin and the CORS rule
   are all shared with the file mode — no new infrastructure.
 - **Deploy**: extension rsync + php-fpm restart + a message/objectcache purge
   (new i18n keys). No DB/seed/manifest change.

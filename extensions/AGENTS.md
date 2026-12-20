@@ -12,7 +12,7 @@ standalone extensions — never forks of Wikibase.
 Plus **GeoGebra** (a standalone house extension, not vendored): interactive
 GeoGebra worksheets — upload a `.ggb` and embed it with
 `[[File:name.ggb|600px]]`. A `ggb` media handler emits a **sandboxed,
-cross-origin `<iframe>`** served from the cookie-less `ggb.ronzz.org` player
+cross-origin `<iframe>`** served from the cookie-less `ggb.librescience.org` player
 origin; the GeoGebra app is installed per environment by
 `tools/install-geogebra.sh` (non-commercial-licensed, never committed). See
 `GeoGebra/AGENTS.md` + `../docs/decisions/geogebra.md`.
@@ -2516,7 +2516,7 @@ by re-vendoring the matching MW release.
   (`GeoGebraHandler extends ImageHandler`) so `[[File:name.ggb|600px]]` embeds
   an applet. `GeoGebraOutput` (a `MediaTransformOutput`) emits a **sandboxed
   cross-origin `<iframe>`** pointing at `$wgGeoGebraPlayerUrl` — the
-  cookie-less `ggb.ronzz.org` player origin in production — carrying the file
+  cookie-less `ggb.librescience.org` player origin in production — carrying the file
   URL + size + app. Rendering is CLIENT-SIDE: the player loads the
   self-hosted GeoGebra app and the file. **Security**: origin isolation via
   the cross-origin iframe (`sandbox="allow-scripts allow-same-origin …"` is a
