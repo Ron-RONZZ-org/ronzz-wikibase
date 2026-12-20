@@ -52,6 +52,7 @@ services:
       - ../extensions/CodeBlockSpaces:/var/www/html/extensions/CodeBlockSpaces:ro
       - ../extensions/GeoGebra:/var/www/html/extensions/GeoGebra:ro
       - ../extensions/CSVTable:/var/www/html/extensions/CSVTable:ro
+      - ../extensions/InteractiveSvg:/var/www/html/extensions/InteractiveSvg:ro
       - ../extensions/Pyodide4MediaWiki:/var/www/html/extensions/Pyodide4MediaWiki:ro
       - ../extensions/ThemeToggle:/var/www/html/extensions/ThemeToggle:ro
       - ../extensions/Animations:/var/www/html/extensions/Animations:ro

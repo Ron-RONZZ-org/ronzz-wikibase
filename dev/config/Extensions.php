@@ -192,6 +192,20 @@ $wgTrustedMediaFormats[] = 'application/geogebra';
 wfLoadExtension( 'CSVTable' );
 $wgFileExtensions[] = 'csv';
 
+// ---- InteractiveSvg ({{#interactive-svg:File.svg|300px|center|Caption}},
+// extensions/InteractiveSvg) ----
+// Inlines an uploaded SVG (the File: bytes are fetched client-side and
+// sanitised by the module's bundled DOMPurify) so its inkscape:label
+// hotspot/bubble groups are interactive. Width/alignment/caption mimic the
+// [[File:…]] image options; the caption row follows {{#animation:}}.
+// Mirrors the production LocalSettings block (RonzzIT:Deployment/Wikibase).
+wfLoadExtension( 'InteractiveSvg' );
+// Production allows SVG uploads ($wgFileExtensions, Aug 21 2026); mirror it
+// here so the E2E can upload the fixture.
+if ( !in_array( 'svg', $wgFileExtensions, true ) ) {
+	$wgFileExtensions[] = 'svg';
+}
+
 // ---- Pyodide4MediaWiki (client-side Python execution, extensions/Pyodide4MediaWiki) ----
 // Makes `class="pyodide"` SyntaxHighlight blocks executable in the reader's
 // browser via Pyodide (CPython/WASM) — a Run control + output panel. The

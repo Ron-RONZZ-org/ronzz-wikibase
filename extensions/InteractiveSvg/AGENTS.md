@@ -1,0 +1,77 @@
+# AGENTS.md — InteractiveSvg extension
+
+## Purpose
+
+`extensions/InteractiveSvg` inlines an uploaded SVG figure with **numbered
+hotspots that open info bubbles** on hover, keyboard focus or tap. One
+parser function, `{{#interactive-svg:Name.svg|300px|center|Caption}}`,
+replaces the pre-release `Template:Interactive SVG` + `MediaWiki:InteractiveSvg.js`
+gadget (deleted at cut-over).
+
+## How it works
+
+- `Hooks::onParserFirstCallInit` registers the `interactive-svg` parser
+  function (magic word id `interactivesvg`; `i18n/InteractiveSvg.i18n.magic.php`).
+- `InteractiveSvgEmbed::parseArgs` (pure, unit-tested) parses the positional
+  options like `[[File:…]]`: a `NNN` / `NNNpx` token is the width (last wins),
+  `left|right|center|none` is the alignment (last wins, default **center**),
+  and the last other token is the caption (wikitext).
+- `Hooks::renderInteractiveSvg` resolves the `File:` title, requires an
+  existing `image/svg+xml` file, registers the file as a parser/image
+  dependency (`ParserOutput::addImage`), parses the caption with
+  `recursiveTagParse`, and renders:
+  - the container `.interactive-svg.isvg-align-<align>` with
+    `data-interactive-svg="File:Name.svg"` (and `data-isvg-width` +
+    `style="width: Npx;"` when a width is given);
+  - the `.isvg-warning` no-JS note (hidden once the module mounts);
+  - the `.isvg-caption` row: caption text, **Open full size** (raw SVG URL,
+    new tab, `rel="nofollow noopener noreferrer"`) + **File page**, and the
+    file's automatic credit line via `EmbeddableContent\Media\ImageCredit::creditLineFor`
+    (guarded by `class_exists`, as Animations does for its credit).
+- The `ext.interactiveSvg` ResourceLoader module loads `resources/purify.min.js`
+  (DOMPurify 3.5.1, Apache-2.0/MPL-2.0) then `resources/interactiveSvg.js`:
+  it fetches the SVG via `Special:Redirect/file/…`, sanitises it (SVG + SVG
+  filters profile; forbids script/foreignObject/iframe/embed/object), checks
+  styles/links, stops svg-mcp `tour` motion tracks, and wires the
+  `inkscape:label="hotspot-<key>"` / `"bubble-<key>"` groups.
+- The server-side styles live in `resources/interactiveSvg.css`
+  (`ext.interactiveSvg.styles`), using Codex theme tokens (audited by
+  `tests/Unit/ThemeTokensTest.php`).
+
+## Constraints and Invariants
+
+- **Never inline an unsanitised SVG.** The DOMPurify config, `safeUri`,
+  `checkStyles` and `checkLinks` in `resources/interactiveSvg.js` are the
+  XSS/egress boundary — keep them when touching the module.
+- **No JS, no figure.** There is no `<img>` fallback (approved decision): the
+  warning note is all a no-JS reader sees.
+- **Only `image/svg+xml` files embed.** Non-SVG or missing files render an
+  escaped `span.error.isvg-embed-error`, never a broken container.
+- Width is bounded by `$wgInteractiveSvgMaxWidth` (default 4000); a larger
+  value renders an error notice.
+- The SVG contract is external: `inkscape:label="hotspot-<key>"` and
+  `inkscape:label="bubble-<key>"` (the bubble has base `opacity:0`; the
+  module adds the `opacity:1 !important` rule for the active key).
+- i18n in en/fr/eo (+ qqq); messages use escaped output only.
+
+## Tests
+
+- `tests/Unit/InteractiveSvgEmbedTest.php` — pure argument parsing
+  (width/align/caption, last-wins, defaults, size bounds) and markup
+  building/escaping.
+- `tests/e2e/run_interactivesvg_e2e.py` — uploads an SVG fixture, creates a
+  scratch page with a captioned `123px|left` embed and a default centered
+  embed, asserts the container/caption/actions/credit row markup, the
+  ResourceLoader modules, the error paths and the max-width boundary, and
+  checks `Special:Redirect/file` serves the raw SVG; self-cleaning.
+
+## Deployment
+
+`wfLoadExtension( 'InteractiveSvg' );` in `LocalSettings.php` (and
+`dev/config/Extensions.php` for CI parity). No DB/seed/config-map change;
+deploy = extension rsync + `wfLoadExtension` + php-fpm restart + message-blob
+and parser-cache purge. The cut-over that removes the old wiki-page gadget is
+one-time: delete `Template:Interactive SVG` and `MediaWiki:InteractiveSvg.js`
+on the wiki (the sync tool never deletes automatically), and remove the
+`.interactive-svg`/loader blocks from `MediaWiki:Common.css`/`Common.js`
+(tracked in `wiki_pages/`).

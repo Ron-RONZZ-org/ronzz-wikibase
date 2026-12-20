@@ -31,7 +31,12 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
   `extensions/CookieConsent/` — see `VENDORED.md` +
   `docs/decisions/cookie-consent.md`); **CSVTable** (house media handler,
   `[[File:data.csv]]` rendered as a wikitable — `extensions/CSVTable/` —
-  see `docs/decisions/csv-table-embed.md`); **Pyodide4MediaWiki** (house
+  see `docs/decisions/csv-table-embed.md`); **InteractiveSvg** (house
+  parser-function extension, `{{#interactive-svg:File.svg|300px|center|Caption}}`
+  inlines an uploaded SVG whose `inkscape:label` hotspot/bubble groups are
+  interactive, with image-style width/alignment/caption, animation-style
+  actions and the automatic credit — `extensions/InteractiveSvg/` — see
+  `docs/decisions/interactive-svg.md`); **Pyodide4MediaWiki** (house
   extension, client-side Python execution of `class="pyodide"` code blocks via
   Pyodide/WASM — `extensions/Pyodide4MediaWiki/` — see
   `docs/decisions/pyodide4mediawiki.md`); **ThemeToggle** (house extension,
@@ -58,7 +63,7 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
   Pyodide, JS/SVG animations as sandboxed content, inferred content sources
   from inline citations, media URL cache-busting, File page bulk version
   delete, LLM context toolbar + recursive citation expansion, dual-track
-  KaTeX/MathJax rendering, cookie consent notice)
+  KaTeX/MathJax rendering, cookie consent notice, interactive SVG figures)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

@@ -75,11 +75,6 @@
       "sha256": "4da7bd42ab804fd5c1f7b6069a068f0df72084b8f799c935bf4ee393aebae218",
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
-    "MediaWiki:InteractiveSvg.js": {
-      "revid": 26155,
-      "sha256": "9a25c2ccd23be738f52487e5c091e7e9f08a4748215a1de8838112c7dc21e092",
-      "synced_at": "2026-12-20T11:06:58+00:00"
-    },
     "MediaWiki:Itemdisambiguation": {
       "revid": 10,
       "sha256": "d3f3676dd959cebd64ddaf87afcea71bf43cad8d7bc40f178009d8355508c99c",
@@ -349,11 +344,6 @@
       "revid": 23839,
       "sha256": "3de0b380481e37375ce62f4e17fdfc271e2f6b78d93035b1ba15d6d26c70f53f",
       "synced_at": "2026-12-11T04:13:48+00:00"
-    },
-    "Template:Interactive SVG": {
-      "revid": 26154,
-      "sha256": "c67dcbc5eeabc9f9fd6f6680cba2d20d413bf89510b8e953d5cbcb779a754562",
-      "synced_at": "2026-12-20T11:06:58+00:00"
     },
     "Template:Interview": {
       "revid": 18240,
