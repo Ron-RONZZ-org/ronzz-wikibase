@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"interactivesvg-desc": "Inkluzivas alŝutitan SVG-bildon kun interagaj markiloj kaj informvezikoj: <code><nowiki>{{#interactive-svg:Dosiernomo.svg|300px|center|Titolo}}</nowiki></code>",
+	"interactivesvg-caption-fullsize": "Malfermi plenamplekse",
+	"interactivesvg-caption-filepage": "Dosierpaĝo",
+	"interactivesvg-warning": "Averto: ĉi tiu enhavo bezonas Ĝavaskripton.",
+	"interactivesvg-js-misconfigured": "Averto: ĉi tiu figuro estas malĝuste agordita.",
+	"interactivesvg-js-load-failed": "Averto: ĉi tiu figuro ne povis esti ŝargita.",
+	"interactivesvg-error-no-file": "Neniu SVG-dosiero estis indikita. Uzu <code>{{#interactive-svg:Dosiernomo.svg}}</code>.",
+	"interactivesvg-error-bad-title": "« $1 » ne estas valida dosiernomo.",
+	"interactivesvg-error-missing": "Ne ekzistas dosiero nomita « $1 ».",
+	"interactivesvg-error-not-svg": "« $1 » ne estas SVG-bildo.",
+	"interactivesvg-error-bad-size": "La larĝo « $1 » ne estas entjero da rastrumeroj inter 1 kaj $2."
+}

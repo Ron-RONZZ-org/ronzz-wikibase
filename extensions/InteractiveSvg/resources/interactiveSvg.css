@@ -1,0 +1,110 @@
+/* {{#interactive-svg:}} embed.
+ *
+ * The server renders .interactive-svg + the caption row; the ext.interactiveSvg
+ * module inlines the File: SVG and wires the hotspot/bubble groups. Width and
+ * alignment mirror the [[File:…]] image options: a width argument sets the
+ * container width (capped by max-width: 100%), and the alignment is a
+ * modifier class (center is the default and shrink-wraps the figure).
+ */
+.interactive-svg {
+	margin: 1em 0;
+	clear: both;
+	max-width: 100%;
+}
+
+.interactive-svg.isvg-align-center {
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+}
+
+.interactive-svg.isvg-align-center svg {
+	margin-inline: auto;
+}
+
+.interactive-svg.isvg-align-left {
+	float: left;
+	clear: left;
+	margin-inline-end: 1em;
+}
+
+.interactive-svg.isvg-align-right {
+	float: right;
+	clear: right;
+	margin-inline-start: 1em;
+}
+
+.interactive-svg svg {
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+/* A width argument on the container: the inlined SVG fills that width. */
+.interactive-svg[data-isvg-width] svg {
+	width: 100%;
+}
+
+.interactive-svg .isvg-warning {
+	display: block;
+	margin-block-start: 0.5em;
+	font-size: 0.875em;
+}
+
+.interactive-svg .isvg-warning[hidden] {
+	display: none;
+}
+
+.interactive-svg [data-interactive-hotspot] {
+	cursor: pointer;
+	outline: none;
+}
+
+.interactive-svg [data-interactive-hotspot]:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.interactive-svg [data-interactive-bubble] {
+	transition: opacity 0.22s ease;
+	pointer-events: none;
+}
+
+/* Caption row: the same shape as {{#animation:}} (caption, "Open full size",
+   "File page", authorship credit). Tokens follow the night theme. */
+.isvg-caption {
+	margin: 0.35em 0 0;
+	font-size: 0.875em;
+	line-height: 1.4;
+	color: var(--color-subtle, #54595d);
+}
+
+.isvg-caption-actions {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 0.75em;
+	margin-left: 0.5em;
+	vertical-align: baseline;
+	white-space: nowrap;
+}
+
+.isvg-caption-actions a {
+	white-space: nowrap;
+}
+
+.isvg-credit {
+	display: block;
+	margin-top: 4px;
+	font-size: 0.85em;
+	color: var(--color-subtle, #54595d);
+}
+
+.isvg-credit a {
+	color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.interactive-svg svg * {
+		animation: none !important;
+	}
+}

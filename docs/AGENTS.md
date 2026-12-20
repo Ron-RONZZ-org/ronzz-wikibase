@@ -67,7 +67,9 @@ deployed, how to operate it, and why it is designed the way it is.
   `wb_page_icon` page/category icon mechanism, anonymous Vector 2022
   Appearance/Page tools defaults; Forgejo issue #11), and
   `domain-migration.md` (rebrand to Libre Science at `librescience.org`,
-  legacy `wikibase.ronzz.org` redirect, entity-URI namespace move).
+  legacy `wikibase.ronzz.org` redirect, entity-URI namespace move), and
+  `interactive-svg.md` (the `extensions/InteractiveSvg` parser-function
+  extension replacing the pre-release `Template:Interactive SVG` gadget).
 
 ## Constraints and Invariants
 

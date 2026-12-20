@@ -64,11 +64,6 @@
       "path": "MediaWiki/Forum-index.wiki"
     },
     {
-      "title": "MediaWiki:InteractiveSvg.js",
-      "path": "MediaWiki/InteractiveSvg.js",
-      "model": "javascript"
-    },
-    {
       "title": "MediaWiki:Itemdisambiguation",
       "path": "MediaWiki/Itemdisambiguation.wiki"
     },
@@ -283,10 +278,6 @@
     {
       "title": "Template:Icon/doc",
       "path": "Template/Icon/doc.wiki"
-    },
-    {
-      "title": "Template:Interactive SVG",
-      "path": "Template/Interactive SVG.wiki"
     },
     {
       "title": "Template:Interview",

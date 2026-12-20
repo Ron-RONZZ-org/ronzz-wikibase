@@ -1,0 +1,75 @@
+{
+	"name": "InteractiveSvg",
+	"version": "1.0.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "interactivesvg-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "parserhook",
+	"requires": {
+		"MediaWiki": ">= 1.46.0"
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\InteractiveSvg\\": "src/"
+	},
+	"Hooks": {
+		"ParserFirstCallInit": "main"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\InteractiveSvg\\Hooks",
+			"services": [
+				"MainConfig"
+			]
+		}
+	},
+	"MessagesDirs": {
+		"InteractiveSvg": [
+			"i18n"
+		]
+	},
+	"ExtensionMessagesFiles": {
+		"InteractiveSvgMagic": "i18n/InteractiveSvg.i18n.magic.php"
+	},
+	"ResourceModules": {
+		"ext.interactiveSvg.styles": {
+			"styles": [
+				"resources/interactiveSvg.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.interactiveSvg": {
+			"scripts": [
+				"resources/purify.min.js",
+				"resources/interactiveSvg.js"
+			],
+			"dependencies": [
+				"mediawiki.util"
+			],
+			"messages": [
+				"interactivesvg-js-misconfigured",
+				"interactivesvg-js-load-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "",
+		"remoteExtPath": "InteractiveSvg"
+	},
+	"config": {
+		"InteractiveSvgMaxWidth": {
+			"value": 4000,
+			"description": "Upper bound, in pixels, for a {{#interactive-svg:}} width argument. A larger value renders an error notice instead of an embed."
+		}
+	},
+	"manifest_version": 2
+}

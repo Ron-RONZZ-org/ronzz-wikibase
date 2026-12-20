@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"interactivesvg-desc": "Extension description shown on Special:Version.",
+	"interactivesvg-caption-fullsize": "Caption action link opening the raw SVG file in a new tab.",
+	"interactivesvg-caption-filepage": "Caption link to the file description page.",
+	"interactivesvg-warning": "No-JS note shown in place of the figure until the module inlines the SVG.",
+	"interactivesvg-js-misconfigured": "Client-side warning when the container's data-interactive-svg attribute is not a valid .svg file name.",
+	"interactivesvg-js-load-failed": "Client-side warning when fetching or sanitising the SVG fails.",
+	"interactivesvg-error-no-file": "Parser error: the parser function was called without a file name.",
+	"interactivesvg-error-bad-title": "Parser error: $1 is not a valid File: title.",
+	"interactivesvg-error-missing": "Parser error: the named file $1 does not exist.",
+	"interactivesvg-error-not-svg": "Parser error: the named file $1 is not an SVG image.",
+	"interactivesvg-error-bad-size": "Parser error: the width argument $1 is not a whole number of pixels between 1 and $2."
+}

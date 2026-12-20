@@ -51,6 +51,12 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   untouched), the in-namespace move item sync (default label refreshed, a
   custom label conserved), the create-on-move when no item is sitelinked, and
   the cross-namespace move guard; **self-cleaning**.
+- **`tests/e2e/run_interactivesvg_e2e.py`** — the InteractiveSvg extension:
+  uploads an SVG fixture, creates a scratch page with a captioned
+  `123px|left` `{{#interactive-svg:}}` embed and a default centred embed, and
+  asserts the container/caption/action/credit-row markup, the ResourceLoader
+  modules, the parser error paths, the max-width boundary and the raw SVG
+  served via `Special:Redirect/file`; **self-cleaning**.
 - **`tests/e2e/run_forum_e2e.py`** — DPLforum forum: `Forum:` namespace
   registration (NS 110/111) + a board's `<forum>` listing showing a created
   thread; **self-cleaning** (deletes its scratch board/thread pages).

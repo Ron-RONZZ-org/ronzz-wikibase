@@ -13,7 +13,7 @@ The WBS image requires a configuration volume at `/config` (host dir
 `LocalSettings.php` there; the generated `LocalSettings.php` loads
 `dev/config/Extensions.php`, which enables our extensions (EmbeddableContent,
 WikibaseCitation, vendored DPLforum, vendored Diagrams, ThemeToggle,
-Animations, Portal) and —
+Animations, Portal, InteractiveSvg) and —
 once the seed has emitted it — the seed config map
 (`dev/config/ronzz-wikibase-config.php`). The dev stack also mirrors
 production's modern Vector 2022 default (`$wgDefaultSkin = 'vector-2022'`), so

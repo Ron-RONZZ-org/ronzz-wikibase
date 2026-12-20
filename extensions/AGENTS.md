@@ -24,6 +24,14 @@ server-side HTML with no assets). Every cell is escaped; size/row/column
 caps degrade to an error notice. See `CSVTable/AGENTS.md` +
 `../docs/decisions/csv-table-embed.md`.
 
+Plus **InteractiveSvg** (a standalone house extension):
+`{{#interactive-svg:File.svg|300px|center|Caption}}` inlines an uploaded SVG
+whose `inkscape:label` hotspot/bubble groups are interactive, with
+image-style width/alignment options, an animation-style caption row (Open
+full size + File page + the automatic credit) and a ResourceLoader module
+carrying the existing DOMPurify-based sanitiser and hotspot wiring. See
+`InteractiveSvg/AGENTS.md` + `../docs/decisions/interactive-svg.md`.
+
 Plus **Pyodide4MediaWiki** (a standalone house extension): a code block marked
 with `class="pyodide"` (typically a `<syntaxhighlight lang="python"
 class="pyodide">`) gains a Run button and an output panel and executes Python
@@ -2591,6 +2599,28 @@ by re-vendoring the matching MW release.
   table (survey in the ADR). Config: `CSVTableDelimiter` (`auto`),
   `CSVTableFirstRowHeader` (`true`) + the caps. See `CSVTable/AGENTS.md` +
   `../docs/decisions/csv-table-embed.md`.
+
+### InteractiveSvg
+
+- **Interactive SVG figures** (`extensions/InteractiveSvg/`, a standalone
+  house extension): `{{#interactive-svg:File.svg|300px|center|Caption}}`
+  (magic word `interactive-svg`) inlines an uploaded `image/svg+xml` file
+  into `.interactive-svg` so its `inkscape:label="hotspot-<key>"` /
+  `"bubble-<key>"` groups open info bubbles on hover/focus/tap. Parameters
+  mimic `[[File:…]]` (order-independent positional options: `NNN`/`NNNpx`
+  width, `left|right|center|none` alignment — default center — and the last
+  other token as wikitext caption); a width above `InteractiveSvgMaxWidth`
+  (4000) renders an error notice. The server renders an animation-style
+  caption row (caption + **Open full size** raw-SVG new-tab link + **File
+  page** + the `ImageCredit::creditLineFor` credit, guarded by
+  `class_exists`) and queues `ext.interactiveSvg.styles` +
+  `ext.interactiveSvg` (DOMPurify 3.5.1 + the fetch/sanitise/wire module).
+  `ParserOutput::addImage()` makes a re-upload purge embedding pages; no
+  `<img>` fallback (the `.isvg-warning` note is all a no-JS reader sees).
+  The extension replaces the pre-release `Template:Interactive SVG` +
+  `MediaWiki:InteractiveSvg.js` gadget (removed). Config:
+  `InteractiveSvgMaxWidth`. No DB/seed/manifest surface. See
+  `InteractiveSvg/AGENTS.md` + `../docs/decisions/interactive-svg.md`.
 
 ### Pyodide4MediaWiki
 

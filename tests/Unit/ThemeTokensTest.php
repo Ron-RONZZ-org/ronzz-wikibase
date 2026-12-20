@@ -43,6 +43,7 @@ final class ThemeTokensTest extends TestCase {
 		'extensions/EmbeddableContent/resources/imageeditor.css',
 		'extensions/EmbeddableContent/resources/mathmenu.css',
 		'extensions/CSVTable/resources/ext.csvTable.css',
+		'extensions/InteractiveSvg/resources/interactiveSvg.css',
 		'extensions/GeoGebra/resources/ext.geogebra.css',
 		'extensions/LanguageBar/resources/languages-bar.css',
 		'extensions/Pyodide4MediaWiki/resources/ext.pyodide4mediawiki.css',

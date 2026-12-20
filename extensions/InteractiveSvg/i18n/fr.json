@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"interactivesvg-desc": "Intègre un fichier SVG téléversé avec des points interactifs et des bulles d’information : <code><nowiki>{{#interactive-svg:Nom du fichier.svg|300px|center|Légende}}</nowiki></code>",
+	"interactivesvg-caption-fullsize": "Ouvrir en grand",
+	"interactivesvg-caption-filepage": "Page du fichier",
+	"interactivesvg-warning": "Avertissement : ce contenu nécessite JavaScript.",
+	"interactivesvg-js-misconfigured": "Avertissement : cette figure est mal configurée.",
+	"interactivesvg-js-load-failed": "Avertissement : cette figure n’a pas pu être chargée.",
+	"interactivesvg-error-no-file": "Aucun fichier SVG n’a été indiqué. Utilisez <code>{{#interactive-svg:Nom du fichier.svg}}</code>.",
+	"interactivesvg-error-bad-title": "« $1 » n’est pas un nom de fichier valide.",
+	"interactivesvg-error-missing": "Il n’existe aucun fichier nommé « $1 ».",
+	"interactivesvg-error-not-svg": "« $1 » n’est pas une image SVG.",
+	"interactivesvg-error-bad-size": "La largeur « $1 » n’est pas un nombre entier de pixels compris entre 1 et $2."
+}

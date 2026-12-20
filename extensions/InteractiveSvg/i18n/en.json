@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"ronzz.org"
+		]
+	},
+	"interactivesvg-desc": "Inlines an uploaded SVG figure with interactive hotspots and info bubbles: <code><nowiki>{{#interactive-svg:File name.svg|300px|center|Caption}}</nowiki></code>",
+	"interactivesvg-caption-fullsize": "Open full size",
+	"interactivesvg-caption-filepage": "File page",
+	"interactivesvg-warning": "Warning: this content requires JS.",
+	"interactivesvg-js-misconfigured": "Warning: this figure is misconfigured.",
+	"interactivesvg-js-load-failed": "Warning: this figure could not be loaded.",
+	"interactivesvg-error-no-file": "No SVG file was named. Use <code>{{#interactive-svg:File name.svg}}</code>.",
+	"interactivesvg-error-bad-title": "\"$1\" is not a valid file name.",
+	"interactivesvg-error-missing": "There is no file named \"$1\".",
+	"interactivesvg-error-not-svg": "\"$1\" is not an SVG image.",
+	"interactivesvg-error-bad-size": "The width \"$1\" is not a whole number of pixels between 1 and $2."
+}
