@@ -96,3 +96,18 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M3%201.5h7L13%204.5v10H3v-13zm7%201.1V5h2.4L10%202.6zM5.2%209.1l1.6%201.6%203.4-3.4%201%201-4.4%204.4-2.6-2.6%201-1z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M3%201.5h7L13%204.5v10H3v-13zm7%201.1V5h2.4L10%202.6zM5.2%209.1l1.6%201.6%203.4-3.4%201%201-4.4%204.4-2.6-2.6%201-1z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
 }
+/* === Interactive SVG figures — {{Interactive SVG}} =====================
+ * MediaWiki:InteractiveSvg.js inlines the File: SVG into .interactive-svg
+ * and opens its numbered-marker info bubbles on hover, focus and tap.
+ * .isvg-warning is visible until the module runs (and with JS disabled).
+ */
+.interactive-svg { margin: 1em 0; }
+.interactive-svg .isvg-warning { display: block; margin-block-start: .5em; font-size: .875em; }
+.interactive-svg .isvg-warning[hidden] { display: none; }
+.interactive-svg svg { max-width: 100%; height: auto; display: block; }
+.interactive-svg [data-interactive-hotspot] { cursor: pointer; outline: none; }
+.interactive-svg [data-interactive-hotspot]:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.interactive-svg [data-interactive-bubble] { transition: opacity .22s ease; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+    .interactive-svg svg * { animation: none !important; }
+}
