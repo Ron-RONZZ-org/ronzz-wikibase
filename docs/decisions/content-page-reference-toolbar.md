@@ -48,6 +48,12 @@ copies the page's `[[…]]` snippet to the clipboard.
   `ext.embeddableContent.toolbar` primitive, so the inline row renders in the
   canonical order **mention → citation → print** (ADR `page-toolbar-order.md`).
 - i18n keys `embeddablecontent-contentpage-copymention` / `-hint` (en/fr/eo).
+- **Category: pages (Dec 2026)**: `Hooks::wireMentionToolbar()` additionally
+  sets `wbCategoryTag = "[[Category:Foo]]"` (no leading colon) and
+  `contentpagetoolbar.js` renders a **Copy category tag** button
+  (`ca-wb-content-copycategory`, rank 35) beside **Copy internal mention**
+  (`[[:Category:Foo]]`). i18n
+  `embeddablecontent-contentpage-copycategory` / `-hint` (en/fr/eo).
 
 ## Consequences
 

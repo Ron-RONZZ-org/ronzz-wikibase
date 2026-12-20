@@ -45,7 +45,7 @@ tools/install-geogebra.sh --dest /var/www/ggb  # production static root
 
 ```php
 wfLoadExtension( 'GeoGebra' );
-$wgGeoGebraPlayerUrl = 'https://ggb.ronzz.org/player.html'; // '' disables embedding
+$wgGeoGebraPlayerUrl = 'https://ggb.librescience.org/player.html'; // '' disables embedding
 $wgFileExtensions[] = 'ggb';
 $wgTrustedMediaFormats[] = 'application/geogebra';
 

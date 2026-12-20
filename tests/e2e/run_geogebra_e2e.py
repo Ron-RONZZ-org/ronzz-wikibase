@@ -22,7 +22,7 @@ Usage::
         --base-url https://librescience.org \\
         --api-url https://librescience.org/api.php \\
         --user SeedBot --password-file seed/.seedbot.pass \\
-        [--player-url https://ggb.ronzz.org/player.html] [--keep]
+        [--player-url https://ggb.librescience.org/player.html] [--keep]
 
 Exit code 0 = all checks passed. Requires a user with upload + edit + delete
 rights (SeedBot / CIAdmin). When `--player-url` is omitted the player checks

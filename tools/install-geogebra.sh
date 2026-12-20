@@ -18,7 +18,7 @@
 # `dest` defaults to the repo's player directory
 # (extensions/GeoGebra/resources/player), so a local dev/CI run — and the
 # nginx static root in CI — serve the app next to player.html. On production
-# pass --dest /var/www/ggb (the ggb.ronzz.org webroot).
+# pass --dest /var/www/ggb (the ggb.librescience.org webroot).
 #
 # Usage:
 #   tools/install-geogebra.sh [--force] [--dest DIR]

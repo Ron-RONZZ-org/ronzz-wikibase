@@ -152,7 +152,7 @@ location ~ ^/images/(?<wb_rel_ggb>[0-9a-f]/[0-9a-f][0-9a-f]/[^/]+\.ggb)$ {
     error_page 418 = @media_gated;
     if (-f /var/www/wikibase-media-markers/images/$wb_rel_ggb) { return 418; }
     expires 14d; add_header Cache-Control "public, immutable";
-    add_header Access-Control-Allow-Origin "https://ggb.ronzz.org" always;
+    add_header Access-Control-Allow-Origin "https://ggb.librescience.org" always;
     add_header Cross-Origin-Resource-Policy "cross-origin" always;
 }
 

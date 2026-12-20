@@ -56,7 +56,7 @@ page may be larger, so the page commands must not ride the URL.
 ## Security
 
 The applet still runs in the cookie-less, cross-origin sandbox
-(`ggb.ronzz.org`) with the Layer-1 hardening (`disableJavaScript: true`,
+(`ggb.librescience.org`) with the Layer-1 hardening (`disableJavaScript: true`,
 `useBrowserForJS: true`). The endpoint is restricted to `GeoGebra:`,
 revision-pinned, CORS-limited to the player origin, noindex and cookie-free.
 Editing a `GeoGebra:` page uses the normal `edit`/`createpage` right, so

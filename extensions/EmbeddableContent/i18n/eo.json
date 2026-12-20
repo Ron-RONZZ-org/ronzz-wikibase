@@ -679,6 +679,8 @@
 	"embeddablecontent-file-copylink-hint": "Kopias la rektan URL-on de la dosiero — algluu ĝin en iun ajn retpaĝon aŭ dokumenton",
 	"embeddablecontent-contentpage-copymention": "Kopii la internan mencion",
 	"embeddablecontent-contentpage-copymention-hint": "Kopias ligilon al ĉi tiu paĝo — algluu ĝin sur iun ajn vikian paĝon por mencii la paĝon. Dekstraklaku por pliaj ebloj.",
+	"embeddablecontent-contentpage-copycategory": "Kopii la kategorian etikedon",
+	"embeddablecontent-contentpage-copycategory-hint": "Kopias [[Category:…]] — algluu ĝin sur vikian paĝon por aldoni tiun paĝon al ĉi tiu kategorio",
 	"embeddablecontent-contentpage-copycite-hint": "Kopias citaĵon de ĉi tiu paĝo — ĝia titolo, URL kaj dato de la lasta revizio",
 	"embeddablecontent-contentpage-copyembed-hint": "Kopias la ŝablonan enmetokodon al la tondujo",
 	"embeddablecontent-contentpage-llmcontext": "Kopii la LLM-kuntekston",

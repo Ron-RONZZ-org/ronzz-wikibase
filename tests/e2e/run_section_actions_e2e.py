@@ -23,7 +23,10 @@ known inputs and POST it back.
    (the `Help:` namespace), which the pre-change scope excluded;
 7. a page using `{{#statement-row:}}` stays parser-cacheable and follows a
    claim add/remove on its sitelinked item on the very next view (the
-   post-commit purge deletes the parser-cache entry explicitly).
+   post-commit purge deletes the parser-cache entry explicitly);
+8. a Category: page carries both the `wbReferenceSnippet`
+   (`[[:Category:Foo]]`) and the `wbCategoryTag` (`[[Category:Foo]]`, no
+   leading colon) the "Copy category tag" title-toolbar button copies.
 
 Self-cleaning: the scratch pages (and the item the page→item hook may have
 auto-created) are deleted on the way out.
@@ -429,6 +432,40 @@ def proper_name_inheritance_flow(op, api: str, base: str, keep: bool) -> None:
                     print(f"[warn] cleanup of {title} failed: {exc}")
 
 
+def category_tag_flow(op, api: str, base: str, keep: bool) -> None:
+    """Category: pages carry BOTH the internal mention (`[[:Category:Foo]]`)
+    and the "Copy category tag" snippet (`[[Category:Foo]]`, no leading
+    colon) on the page-level title toolbar."""
+    stamp = int(time.time())
+    title = f"Category:Category tag E2E {stamp}"
+    try:
+        create_page(op, api, title, "Scratch category.")
+        html = page_get(op, base, rendered_path(title))
+        if "ext.embeddableContent.contentpagetoolbar" not in html:
+            raise FlowError("the page-level toolbar was not queued on a Category: page")
+        mention = js_config_string(html, "wbReferenceSnippet")
+        expected_mention = f"[[:{title}]]"
+        if mention != expected_mention:
+            raise FlowError(
+                f"Category: page mention snippet is {mention!r}, expected {expected_mention!r}")
+        tag = js_config_string(html, "wbCategoryTag")
+        expected_tag = f"[[{title}]]"
+        if tag != expected_tag:
+            raise FlowError(
+                f"Category: page category tag is {tag!r}, expected {expected_tag!r} "
+                "(the category tag must not carry the leading colon)")
+        print("[ok] Category: page carries the mention and the no-colon category tag")
+    finally:
+        if keep:
+            print(f"[keep] leaving scratch page {title}")
+        else:
+            try:
+                delete_page(op, api, title)
+                print(f"[ok] cleanup: {title} deleted")
+            except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+                print(f"[warn] cleanup of {title} failed: {exc}")
+
+
 def section_action_flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     title = f"Section actions E2E {stamp}"
@@ -705,6 +742,7 @@ def main() -> int:
     section_action_flow(op, args.api_url, args.base_url, args.keep)
     scope_expansion_flow(op, args.api_url, args.base_url, args.keep)
     proper_name_inheritance_flow(op, args.api_url, args.base_url, args.keep)
+    category_tag_flow(op, args.api_url, args.base_url, args.keep)
     cited_heading_anchor_flow(op, args.api_url, args.base_url, args.keep)
     statement_row_cache_flow(op, args.api_url, args.base_url, args.keep)
     print("section-actions E2E: all checks passed")

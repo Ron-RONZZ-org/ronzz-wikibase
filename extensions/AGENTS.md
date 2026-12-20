@@ -12,7 +12,7 @@ standalone extensions — never forks of Wikibase.
 Plus **GeoGebra** (a standalone house extension, not vendored): interactive
 GeoGebra worksheets — upload a `.ggb` and embed it with
 `[[File:name.ggb|600px]]`. A `ggb` media handler emits a **sandboxed,
-cross-origin `<iframe>`** served from the cookie-less `ggb.ronzz.org` player
+cross-origin `<iframe>`** served from the cookie-less `ggb.librescience.org` player
 origin; the GeoGebra app is installed per environment by
 `tools/install-geogebra.sh` (non-commercial-licensed, never committed). See
 `GeoGebra/AGENTS.md` + `../docs/decisions/geogebra.md`.
@@ -1078,6 +1078,15 @@ by re-vendoring the matching MW release.
   (`wirePrintModule` treats `NS_TEMPLATE` as the content surface). E2E:
   `run_wiki_ux_e2e.mjs` (Template:Hidden proof) and the Hidden-proof CSS mask
   icon (`.wb-hidden-proof` in `MediaWiki:Common.css`).
+- **Category: page title toolbar (2026-12)**: `Hooks::wireMentionToolbar`
+  sets `wbCategoryTag` on `NS_CATEGORY` (`[[Category:Foo]]`, NO leading
+  colon — the mention keeps `[[:Category:Foo]]`) and
+  `resources/contentpagetoolbar.js` renders **Copy category tag**
+  (`ca-wb-content-copycategory`, rank 35 in `ext.embeddableContent.toolbar`)
+  next to **Copy internal mention**. i18n
+  `embeddablecontent-contentpage-copycategory` / `-hint` (en/fr/eo). E2E:
+  `run_section_actions_e2e.py` (`category_tag_flow`) and
+  `run_wiki_ux_e2e.mjs` (Category:Proper name).
 - **In-frame media credit (2026-12)**: `MediaCredit::frameCredit()` is the
   self-contained `author(s) (year) — licence` line the Animations extension
   injects into its frame (the item-derived caption credit is unchanged). It
@@ -2516,7 +2525,7 @@ by re-vendoring the matching MW release.
   (`GeoGebraHandler extends ImageHandler`) so `[[File:name.ggb|600px]]` embeds
   an applet. `GeoGebraOutput` (a `MediaTransformOutput`) emits a **sandboxed
   cross-origin `<iframe>`** pointing at `$wgGeoGebraPlayerUrl` — the
-  cookie-less `ggb.ronzz.org` player origin in production — carrying the file
+  cookie-less `ggb.librescience.org` player origin in production — carrying the file
   URL + size + app. Rendering is CLIENT-SIDE: the player loads the
   self-hosted GeoGebra app and the file. **Security**: origin isolation via
   the cross-origin iframe (`sandbox="allow-scripts allow-same-origin …"` is a

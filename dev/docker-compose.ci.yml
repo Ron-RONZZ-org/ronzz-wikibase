@@ -79,7 +79,7 @@ services:
         condition: service_healthy
 
   # GeoGebra player origin (dev/CI parity with the production cookie-less
-  # ggb.ronzz.org vhost). Serves the player page + the self-hosted GeoGebra
+  # ggb.librescience.org vhost). Serves the player page + the self-hosted GeoGebra
   # app installed by tools/install-geogebra.sh (run on the runner host before
   # the E2E). The wiki embeds it in a sandboxed iframe; the applet fetches the
   # .ggb cross-origin from the wiki (CORS enabled in the CI steps).

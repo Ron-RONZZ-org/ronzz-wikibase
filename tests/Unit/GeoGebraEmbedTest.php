@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class GeoGebraEmbedTest extends TestCase {
 
-	private const PLAYER = 'https://ggb.ronzz.org/player.html';
+	private const PLAYER = 'https://ggb.librescience.org/player.html';
 	private const FILE = 'https://librescience.org/images/a/ab/Parabola.ggb';
 
 	public function testPlayerSrcCarriesTheFileAndSizes(): void {

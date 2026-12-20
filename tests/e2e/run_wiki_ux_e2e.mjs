@@ -865,6 +865,34 @@ async function main() {
 			}, properNameTitle).catch(() => {});
 		}
 
+		// --- Category: page title toolbar: mention + category tag ---------
+		// A Category: page keeps the "Copy internal mention" link form
+		// (`[[:Category:Foo]]`) and adds "Copy category tag" (`[[Category:Foo]]`,
+		// no leading colon) so an editor can add a page to the category.
+		await page.goto(`${BASE_URL}/wiki/Category:Proper_name`,
+			{ waitUntil: 'domcontentloaded', timeout: 60000 });
+		await page.waitForSelector('#ca-wb-content-copycategory', { timeout: 15000 });
+		if (await page.locator('#firstHeading #ca-wb-content-copycategory').count() !== 1) {
+			failures.push('Category: page copy-category-tag button is not inline inside the title');
+		}
+		if (await page.locator('#firstHeading #ca-wb-content-copymention').count() !== 1) {
+			failures.push('Category: page copy-mention button is not inline inside the title');
+		}
+		await page.locator('#ca-wb-content-copycategory').click();
+		const copiedCategoryTag = await page.evaluate(() => navigator.clipboard.readText());
+		if (copiedCategoryTag !== '[[Category:Proper name]]') {
+			failures.push(`Category: page copy-category-tag copied ${JSON.stringify(copiedCategoryTag)}, expected [[Category:Proper name]]`);
+		} else {
+			console.log('[ok] Category: page copy-category-tag copies [[Category:Proper name]]');
+		}
+		await page.locator('#ca-wb-content-copymention').click();
+		const copiedCategoryMention = await page.evaluate(() => navigator.clipboard.readText());
+		if (copiedCategoryMention !== '[[:Category:Proper name]]') {
+			failures.push(`Category: page copy-mention copied ${JSON.stringify(copiedCategoryMention)}, expected [[:Category:Proper name]]`);
+		} else {
+			console.log('[ok] Category: page copy-mention keeps the leading colon');
+		}
+
 		// --- content-page images: no visible open links ------------------
 		// Content images open the fullscreen viewer; the File: page and raw
 		// media live in its right-click attribution card. Audio/video/PDF

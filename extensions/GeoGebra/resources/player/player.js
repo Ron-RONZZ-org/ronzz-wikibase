@@ -1,7 +1,7 @@
 /**
  * GeoGebra sandboxed player.
  *
- * Served from a cookie-less origin (e.g. https://ggb.ronzz.org/player.html),
+ * Served from a cookie-less origin (e.g. https://ggb.librescience.org/player.html),
  * embedded by the wiki in a sandboxed <iframe>. It loads the self-hosted
  * GeoGebra app (GeoGebra/deployggb.js + GeoGebra/HTML5/5.0/web3d/) and
  * builds the applet from one of:
