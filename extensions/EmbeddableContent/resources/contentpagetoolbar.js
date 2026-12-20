@@ -5,6 +5,9 @@
  *   - "Copy internal mention" — copies `[[Page name]]` so an editor can link
  *     to this page from anywhere on the wiki (the snippet is resolved by
  *     Hooks + Spec\MentionSnippet into wbReferenceSnippet);
+ *   - "Copy category tag" — Category: pages only (wbCategoryTag): copies
+ *     `[[Category:Foo]]` (NO leading colon) so an editor can add a page to
+ *     the category;
  *   - "Copy embed code" — Template: pages only (wbTemplateSnippet): copies
  *     the transclusion snippet `{{Template name}}`;
  *   - "Copy citation" — opens the shared citation popup
@@ -60,12 +63,16 @@
 	mw.loader.using( [ 'mediawiki.notification', 'mediawiki.util' ] ).then( function () {
 		var snippet = mw.config.get( 'wbReferenceSnippet' );
 		var capitalizedSnippet = mw.config.get( 'wbReferenceSnippetCapitalized' ) || snippet;
+		var categoryTag = mw.config.get( 'wbCategoryTag' );
 		var citePage = mw.config.get( 'wbCitePage' );
 		var templateSnippet = mw.config.get( 'wbTemplateSnippet' );
-		if ( ( !snippet && !citePage && !templateSnippet ) || $( '#firstHeading' ).length === 0 ) {
+		if ( ( !snippet && !categoryTag && !citePage && !templateSnippet )
+			|| $( '#firstHeading' ).length === 0
+		) {
 			return;
 		}
 		if ( $( '#ca-wb-content-copymention' ).length > 0
+			|| $( '#ca-wb-content-copycategory' ).length > 0
 			|| $( '#ca-wb-content-copycite' ).length > 0
 			|| $( '#ca-wb-template-copyembed' ).length > 0
 		) {
@@ -90,6 +97,17 @@
 				copy: copyText
 			} );
 			toolbar.add( $toolbar, $mention, toolbar.ORDER.mention );
+		}
+
+		if ( categoryTag ) {
+			var $category = $( '<button>' )
+				.attr( 'id', 'ca-wb-content-copycategory' )
+				.attr( 'type', 'button' )
+				.addClass( 'wb-embed-toolbar-btn' )
+				.attr( 'title', mw.msg( 'embeddablecontent-contentpage-copycategory-hint' ) )
+				.text( mw.msg( 'embeddablecontent-contentpage-copycategory' ) )
+				.on( 'click', function () { copyText( categoryTag ); } );
+			toolbar.add( $toolbar, $category, toolbar.ORDER.categoryTag );
 		}
 
 		if ( templateSnippet ) {

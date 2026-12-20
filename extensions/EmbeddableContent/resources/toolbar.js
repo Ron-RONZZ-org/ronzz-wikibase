@@ -14,6 +14,7 @@
  *   10  Update basic information / Edit content
  *   20  Copy internal citation
  *   30  Copy internal mention
+ *   35  Copy category tag   (Category: pages only)
  *   40  Copy embed code     (the flavour chooser 41, the language select 42
  *                            stay grouped right after the button)
  *   50  Copy citation
@@ -40,6 +41,7 @@
 		update: 10,
 		citeInternal: 20,
 		mention: 30,
+		categoryTag: 35,
 		embed: 40,
 		embedChooser: 41,
 		embedLang: 42,

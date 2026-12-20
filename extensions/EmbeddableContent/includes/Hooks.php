@@ -1784,6 +1784,9 @@ class Hooks {
 	 * (Animation:, GeoGebra:) whose extension owns the rest of the view.
 	 * A Category: title is linked with a leading colon (`[[:Category:Foo]]`)
 	 * so the mention links to the category instead of adding the page to it.
+	 * Category: pages additionally get `wbCategoryTag` (`[[Category:Foo]]`,
+	 * no leading colon) for the "Copy category tag" button that adds a page
+	 * to the category.
 	 */
 	private static function wireMentionToolbar(
 		OutputPage $out,
@@ -1793,6 +1796,7 @@ class Hooks {
 		if ( $title->getNamespace() === NS_CATEGORY ) {
 			$snippet = '[[:' . $prefixed . ']]';
 			$capitalized = $snippet;
+			$out->addJsConfigVars( 'wbCategoryTag', '[[' . $prefixed . ']]' );
 		} else {
 			$snippet = \EmbeddableContent\Spec\MentionSnippet::fromPrefixedTitle(
 				$prefixed,

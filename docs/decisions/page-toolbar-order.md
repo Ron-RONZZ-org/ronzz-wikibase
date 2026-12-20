@@ -30,6 +30,7 @@ One shared primitive, **`ext.embeddableContent.toolbar`**
 | 10 | Update basic information / Edit content |
 | 20 | Copy internal citation |
 | 30 | Copy internal mention |
+| 35 | Copy category tag (Category: pages only) |
 | 40 | Copy embed code (flavour chooser **41**, language select **42** stay grouped right after it) |
 | 50 | Copy citation |
 | 60 | Download (PDF / HTML / wikitext) |
