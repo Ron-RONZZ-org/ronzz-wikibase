@@ -47,13 +47,13 @@
     },
     "MediaWiki:Common.css": {
       "revid": 26220,
-      "sha256": "7541f820abc1bac2fc652f9768e54af7aba69ae60ee302efe10b49e80a7bb200",
-      "synced_at": "2026-12-20T16:59:50+00:00"
+      "sha256": "c7ae723b6b516a09350c4a37bb3850123d0bdd14c6be3f575dbcd445e0dc150b",
+      "synced_at": "2026-12-20T17:10:36+00:00"
     },
     "MediaWiki:Common.js": {
       "revid": 26221,
-      "sha256": "839fc097f5b7b6fe76d2dc53dcbab2b4e412df042cb5e8c5146997aa02637fec",
-      "synced_at": "2026-12-20T16:59:50+00:00"
+      "sha256": "6c91b3b487e51da7e218c2435d3f68b5269ffd03af0d69ad7518ce8ee0140cf5",
+      "synced_at": "2026-12-20T17:10:36+00:00"
     },
     "MediaWiki:Copyupload-allowed-domains": {
       "revid": 750,
@@ -511,6 +511,6 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     }
   },
-  "updated": "2026-12-20T16:59:50+00:00",
+  "updated": "2026-12-20T17:10:36+00:00",
   "version": 1
 }
