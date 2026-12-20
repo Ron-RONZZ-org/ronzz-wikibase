@@ -1,0 +1,21 @@
+<div class="interactive-svg" data-interactive-svg="File:{{{1|}}}"><span class="isvg-warning" role="note">Warning: this content requires JS.</span></div><noinclude>
+
+Embed an SVG figure whose numbered markers open an info bubble on hover, keyboard focus, or tap. [[MediaWiki:InteractiveSvg.js]] inlines the file (sanitised with DOMPurify) and wires the interaction.
+
+; Usage
+
+<pre><nowiki>{{Interactive SVG|Coventry-Cathedral-Ruins-Tie-Rods.svg}}</nowiki></pre>
+
+; Parameter
+
+; 1 : the SVG file name, without the <code>File:</code> prefix.
+
+; The SVG's part of the contract
+
+* the pointer target group carries <code>inkscape:label="hotspot-&lt;key&gt;"</code>;
+* the info card group carries <code>inkscape:label="bubble-&lt;key&gt;"</code> and a base <code>opacity:0</code>.
+
+; Note
+
+Without JavaScript only the line "Warning: this content requires JS." is shown at the bottom of the figure element.
+</noinclude>

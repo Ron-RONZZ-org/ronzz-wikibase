@@ -60,3 +60,37 @@
 		} );
 	}
 }() );
+/*
+ * Interactive SVG figures ({{Interactive SVG}}): load the InteractiveSvg
+ * module only on pages that carry a [data-interactive-svg] container.
+ * The module fetches the File: SVG, sanitises it with the bundled DOMPurify
+ * and inlines it so hover / focus / tap can open the info bubbles.
+ */
+( function () {
+	'use strict';
+	var requested = false;
+	function load() {
+		if ( requested || !document.querySelector( '[data-interactive-svg]' ) ) {
+			return;
+		}
+		requested = true;
+		var url = mw.util.getUrl( 'MediaWiki:InteractiveSvg.js', {
+			action: 'raw',
+			ctype: 'text/javascript'
+		} );
+		mw.loader.load( url );
+	}
+	function ready() {
+		if ( window.mw && mw.loader && mw.loader.using ) {
+			mw.loader.using( 'mediawiki.util' ).then( load );
+		}
+	}
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', ready );
+	} else {
+		ready();
+	}
+	if ( window.mw && mw.hook ) {
+		mw.hook( 'wikipage.content' ).add( ready );
+	}
+}() );
