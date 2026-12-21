@@ -464,7 +464,7 @@ final class SemanticEntityFlowService {
 				if ( $pieces !== '' && isset( $props['pieceCount'] ) && ctype_digit( $pieces ) ) {
 					$specs[$props['pieceCount']] = \DataValues\QuantityValue::newFromNumber( (int)$pieces );
 				}
-				foreach ( [ 'brickSystem' => 'brickSystem', 'image' => 'image', 'licenseInfo' => 'licenseInfo' ] as $field => $key ) {
+				foreach ( [ 'brickSystem' => 'brickSystem', 'intendedAge' => 'intendedAge', 'setNumber' => 'setNumber', 'image' => 'image', 'licenseInfo' => 'licenseInfo' ] as $field => $key ) {
 					$value = trim( (string)( $record[$field] ?? '' ) );
 					if ( $value !== '' && isset( $props[$key] ) ) {
 						$specs[$props[$key]] = new StringValue( $value );

@@ -54,6 +54,8 @@ final class SemanticEntityFieldMap {
 		'designer',
 		'pieces',
 		'brickSystem',
+		'intendedAge',
+		'setNumber',
 		'modelFile',
 		'designPackage',
 		'image',
@@ -111,7 +113,7 @@ final class SemanticEntityFieldMap {
 		'software' => [ 'label', 'description', 'labelLanguage', 'developer', 'license', 'programmingLanguage', 'operatingSystem', 'userInterface', 'hasUse', 'officialWebsite', 'sourceCodeRepository', 'documentationUrl', 'wikidataId', 'pageKind' ],
 		'collective' => [ 'label', 'description', 'labelLanguage', 'collectiveClass', 'parentOrganization', 'members', 'officialWebsite', 'wikidataId' ],
 		'fictional-character' => [ 'givenName', 'familyName', 'alias', 'description', 'labelLanguage', 'presentInWork' ],
-		'lego-set' => [ 'label', 'description', 'labelLanguage', 'designer', 'pieces', 'brickSystem', 'modelFile', 'designPackage', 'image', 'license', 'licenseInfo', 'year', 'sourceUrl' ],
+		'lego-set' => [ 'label', 'description', 'labelLanguage', 'designer', 'pieces', 'brickSystem', 'intendedAge', 'setNumber', 'modelFile', 'designPackage', 'image', 'license', 'licenseInfo', 'year', 'sourceUrl' ],
 		'other' => [ 'label', 'description', 'labelLanguage', 'instanceOf' ],
 	];
 

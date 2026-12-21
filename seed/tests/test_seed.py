@@ -163,6 +163,22 @@ class ManifestLoaderTest(unittest.TestCase):
         finally:
             path.unlink()
 
+    def test_lego_cover_properties_are_in_the_manifest_and_config(self):
+        rows = manifest_loader.load_properties(MANIFESTS / "properties.csv")
+        by_label = {r["labels"]["en"]: r for r in rows}
+        for label in ("intended age", "set number"):
+            self.assertIn(label, by_label, f"LEGO property {label!r} missing from properties.csv")
+            self.assertEqual(by_label[label]["datatype"], "string")
+            self.assertIn(label, config_builder.LEGO_PROPERTY_KINDS)
+        self.assertEqual(config_builder.LEGO_PROPERTY_KINDS["intended age"], "intendedAge")
+        self.assertEqual(config_builder.LEGO_PROPERTY_KINDS["set number"], "setNumber")
+        snippet = config_builder.build_config(
+            property_ids={"instance of": "P31", "intended age": "P99", "set number": "P100"},
+            class_ids={}, lexer_ids={}, fallback_languages=["fr", "en", "eo"],
+        )
+        self.assertIn("'intendedAge' => 'P99'", snippet)
+        self.assertIn("'setNumber' => 'P100'", snippet)
+
     def test_formatter_url_on_non_external_id_rejected(self, tmp_path=None):
         path = Path(__file__).parent / "bad_fmt_props.csv"
         path.write_text(
