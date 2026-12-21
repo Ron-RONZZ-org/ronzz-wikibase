@@ -440,6 +440,24 @@ $wgFileExtensions[] = 'epub';
 $wgFileExtensions[] = 'djvu';
 $wgFileExtensions[] = 'txt';
 
+// ---- LEGO / LDraw packages: .zip, .mpd, .ldr uploads (2026-12-21) ----
+// brickcad exports a build package as a ZIP plus the LDraw model (.mpd/.ldr).
+// MW 1.46 MimeAnalyzer magic-maps every PK zip to application/epub+zip (so a
+// .zip upload fails the extension/MIME match), and .mpd/.ldr are text/plain
+// with no MimeMap entry. Allow the extensions and normalize both by extension.
+// Mirrors production LocalSettings.php.
+$wgFileExtensions[] = 'zip';
+$wgFileExtensions[] = 'mpd';
+$wgFileExtensions[] = 'ldr';
+$wgHooks['MimeMagicInit'][] = static function ( $mimeMagic ) {
+	$mimeMagic->addExtraTypes( "text/plain mpd ldr\n" );
+};
+$wgHooks['MimeMagicImproveFromExtension'][] = static function ( $mimeMagic, $ext, &$mime ) {
+	if ( strtolower( (string)$ext ) === 'zip' && $mime === 'application/epub+zip' ) {
+		$mime = 'application/zip';
+	}
+};
+
 // ---- Audio/video parity with production (TimedMediaHandler) ----
 // Production's TimedMediaHandler auto-registers ogg/ogv/oga/flac/opus/wav/
 // webm/mp3/midi/mid/mpg/mpeg and adds mp4/m4a. The dev/CI stack does not load
