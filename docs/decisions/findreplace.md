@@ -30,6 +30,9 @@ as its search engine.
   for the case-sensitive exact/regex path. Ignore-case needs both sides
   lowered (the Text table stores `old_text` as a blob), which that method does
   not do, so that path uses the same query shape with explicit `LOWER(...)`.
+  MediaWiki 1.46 removed `Database::escapeLike()`; the literal path escapes
+  `!`, `%`, `_` itself and declares `ESCAPE '!'` (mirroring EntityTermSearch /
+  ApiFileSearch), while regex terms are quoted without LIKE escaping.
 - **Engine.** `Matcher` is pure: occurrence discovery (literal, regex,
   `similar_text` fuzzy windows), case-variant classification and
   case-aware replacement. Unit-tested without MediaWiki.
@@ -61,6 +64,9 @@ as its search engine.
 
 - `tests/Unit/FindReplace/MatcherTest.php` — exact/regex/ignore-case/fuzzy
   discovery, auto-capitalisation and the partial-case null.
+- `tests/Unit/FindReplace/PageFinderTest.php` — the ignore-case query builds
+  the explicit `ESCAPE '!'` pattern (with stubbed RDBMS/config contracts, so
+  a removed `Database` method would fatal the test as it did in production).
 - `php -l` + `node --check` for the shipped files; the full suite runs in CI.
 
 ## Bot passwords and grants (2026-12)

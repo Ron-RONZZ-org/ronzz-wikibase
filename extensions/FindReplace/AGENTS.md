@@ -11,11 +11,15 @@
 - **Engine**: `src/Matcher.php` is pure (no MediaWiki) — literal/regex
   occurrence discovery, `similar_text` fuzzy windows above the slider score,
   case-variant classification and `replacementFor()` (null = partial case,
-  handled manually). Unit tests live in `tests/Unit/FindReplace/`.
+  handled manually). Unit tests live in `tests/Unit/FindReplace/`;
+  `PageFinderTest.php` uses RDBMS stubs to guard the ignore-case query's
+  explicit LIKE escaping.
 - **Search**: `src/PageFinder.php` reuses the vendored ReplaceText
   `Search::doSearchQuery` for the case-sensitive exact/regex path; the
-  ignore-case path lowers both sides (the Text table is a blob). Do not edit
-  `extensions/ReplaceText` — it is vendored (see its `VENDORED.md`).
+  ignore-case path lowers both sides (the Text table is a blob) and escapes
+  the literal term with `!` (`ESCAPE '!'`, the EntityTermSearch /
+  ApiFileSearch convention) — MediaWiki 1.46 has no `Database::escapeLike()`.
+  Do not edit `extensions/ReplaceText` — it is vendored (see its `VENDORED.md`).
 - **Apply**: single page is synchronous under the editor's `edit` right;
   multi-page enqueues one `findReplace` `Job` per page (re-finds the selected
   indices on the current revision, replaces only unchanged matches).
