@@ -37,7 +37,9 @@ retire the template + gadget:
    current behaviour (natural SVG size capped at the content column); a width
    above `$wgInteractiveSvgMaxWidth` (4000) renders an error notice.
 2. **Server-rendered markup**: a `.interactive-svg.isvg-align-<align>`
-   container carrying `data-interactive-svg="File:Name.svg"` and (when given)
+   container carrying `data-interactive-svg="File:Name.svg"`, `data-isvg-src`
+   (the raw SVG URL, versioned via `MediaUrl::version` when EmbeddableContent
+   is present so the module fetches the current revision) and (when given)
    `data-isvg-width` + `style="width: Npx;"`; the `.isvg-warning` no-JS note;
    a `.isvg-caption` row with the parsed caption, **Open full size** (raw SVG
    URL, versioned via `MediaUrl::version` when EmbeddableContent is present,

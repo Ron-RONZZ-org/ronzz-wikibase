@@ -117,6 +117,8 @@ final class InteractiveSvgEmbed {
 	 * @param int|null $width width in pixels, null = natural size (capped by CSS)
 	 * @param string $align one of self::ALIGNS
 	 * @param string $warningText the no-JS warning note (escaped here)
+	 * @param string $svgUrl the raw SVG URL the module fetches (versioned via
+	 *  MediaUrl::version when available, so a re-upload bypasses stale caches)
 	 */
 	public static function buildHtml(
 		string $fileTitle,
@@ -125,13 +127,17 @@ final class InteractiveSvgEmbed {
 		string $captionHtml,
 		string $actionsHtml,
 		string $creditHtml,
-		string $warningText
+		string $warningText,
+		string $svgUrl = ''
 	): string {
 		if ( !in_array( $align, self::ALIGNS, true ) ) {
 			$align = self::DEFAULT_ALIGN;
 		}
 		$html = '<div class="interactive-svg isvg-align-' . $align . '"'
 			. ' data-interactive-svg="' . self::esc( $fileTitle ) . '"';
+		if ( $svgUrl !== '' ) {
+			$html .= ' data-isvg-src="' . self::esc( $svgUrl ) . '"';
+		}
 		if ( $width !== null ) {
 			$html .= ' data-isvg-width="' . $width . '" style="width: ' . $width . 'px;"';
 		}

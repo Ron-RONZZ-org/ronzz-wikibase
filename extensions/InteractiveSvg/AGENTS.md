@@ -21,8 +21,10 @@ gadget (deleted at cut-over).
   dependency (`ParserOutput::addImage`), parses the caption with
   `recursiveTagParse`, and renders:
   - the container `.interactive-svg.isvg-align-<align>` with
-    `data-interactive-svg="File:Name.svg"` (and `data-isvg-width` +
-    `style="width: Npx;"` when a width is given);
+    `data-interactive-svg="File:Name.svg"` and `data-isvg-src` (the raw SVG
+    URL, versioned with `?_=<timestamp>` via `MediaUrl::version` when
+    EmbeddableContent is present), plus `data-isvg-width` +
+    `style="width: Npx;"` when a width is given;
   - the `.isvg-warning` no-JS note (hidden once the module mounts);
   - the `.isvg-caption` row: caption text, **Open full size** (raw SVG URL,
     new tab, `rel="nofollow noopener noreferrer"`) + **File page**, and the
@@ -30,7 +32,10 @@ gadget (deleted at cut-over).
     (guarded by `class_exists`, as Animations does for its credit).
 - The `ext.interactiveSvg` ResourceLoader module loads `resources/purify.min.js`
   (DOMPurify 3.5.1, Apache-2.0/MPL-2.0) then `resources/interactiveSvg.js`:
-  it fetches the SVG via `Special:Redirect/file/…`, sanitises it (SVG + SVG
+  it fetches the SVG from `data-isvg-src` (falling back to the versioned caption
+  link, then `Special:Redirect/file/…` for old containers) — never the
+  unversioned `/images/…` URL, which is `immutable` for two weeks and stays
+  stale after a re-upload — sanitises it (SVG + SVG
   filters profile; forbids script/foreignObject/iframe/embed/object), checks
   styles/links, stops svg-mcp `tour` motion tracks, and wires the
   `inkscape:label="hotspot-<key>"` / `"bubble-<key>"` groups.
