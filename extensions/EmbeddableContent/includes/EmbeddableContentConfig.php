@@ -370,6 +370,26 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * LEGO set class ids (`legoSet`). Empty on an instance seeded before the
+	 * LEGO set class existed.
+	 *
+	 * @return array<string,string>
+	 */
+	public function legoClasses(): array {
+		return $this->optionalStringMap( 'legoClasses' );
+	}
+
+	/**
+	 * LEGO set property ids (`designer`, `pieceCount`, `brickSystem`,
+	 * `modelFile`, `designPackage`, plus the shared access/licence keys).
+	 *
+	 * @return array<string,string>
+	 */
+	public function legoPropertyIds(): array {
+		return $this->optionalStringMap( 'legoProperties' );
+	}
+
+	/**
 	 * Issue #7: source/work class ids (Special:AddSource class picker).
 	 *
 	 * @return array<string,string> canonical key => item id

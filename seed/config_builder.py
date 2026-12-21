@@ -382,6 +382,33 @@ ACCESS_FILE_CLASS_KINDS = {
     "access file": "accessFile",
 }
 
+# LEGO sets: the class of a Lego: page's item (the entity carries the
+# designer/licence/facts and is sitelinked to the page; the model file and
+# the design package link to their File: items).
+LEGO_CLASS_KINDS = {
+    "LEGO set": "legoSet",
+}
+
+# LEGO set properties (Special:AddLego / the lego-publish flow).
+LEGO_PROPERTY_KINDS = {
+    "designer": "designer",
+    "number of pieces": "pieceCount",
+    "brick system": "brickSystem",
+    "model file": "modelFile",
+    "design package": "designPackage",
+    # Access/licence facts reuse the shared source properties (the source
+    # access-file model): one property, many entity kinds.
+    "license": "license",
+    "additional license information": "licenseInfo",
+    "image": "image",
+    "has access file": "hasAccessFile",
+    "access URL": "accessUrl",
+    "file": "file",
+    "access status": "accessStatus",
+    "archived text": "archivedText",
+    "language": "language",
+}
+
 IMAGE_PROPERTY_KINDS = {
     "image": "image",
     "license": "license",
@@ -530,6 +557,16 @@ def build_config(
         if label in class_ids:
             geogebra_classes[kind] = class_ids[label]
 
+    lego_classes: dict[str, str] = {}
+    for label, kind in LEGO_CLASS_KINDS.items():
+        if label in class_ids:
+            lego_classes[kind] = class_ids[label]
+
+    lego_props: dict[str, str] = {}
+    for label, kind in LEGO_PROPERTY_KINDS.items():
+        if label in property_ids:
+            lego_props[kind] = property_ids[label]
+
     media_classes: dict[str, str] = dict(animation_classes)
     if "geogebraWorksheet" in geogebra_classes:
         media_classes["geogebra"] = geogebra_classes["geogebraWorksheet"]
@@ -674,6 +711,8 @@ def build_config(
         "animationClasses": animation_classes,
         "geogebraClasses": geogebra_classes,
         "mediaClasses": media_classes,
+        "legoClasses": lego_classes,
+        "legoProperties": lego_props,
         "accessFileClasses": access_file_classes,
         "fictionalCharacterClasses": fictional_character_classes,
         "fictionalCharacterProperties": fictional_character_props,
