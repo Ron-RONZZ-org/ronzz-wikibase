@@ -290,6 +290,17 @@ class SyncMediaTest(unittest.TestCase):
             self.assertTrue(index["File:Secret.pdf"]["restricted"])
             self.assertFalse(index["File:Secret.pdf"]["mirrored"])
 
+    def test_unchanged_file_stays_marked_mirrored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = {"media": {}}
+            api = self.MediaApi({"Secret.pdf"})
+            wmm.sync_media(api, root, state)
+            summary = wmm.sync_media(api, root, state)
+            self.assertEqual([], summary["mirrored"])
+            index = json.loads((root / "media" / "index.json").read_text())
+            self.assertTrue(index["File:Ok.png"]["mirrored"])
+
 
 if __name__ == "__main__":
     unittest.main()

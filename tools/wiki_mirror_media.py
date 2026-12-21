@@ -167,6 +167,7 @@ def sync_media(
     files = api.all_files()
     licences = collect_licences(api, files)
     mirrored: list[str] = []
+    present: set[str] = set()
     skipped: list[str] = []
     restricted: list[str] = []
     total_bytes = 0
@@ -185,9 +186,13 @@ def sync_media(
         dest = root / path
         previous = known.get(title, {})
         if not full and previous.get("sha1") == sha1 and dest.is_file():
+            # Unchanged from the previous run: not downloaded again, but the
+            # file is in the mirror and the index must say so.
+            present.add(title)
             continue
         if dry_run:
             mirrored.append(title)
+            present.add(title)
             total_bytes += entry.get("size", 0)
             continue
         if not entry.get("url"):
@@ -205,6 +210,7 @@ def sync_media(
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(payload)
+        present.add(title)
         mirrored.append(title)
         total_bytes += len(payload)
         state.setdefault("media", {})[title] = {
@@ -216,9 +222,8 @@ def sync_media(
         }
 
     index = build_media_index(files, licences)
-    mirrored_set = set(mirrored)
     for title, entry in index.items():
-        entry["mirrored"] = title in mirrored_set
+        entry["mirrored"] = title in present
     for title in restricted:
         index.setdefault(title, {})["restricted"] = True
     if not dry_run:
