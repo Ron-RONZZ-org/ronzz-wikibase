@@ -373,7 +373,7 @@
     "Template:Lego": {
       "revid": 26435,
       "sha256": "50439979079116a3fce12bbe937ad5150ba694f270e23f17ac5a1e684ff7b054",
-      "synced_at": "2026-12-21T15:08:38+00:00"
+      "synced_at": "2026-12-21T16:10:13+00:00"
     },
     "Template:MagazineArticle": {
       "revid": 18241,
@@ -514,13 +514,8 @@
       "revid": 18234,
       "sha256": "a2db2ce99e819e3571df256c198e1956a431183e82751a4f8dc67a293ce9ff77",
       "synced_at": "2026-11-21T11:08:01+00:00"
-    },
-    "Template:Lego": {
-      "revid": 26435,
-      "sha256": "9ff0dd754e56f1390666a0dc59a44fa3aaabe4a550529891fe09a1eb0461ef52",
-      "synced_at": "2026-12-21T14:20:00+00:00"
     }
   },
-  "updated": "2026-12-21T15:08:38+00:00",
+  "updated": "2026-12-21T16:10:13+00:00",
   "version": 1
 }
