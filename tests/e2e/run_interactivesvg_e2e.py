@@ -217,6 +217,16 @@ def parse_text(op, api: str, text: str) -> str:
     return r["parse"]["text"]["*"]
 
 
+def parse_config(op, api: str, text: str) -> dict:
+    r = api_call(op, api, {
+        "action": "parse", "text": text, "contentmodel": "wikitext",
+        "prop": "jsconfigvars", "format": "json",
+    }, post=True)
+    if "error" in r:
+        raise FlowError(f"parse jsconfigvars failed: {r['error']!r}")
+    return r["parse"].get("jsconfigvars", {})
+
+
 def assert_embed(body: str, file_name: str) -> None:
     if 'class="interactive-svg isvg-align-left"' not in body:
         raise FlowError(f"left-aligned embed missing: {body[:600]!r}")
@@ -328,7 +338,14 @@ def flow(op, api: str, base: str, keep: bool) -> None:
             raise FlowError("the page does not load the ext.interactiveSvg module")
         if "ext.interactiveSvg.styles" not in body:
             raise FlowError("the page does not load the ext.interactiveSvg.styles module")
-        print("[ok] ResourceLoader modules queued")
+        config = parse_config(op, api, f"{{{{#interactive-svg:{file_name}}}}}")
+        if "wgInteractiveSvgAllowlist" not in config or "wgInteractiveSvgPathRestrictions" not in config:
+            raise FlowError(f"InteractiveSvg URL policy config is not exported: {sorted(config)}")
+        if not isinstance(config["wgInteractiveSvgAllowlist"], list) or not isinstance(
+            config["wgInteractiveSvgPathRestrictions"], list
+        ):
+            raise FlowError(f"InteractiveSvg URL policy config should be lists: {config!r}")
+        print("[ok] ResourceLoader modules + URL policy config queued")
 
         assert_errors(op, api, file_name, stamp)
     finally:

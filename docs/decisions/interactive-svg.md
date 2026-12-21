@@ -88,3 +88,20 @@ retire the template + gadget:
 - **Add it to EmbeddableContent** — that extension already owns classic-page
   media UX, but a small standalone extension keeps the feature and its tests
   self-contained and follows the Animations/GeoGebra house pattern.
+
+## Amendment — same-origin File: references (2026-12-21)
+
+`safeUri(uri)` is now the single content-URI policy shared by `checkLinks`
+(`href`/`xlink:href`/`src` on non-navigation elements) and `checkStyles`
+(`url()`). It allows fragments, embedded raster data URIs, same-origin HTTP(S)
+URLs (any path by default) and origins/prefixes in
+`$wgInteractiveSvgAllowlist`. `$wgInteractiveSvgPathRestrictions` is an
+optional path-prefix restriction (empty by default: LibreScience content is
+trusted). `<image href="/wiki/Special:Redirect/file/Name.svg">` (or `/images/…`)
+therefore renders another uploaded File: SVG inside the figure, and a bubble
+nested in its hotspot stays open while the pointer is over the popup (the
+extension's active key is cleared on hotspot `mouseleave`; nesting keeps the
+pointer inside the hotspot subtree). Navigation `<a href>` keeps its separate
+http(s) exception; `data:image/svg+xml` stays rejected. The svg-mcp companion
+tools emit this contract automatically (`add_hotspot`, `add_bubble`,
+`add_popup_tour`, `add_svg_embed`).
