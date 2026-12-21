@@ -1270,15 +1270,19 @@ async function main() {
 		// --- Selection interlinking: toolbar + #wb-sel= arrival highlight --
 		// Select text in a classic page paragraph: two icon buttons appear
 		// (link / share). The link copies a bare [[Page#wb-sel=…]] and that
-		// fragment scrolls+highlights the text on arrival.
+		// fragment scrolls+highlights the text on arrival. The second
+		// paragraph contains inline `$…$` math: the selection payload and the
+		// arrival index must both ignore the hidden KaTeX MathML clone (and
+		// MathJax's assistive MathML) so visible glyph text matches.
 		const selectionTitle = `Selection UX ${Date.now()}`;
 		const selectionSentence = 'The quick brown fox jumps over the lazy dog and keeps on running far away.';
+		const selectionMathSentence = 'Inline math $x^2 + y^2 = z^2$ stays inside the linked selection.';
 		await page.evaluate(async ([title, text]) => {
 			await new Promise((r) => mw.loader.using('mediawiki.api', r));
 			await new mw.Api().postWithToken('csrf', {
 				action: 'edit', title, text, createonly: true,
 			});
-		}, [selectionTitle, selectionSentence]);
+		}, [selectionTitle, selectionSentence + '\n\n' + selectionMathSentence]);
 		try {
 			await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(selectionTitle.replace(/ /g, '_'))}`,
 				{ waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -1318,6 +1322,45 @@ async function main() {
 					} else {
 						console.log('[ok] a #wb-sel= link scrolls to and highlights the selected text');
 					}
+				}
+			}
+
+			// Selection spanning inline `$…$` math: encoded text must match the
+			// arrival index and highlight the math paragraph, not the plain one.
+			await page.waitForSelector('#mw-content-text p:nth-of-type(2) .katex-html', { timeout: 15000 });
+			await page.evaluate(() => {
+				const paragraph = document.querySelector('#mw-content-text p:nth-of-type(2)');
+				const range = document.createRange();
+				range.selectNodeContents(paragraph);
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			});
+			await page.waitForSelector('.wb-selection-toolbar', { timeout: 8000 });
+			await page.locator('.wb-selection-toolbar .wb-selection-btn').first().click();
+			await page.waitForFunction(
+				(previous) => navigator.clipboard.readText().then((text) => text && text !== previous),
+				copiedLink,
+				{ timeout: 8000 }
+			).catch(() => {});
+			const copiedMathLink = await page.evaluate(() => navigator.clipboard.readText());
+			const mathMatch = copiedMathLink.match(/^\[\[(.+?)#(wb-sel=.+)\]\]$/);
+			if (!mathMatch || copiedMathLink === copiedLink) {
+				failures.push(`math selection link copied ${JSON.stringify(copiedMathLink)}, expected a new [[Page#wb-sel=…]]`);
+			} else {
+				await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(mathMatch[1])}#${mathMatch[2]}`,
+					{ waitUntil: 'domcontentloaded', timeout: 60000 });
+				const mathHighlighted = await page.waitForFunction(
+					() => [ ...document.querySelectorAll('.wb-sel-highlight') ].some((mark) => {
+						const paragraph = mark.closest('p');
+						return paragraph && paragraph.querySelector('.katex');
+					}),
+					{ timeout: 8000 }
+				).then(() => true).catch(() => false);
+				if (!mathHighlighted) {
+					failures.push('arriving on a #wb-sel= link with inline math did not highlight the math paragraph');
+				} else {
+					console.log('[ok] a #wb-sel= link with inline math highlights the visible math text');
 				}
 			}
 		} finally {
