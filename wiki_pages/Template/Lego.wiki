@@ -19,4 +19,4 @@
 | Manual || {{#source-access:}} · [[Lego:{{PAGENAME}}/manual|open the build manual]]
 |}
 <includeonly>[[Category:LEGO sets]]</includeonly>
-<noinclude>This template reads its data from the LEGO-set item sitelinked to the page. The image cell shows the item's <code>image</code> statement via {{#item-image:}}; rows with no data are hidden ({{#statement-row:}}). The Manual row lists the access entries (HTML build manual + PDF booklet) via {{#source-access:}}.</noinclude>
+<noinclude>This template reads its data from the LEGO-set item sitelinked to the page. The image cell shows the item's \`image\` statement via {{#item-image:}}; rows with no data are hidden ({{#statement-row:}}). The Manual row lists the access entries (HTML build manual + PDF booklet) via {{#source-access:}}.</noinclude>
