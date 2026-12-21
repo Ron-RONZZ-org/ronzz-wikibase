@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import wiki_content_mirror as wm  # noqa: E402
+import wiki_pages_lib as wpl  # noqa: E402
 
 
 class MirrorPathTest(unittest.TestCase):
@@ -82,6 +83,47 @@ class PathMapTest(unittest.TestCase):
             wm.build_path_map(entries),
             wm.build_path_map(list(reversed(entries))),
         )
+
+
+class FetchPagesTest(unittest.TestCase):
+
+    class FakeApi(wpl.WikiApi):
+        def __init__(self, pages):
+            self.pages = pages
+
+        def _open(self, params, post=False):
+            return {"query": {"pages": self.pages}}
+
+    @staticmethod
+    def _page(title: str, content: str | None) -> dict:
+        if content is None:
+            return {"title": title, "missing": True}
+        return {
+            "title": title,
+            "revisions": [{
+                "revid": 7,
+                "timestamp": "2026-12-21T00:00:00Z",
+                "slots": {"main": {"content": content}},
+            }],
+        }
+
+    def test_titles_differing_only_in_case_keep_their_own_content(self):
+        upper = "Category:Normalisation Function"
+        lower = "Category:Normalisation function"
+        api = self.FakeApi([self._page(upper, "UPPER"), self._page(lower, "lower")])
+        out = api.fetch_pages([upper, lower])
+        self.assertEqual("UPPER", out[upper]["content"])
+        self.assertEqual("lower", out[lower]["content"])
+
+    def test_first_letter_normalisation_falls_back_to_case_fold(self):
+        api = self.FakeApi([self._page("Category:Norm", "text")])
+        out = api.fetch_pages(["category:Norm"])
+        self.assertEqual("text", out["category:Norm"]["content"])
+
+    def test_underscores_map_to_spaces(self):
+        api = self.FakeApi([self._page("Main:The book", "text")])
+        out = api.fetch_pages(["Main:The_book"])
+        self.assertEqual("text", out["Main:The_book"]["content"])
 
 
 class ChangedTitlesTest(unittest.TestCase):

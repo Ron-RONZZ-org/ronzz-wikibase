@@ -137,13 +137,16 @@ class WikiApi:
         """title -> {revid, timestamp, content} or None when missing.
 
         MediaWiki normalizes the first letter of a title (and underscores to
-        spaces), so the response keys are mapped back to the requested title
-        case-insensitively.
+        spaces), so a response title is first matched exactly (underscores →
+        spaces) and only then case-insensitively. Titles that differ only in
+        case are distinct pages: folding them together would overwrite one
+        with the other and leave the other None.
         """
-        def key(title: str) -> str:
-            return title.replace("_", " ").lower()
+        def spaced(title: str) -> str:
+            return title.replace("_", " ")
 
-        requested = {key(title): title for title in titles}
+        requested_exact = {spaced(title): title for title in titles}
+        requested_folded = {spaced(title).lower(): title for title in titles}
         out: dict[str, dict | None] = {title: None for title in titles}
         for start in range(0, len(titles), 50):
             chunk = titles[start:start + 50]
@@ -160,7 +163,9 @@ class WikiApi:
             )
             for page in data.get("query", {}).get("pages", []):
                 title = page.get("title", "")
-                target = requested.get(key(title), title)
+                target = requested_exact.get(spaced(title))
+                if target is None:
+                    target = requested_folded.get(spaced(title).lower(), title)
                 if page.get("missing") or page.get("invalid"):
                     out[target] = None
                     continue
