@@ -291,11 +291,7 @@ class Hooks {
 		// A new media-namespace page (Animation:, GeoGebra:, …) gets its
 		// semantic item automatically; the facts are filled from the page
 		// banner / Special:UpdateMediaInfo.
-		\EmbeddableContent\Flow\MediaItemCreator::handle(
-			$wikiPage,
-			$user,
-			$flags
-		);
+		\EmbeddableContent\PageEntity\PageEntityLifecycle::onPageSaveComplete( $wikiPage, $user, $flags );
 		// Keep the classic page title in sync with a DIRECT label edit on the
 		// Item: page / via the API (the Update* forms rename themselves and
 		// suppress this handler).
@@ -505,7 +501,7 @@ class Hooks {
 		if ( $oldTitle === null || $newTitle === null ) {
 			return;
 		}
-		\EmbeddableContent\Flow\MediaPageMover::handle(
+		\EmbeddableContent\PageEntity\PageEntityLifecycle::onPageMoveComplete(
 			$oldTitle,
 			$newTitle,
 			$user,
@@ -2029,7 +2025,7 @@ class Hooks {
 		if ( $namespace === null || !$namespace->prependsRawComment() ) {
 			return;
 		}
-		if ( !\EmbeddableContent\Spec\AnimationContent::looksLikeHtml( $text ) ) {
+		if ( !stripos( substr( $text, 0, 16384 ), '<html' ) !== false ) {
 			return;
 		}
 		$text = \EmbeddableContent\Media\MediaCredit::prependComment(
@@ -2039,9 +2035,9 @@ class Hooks {
 		// "Download source" (download=1) centres the document on screen; the
 		// plain action=raw source (agents, diffs) stays uncentred.
 		if ( $request->getBool( 'download' )
-			&& class_exists( \MediaWiki\Extension\Animations\AnimationDocument::class )
+			&& class_exists( \MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentMetadata::class )
 		) {
-			$text = \MediaWiki\Extension\Animations\AnimationDocument::withCenteringStyle( $text );
+			$text = \MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentMetadata::withCenteringStyle( $text );
 		}
 	}
 
@@ -2502,6 +2498,16 @@ class Hooks {
 				$args
 			);
 		} );
+	}
+
+	/** RawHtmlSandboxRendererDocumentInfo hook: generic credit/metadata from the entity descriptor. */
+	public static function onRawHtmlSandboxRendererDocumentInfo( $documentTitle, $infoTitle, &$result ): void {
+		if ( $documentTitle instanceof \MediaWiki\Title\Title
+			&& $infoTitle instanceof \MediaWiki\Title\Title
+			&& is_array( $result )
+		) {
+			\EmbeddableContent\PageEntity\EntityCredit::fillDocumentInfo( $documentTitle, $infoTitle, $result );
+		}
 	}
 
 	/**

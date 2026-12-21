@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use MediaWiki\Extension\Animations\AnimationCsp;
+use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentCsp;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pure-PHP tests for the animation frame's Content-Security-Policy.
  *
- * @covers \MediaWiki\Extension\Animations\AnimationCsp
+ * @covers \MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentCsp
  * @license GPL-2.0-or-later
  */
 final class AnimationCspTest extends TestCase {
@@ -21,7 +21,7 @@ final class AnimationCspTest extends TestCase {
 		array $ancestors = [],
 		array $images = []
 	): string {
-		return AnimationCsp::build( $script, $style, $ancestors, $images );
+		return DocumentCsp::build( $script, $style, $ancestors, $images );
 	}
 
 	public function testClosedDirectivesArePresent(): void {
@@ -107,11 +107,11 @@ final class AnimationCspTest extends TestCase {
 	 * @dataProvider originProvider
 	 */
 	public function testSanitizeOrigin( string $origin, ?string $expected ): void {
-		$this->assertSame( $expected, AnimationCsp::sanitizeOrigin( $origin ) );
+		$this->assertSame( $expected, DocumentCsp::sanitizeOrigin( $origin ) );
 	}
 
 	public function testForConfigValuesUsesTheWikiOriginAndAllowlists(): void {
-		$csp = AnimationCsp::forConfigValues(
+		$csp = DocumentCsp::forConfigValues(
 			'https://librescience.org',
 			[ 'https://cdn.jsdelivr.net' ],
 			[ 'https://cdn.jsdelivr.net' ]
@@ -124,14 +124,14 @@ final class AnimationCspTest extends TestCase {
 	}
 
 	public function testForConfigValuesAlwaysAllowsWikiOriginImages(): void {
-		$csp = AnimationCsp::forConfigValues( 'https://librescience.org', [], [] );
+		$csp = DocumentCsp::forConfigValues( 'https://librescience.org', [], [] );
 
 		// A File: image served by the wiki is reachable from the opaque-origin frame.
 		$this->assertStringContainsString( 'img-src data: https://librescience.org', $csp );
 	}
 
 	public function testExtraImageOriginsJoinTheImageDirectiveOnly(): void {
-		$csp = AnimationCsp::forConfigValues(
+		$csp = DocumentCsp::forConfigValues(
 			'https://librescience.org',
 			[],
 			[],

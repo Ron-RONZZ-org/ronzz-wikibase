@@ -4,6 +4,8 @@ declare( strict_types = 1 );
 
 namespace EmbeddableContent\Flow;
 
+use MediaWiki\Extension\Animations\Flow\AnimationFieldMap;
+
 /**
  * The canonical machine-readable field contract of the entity-mode Add* flows.
  *
@@ -63,6 +65,15 @@ final class FieldContract {
 						static fn ( string $kind ): array => AnimationFieldMap::requiredOnCreate()
 					),
 					'clearableFields' => AnimationFieldMap::CLEARABLE_FIELDS,
+				],
+				// A Lego: set page + its LEGO-set item + HTML manual + access files.
+				'lego' => [
+					'kinds' => self::entries(
+						[ 'lego-set' ],
+						static fn ( string $kind ): array => \MediaWiki\Extension\Lego\LegoFieldMap::ALL_FIELDS,
+						static fn ( string $kind ): array => \MediaWiki\Extension\Lego\LegoFieldMap::requiredOnCreate()
+					),
+					'clearableFields' => \MediaWiki\Extension\Lego\LegoFieldMap::CLEARABLE_FIELDS,
 				],
 			],
 		];

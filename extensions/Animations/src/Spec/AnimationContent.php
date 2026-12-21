@@ -2,7 +2,7 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Spec;
+namespace MediaWiki\Extension\Animations\Spec;
 
 /**
  * Normalization of an Animation: page's content.

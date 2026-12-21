@@ -553,4 +553,62 @@ final class Hooks {
 		);
 	}
 
+
+	/** Register the GeoGebra entity kind for the generic page-entity lifecycle/credit. */
+	public static function onEmbeddableContentRegisterPageEntityKinds( $registry ): void {
+		$services = MediaWikiServices::getInstance();
+		if ( !$services->hasService( 'EmbeddableContent.Config' ) ) {
+			return;
+		}
+		$config = $services->get( 'EmbeddableContent.Config' );
+		$nsId = defined( 'NS_GEOGEBRA' ) ? (int)NS_GEOGEBRA : 2022;
+		$provenance = $config->provenancePropertyIds();
+		$imageProps = $config->imagePropertyIds();
+		$fields = [
+			'page' => [ 'property' => null, 'type' => 'nonstatement', 'required' => true, 'clearable' => false ],
+			'content' => [ 'property' => null, 'type' => 'nonstatement', 'required' => true, 'clearable' => false ],
+			'description' => [ 'property' => null, 'type' => 'description', 'clearable' => false ],
+			'attributedTo' => [ 'property' => $provenance['attributedTo'] ?? null, 'type' => 'items' ],
+			'author' => [ 'property' => $config->authorNamePropertyId(), 'type' => 'string', 'maxLength' => 250 ],
+			'source' => [ 'property' => $provenance['source'] ?? null, 'type' => 'items' ],
+			'sourceUrl' => [ 'property' => $provenance['sourceUrl'] ?? null, 'type' => 'url' ],
+			'year' => [ 'property' => $provenance['date'] ?? null, 'type' => 'year' ],
+			'license' => [ 'property' => $imageProps['license'] ?? null, 'type' => 'item' ],
+			'licenseInfo' => [ 'property' => $imageProps['imageLicenseInfo'] ?? null, 'type' => 'string', 'maxLength' => 250 ],
+			'topic' => [ 'property' => $config->topicPropertyId(), 'type' => 'items' ],
+		];
+		$classId = $config->geogebraClasses()['geogebraWorksheet'] ?? ( $config->mediaClasses()['geogebra'] ?? '' );
+		$registry->add( new \EmbeddableContent\PageEntity\PageEntityKind(
+			'geogebra',
+			$classId,
+			static fn ( Title $title ): bool => $title->getNamespace() === $nsId,
+			static fn ( Title $title ): string => rtrim( $title->getSubpageText() ) . ' (GeoGebra)',
+			$fields,
+			[ 'author' => 'attributedTo', 'authorString' => 'author', 'license' => 'license', 'year' => 'year', 'licenseInfo' => 'licenseInfo', 'source' => 'source', 'sourceUrl' => 'sourceUrl', 'description' => 'description' ],
+			'GeoGebra',
+			true,
+			true,
+			null,
+			null,
+			'GeoGebra page'
+		) );
+	}
+
+	/** Register the GeoGebra media namespace descriptor (Special:UpdateMediaInfo). */
+	public static function onEmbeddableContentRegisterMediaNamespaces( $registry, $config ): void {
+		$nsId = defined( 'NS_GEOGEBRA' ) ? (int)NS_GEOGEBRA : 2022;
+		$classId = $config->geogebraClasses()['geogebraWorksheet'] ?? ( $config->mediaClasses()['geogebra'] ?? null );
+		$registry->add( new \EmbeddableContent\Media\MediaNamespace(
+			'geogebra',
+			$nsId,
+			'GeoGebra',
+			$classId,
+			' (GeoGebra)',
+			'GeoGebra:',
+			\EmbeddableContent\Media\MediaNamespace::CONTENT_COMMANDS,
+			\EmbeddableContent\Media\MediaNamespace::DESCRIPTION_NONE,
+			\EmbeddableContent\Media\MediaNamespace::RAW_COMMENT_NONE
+		) );
+	}
+
 }

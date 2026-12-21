@@ -1,0 +1,10 @@
+{
+	"@metadata": { "authors": [ "ronzz.org" ] },
+	"rawhtmlsandboxrenderer-desc": "Serves registered wiki pages holding complete HTML documents inside a sandboxed, CSP-isolated frame.",
+	"rawhtmlframe": "Raw HTML document frame",
+	"rawhtmlsandboxrenderer-frame-no-page": "No document page was named.",
+	"rawhtmlsandboxrenderer-frame-not-found": "There is no document page named \"$1\".",
+	"rawhtmlsandboxrenderer-frame-forbidden": "You are not allowed to read this document.",
+	"rawhtmlsandboxrenderer-frame-model": "The document page uses the content model \"$1\"; it must be plain text.",
+	"rawhtmlsandboxrenderer-page-link": "Document info"
+}

@@ -2,12 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Spec;
+namespace MediaWiki\Extension\Animations\Spec;
 
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\Fields\EntityCombobox;
-use EmbeddableContent\Flow\AnimationFlowService;
-use EmbeddableContent\Flow\AnimationItemWriter;
+use EmbeddableContent\Spec\StatementSnapshot;
+use MediaWiki\Extension\Animations\Flow\AnimationFlowService;
+use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
 use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;

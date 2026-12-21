@@ -15,7 +15,7 @@ namespace EmbeddableContent\Flow;
  */
 final class SemanticEntityFieldMap {
 
-	public const KINDS = [ 'person', 'agent', 'software', 'collective', 'fictional-character', 'other' ];
+	public const KINDS = [ 'person', 'agent', 'software', 'collective', 'fictional-character', 'lego-set', 'other' ];
 
 	public const ALL_FIELDS = [
 		'label',
@@ -51,6 +51,15 @@ final class SemanticEntityFieldMap {
 		'parentOrganization',
 		'members',
 		'presentInWork',
+		'designer',
+		'pieces',
+		'brickSystem',
+		'modelFile',
+		'designPackage',
+		'image',
+		'licenseInfo',
+		'year',
+		'sourceUrl',
 		'instanceOf',
 		// Page-kind decision (FOSS: vs Software: classic page) — a PAGE
 		// attribute, not a statement field; it rides the software record so
@@ -80,6 +89,15 @@ final class SemanticEntityFieldMap {
 		'members',
 		'affiliatedWith',
 		'presentInWork',
+		'designer',
+		'pieces',
+		'brickSystem',
+		'modelFile',
+		'designPackage',
+		'image',
+		'licenseInfo',
+		'year',
+		'sourceUrl',
 		'instanceOf',
 	];
 
@@ -93,6 +111,7 @@ final class SemanticEntityFieldMap {
 		'software' => [ 'label', 'description', 'labelLanguage', 'developer', 'license', 'programmingLanguage', 'operatingSystem', 'userInterface', 'hasUse', 'officialWebsite', 'sourceCodeRepository', 'documentationUrl', 'wikidataId', 'pageKind' ],
 		'collective' => [ 'label', 'description', 'labelLanguage', 'collectiveClass', 'parentOrganization', 'members', 'officialWebsite', 'wikidataId' ],
 		'fictional-character' => [ 'givenName', 'familyName', 'alias', 'description', 'labelLanguage', 'presentInWork' ],
+		'lego-set' => [ 'label', 'description', 'labelLanguage', 'designer', 'pieces', 'brickSystem', 'modelFile', 'designPackage', 'image', 'license', 'licenseInfo', 'year', 'sourceUrl' ],
 		'other' => [ 'label', 'description', 'labelLanguage', 'instanceOf' ],
 	];
 

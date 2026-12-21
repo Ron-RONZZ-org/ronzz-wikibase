@@ -448,6 +448,47 @@ final class SemanticEntityFlowService {
 				}
 				break;
 
+			case 'lego-set':
+				$props = $this->config->legoPropertyIds();
+				$provenance = $this->config->provenancePropertyIds();
+				$classId = $this->config->legoClasses()['legoSet'] ?? null;
+				if ( $classId !== null ) {
+					$specs[$this->config->instanceOfPropertyId()] = new EntityIdValue( new ItemId( $classId ) );
+				}
+				if ( isset( $props['designer'] ) ) {
+					foreach ( $this->splitItemIds( (string)( $record['designer'] ?? '' ) ) as $id ) {
+						$specs[$props['designer']][] = new EntityIdValue( new ItemId( $id ) );
+					}
+				}
+				$pieces = trim( (string)( $record['pieces'] ?? '' ) );
+				if ( $pieces !== '' && isset( $props['pieceCount'] ) && ctype_digit( $pieces ) ) {
+					$specs[$props['pieceCount']] = \DataValues\QuantityValue::newFromNumber( (int)$pieces );
+				}
+				foreach ( [ 'brickSystem' => 'brickSystem', 'image' => 'image', 'licenseInfo' => 'licenseInfo' ] as $field => $key ) {
+					$value = trim( (string)( $record[$field] ?? '' ) );
+					if ( $value !== '' && isset( $props[$key] ) ) {
+						$specs[$props[$key]] = new StringValue( $value );
+					}
+				}
+				foreach ( [ 'modelFile' => 'modelFile', 'designPackage' => 'designPackage', 'license' => 'license' ] as $field => $key ) {
+					$value = trim( (string)( $record[$field] ?? '' ) );
+					if ( preg_match( '/^Q[1-9]\d*$/', $value ) === 1 && isset( $props[$key] ) ) {
+						$specs[$props[$key]] = new EntityIdValue( new ItemId( $value ) );
+					}
+				}
+				$year = trim( (string)( $record['year'] ?? '' ) );
+				if ( preg_match( '/^\d{4}$/', $year ) === 1 && isset( $provenance['date'] ) ) {
+					$specs[$provenance['date']] = new TimeValue(
+						sprintf( '+%04d-00-00T00:00:00Z', (int)$year ), 0, 0, 0,
+						TimeValue::PRECISION_YEAR, 'http://www.wikidata.org/entity/Q1985727'
+					);
+				}
+				$sourceUrl = trim( (string)( $record['sourceUrl'] ?? '' ) );
+				if ( $sourceUrl !== '' && isset( $provenance['sourceUrl'] ) ) {
+					$specs[$provenance['sourceUrl']] = new StringValue( $sourceUrl );
+				}
+				break;
+
 			case 'other':
 				$instanceOf = trim( (string)( $record['instanceOf'] ?? '' ) );
 				if ( $instanceOf !== '' && preg_match( '/^Q[1-9]\d*$/', $instanceOf ) === 1 ) {

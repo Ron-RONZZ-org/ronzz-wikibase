@@ -2,7 +2,7 @@
 
 declare( strict_types = 1 );
 
-namespace MediaWiki\Extension\Animations;
+namespace MediaWiki\Extension\RawHtmlSandboxRenderer;
 
 /**
  * Reads the metadata an animation page declares about itself.
@@ -22,7 +22,7 @@ namespace MediaWiki\Extension\Animations;
  *
  * @license GPL-2.0-or-later
  */
-final class AnimationDocument {
+final class DocumentMetadata {
 
 	/** Bytes of the document scanned for metadata. */
 	public const HEAD_LIMIT = 16384;
@@ -234,7 +234,7 @@ final class AnimationDocument {
 		}
 		$width = (int)$match[1];
 		$height = (int)$match[2];
-		if ( !AnimationEmbed::isValidSize( $width ) || !AnimationEmbed::isValidSize( $height ) ) {
+		if ( !DocumentEmbed::isValidSize( $width ) || !DocumentEmbed::isValidSize( $height ) ) {
 			return null;
 		}
 		return [ $width, $height ];

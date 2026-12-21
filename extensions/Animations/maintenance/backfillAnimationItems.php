@@ -6,8 +6,8 @@ declare( strict_types = 1 );
 namespace EmbeddableContent\Maintenance;
 
 use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\AnimationItemWriter;
-use EmbeddableContent\Spec\AnimationContent;
+use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
+use MediaWiki\Extension\Animations\Spec\AnimationContent;
 use MediaWiki\Content\WikitextContent;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\MediaWikiServices;
@@ -117,7 +117,7 @@ class BackfillAnimationItems extends Maintenance {
 		$this->apply = $this->hasOption( 'apply' );
 		$services = MediaWikiServices::getInstance();
 		$this->config = $services->get( 'EmbeddableContent.Config' );
-		$this->writer = $services->get( 'EmbeddableContent.AnimationItemWriter' );
+		$this->writer = $services->get( 'Animations.AnimationItemWriter' );
 		$this->termLookup = WikibaseRepo::getMatchingTermsLookupFactory()
 			->getLookupForSource( WikibaseRepo::getLocalEntitySource() );
 		$user = $this->maintUser();

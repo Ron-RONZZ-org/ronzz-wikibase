@@ -2,7 +2,7 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Spec;
+namespace MediaWiki\Extension\Animations\Spec;
 
 /**
  * The " (Animation)" disambiguation suffix of an Animation: page item's

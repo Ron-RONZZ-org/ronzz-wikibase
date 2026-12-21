@@ -27,7 +27,7 @@
 // the production `run_wiki_ux_e2e.mjs` probe verifies the live behaviour.
 // The range now also covers the Animation namespace (2020/2021) — every
 // namespace must be listed here, not added in a late hook.
-$wgNamespacesWithSubpages += array_fill_keys( range( 0, 2021 ), true );
+$wgNamespacesWithSubpages += array_fill_keys( range( 0, 2027 ), true );
 $wgNamespacesWithSubpages[NS_MAIN] = true;
 
 // ---- Scribunto (Lua modules; vendored at extensions/Scribunto) ----
@@ -226,7 +226,9 @@ wfLoadExtension( 'Pyodide4MediaWiki' );
 // namespace too (Animation:Lib/<name>.js, served as text/javascript); external
 // CDN origins are allowlisted per instance via $wgAnimationScriptSources
 // (the documented no-CDN policy exception — see RonzzIT:Deployment/Wikibase).
+wfLoadExtension( 'RawHtmlSandboxRenderer' );
 wfLoadExtension( 'Animations' );
+wfLoadExtension( 'Lego' );
 $wgAnimationScriptSources = [ 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com' ];
 // The frame's img-src always allows data: and the wiki's own origin (so an
 // animation can show a File: hosted on the wiki); extra image origins go here.
@@ -361,6 +363,21 @@ $wgNamespaceContentModels[NS_GEOGEBRA] = 'text';
 $wgNamespaceAliases['Geogebra'] = NS_GEOGEBRA;
 $wgNamespaceAliases['Geogebra_talk'] = NS_GEOGEBRA_TALK;
 
+// ---- Lego namespace (LEGO set pages, build manuals and items) ----
+// A Lego: page is a classic wikitext page (infobox {{Lego}} + prose) whose
+// item is a LEGO set (EmbeddableContent page-entity kind registered by
+// extensions/Lego); the HTML build manual lives at Lego:<page>/manual
+// (content model text, rendered by RawHtmlSandboxRenderer). Mirror of the
+// production LocalSettings.php block.
+define( 'NS_LEGO', 2026 ); // free constant id
+define( 'NS_LEGO_TALK', 2027 );
+$wgExtraNamespaces[NS_LEGO] = 'Lego';
+$wgExtraNamespaces[NS_LEGO_TALK] = 'Lego_talk';
+$wgNamespacesWithSubpages[NS_LEGO] = true; // Lego:Page/manual
+$wgContentNamespaces[] = NS_LEGO;
+$wgNamespacesToBeSearchedDefault[NS_LEGO] = true;
+
+
 // ---- Forum namespace (DPLforum, discussion forum) ----
 // Mirrors the production block in LocalSettings.php (see
 // RonzzIT:Deployment/Wikibase on the instance). DPLforum's extension.json
@@ -392,7 +409,7 @@ $wgNamespacesToBeSearchedDefault[NS_FORUM] = true;
 // in this dev/CI config; the ids are inert here. Mirrors the production
 // LocalSettings.php block (see RonzzIT:Deployment/Wikibase on the instance).
 wfLoadExtension( 'LanguageBar' );
-$wgLanguageBarNamespaces = [ 0, 12, 2000, 2002, 2008, 2010, 2012, 2014, 2016, 2024 ];
+$wgLanguageBarNamespaces = [ 0, 12, 2000, 2002, 2008, 2010, 2012, 2014, 2016, 2024, 2026 ];
 
 // ---- CodeBlockSpaces (literal spaces in <pre>/<code>, extensions/CodeBlockSpaces) ----
 // MediaWiki core's French-space armoring rewrites the space before

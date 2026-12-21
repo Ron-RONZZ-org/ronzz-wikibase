@@ -22,6 +22,8 @@
 			<directory>extensions/Pyodide4MediaWiki/src</directory>
 			<directory>extensions/ThemeToggle/includes</directory>
 			<directory>extensions/Animations/src</directory>
+			<directory>extensions/RawHtmlSandboxRenderer/src</directory>
+			<directory>extensions/Lego/src</directory>
 			<directory>extensions/Portal/src</directory>
 		</include>
 	</source>

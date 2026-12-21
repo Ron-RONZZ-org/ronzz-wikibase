@@ -2,7 +2,7 @@
 
 declare( strict_types = 1 );
 
-namespace MediaWiki\Extension\Animations;
+namespace MediaWiki\Extension\RawHtmlSandboxRenderer;
 
 /**
  * The Content-Security-Policy of the animation document.
@@ -30,7 +30,7 @@ namespace MediaWiki\Extension\Animations;
  *
  * @license GPL-2.0-or-later
  */
-final class AnimationCsp {
+final class DocumentCsp {
 
 	/**
 	 * @param string[] $scriptSources extra origins (CDN allowlist); the wiki

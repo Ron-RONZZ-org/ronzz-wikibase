@@ -16,7 +16,9 @@ $root = dirname( __DIR__ );
 require $root . '/includes/Flow/SpecialContentFieldMap.php';
 require $root . '/includes/Flow/SourceFieldMap.php';
 require $root . '/includes/Flow/SemanticEntityFieldMap.php';
-require $root . '/includes/Flow/AnimationFieldMap.php';
+require $root . '/includes/Flow/MediaFieldMap.php';
+require dirname( $root ) . '/Animations/src/Flow/AnimationFieldMap.php';
+require dirname( $root ) . '/Lego/src/LegoFieldMap.php';
 require $root . '/includes/Flow/FieldContract.php';
 
 $out = $argv[1] ?? $root . '/contract/field-contract.json';

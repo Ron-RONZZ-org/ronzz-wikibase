@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace EmbeddableContent\Media;
 
-use EmbeddableContent\Spec\AnimationContent;
+use EmbeddableContent\PageEntity\HtmlMeta;
 
 /**
  * Descriptor of a content namespace whose pages are media items: a page in
@@ -97,13 +97,13 @@ final class MediaNamespace {
 		if ( $this->contentKind === self::CONTENT_COMMANDS ) {
 			return trim( $content ) !== '';
 		}
-		return AnimationContent::looksLikeHtml( $content );
+		return HtmlMeta::looksLikeHtml( $content );
 	}
 
 	/** The item description derived from the content, or null. */
 	public function descriptionFor( string $content ): ?string {
 		if ( $this->descriptionSource === self::DESCRIPTION_META ) {
-			return AnimationContent::description( $content );
+			return HtmlMeta::description( $content );
 		}
 		return null;
 	}

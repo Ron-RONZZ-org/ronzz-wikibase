@@ -1,0 +1,64 @@
+{
+	"name": "RawHtmlSandboxRenderer",
+	"version": "0.1.0",
+	"author": [ "ronzz.org" ],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "rawhtmlsandboxrenderer-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": { "MediaWiki": ">= 1.43.0" },
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\RawHtmlSandboxRenderer\\": "src/"
+	},
+	"ServiceWiringFiles": [ "src/ServiceWiring.php" ],
+	"SpecialPages": {
+		"RawHtmlFrame": {
+			"class": "MediaWiki\\Extension\\RawHtmlSandboxRenderer\\SpecialRawHtmlFrame",
+			"services": [
+				"PermissionManager",
+				"MainConfig",
+				"RevisionLookup",
+				"UserFactory",
+				"RawHtmlSandboxRenderer.Rules"
+			]
+		}
+	},
+	"Hooks": {
+		"ParserFirstCallInit": "main",
+		"ArticleViewHeader": "main",
+		"EditPageGetPreviewContent": "main"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\RawHtmlSandboxRenderer\\Hooks",
+			"services": [ "MainConfig", "RawHtmlSandboxRenderer.Rules" ]
+		}
+	},
+	"MessagesDirs": {
+		"RawHtmlSandboxRenderer": [ "i18n" ]
+	},
+	"ExtensionMessagesFiles": {
+		"RawHtmlSandboxRendererAlias": "i18n/RawHtmlSandboxRenderer.i18n.alias.php"
+	},
+	"ResourceModules": {
+		"ext.rawhtmlsandboxrenderer": {
+			"styles": [ "renderer.css" ],
+			"targets": [ "desktop", "mobile" ]
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "resources",
+		"remoteExtPath": "RawHtmlSandboxRenderer/resources"
+	},
+	"config": {
+		"RawHtmlSandboxRendererDefaultWidth": { "value": 720 },
+		"RawHtmlSandboxRendererDefaultHeight": { "value": 520 },
+		"RawHtmlSandboxRendererMaxSize": { "value": 4000 },
+		"RawHtmlSandboxRendererSandbox": { "value": "allow-scripts allow-popups" },
+		"RawHtmlSandboxRendererScriptSources": { "value": [] },
+		"RawHtmlSandboxRendererStyleSources": { "value": [] },
+		"RawHtmlSandboxRendererImageSources": { "value": [] },
+		"RawHtmlSandboxRendererAllowIndexing": { "value": false }
+	},
+	"manifest_version": 2
+}

@@ -15,24 +15,32 @@
 		"MediaWiki\\Extension\\Animations\\": "src/"
 	},
 	"SpecialPages": {
-		"AnimationFrame": {
-			"class": "MediaWiki\\Extension\\Animations\\SpecialAnimationFrame",
+		"UpdateAnimationInfo": {
+			"class": "MediaWiki\\Extension\\Animations\\Spec\\SpecialUpdateAnimationInfo",
 			"services": [
-				"PermissionManager",
-				"MainConfig",
-				"RevisionLookup",
-				"UserFactory"
+				"EmbeddableContent.Config",
+				"Animations.AnimationFlowService",
+				"Animations.AnimationItemWriter"
 			]
 		}
 	},
 	"Hooks": {
 		"ParserFirstCallInit": "main",
-		"ArticleViewHeader": "main",
 		"MovePageIsValidMove": "main",
-		"EditPageGetPreviewContent": "main"
+		"EmbeddableContentRegisterPageEntityKinds": "registrations",
+		"EmbeddableContentRegisterMediaNamespaces": "registrations",
+		"RawHtmlSandboxRendererRegisterRules": "registrations",
+		"RawHtmlSandboxRendererPageView": "registrations"
 	},
 	"HookHandlers": {
 		"main": {
+			"class": "MediaWiki\\Extension\\Animations\\Hooks",
+			"services": [
+				"MainConfig",
+				"WikiPageFactory"
+			]
+		},
+		"registrations": {
 			"class": "MediaWiki\\Extension\\Animations\\Hooks",
 			"services": [
 				"MainConfig",
@@ -125,5 +133,24 @@
 			"description": "Let crawlers index the raw animation document. Off by default: the animation page is a full HTML file, not article prose, and robots.txt already disallows /wiki/Special/."
 		}
 	},
-	"manifest_version": 2
+	"manifest_version": 2,
+	"ServiceWiringFiles": [
+		"src/ServiceWiring.php"
+	],
+	"APIModules": {
+		"addanimation": {
+			"class": "MediaWiki\\Extension\\Animations\\Api\\ApiAddAnimation",
+			"services": [
+				"Animations.AnimationFlowService",
+				"Animations.AnimationItemWriter",
+				"EmbeddableContent.Config"
+			]
+		},
+		"addanimation-fields": {
+			"class": "MediaWiki\\Extension\\Animations\\Api\\ApiAddAnimationFields",
+			"services": [
+				"EmbeddableContent.Config"
+			]
+		}
+	}
 }

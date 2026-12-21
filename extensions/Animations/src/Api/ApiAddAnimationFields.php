@@ -2,10 +2,10 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Api;
+namespace MediaWiki\Extension\Animations\Api;
 
 use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\AnimationFieldMap;
+use MediaWiki\Extension\Animations\Flow\AnimationFieldMap;
 use MediaWiki\Api\ApiBase;
 
 /**

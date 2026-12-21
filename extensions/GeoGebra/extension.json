@@ -33,7 +33,9 @@
 		"ParserFirstCallInit": "main",
 		"ArticleViewHeader": "main",
 		"MovePageIsValidMove": "main",
-		"EditPageGetPreviewContent": "main"
+		"EditPageGetPreviewContent": "main",
+		"EmbeddableContentRegisterPageEntityKinds": "main",
+		"EmbeddableContentRegisterMediaNamespaces": "main"
 	},
 	"ResourceModules": {
 		"ext.geogebra.styles": {

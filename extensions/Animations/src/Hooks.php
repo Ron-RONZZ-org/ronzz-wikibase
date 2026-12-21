@@ -4,34 +4,35 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations;
 
+use EmbeddableContent\PageEntity\HtmlMeta;
+use EmbeddableContent\PageEntity\PageEntityKind;
+use EmbeddableContent\PageEntity\PageEntityRegistry;
+use EmbeddableContent\Media\MediaNamespace;
+use EmbeddableContent\Media\MediaNamespaceRegistry;
+use EmbeddableContent\EmbeddableContentConfig;
 use MediaWiki\Config\Config;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Html\Html;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\Parser\Parser;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
+use MediaWiki\Extension\Animations\Spec\AnimationContent;
+use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentEmbed;
+use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentMetadata;
+use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentRuleRegistry;
 
 /**
- * Registers `{{#animation:Page}}`.
- *
- * The animation itself is content: a full HTML document in the `Animation:`
- * namespace, served into a sandboxed iframe by Special:AnimationFrame. This
- * hook only emits the embed — it never interprets the document, so adding an
- * animation needs no code change and no deploy.
+ * Animation extension: {{#animation:}} embed, namespace descriptor hooks and
+ * the animation page toolbar. Document serving/rendering lives in
+ * RawHtmlSandboxRenderer; semantic item lifecycle/credit lives in
+ * EmbeddableContent (descriptor-driven).
  *
  * @license GPL-2.0-or-later
  */
 final class Hooks {
-
-	/**
-	 * True while an edit-page preview is being rendered. The
-	 * `<animation-preview>` tag is internal to the preview (set by
-	 * onEditPageGetPreviewContent); a page that writes the tag directly gets
-	 * nothing.
-	 */
-	private static bool $previewActive = false;
 
 	public function __construct(
 		private readonly Config $config,
@@ -41,214 +42,105 @@ final class Hooks {
 
 	public function onParserFirstCallInit( Parser $parser ): void {
 		$parser->setFunctionHook( 'animation', [ $this, 'renderAnimation' ] );
-		// A TAG, not a #function: the tag body is the raw unsaved document,
-		// so it needs no magic word and cannot be confused with wikitext.
-		$parser->setHook( 'animation-preview', [ $this, 'renderAnimationPreview' ] );
 	}
 
-	/**
-	 * Make "Show preview" render the animation instead of its source. The
-	 * Animation: content model is plain text, so core's preview would show
-	 * the raw HTML. Replace the preview content with the internal
-	 * `<animation-preview>` tag; it renders the body in a sandboxed `srcdoc`
-	 * frame carrying the SAME CSP the real frame gets from
-	 * Special:AnimationFrame.
-	 *
-	 * @param mixed $editPage
-	 * @param mixed $content Content (replaced with WikitextContent)
-	 */
-	public function onEditPageGetPreviewContent( $editPage, &$content ): void {
-		if ( !$editPage instanceof \MediaWiki\EditPage\EditPage ) {
-			return;
-		}
-		$title = $editPage->getTitle();
-		if ( $title === null || $title->getNamespace() !== AnimationNamespaces::id() ) {
-			return;
-		}
-		if ( !$content instanceof TextContent ) {
-			return;
-		}
-		$text = $content->getText();
-		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
-			return;
-		}
-		self::$previewActive = true;
-		try {
-			$content = new \MediaWiki\Content\WikitextContent(
-				'<animation-preview>' . $text . '</animation-preview>'
-			);
-		} catch ( \Throwable $e ) {
-			wfLogWarning( 'Animations preview content failed: ' . $e->getMessage() );
-		}
+	/** Register the Animation document rule with RawHtmlSandboxRenderer. */
+	public function onRawHtmlSandboxRendererRegisterRules( DocumentRuleRegistry $registry ): void {
+		$registry->add( new AnimationDocumentRule() );
 	}
 
-	/**
-	 * `<animation-preview>raw document</animation-preview>` → the sandboxed
-	 * preview frame. Only valid during an edit-page preview.
-	 *
-	 * @param string|null $input the unsaved HTML document
-	 * @param array<string,string> $args unused
-	 * @param Parser $parser
-	 * @param mixed $frame unused
-	 * @return string HTML
-	 */
-	public function renderAnimationPreview( $input, array $args, Parser $parser, $frame ): string {
-		if ( !self::$previewActive ) {
-			return '';
-		}
-		$text = (string)$input;
-		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
-			return '';
-		}
-		try {
-		[ $width, $height ] = AnimationEmbed::resolveSize(
-			null,
-			null,
-			AnimationDocument::extractViewport( $text ),
-			(int)$this->config->get( 'AnimationDefaultWidth' ),
-			(int)$this->config->get( 'AnimationDefaultHeight' )
-		);
-		$csp = AnimationCsp::forConfigValues(
-			(string)$this->config->get( 'Server' ),
-			(array)$this->config->get( 'AnimationScriptSources' ),
-			(array)$this->config->get( 'AnimationStyleSources' ),
-			(array)$this->config->get( 'AnimationImageSources' )
-		);
-		$document = AnimationDocument::withCspMeta( $text, $csp );
-		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
-		return Html::element( 'iframe', [
-			'class' => 'animation-frame animation-preview-frame',
-			'srcdoc' => $document,
-			'width' => (string)$width,
-			'height' => (string)$height,
-			'style' => 'aspect-ratio: ' . $width . ' / ' . $height,
-			'sandbox' => (string)$this->config->get( 'AnimationSandbox' ),
-			'referrerpolicy' => 'no-referrer',
-			'frameborder' => '0',
-			'title' => 'Animation preview',
-		] );
-		} catch ( \Throwable $e ) {
-			wfLogWarning( 'Animations preview render failed: ' . $e->getMessage() );
-			return Html::errorBox( 'Animation preview failed: ' . $e->getMessage() );
-		}
-	}
-
-	/**
-	 * Show the animation ON ITS OWN PAGE (action=view): render the document
-	 * in the same sandboxed frame the embeds use, instead of the raw source
-	 * as a <pre>. The source stays available through "Edit" and action=raw.
-	 *
-	 * Only a complete HTML document is treated this way; a `.js` library page
-	 * and a plain docs page keep the normal raw view.
-	 *
-	 * @param \MediaWiki\Page\Article $article
-	 * @param mixed &$outputDone set to true to suppress the normal article body
-	 * @param mixed &$pcache
-	 */
-	public function onArticleViewHeader( $article, &$outputDone, &$pcache ): void {
-		if ( !$article instanceof \MediaWiki\Page\Article ) {
+	/** Register the Animation entity kind + media namespace descriptor. */
+	public function onEmbeddableContentRegisterPageEntityKinds( PageEntityRegistry $registry ): void {
+		$services = MediaWikiServices::getInstance();
+		if ( !$services->hasService( 'EmbeddableContent.Config' ) ) {
 			return;
 		}
-		$title = $article->getTitle();
-		if ( $title === null || $title->getNamespace() !== AnimationNamespaces::id() ) {
+		$config = $services->get( 'EmbeddableContent.Config' );
+		if ( !$config instanceof EmbeddableContentConfig ) {
 			return;
 		}
-		$page = $article->getPage();
-		$revision = $page->getRevisionRecord();
-		$content = $page->getContent();
-		if ( $revision === null || !$content instanceof TextContent ) {
-			return;
-		}
-		$text = $content->getText();
-		if ( !AnimationDocument::looksLikeHtml( $text ) ) {
-			return;
-		}
-
-		[ $width, $height ] = AnimationEmbed::resolveSize(
-			null,
-			null,
-			AnimationDocument::extractViewport( $text ),
-			(int)$this->config->get( 'AnimationDefaultWidth' ),
-			(int)$this->config->get( 'AnimationDefaultHeight' )
-		);
-		$frameUrl = AnimationEmbed::frameSrc(
-			SpecialPage::getTitleFor( 'AnimationFrame' )->getLocalURL(),
-			$title->getDBkey(),
-			$revision->getId()
-		);
-		// The page view's iframe is not parser-cached; recompute the credit
-		// version per request so the frame URL tracks the item's facts.
-		$frameCredit = self::frameCredit( $title, null );
-		$frameUrl .= ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'credit='
-			. rawurlencode( $frameCredit['version'] ?? 'none' );
-		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
-		$description = AnimationDocument::extractDescription( $text );
-		$iframe = Html::element( 'iframe', AnimationEmbed::iframeAttributes(
-			$frameUrl,
-			$width,
-			$height,
-			(string)$this->config->get( 'AnimationSandbox' ),
-			$description !== null ? $caption . ' — ' . $description : $caption
-		) );
-		$credit = self::creditHtml( $title, null );
-		$metadata = self::metadataHtml( $title );
-		$output = $article->getContext()->getOutput();
-		$output->addHTML( Html::rawElement(
-			'div',
+		$provenance = $config->provenancePropertyIds();
+		$imageProps = $config->imagePropertyIds();
+		$nsId = defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
+		$fields = [
+			'page' => [ 'property' => null, 'type' => 'nonstatement', 'required' => true, 'clearable' => false ],
+			'content' => [ 'property' => null, 'type' => 'html', 'required' => true, 'clearable' => false ],
+			'description' => [ 'property' => null, 'type' => 'description', 'clearable' => false ],
+			'attributedTo' => [ 'property' => $provenance['attributedTo'] ?? null, 'type' => 'items' ],
+			'author' => [ 'property' => $config->authorNamePropertyId(), 'type' => 'string', 'maxLength' => 250 ],
+			'source' => [ 'property' => $provenance['source'] ?? null, 'type' => 'items' ],
+			'sourceUrl' => [ 'property' => $provenance['sourceUrl'] ?? null, 'type' => 'url' ],
+			'year' => [ 'property' => $provenance['date'] ?? null, 'type' => 'year' ],
+			'license' => [ 'property' => $imageProps['license'] ?? null, 'type' => 'item' ],
+			'licenseInfo' => [ 'property' => $imageProps['imageLicenseInfo'] ?? null, 'type' => 'string', 'maxLength' => 250 ],
+			'topic' => [ 'property' => $config->topicPropertyId(), 'type' => 'items' ],
+		];
+		$classId = $config->animationClasses()['animation'] ?? ( $config->mediaClasses()['animation'] ?? '' );
+		$registry->add( new PageEntityKind(
+			'animation',
+			$classId,
+			static fn ( Title $title ): bool => $title->getNamespace() === $nsId,
+			static fn ( Title $title ): string => Spec\AnimationLabel::apply( $title->getSubpageText() ),
+			$fields,
 			[
-				'class' => 'animation-embed animation-page-frame',
-				'style' => AnimationEmbed::containerStyle( $width ),
+				'author' => 'attributedTo',
+				'authorString' => 'author',
+				'license' => 'license',
+				'year' => 'year',
+				'licenseInfo' => 'licenseInfo',
+				'source' => 'source',
+				'sourceUrl' => 'sourceUrl',
+				'description' => 'description',
 			],
-			$iframe
+			'Animation',
+			true,
+			true,
+			static fn ( string $text ): bool => HtmlMeta::looksLikeHtml( $text ),
+			static fn ( string $text ): ?string => HtmlMeta::description( $text ),
+			wfMessage( 'animations-page-link' )->inContentLanguage()->text()
 		) );
-		if ( $metadata !== '' ) {
-			$output->addHTML( $metadata );
-			$output->addModuleStyles( 'ext.embeddableContent.imagecredit' );
-		} elseif ( $credit !== '' ) {
-			$output->addHTML( Html::rawElement( 'p', [ 'class' => 'animation-credit-line' ], $credit ) );
-		}
-		$output->addModuleStyles( 'ext.animations' );
-		$output->addModules( 'ext.animations.page' );
-		$output->addJsConfigVars( 'wbAnimationEmbedSnippet', '{{#animation:' . $title->getText() . '}}' );
-		// `download=1` lets EmbeddableContent's raw hook centre the downloaded
-		// document; the plain action=raw source stays uncentred.
-		$output->addJsConfigVars(
-			'wbAnimationSourceUrl',
-			$title->getLocalURL( [ 'action' => 'raw', 'download' => '1' ] )
-		);
-		$output->addJsConfigVars( 'wbAnimationDownloadName', AnimationDocument::downloadName( $title->getDBkey() ) );
-		// The full-size frame (`full=1`) the embed caption's "Open full size"
-		// link uses — the page toolbar opens the same view in a new tab.
-		$output->addJsConfigVars(
-			'wbAnimationOpenUrl',
-			$frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1'
-		);
-		$outputDone = true;
 	}
 
-	/**
-	 * Keep the `Animation:` namespace closed: a page may be renamed WITHIN
-	 * the namespace, but never moved into or out of it.
-	 *
-	 * The sitelinked item is the page's identity (the page title is only its
-	 * address), so a cross-namespace move would strand the item and leave the
-	 * new title without one. A rename inside the namespace is handled by
-	 * EmbeddableContent's `PageMoveComplete` sync.
-	 *
-	 * Covers Special:MovePage, action=move and the MCP move-page tool (all go
-	 * through MovePage::isValidMove).
-	 *
-	 * @param mixed $oldTitle the old Title
-	 * @param mixed $newTitle the new Title
-	 * @param mixed $status Status collecting the error
-	 * @return bool false to abort the move
-	 */
+	public function onEmbeddableContentRegisterMediaNamespaces( MediaNamespaceRegistry $registry, EmbeddableContentConfig $config ): void {
+		$nsId = defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
+		$classId = $config->animationClasses()['animation'] ?? ( $config->mediaClasses()['animation'] ?? null );
+		$registry->add( new MediaNamespace(
+			'animation',
+			$nsId,
+			'Animation',
+			$classId,
+			' (Animation)',
+			'Animation:',
+			MediaNamespace::CONTENT_HTML,
+			MediaNamespace::DESCRIPTION_META,
+			MediaNamespace::RAW_COMMENT_HTML
+		) );
+	}
+
+	/** Extra animation toolbar wiring on a document page view. */
+	public function onRawHtmlSandboxRendererPageView( Title $documentTitle, Title $infoTitle, $output ): void {
+		if ( $documentTitle->getNamespace() !== ( defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020 ) ) {
+			return;
+		}
+		$revision = MediaWikiServices::getInstance()->getWikiPageFactory()
+			->newFromTitle( $documentTitle )->getRevisionRecord();
+		$frameUrl = DocumentEmbed::frameSrcForTitle(
+			SpecialPage::getTitleFor( 'RawHtmlFrame' )->getLocalURL(),
+			$documentTitle,
+			$revision?->getId()
+		);
+		$output->addModules( 'ext.animations.page' );
+		$output->addJsConfigVars( 'wbAnimationEmbedSnippet', '{{#animation:' . $documentTitle->getText() . '}}' );
+		$output->addJsConfigVars( 'wbAnimationSourceUrl', $documentTitle->getLocalURL( [ 'action' => 'raw', 'download' => '1' ] ) );
+		$output->addJsConfigVars( 'wbAnimationDownloadName', DocumentMetadata::downloadName( $documentTitle->getDBkey() ) );
+		$output->addJsConfigVars( 'wbAnimationOpenUrl', $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1' );
+	}
+
 	public function onMovePageIsValidMove( $oldTitle, $newTitle, $status ): bool {
-		// The hook params are untyped in MW 1.46's interface.
 		if ( !$oldTitle instanceof Title || !$newTitle instanceof Title || !$status instanceof Status ) {
 			return true;
 		}
-		$namespace = AnimationNamespaces::id();
+		$namespace = defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
 		$fromAnimation = $oldTitle->getNamespace() === $namespace;
 		$toAnimation = $newTitle->getNamespace() === $namespace;
 		if ( $fromAnimation === $toAnimation ) {
@@ -258,18 +150,11 @@ final class Hooks {
 		return false;
 	}
 
-	/**
-	 * Render `{{#animation:Page|width=720|height=520}}`.
-	 *
-	 * @param string ...$args the page name, then any named arguments
-	 * @return array{0:string,isHTML:true,noparse:true}
-	 */
 	public function renderAnimation( Parser $parser, ...$args ): array {
 		$pageArg = trim( (string)( $args[0] ?? '' ) );
 		if ( $pageArg === '' ) {
 			return self::error( $parser, 'animations-error-no-page' );
 		}
-
 		$sizes = [];
 		foreach ( array_slice( $args, 1 ) as $rawArg ) {
 			$arg = trim( (string)$rawArg );
@@ -285,12 +170,8 @@ final class Hooks {
 				return self::error( $parser, 'animations-error-unknown-arg', $key );
 			}
 			$value = trim( $value );
-			if ( !ctype_digit( $value ) || !AnimationEmbed::isValidSize( (int)$value ) ) {
-				return self::error(
-					$parser,
-					'animations-error-bad-size',
-					(string)AnimationEmbed::MAX_SIZE
-				);
+			if ( !ctype_digit( $value ) || !DocumentEmbed::isValidSize( (int)$value ) ) {
+				return self::error( $parser, 'animations-error-bad-size', (string)( (int)$this->config->get( 'RawHtmlSandboxRendererMaxSize' ) ?: 4000 ) );
 			}
 			$sizes[$key] = (int)$value;
 		}
@@ -299,207 +180,96 @@ final class Hooks {
 		if ( $title === null ) {
 			return self::error( $parser, 'animations-error-bad-title', $pageArg );
 		}
-
 		$wikiPage = $this->wikiPageFactory->newFromTitle( $title );
 		$revision = $wikiPage->getRevisionRecord();
 		$content = $wikiPage->getContent();
-
 		if ( $revision === null || $content === null ) {
-			// Register the dependency even for a redlink, so creating the
-			// animation purges every article that embeds it.
 			$parser->getOutput()->addTemplate( $title, 0, 0 );
 			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
-			return self::error(
-				$parser,
-				'animations-error-missing',
-				[],
-				Html::element(
-					'a',
-					[ 'href' => $title->getFullURL( [ 'action' => 'edit' ] ) ],
-					$title->getPrefixedText()
-				)
-			);
+			return self::error( $parser, 'animations-error-missing', [], Html::element(
+				'a', [ 'href' => $title->getFullURL( [ 'action' => 'edit' ] ) ], $title->getPrefixedText()
+			) );
 		}
-
 		if ( !$content instanceof TextContent ) {
-			return self::error(
-				$parser,
-				'animations-error-model',
-				$content->getModel()
-			);
+			return self::error( $parser, 'animations-error-model', $content->getModel() );
 		}
-
 		$text = $content->getText();
 		if ( trim( $text ) === '' ) {
 			$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
 			$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 			return self::error( $parser, 'animations-error-empty', $title->getPrefixedText() );
 		}
-
-		[ $width, $height ] = AnimationEmbed::resolveSize(
+		[ $width, $height ] = DocumentEmbed::resolveSize(
 			$sizes['width'] ?? null,
 			$sizes['height'] ?? null,
-			AnimationDocument::extractViewport( $text ),
+			DocumentMetadata::extractViewport( $text ),
 			(int)$this->config->get( 'AnimationDefaultWidth' ),
 			(int)$this->config->get( 'AnimationDefaultHeight' )
 		);
-
-		$frameUrl = AnimationEmbed::frameSrc(
-			SpecialPage::getTitleFor( 'AnimationFrame' )->getLocalURL(),
-			$title->getDBkey(),
+		$frameUrl = DocumentEmbed::frameSrcForTitle(
+			SpecialPage::getTitleFor( 'RawHtmlFrame' )->getLocalURL(),
+			$title,
 			$revision->getId()
 		);
-		// Pin the in-frame authorship line's version into the frame URL: the
-		// frame is cached immutably per URL, so a credit change must produce a
-		// new URL. `frameCredit` registers the item as a parser dependency, so
-		// editing the item re-parses embedding articles too.
-		$frameCredit = AnimationDocument::looksLikeHtml( $text )
-			? self::frameCredit( $title, $parser )
-			: null;
+		$frameCredit = DocumentMetadata::looksLikeHtml( $text ) ? self::frameCredit( $title, $parser ) : null;
 		$frameUrl .= ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'credit='
 			. rawurlencode( $frameCredit['version'] ?? 'none' );
-
-		$caption = AnimationDocument::extractTitle( $text ) ?? $title->getText();
-		$description = AnimationDocument::extractDescription( $text );
-
-		$iframe = Html::element( 'iframe', AnimationEmbed::iframeAttributes(
-			$frameUrl,
-			$width,
-			$height,
-			(string)$this->config->get( 'AnimationSandbox' ),
+		$caption = DocumentMetadata::extractTitle( $text ) ?? $title->getText();
+		$description = DocumentMetadata::extractDescription( $text );
+		$sandbox = (string)$this->config->get( 'RawHtmlSandboxRendererSandbox' );
+		$iframe = Html::element( 'iframe', DocumentEmbed::iframeAttributes(
+			$frameUrl, $width, $height, $sandbox,
 			$description !== null ? $caption . ' — ' . $description : $caption
 		) );
-
 		$captionHtml = Html::element( 'span', [ 'class' => 'animation-caption-title' ], $caption );
 		if ( $description !== null ) {
 			$captionHtml .= ' ' . Html::element( 'span', [ 'class' => 'animation-caption-desc' ], $description );
 		}
-		// The full-size tab centres the document (SpecialAnimationFrame adds
-		// the stage style only for `full=1`, so the embed stays untouched).
 		$fullSizeUrl = $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1';
-		// The two actions share one line: "Open full size" and "Animation
-		// info" (the corresponding Animation: page).
-		$captionHtml .= ' ' . Html::rawElement(
-			'span',
-			[ 'class' => 'animation-caption-actions' ],
-			Html::element(
-				'a',
-				[
-					'class' => 'animation-caption-fullsize',
-					'href' => $fullSizeUrl,
-					'rel' => 'nofollow noopener noreferrer',
-					'target' => '_blank',
-				],
-				$parser->msg( 'animations-caption-fullsize' )->text()
-			)
-			. ' '
-			. Html::element(
-				'a',
-				[
-					'class' => 'animation-caption-info',
-					'href' => $title->getFullURL(),
-				],
-				$parser->msg( 'animations-caption-info' )->text()
-			)
+		$captionHtml .= ' ' . Html::rawElement( 'span', [ 'class' => 'animation-caption-actions' ],
+			Html::element( 'a', [
+				'class' => 'animation-caption-fullsize', 'href' => $fullSizeUrl,
+				'rel' => 'nofollow noopener noreferrer', 'target' => '_blank',
+			], $parser->msg( 'animations-caption-fullsize' )->text() )
+			. ' ' . Html::element( 'a', [
+				'class' => 'animation-caption-info', 'href' => $title->getFullURL(),
+			], $parser->msg( 'animations-caption-info' )->text() )
 		);
-		// The sitelinked item's authorship credit (author · licence · source),
-		// the same line the image embeds carry. Optional: EmbeddableContent
-		// owns the item; a wiki without it renders the embed unchanged.
 		$credit = self::creditHtml( $title, $parser );
 		if ( $credit !== '' ) {
 			$captionHtml .= ' ' . $credit;
 		}
-
-		$html = Html::rawElement(
-			'div',
-			[
-				'class' => 'animation-embed',
-				'style' => AnimationEmbed::containerStyle( $width ),
-			],
-			$iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml )
-		);
-
+		$html = Html::rawElement( 'div', [
+			'class' => 'animation-embed',
+			'style' => DocumentEmbed::containerStyle( $width ),
+		], $iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml ) );
 		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
-
-		return self::result( $html );
+		return [ $html, 'noparse' => true, 'isHTML' => true ];
 	}
 
-	/**
-	 * Accept both `{{#animation:PolymerBasics/Newman}}` (the namespace is
-	 * implied) and `{{#animation:Animation:PolymerBasics/Newman}}`.
-	 */
 	private function resolveAnimationTitle( string $pageArg ): ?Title {
-		$namespaceId = AnimationNamespaces::id();
-
+		$namespaceId = defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
 		$title = Title::newFromText( $pageArg );
-		if ( $title === null ) {
-			return null;
-		}
-		if ( $title->getNamespace() === $namespaceId ) {
+		if ( $title !== null && $title->getNamespace() === $namespaceId ) {
 			return $title;
 		}
-
 		$title = Title::newFromText( $pageArg, $namespaceId );
 		return ( $title !== null && $title->getNamespace() === $namespaceId ) ? $title : null;
 	}
 
-	/**
-	 * The animation item's credit line, or '' when EmbeddableContent is not
-	 * loaded / the item has no facts.
-	 */
 	private static function creditHtml( Title $title, ?Parser $parser ): string {
-		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
-			return '';
-		}
-		return \EmbeddableContent\Media\AnimationCredit::creditHtml( $title, $parser );
+		return AnimationCredit::creditHtml( $title, $parser );
 	}
 
-	/**
-	 * The in-frame credit line and its cache version, or null when
-	 * EmbeddableContent is absent or the item lacks an author/licence.
-	 *
-	 * @return array{html:string,version:string}|null
-	 */
 	private static function frameCredit( Title $title, ?Parser $parser ): ?array {
-		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
-			return null;
-		}
-		return \EmbeddableContent\Media\AnimationCredit::frameCredit( $title, $parser );
+		return AnimationCredit::frameCredit( $title, $parser );
 	}
 
-	/**
-	 * The item's metadata infobox, or '' when EmbeddableContent is not loaded
-	 * / the item has no facts.
-	 */
-	private static function metadataHtml( Title $title ): string {
-		if ( !class_exists( '\\EmbeddableContent\\Media\\AnimationCredit' ) ) {
-			return '';
-		}
-		return \EmbeddableContent\Media\AnimationCredit::metadataHtml( $title );
-	}
-
-	/**
-	 * @return array{0:string,isHTML:true,noparse:true}
-	 */
-	private static function result( string $html ): array {
+	private static function error( Parser $parser, string $messageKey, string|array $args = [], string $extraHtml = '' ): array {
+		$message = $parser->msg( $messageKey, ...(array)$args );
+		$html = Html::errorBox( $message->escaped() . ( $extraHtml !== '' ? ' ' . $extraHtml : '' ) );
 		return [ $html, 'noparse' => true, 'isHTML' => true ];
 	}
 
-	/**
-	 * @param string|string[] $args
-	 * @return array{0:string,isHTML:true,noparse:true}
-	 */
-	private static function error(
-		Parser $parser,
-		string $messageKey,
-		string|array $args = [],
-		string $extraHtml = ''
-	): array {
-		$message = $parser->msg( $messageKey, ...(array)$args );
-		$html = Html::errorBox(
-			$message->escaped() . ( $extraHtml !== '' ? ' ' . $extraHtml : '' )
-		);
-		return self::result( $html );
-	}
 }

@@ -1,0 +1,10 @@
+{
+	"@metadata": { "authors": [ "ronzz.org" ] },
+	"rawhtmlsandboxrenderer-desc": "Servas registritajn vikiajn paĝojn enhavantajn kompletan HTML-dokumenton en sabloblokita, CSP-izolita kadro.",
+	"rawhtmlframe": "Kadro de kruda HTML-dokumento",
+	"rawhtmlsandboxrenderer-frame-no-page": "Neniu dokumenta paĝo estis nomita.",
+	"rawhtmlsandboxrenderer-frame-not-found": "Ne ekzistas dokumenta paĝo nomita «$1».",
+	"rawhtmlsandboxrenderer-frame-forbidden": "Vi ne rajtas legi ĉi tiun dokumenton.",
+	"rawhtmlsandboxrenderer-frame-model": "La paĝo uzas la enhavmodelon «$1»; ĝi devas esti simpla teksto.",
+	"rawhtmlsandboxrenderer-page-link": "Dokumentaj informoj"
+}
