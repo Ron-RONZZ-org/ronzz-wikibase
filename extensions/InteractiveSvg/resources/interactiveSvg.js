@@ -3,10 +3,16 @@
  * turn its numbered markers into hover / focus / tap info bubbles.
  *
  * Server-rendered contract (Hooks::renderInteractiveSvg / InteractiveSvgEmbed):
- *   <div class="interactive-svg isvg-align-center" data-interactive-svg="File:Name.svg">
+ *   <div class="interactive-svg isvg-align-center" data-interactive-svg="File:Name.svg"
+ *        data-isvg-src="/images/…/Name.svg?_=20261221111656">
  *     <span class="isvg-warning">Warning: this content requires JS.</span>
  *     <p class="isvg-caption">…</p>
  *   </div>
+ *
+ * The module fetches data-isvg-src (the file URL with the `?_=<timestamp>`
+ * cache-buster), NOT the unversioned Special:Redirect/file URL: /images/ is
+ * served `immutable` for two weeks, so an unversioned fetch keeps a previous
+ * revision in the browser/edge cache after a re-upload.
  *
  * The SVG names its parts with inkscape:label="hotspot-<key>" (the marker
  * group that receives the pointer) and inkscape:label="bubble-<key>" (the
@@ -297,7 +303,18 @@
 			fail( warn, 'interactivesvg-js-misconfigured' );
 			return;
 		}
-		var url = mw.util.getUrl( 'Special:Redirect/file/' + encodeURIComponent( m[ 1 ] ) );
+		var url = ( container.getAttribute( 'data-isvg-src' ) || '' ).trim();
+		if ( !url ) {
+			// Older cached HTML or a hand-built container: use the versioned
+			// caption link when present, else the unversioned redirect.
+			var full = container.querySelector( '.isvg-caption-fullsize' );
+			if ( full && full.href ) {
+				url = full.href;
+			}
+		}
+		if ( !url ) {
+			url = mw.util.getUrl( 'Special:Redirect/file/' + encodeURIComponent( m[ 1 ] ) );
+		}
 		fetch( url, { credentials: 'same-origin' } )
 			.then( function ( response ) {
 				if ( !response.ok ) {

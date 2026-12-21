@@ -16,8 +16,9 @@ instance:
    `ext.interactiveSvg.styles` style module,
 6. the parser errors (no file, bad title, missing file, size over the cap)
    render an error notice instead of an embed,
-7. the raw SVG is served through Special:Redirect/file (what the module
-   fetches),
+7. the raw SVG is served at the versioned data-isvg-src URL (the file URL
+   with `?_=<timestamp>`, what the module fetches) and through
+   Special:Redirect/file,
 8. cleanup: the scratch page and the uploaded file are deleted
    (self-cleaning).
 
@@ -221,6 +222,8 @@ def assert_embed(body: str, file_name: str) -> None:
         raise FlowError(f"left-aligned embed missing: {body[:600]!r}")
     if f'data-interactive-svg="File:{file_name}"' not in body:
         raise FlowError(f"data-interactive-svg attribute missing: {body[:600]!r}")
+    if not re.search(r'data-isvg-src="[^"]*\.svg\?_=\d{14}"', body):
+        raise FlowError(f"versioned data-isvg-src attribute missing: {body[:800]!r}")
     if 'data-isvg-width="123"' not in body or 'style="width: 123px;"' not in body:
         raise FlowError(f"width attribute/style missing: {body[:600]!r}")
     if not re.search(r'<span class="isvg-warning" role="note">[^<]+</span>', body):
@@ -295,7 +298,7 @@ def flow(op, api: str, base: str, keep: bool) -> None:
             raise FlowError(f"wrong MIME for {file_title}: {info.get('mime')!r} "
                             "(expected image/svg+xml)")
 
-        # The raw SVG is served through Special:Redirect/file (what the module fetches).
+        # The legacy unversioned path still serves the raw SVG via Special:Redirect/file.
         raw = page_get(
             op, base,
             "/wiki/Special:Redirect/file/" + urllib.parse.quote(file_name.replace(" ", "_"))
@@ -314,6 +317,13 @@ def flow(op, api: str, base: str, keep: bool) -> None:
         body = page_get(op, base, rendered_path(page_title))
         assert_embed(body, file_name)
         assert_default_embed(body)
+        m = re.search(r'data-isvg-src="([^"]+)"', body)
+        src = m.group(1).replace("&amp;", "&")
+        parsed_src = urllib.parse.urlparse(src)
+        versioned = page_get(op, base, parsed_src.path + "?" + parsed_src.query)
+        if "hotspot-a" not in versioned or "bubble-a" not in versioned:
+            raise FlowError(f"versioned data-isvg-src lost its labels: {versioned[:200]!r}")
+        print("[ok] versioned data-isvg-src serves the current SVG")
         if "ext.interactiveSvg" not in body:
             raise FlowError("the page does not load the ext.interactiveSvg module")
         if "ext.interactiveSvg.styles" not in body:

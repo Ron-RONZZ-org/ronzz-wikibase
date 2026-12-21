@@ -122,6 +122,40 @@ final class InteractiveSvgEmbedTest extends TestCase {
 		$this->assertStringContainsString( 'isvg-credit', $html );
 	}
 
+	public function testBuildHtmlCarriesVersionedSvgSource(): void {
+		$html = InteractiveSvgEmbed::buildHtml(
+			'File:A & B.svg',
+			null,
+			'center',
+			'',
+			'',
+			'',
+			'Warning',
+			'https://example.org/images/a/a1/A_%26_B.svg?_=20261221111656'
+		);
+		$this->assertStringContainsString(
+			'data-isvg-src="https://example.org/images/a/a1/A_%26_B.svg?_=20261221111656"',
+			$html
+		);
+
+		// The source URL is escaped like every other attribute.
+		$html = InteractiveSvgEmbed::buildHtml(
+			'File:A.svg', null, 'center', '', '', '', 'Warning',
+			'https://example.org/a.svg?x=1&y=2'
+		);
+		$this->assertStringContainsString(
+			'data-isvg-src="https://example.org/a.svg?x=1&amp;y=2"',
+			$html
+		);
+	}
+
+	public function testBuildHtmlWithoutSourceOmitsAttribute(): void {
+		$html = InteractiveSvgEmbed::buildHtml(
+			'File:A.svg', null, 'center', '', '', '', 'Warning'
+		);
+		$this->assertStringNotContainsString( 'data-isvg-src', $html );
+	}
+
 	public function testInvalidAlignFallsBackToCenter(): void {
 		$html = InteractiveSvgEmbed::buildHtml(
 			'File:A.svg', null, 'diagonal', '', '', '', 'Warning'

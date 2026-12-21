@@ -122,7 +122,8 @@ final class Hooks {
 			$captionHtml,
 			$actionsHtml,
 			$creditHtml,
-			$parser->msg( 'interactivesvg-warning' )->text()
+			$parser->msg( 'interactivesvg-warning' )->text(),
+			$rawUrl
 		);
 
 		$parser->getOutput()->addModuleStyles( [ 'ext.interactiveSvg.styles' ] );
