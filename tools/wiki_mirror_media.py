@@ -135,6 +135,7 @@ def build_media_index(files: list[dict], licences: dict[str, dict]) -> dict:
             "source_url": facts.get("source_url") or "",
             "item": facts.get("item", ""),
             "redistributable": is_redistributable(licence_id),
+            "mirrored": False,
         }
     return index
 
@@ -167,6 +168,7 @@ def sync_media(
     licences = collect_licences(api, files)
     mirrored: list[str] = []
     skipped: list[str] = []
+    restricted: list[str] = []
     total_bytes = 0
     known = state.get("media", {}) if isinstance(state, dict) else {}
 
@@ -190,7 +192,17 @@ def sync_media(
             continue
         if not entry.get("url"):
             raise SyncError(f"{title}: no file url returned")
-        payload = api.download(entry["url"])
+        try:
+            payload = api.download(entry["url"])
+        except SyncError as exc:
+            # Copyright-restricted files are served behind a signed media
+            # cookie that an API session never gets. They are refused by the
+            # licence gate anyway; a failure here means the gate and the
+            # server disagree, so the file is skipped (not mirrored) and the
+            # reason is kept in the index.
+            print(f"[warn] {title}: {exc} — not mirrored")
+            restricted.append(title)
+            continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(payload)
         mirrored.append(title)
@@ -204,12 +216,18 @@ def sync_media(
         }
 
     index = build_media_index(files, licences)
+    mirrored_set = set(mirrored)
+    for title, entry in index.items():
+        entry["mirrored"] = title in mirrored_set
+    for title in restricted:
+        index.setdefault(title, {})["restricted"] = True
     if not dry_run:
         write_media_index(root, index)
     return {
         "total": len(files),
         "mirrored": mirrored,
         "skipped": len(skipped),
+        "restricted": len(restricted),
         "bytes": total_bytes,
         "redistributable": sum(1 for entry in index.values() if entry["redistributable"]),
         "synced_at": now_iso(),

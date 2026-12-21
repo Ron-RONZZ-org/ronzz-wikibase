@@ -243,5 +243,53 @@ class DefaultScopeTest(unittest.TestCase):
             self.assertIn(namespace, wm.DEFAULT_NAMESPACES)
 
 
+class SyncMediaTest(unittest.TestCase):
+    """The media layer must survive a file the server refuses to serve."""
+
+    class MediaApi:
+        def __init__(self, failing: set[str]):
+            self.failing = failing
+
+        def all_files(self):
+            return [
+                {"title": "File:Ok.png", "name": "Ok.png", "item": "Q1",
+                 "url": "https://example.org/Ok.png", "size": 3, "mime": "image/png",
+                 "sha1": "aaa", "user": "u", "timestamp": "t"},
+                {"title": "File:Secret.pdf", "name": "Secret.pdf", "item": "Q2",
+                 "url": "https://example.org/Secret.pdf", "size": 9,
+                 "mime": "application/pdf", "sha1": "bbb", "user": "u", "timestamp": "t"},
+            ]
+
+        def wb_entities(self, ids, props):
+            return {
+                eid: {"claims": {"P34": [{"mainsnak": {"datavalue": {"value": {"id": "Q320"}}}}]}}
+                for eid in ids
+            }
+
+        def download(self, url):
+            if "Secret" in url:
+                raise wm.SyncError(f"HTTP 403 for {url}: Forbidden")
+            return b"abc"
+
+    def test_refused_file_is_skipped_not_fatal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = {"media": {}}
+            summary = wmm.sync_media(self.MediaApi({"Secret.pdf"}), root, state)
+            self.assertEqual(["File:Ok.png"], summary["mirrored"])
+            self.assertEqual(1, summary["restricted"])
+            self.assertTrue((root / "media" / "Ok.png").is_file())
+            self.assertFalse((root / "media" / "Secret.pdf").exists())
+
+    def test_refused_file_is_recorded_in_the_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wmm.sync_media(self.MediaApi({"Secret.pdf"}), root, {"media": {}})
+            index = json.loads((root / "media" / "index.json").read_text())
+            self.assertTrue(index["File:Ok.png"]["mirrored"])
+            self.assertTrue(index["File:Secret.pdf"]["restricted"])
+            self.assertFalse(index["File:Secret.pdf"]["mirrored"])
+
+
 if __name__ == "__main__":
     unittest.main()
