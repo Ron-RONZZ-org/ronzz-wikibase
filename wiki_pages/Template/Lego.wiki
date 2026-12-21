@@ -11,6 +11,8 @@
 {{#statement-row:Designer|designer}}
 {{#statement-row:Number of pieces|number of pieces}}
 {{#statement-row:Brick system|brick system}}
+{{#statement-row:Intended age|intended age}}
+{{#statement-row:Set number|set number}}
 {{#statement-row:Model file|model file}}
 {{#statement-row:Design package|design package}}
 {{#statement-row:Licence|license}}
