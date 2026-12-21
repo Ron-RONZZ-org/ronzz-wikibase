@@ -18,8 +18,9 @@
    content model `text`; `LegoDocumentRule` registers it with
    `RawHtmlSandboxRenderer`, which serves it via `Special:RawHtmlFrame` and
    renders the sandboxed page view/preview.
-4. **Facts** (designer, number of pieces, brick system, model file, design
-   package, image, licence, additional licence information, year, source URL)
+4. **Facts** (designer, number of pieces, brick system, intended age, set
+   number, model file, design package, image, licence, additional licence
+   information, year, source URL)
    use the new LEGO properties; credit uses `designer` (no duplicate
    `attributed to`). The manual is multi-access via the Source access-file
    model: an `access URL` entry for the HTML manual plus an `access file`

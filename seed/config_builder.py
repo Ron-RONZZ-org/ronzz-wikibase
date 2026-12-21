@@ -394,6 +394,8 @@ LEGO_PROPERTY_KINDS = {
     "designer": "designer",
     "number of pieces": "pieceCount",
     "brick system": "brickSystem",
+    "intended age": "intendedAge",
+    "set number": "setNumber",
     "model file": "modelFile",
     "design package": "designPackage",
     # Access/licence facts reuse the shared source properties (the source
