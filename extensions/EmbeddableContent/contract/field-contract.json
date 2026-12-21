@@ -1,798 +1,2852 @@
 {
-    "version": 2,
+    "version": 3,
     "generator": "EmbeddableContent maintenance/emitFieldContract.php",
     "flows": {
         "special-content": {
+            "$defs": {
+                "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250,
+                    "description": "A short title for the item, e.g. \"E = mc\u00b2\" or the quotation's first words. Required when creating; on update it replaces the label in labelLanguage."
+                },
+                "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The payload: the quotation text (quotation), LaTeX source (math \u2014 enclosing $\u2026$, $$\u2026$$, \\(\u2026\\) or \\[\u2026\\] delimiters are stripped on save), or the source code (code-snippet). Required when creating. Multi-line content is stored backslash-escaped (\\n, \\t, \\r, \\\\) because the wiki's string values reject the raw whitespace, and decoded at render time by the wiki. Content items carry no description field."
+                },
+                "labelLanguage": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$",
+                    "description": "Language code for the label. Defaults to en."
+                },
+                "language": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$",
+                    "description": "Language code of the quotation text. Accepted for kind=quotation only; ignored otherwise. Defaults to en."
+                },
+                "translations": {
+                    "type": "string",
+                    "description": "Accepted for kind=quotation only: added translations as a JSON array of {\"language\":\"fr\",\"content\":\"\u2026\"} rows (the AddQuotation \"Add translation\" field). The original stays in content/language. A blank language, a duplicate, a translation in the original language, or an invalid JSON shape is rejected by the wiki."
+                },
+                "attributedTo": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs (Q94) of the people/works the content is attributed to \u2014 one `attributed to` statement per id. A quotation needs attributedTo OR source; when only sources are given, the union of every source's authors is inherited."
+                },
+                "source": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs (Q96) of the book/article(s) this item is cited from \u2014 one `source` statement per id. A quotation may cite several works; their authors are inherited when attributedTo is blank."
+                },
+                "sourceUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The page or document this content comes from, as an http(s) URL."
+                },
+                "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "When the content was created or published, as YYYY-MM-DD at day precision."
+                },
+                "note": {
+                    "type": "string",
+                    "description": "Accepted for kind=math only: a wikitext note rendered below the expression (the post-content note). Rich wikitext (links, media and $\u2026$ math render); multi-line notes are stored backslash-escaped like the payload. Ignored for the other kinds."
+                },
+                "preNote": {
+                    "type": "string",
+                    "description": "Accepted for kind=math only: a wikitext note rendered above the expression (the pre-content note). Rich wikitext (links, media and $\u2026$ math render); multi-line notes are stored backslash-escaped like the payload. Ignored for the other kinds."
+                },
+                "contentIsWikitext": {
+                    "type": "string",
+                    "description": "Accepted for kind=math only: set to \"1\" (or \"yes\") to store the content as FREE WIKITEXT \u2014 parsed as wikitext (tables, links, $\u2026$ math) rather than LaTeX. Use it for case-wise formula tables; the payload is kept verbatim instead of having math delimiters stripped. Ignored for the other kinds."
+                },
+                "describes": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Accepted for kind=math only: comma/semicolon-separated item IDs (Q99) for the concepts the expression is about. Each element must be an item ID; any invalid element errors the call."
+                },
+                "programmingLanguage": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Accepted for kind=code-snippet only: the programming language, as an item ID (Q57) or an English label resolved against the wiki's items (e.g. \"Python\")."
+                },
+                "implementationOf": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Accepted for kind=code-snippet only: comma/semicolon-separated item IDs for the algorithm or concept the code implements. Same strictness as describes."
+                }
+            },
             "kinds": {
                 "quotation": {
-                    "fields": [
-                        "label",
-                        "content",
-                        "labelLanguage",
-                        "language",
-                        "translations",
-                        "attributedTo",
-                        "source",
-                        "sourceUrl",
-                        "date"
-                    ],
-                    "requiredOnCreate": [
-                        "label",
-                        "content"
-                    ],
-                    "requiredAnyOf": [
-                        [
-                            "attributedTo",
-                            "source"
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "content": {
+                            "$ref": "#/$defs/content"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "translations": {
+                            "$ref": "#/$defs/translations"
+                        },
+                        "attributedTo": {
+                            "$ref": "#/$defs/attributedTo"
+                        },
+                        "source": {
+                            "$ref": "#/$defs/source"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        },
+                        "date": {
+                            "$ref": "#/$defs/date"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label",
+                            "content"
                         ]
+                    },
+                    "wikiOnly": [
+                        "A quotation must name attributedTo or source, but a source cited inline in content via <ref>{{#cite:Q\u2026}}</ref> also satisfies it; checked by the wiki only."
                     ]
                 },
                 "math": {
-                    "fields": [
-                        "label",
-                        "content",
-                        "note",
-                        "preNote",
-                        "contentIsWikitext",
-                        "labelLanguage",
-                        "describes",
-                        "attributedTo",
-                        "source",
-                        "sourceUrl",
-                        "date"
-                    ],
-                    "requiredOnCreate": [
-                        "label",
-                        "content"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "content": {
+                            "$ref": "#/$defs/content"
+                        },
+                        "note": {
+                            "$ref": "#/$defs/note"
+                        },
+                        "preNote": {
+                            "$ref": "#/$defs/preNote"
+                        },
+                        "contentIsWikitext": {
+                            "$ref": "#/$defs/contentIsWikitext"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "describes": {
+                            "$ref": "#/$defs/describes"
+                        },
+                        "attributedTo": {
+                            "$ref": "#/$defs/attributedTo"
+                        },
+                        "source": {
+                            "$ref": "#/$defs/source"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        },
+                        "date": {
+                            "$ref": "#/$defs/date"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label",
+                            "content"
+                        ]
+                    }
                 },
                 "code-snippet": {
-                    "fields": [
-                        "label",
-                        "content",
-                        "labelLanguage",
-                        "programmingLanguage",
-                        "implementationOf",
-                        "attributedTo",
-                        "source",
-                        "sourceUrl",
-                        "date"
-                    ],
-                    "requiredOnCreate": [
-                        "label",
-                        "content"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "content": {
+                            "$ref": "#/$defs/content"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "programmingLanguage": {
+                            "$ref": "#/$defs/programmingLanguage"
+                        },
+                        "implementationOf": {
+                            "$ref": "#/$defs/implementationOf"
+                        },
+                        "attributedTo": {
+                            "$ref": "#/$defs/attributedTo"
+                        },
+                        "source": {
+                            "$ref": "#/$defs/source"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        },
+                        "date": {
+                            "$ref": "#/$defs/date"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label",
+                            "content"
+                        ]
+                    }
                 }
+            },
+            "hooks": {
+                "programmingLanguage": "resolve-item-label"
             }
         },
         "citation-source": {
+            "$defs": {
+                "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250,
+                    "description": "The work's title; becomes the item label. Required when creating."
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "A short description; becomes the item's English description."
+                },
+                "language": {
+                    "type": "string",
+                    "pattern": "^(?:[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*|Other)$",
+                    "description": "The primary source language as an ISO 639 code (e.g. fr), or the literal \"Other\" paired with otherLanguage. Stored as a language statement (citable metadata); the item label and description term language is the separate labelLanguage field."
+                },
+                "additionalLanguages": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated additional ISO 639 language codes for a source available in several languages; the wiki writes one language statement per code."
+                },
+                "otherLanguage": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "The free-text language used when language is \"Other\" (a language outside the ISO 639 list); stored verbatim as the language statement."
+                },
+                "labelLanguage": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$",
+                    "description": "The language the item label and description are stored in (default en). Independent of the source language(s)."
+                },
+                "authors": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated item IDs of the authors or creators (agent-class items, e.g. Q6 person items). Prefer authorNames for a pasted author list."
+                },
+                "publisher": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The publisher, as an item ID (entity-only on this flow). Accepted for book and scholarly-article."
+                },
+                "pages": {
+                    "type": "string",
+                    "description": "Page range or count (book, scholarly-article, newspaper-article, magazine-article, conference-paper)."
+                },
+                "year": {
+                    "type": "string",
+                    "pattern": "^\\d{4}$",
+                    "description": "Publication or creation year; stored on the date property at year precision. Omitted on website (dynamic)."
+                },
+                "isbn": {
+                    "type": "string",
+                    "description": "ISBN-13 (book only)."
+                },
+                "accessUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "A non-direct access URL for the work, as an http(s) URL (the classes that expose an access field)."
+                },
+                "wikidataId": {
+                    "type": "string",
+                    "description": "The corresponding Wikidata entity ID, e.g. Q571, stored as a Wikidata ID statement."
+                },
+                "bookSummary": {
+                    "type": "string",
+                    "description": "A book's summary; written as the == Summary == section of the classic Source: page on create. The API field is bookSummary because summary is the edit-summary parameter. Page prose, not an item statement."
+                },
+                "accessFile": {
+                    "type": "object",
+                    "required": [
+                        "filepath"
+                    ],
+                    "properties": {
+                        "filepath": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Path of the file inside an allowed upload directory \u2014 e.g. a chat attachment path from list_chat_files (the OWUI store path the writer mounts read-only)."
+                        },
+                        "internal": {
+                            "type": "boolean",
+                            "description": "Internal use only (default true): gates the bytes to logged-in readers and records \"All rights reserved\". Set false only for a public-domain/open-licensed copy AND pass license."
+                        },
+                        "license": {
+                            "type": "string",
+                            "pattern": "^[Qq][1-9]\\d*$",
+                            "description": "Licence item id; required when internal is false."
+                        },
+                        "language": {
+                            "type": "string",
+                            "description": "BCP-47 language of this access copy (defaults to the source language)."
+                        },
+                        "description": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": "File page description."
+                        }
+                    },
+                    "if": {
+                        "required": [
+                            "internal"
+                        ],
+                        "properties": {
+                            "internal": {
+                                "const": false
+                            }
+                        }
+                    },
+                    "then": {
+                        "required": [
+                            "license"
+                        ]
+                    },
+                    "description": "Attach ONE file as the source access file (the Special:AddSource access editor). The bytes are uploaded through the wiki action=accessupload (the server names the file from the source label and sets the internal-use marker), then the access-file item and the has access file statement are written. Internal use is the default; a public file requires a licence Q-id. Idempotent: an already-linked file is a no-op (alreadyLinked). When the upload succeeds but the attach fails, the result is marked partial with the File: title."
+                },
+                "journal": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The journal, as an item ID (entity-only). Accepted for scholarly-article only."
+                },
+                "volume": {
+                    "type": "string",
+                    "description": "Volume (scholarly-article, magazine-article, book-excerpt)."
+                },
+                "issue": {
+                    "type": "string",
+                    "description": "Issue (scholarly-article, magazine-article)."
+                },
+                "doi": {
+                    "type": "string",
+                    "description": "DOI (scholarly-article, conference-paper)."
+                },
+                "openalexWorkId": {
+                    "type": "string",
+                    "description": "OpenAlex Work ID, stored bare (scholarly-article, conference-paper)."
+                },
+                "pubmedId": {
+                    "type": "string",
+                    "description": "PubMed ID (scholarly-article)."
+                },
+                "abstract": {
+                    "type": "string",
+                    "description": "The scholarly article's abstract; written as the == Abstract == section of the classic Source: page on create. Page prose, not an item statement."
+                },
+                "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The work's URL (website, webpage, video, youtube-channel, youtube-video and the document classes), as an http(s) URL."
+                },
+                "parent": {
+                    "type": "string",
+                    "description": "One or more parent-class items, comma-separated, written as part of statements: the website for a webpage, the channel for a youtube-video, the book for a book-excerpt, the legislation for a legal-provision. Required when creating those classes; each must be an existing item of the parent class."
+                },
+                "duration": {
+                    "type": "string",
+                    "description": "Runtime as MM:SS or HH:MM:SS, stored as whole seconds (song, film, video, youtube-video)."
+                },
+                "youtubeChannelId": {
+                    "type": "string",
+                    "description": "The channel ID, e.g. UC\u2026 (youtube-channel)."
+                },
+                "youtubeVideoId": {
+                    "type": "string",
+                    "description": "The video ID (youtube-video)."
+                },
+                "chapters": {
+                    "type": "string",
+                    "description": "Chapter count or range (book-excerpt only)."
+                },
+                "reportNumber": {
+                    "type": "string",
+                    "description": "The report number (report, document)."
+                },
+                "patentNumber": {
+                    "type": "string",
+                    "description": "The patent number (patent)."
+                },
+                "court": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The court, as an item ID (legal-case)."
+                },
+                "territorialJurisdiction": {
+                    "type": "string",
+                    "description": "Comma-separated OpenStreetMap ids (node|way|relation/<id>) for the territorial jurisdiction (the legal texts). Multi-value \u2014 the wiki writes one statement per id."
+                },
+                "territorialJurisdictionLabel": {
+                    "type": "string",
+                    "description": "A JSON object mapping each territorialJurisdiction id to its human-readable label (the hidden label sibling of the jurisdiction combobox)."
+                },
+                "caseNumber": {
+                    "type": "string",
+                    "description": "The case number (legal-case)."
+                },
+                "international": {
+                    "type": "string",
+                    "description": "A marker (value 'yes') for an international legal text (legal-case, legislation, bill, treaty); it replaces the territorial jurisdiction."
+                },
+                "legislationNumber": {
+                    "type": "string",
+                    "description": "The legislation number (legislation, bill)."
+                },
+                "referenceCode": {
+                    "type": "string",
+                    "maxLength": 250,
+                    "description": "The provision's identifier within its legislation, e.g. \"Article 5\" or \"\u00a7 3\" (legal-provision only). Required when creating a legal-provision."
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The clause text of a legal-provision (monolingual; its language is INHERITED from the parent legislation). Required when creating a legal-provision."
+                },
+                "translations": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "language",
+                            "content"
+                        ],
+                        "properties": {
+                            "language": {
+                                "type": "string",
+                                "description": "BCP-47 language code of the translation."
+                            },
+                            "content": {
+                                "type": "string",
+                                "description": "The translated clause text."
+                            }
+                        }
+                    },
+                    "description": "Added translations of a legal-provision, one {language, content} row per language (the AddQuotation shape). The original clause stays in content; each row is stored as a monolingual translation claim."
+                }
+            },
             "classes": {
                 "book": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "pages",
-                        "year",
-                        "isbn",
-                        "accessUrl",
-                        "wikidataId",
-                        "bookSummary",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "isbn": {
+                            "$ref": "#/$defs/isbn"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "bookSummary": {
+                            "$ref": "#/$defs/bookSummary"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "scholarly-article": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "journal",
-                        "publisher",
-                        "volume",
-                        "issue",
-                        "pages",
-                        "year",
-                        "doi",
-                        "accessUrl",
-                        "wikidataId",
-                        "openalexWorkId",
-                        "pubmedId",
-                        "abstract",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "journal": {
+                            "$ref": "#/$defs/journal"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "volume": {
+                            "$ref": "#/$defs/volume"
+                        },
+                        "issue": {
+                            "$ref": "#/$defs/issue"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "doi": {
+                            "$ref": "#/$defs/doi"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "openalexWorkId": {
+                            "$ref": "#/$defs/openalexWorkId"
+                        },
+                        "pubmedId": {
+                            "$ref": "#/$defs/pubmedId"
+                        },
+                        "abstract": {
+                            "$ref": "#/$defs/abstract"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "website": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "webpage": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "url",
-                        "year",
-                        "parent",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title",
-                        "parent"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "parent": {
+                            "$ref": "#/$defs/parent"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title",
+                            "parent"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "song": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "duration",
-                        "accessUrl",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "duration": {
+                            "$ref": "#/$defs/duration"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "film": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "duration",
-                        "accessUrl",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "duration": {
+                            "$ref": "#/$defs/duration"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "video": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "duration",
-                        "url",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "duration": {
+                            "$ref": "#/$defs/duration"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "youtube-channel": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "url",
-                        "youtubeChannelId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "youtubeChannelId": {
+                            "$ref": "#/$defs/youtubeChannelId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "youtube-video": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "duration",
-                        "url",
-                        "youtubeVideoId",
-                        "parent",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title",
-                        "parent"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "duration": {
+                            "$ref": "#/$defs/duration"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "youtubeVideoId": {
+                            "$ref": "#/$defs/youtubeVideoId"
+                        },
+                        "parent": {
+                            "$ref": "#/$defs/parent"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title",
+                            "parent"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "book-excerpt": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "pages",
-                        "volume",
-                        "chapters",
-                        "year",
-                        "accessUrl",
-                        "parent",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title",
-                        "parent"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "volume": {
+                            "$ref": "#/$defs/volume"
+                        },
+                        "chapters": {
+                            "$ref": "#/$defs/chapters"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "parent": {
+                            "$ref": "#/$defs/parent"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title",
+                            "parent"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "newspaper-article": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "pages",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "magazine-article": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "volume",
-                        "issue",
-                        "pages",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "volume": {
+                            "$ref": "#/$defs/volume"
+                        },
+                        "issue": {
+                            "$ref": "#/$defs/issue"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "conference-paper": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "pages",
-                        "year",
-                        "doi",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "openalexWorkId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "pages": {
+                            "$ref": "#/$defs/pages"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "doi": {
+                            "$ref": "#/$defs/doi"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "openalexWorkId": {
+                            "$ref": "#/$defs/openalexWorkId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "report": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "reportNumber",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "reportNumber": {
+                            "$ref": "#/$defs/reportNumber"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "document": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "reportNumber",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "reportNumber": {
+                            "$ref": "#/$defs/reportNumber"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "thesis": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "manuscript": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "patent": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "patentNumber",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "patentNumber": {
+                            "$ref": "#/$defs/patentNumber"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "legal-case": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "court",
-                        "territorialJurisdiction",
-                        "territorialJurisdictionLabel",
-                        "caseNumber",
-                        "international",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "court": {
+                            "$ref": "#/$defs/court"
+                        },
+                        "territorialJurisdiction": {
+                            "$ref": "#/$defs/territorialJurisdiction"
+                        },
+                        "territorialJurisdictionLabel": {
+                            "$ref": "#/$defs/territorialJurisdictionLabel"
+                        },
+                        "caseNumber": {
+                            "$ref": "#/$defs/caseNumber"
+                        },
+                        "international": {
+                            "$ref": "#/$defs/international"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "legislation": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "territorialJurisdiction",
-                        "territorialJurisdictionLabel",
-                        "legislationNumber",
-                        "international",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "territorialJurisdiction": {
+                            "$ref": "#/$defs/territorialJurisdiction"
+                        },
+                        "territorialJurisdictionLabel": {
+                            "$ref": "#/$defs/territorialJurisdictionLabel"
+                        },
+                        "legislationNumber": {
+                            "$ref": "#/$defs/legislationNumber"
+                        },
+                        "international": {
+                            "$ref": "#/$defs/international"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "bill": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "territorialJurisdiction",
-                        "territorialJurisdictionLabel",
-                        "legislationNumber",
-                        "international",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "territorialJurisdiction": {
+                            "$ref": "#/$defs/territorialJurisdiction"
+                        },
+                        "territorialJurisdictionLabel": {
+                            "$ref": "#/$defs/territorialJurisdictionLabel"
+                        },
+                        "legislationNumber": {
+                            "$ref": "#/$defs/legislationNumber"
+                        },
+                        "international": {
+                            "$ref": "#/$defs/international"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "treaty": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "territorialJurisdiction",
-                        "territorialJurisdictionLabel",
-                        "international",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "territorialJurisdiction": {
+                            "$ref": "#/$defs/territorialJurisdiction"
+                        },
+                        "territorialJurisdictionLabel": {
+                            "$ref": "#/$defs/territorialJurisdictionLabel"
+                        },
+                        "international": {
+                            "$ref": "#/$defs/international"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "interview": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "map": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "presentation": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "url",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "dataset": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "publisher",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "publisher": {
+                            "$ref": "#/$defs/publisher"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "transcript": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "accessUrl",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "text": {
-                    "fields": [
-                        "title",
-                        "description",
-                        "language",
-                        "additionalLanguages",
-                        "otherLanguage",
-                        "labelLanguage",
-                        "authors",
-                        "year",
-                        "url",
-                        "accessUrl",
-                        "wikidataId",
-                        "accessFile"
-                    ],
-                    "requiredOnCreate": [
-                        "title"
-                    ]
+                    "properties": {
+                        "title": {
+                            "$ref": "#/$defs/title"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        },
+                        "additionalLanguages": {
+                            "$ref": "#/$defs/additionalLanguages"
+                        },
+                        "otherLanguage": {
+                            "$ref": "#/$defs/otherLanguage"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "authors": {
+                            "$ref": "#/$defs/authors"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "url": {
+                            "$ref": "#/$defs/url"
+                        },
+                        "accessUrl": {
+                            "$ref": "#/$defs/accessUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "accessFile": {
+                            "$ref": "#/$defs/accessFile"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "title"
+                        ],
+                        "if": {
+                            "required": [
+                                "language"
+                            ],
+                            "properties": {
+                                "language": {
+                                    "const": "Other"
+                                }
+                            }
+                        },
+                        "then": {
+                            "required": [
+                                "otherLanguage"
+                            ]
+                        }
+                    }
                 },
                 "law": {
-                    "fields": [
-                        "referenceCode",
-                        "content",
-                        "translations",
-                        "description",
-                        "parent"
-                    ],
-                    "requiredOnCreate": [
-                        "referenceCode",
-                        "content",
-                        "parent"
-                    ]
+                    "properties": {
+                        "referenceCode": {
+                            "$ref": "#/$defs/referenceCode"
+                        },
+                        "content": {
+                            "$ref": "#/$defs/content"
+                        },
+                        "translations": {
+                            "$ref": "#/$defs/translations"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "parent": {
+                            "$ref": "#/$defs/parent"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "referenceCode",
+                            "content",
+                            "parent"
+                        ]
+                    }
                 }
+            },
+            "hooks": {
+                "accessFile": "upload-access-file"
             }
         },
         "semantic-entity": {
+            "$defs": {
+                "givenName": {
+                    "type": "string",
+                    "description": "The given (first) name (person, fictional-character)."
+                },
+                "familyName": {
+                    "type": "string",
+                    "description": "The family (last) name (person, fictional-character)."
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "A short description; becomes the item's English description."
+                },
+                "labelLanguage": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$",
+                    "description": "The language the item label and description are stored in (default en). Some entities have no English name \u2014 pick the language of the name you enter."
+                },
+                "dateOfBirth": {
+                    "type": "string",
+                    "pattern": "^-?\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Date of birth at day precision (person), as YYYY-MM-DD (a leading minus for BCE years)."
+                },
+                "placeOfBirth": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "Place of birth as an item ID (person)."
+                },
+                "dateOfDeath": {
+                    "type": "string",
+                    "pattern": "^-?\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Date of death at day precision (person), as YYYY-MM-DD (a leading minus for BCE years)."
+                },
+                "placeOfDeath": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "Place of death as an item ID (person)."
+                },
+                "orcid": {
+                    "type": "string",
+                    "description": "ORCID iD (person)."
+                },
+                "viafId": {
+                    "type": "string",
+                    "description": "VIAF ID (person)."
+                },
+                "isni": {
+                    "type": "string",
+                    "description": "ISNI (person)."
+                },
+                "wikidataId": {
+                    "type": "string",
+                    "description": "The corresponding Wikidata entity ID, e.g. Q5, stored as a Wikidata ID statement."
+                },
+                "openalexAuthorId": {
+                    "type": "string",
+                    "description": "OpenAlex author ID, stored bare (person)."
+                },
+                "officialWebsite": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The official website as an http(s) URL (person, software, collective, agent)."
+                },
+                "affiliatedWith": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the collectives/organizations this person is affiliated with (person only). One statement per id."
+                },
+                "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250,
+                    "description": "The item label. Required for software, collective, agent and other when creating; for person and fictional-character the label is built from givenName/familyName instead. On update it replaces the label."
+                },
+                "alias": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated alternative names (fictional-character, agent), written as item aliases. A blank field keeps the stored aliases on update."
+                },
+                "developer": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the developers (software)."
+                },
+                "license": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the licenses (software)."
+                },
+                "programmingLanguage": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Programming language (software), as an item ID (Q57) or an English label resolved against the wiki's items (e.g. \"Python\")."
+                },
+                "operatingSystem": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the operating systems (software)."
+                },
+                "userInterface": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the user interfaces (software)."
+                },
+                "hasUse": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the uses (software)."
+                },
+                "sourceCodeRepository": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The source code repository as an http(s) URL (software)."
+                },
+                "documentationUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The documentation as an http(s) URL (software)."
+                },
+                "pageKind": {
+                    "type": "string",
+                    "enum": [
+                        "foss",
+                        "software"
+                    ],
+                    "description": "Page-kind decision (FOSS: vs Software: classic page) \u2014 a page attribute, not a statement field; not exposed to machine clients."
+                },
+                "collectiveClass": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The collective's class (collective): one of the AddCollective picker presets (organization, group-of-humans, private-company, public-company, non-profit-organization, governmental-agency, music-band, educational-institution, research-institute, political-party, trade-union, religious-organization, sports-team) or any item ID. Defaults to organization."
+                },
+                "parentOrganization": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "One or more parent organizations this collective is a subsidiary or subdivision of, comma-separated (each an organization item)."
+                },
+                "members": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated Person item IDs; the individual members of a group-of-humans collective. A blank/omitted field keeps the existing members on update; an empty string removes them. A group with members is expanded to those Persons when used as a Source author."
+                },
+                "presentInWork": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated item IDs of the works the character appears in (fictional-character). The description auto-generates from their labels when left blank."
+                },
+                "designer": {
+                    "type": "string",
+                    "pattern": "^\\s*[Qq][1-9]\\d*(\\s*[,;]\\s*[Qq][1-9]\\d*)*\\s*$",
+                    "description": "Comma/semicolon-separated designer item IDs (lego-set)."
+                },
+                "pieces": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "Number of pieces (lego-set), a non-negative whole number as text."
+                },
+                "brickSystem": {
+                    "type": "string",
+                    "description": "Brick/construction system text (lego-set)."
+                },
+                "intendedAge": {
+                    "type": "string",
+                    "description": "Intended age for building the set, e.g. \"8+\" (lego-set)."
+                },
+                "setNumber": {
+                    "type": "string",
+                    "description": "The set number, e.g. \"10300\" (lego-set)."
+                },
+                "modelFile": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The model File item ID (lego-set)."
+                },
+                "designPackage": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The design-package (ZIP) File item ID (lego-set)."
+                },
+                "image": {
+                    "type": "string",
+                    "description": "Image URL (lego-set render)."
+                },
+                "licenseInfo": {
+                    "type": "string",
+                    "maxLength": 250,
+                    "description": "Additional licence information (lego-set)."
+                },
+                "year": {
+                    "type": "string",
+                    "pattern": "^\\d{4}$",
+                    "description": "The year, stored as a year-precision date (lego-set)."
+                },
+                "sourceUrl": {
+                    "type": "string",
+                    "description": "Source page URL (lego-set)."
+                },
+                "instanceOf": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The class item for kind=other, e.g. Q163 for a software item. Required when creating with other."
+                }
+            },
             "kinds": {
                 "person": {
-                    "fields": [
-                        "givenName",
-                        "familyName",
-                        "description",
-                        "labelLanguage",
-                        "dateOfBirth",
-                        "placeOfBirth",
-                        "dateOfDeath",
-                        "placeOfDeath",
-                        "orcid",
-                        "viafId",
-                        "isni",
-                        "wikidataId",
-                        "openalexAuthorId",
-                        "officialWebsite",
-                        "affiliatedWith"
-                    ],
-                    "requiredOnCreate": [
-                        "givenName",
-                        "familyName"
-                    ]
+                    "properties": {
+                        "givenName": {
+                            "$ref": "#/$defs/givenName"
+                        },
+                        "familyName": {
+                            "$ref": "#/$defs/familyName"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "dateOfBirth": {
+                            "$ref": "#/$defs/dateOfBirth"
+                        },
+                        "placeOfBirth": {
+                            "$ref": "#/$defs/placeOfBirth"
+                        },
+                        "dateOfDeath": {
+                            "$ref": "#/$defs/dateOfDeath"
+                        },
+                        "placeOfDeath": {
+                            "$ref": "#/$defs/placeOfDeath"
+                        },
+                        "orcid": {
+                            "$ref": "#/$defs/orcid"
+                        },
+                        "viafId": {
+                            "$ref": "#/$defs/viafId"
+                        },
+                        "isni": {
+                            "$ref": "#/$defs/isni"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "openalexAuthorId": {
+                            "$ref": "#/$defs/openalexAuthorId"
+                        },
+                        "officialWebsite": {
+                            "$ref": "#/$defs/officialWebsite"
+                        },
+                        "affiliatedWith": {
+                            "$ref": "#/$defs/affiliatedWith"
+                        }
+                    },
+                    "create": {
+                        "anyOf": [
+                            {
+                                "required": [
+                                    "givenName"
+                                ]
+                            },
+                            {
+                                "required": [
+                                    "familyName"
+                                ]
+                            }
+                        ]
+                    }
                 },
                 "agent": {
-                    "fields": [
-                        "label",
-                        "description",
-                        "labelLanguage",
-                        "alias",
-                        "developer",
-                        "officialWebsite",
-                        "wikidataId"
-                    ],
-                    "requiredOnCreate": [
-                        "label"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "alias": {
+                            "$ref": "#/$defs/alias"
+                        },
+                        "developer": {
+                            "$ref": "#/$defs/developer"
+                        },
+                        "officialWebsite": {
+                            "$ref": "#/$defs/officialWebsite"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label"
+                        ]
+                    }
                 },
                 "software": {
-                    "fields": [
-                        "label",
-                        "description",
-                        "labelLanguage",
-                        "developer",
-                        "license",
-                        "programmingLanguage",
-                        "operatingSystem",
-                        "userInterface",
-                        "hasUse",
-                        "officialWebsite",
-                        "sourceCodeRepository",
-                        "documentationUrl",
-                        "wikidataId",
-                        "pageKind"
-                    ],
-                    "requiredOnCreate": [
-                        "label"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "developer": {
+                            "$ref": "#/$defs/developer"
+                        },
+                        "license": {
+                            "$ref": "#/$defs/license"
+                        },
+                        "programmingLanguage": {
+                            "$ref": "#/$defs/programmingLanguage"
+                        },
+                        "operatingSystem": {
+                            "$ref": "#/$defs/operatingSystem"
+                        },
+                        "userInterface": {
+                            "$ref": "#/$defs/userInterface"
+                        },
+                        "hasUse": {
+                            "$ref": "#/$defs/hasUse"
+                        },
+                        "officialWebsite": {
+                            "$ref": "#/$defs/officialWebsite"
+                        },
+                        "sourceCodeRepository": {
+                            "$ref": "#/$defs/sourceCodeRepository"
+                        },
+                        "documentationUrl": {
+                            "$ref": "#/$defs/documentationUrl"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        },
+                        "pageKind": {
+                            "$ref": "#/$defs/pageKind"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label"
+                        ]
+                    }
                 },
                 "collective": {
-                    "fields": [
-                        "label",
-                        "description",
-                        "labelLanguage",
-                        "collectiveClass",
-                        "parentOrganization",
-                        "members",
-                        "officialWebsite",
-                        "wikidataId"
-                    ],
-                    "requiredOnCreate": [
-                        "label"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "collectiveClass": {
+                            "$ref": "#/$defs/collectiveClass"
+                        },
+                        "parentOrganization": {
+                            "$ref": "#/$defs/parentOrganization"
+                        },
+                        "members": {
+                            "$ref": "#/$defs/members"
+                        },
+                        "officialWebsite": {
+                            "$ref": "#/$defs/officialWebsite"
+                        },
+                        "wikidataId": {
+                            "$ref": "#/$defs/wikidataId"
+                        }
+                    },
+                    "create": {
+                        "anyOf": [
+                            {
+                                "required": [
+                                    "label"
+                                ]
+                            },
+                            {
+                                "required": [
+                                    "members"
+                                ]
+                            }
+                        ]
+                    }
                 },
                 "fictional-character": {
-                    "fields": [
-                        "givenName",
-                        "familyName",
-                        "alias",
-                        "description",
-                        "labelLanguage",
-                        "presentInWork"
-                    ],
-                    "requiredOnCreate": [
-                        "givenName",
-                        "familyName"
-                    ]
+                    "properties": {
+                        "givenName": {
+                            "$ref": "#/$defs/givenName"
+                        },
+                        "familyName": {
+                            "$ref": "#/$defs/familyName"
+                        },
+                        "alias": {
+                            "$ref": "#/$defs/alias"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "presentInWork": {
+                            "$ref": "#/$defs/presentInWork"
+                        }
+                    },
+                    "create": {
+                        "anyOf": [
+                            {
+                                "required": [
+                                    "givenName"
+                                ]
+                            },
+                            {
+                                "required": [
+                                    "familyName"
+                                ]
+                            }
+                        ]
+                    }
                 },
                 "lego-set": {
-                    "fields": [
-                        "label",
-                        "description",
-                        "labelLanguage",
-                        "designer",
-                        "pieces",
-                        "brickSystem",
-                        "intendedAge",
-                        "setNumber",
-                        "modelFile",
-                        "designPackage",
-                        "image",
-                        "license",
-                        "licenseInfo",
-                        "year",
-                        "sourceUrl"
-                    ],
-                    "requiredOnCreate": [
-                        "label"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "designer": {
+                            "$ref": "#/$defs/designer"
+                        },
+                        "pieces": {
+                            "$ref": "#/$defs/pieces"
+                        },
+                        "brickSystem": {
+                            "$ref": "#/$defs/brickSystem"
+                        },
+                        "intendedAge": {
+                            "$ref": "#/$defs/intendedAge"
+                        },
+                        "setNumber": {
+                            "$ref": "#/$defs/setNumber"
+                        },
+                        "modelFile": {
+                            "$ref": "#/$defs/modelFile"
+                        },
+                        "designPackage": {
+                            "$ref": "#/$defs/designPackage"
+                        },
+                        "image": {
+                            "$ref": "#/$defs/image"
+                        },
+                        "license": {
+                            "$ref": "#/$defs/license"
+                        },
+                        "licenseInfo": {
+                            "$ref": "#/$defs/licenseInfo"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label"
+                        ]
+                    }
                 },
                 "other": {
-                    "fields": [
-                        "label",
-                        "description",
-                        "labelLanguage",
-                        "instanceOf"
-                    ],
-                    "requiredOnCreate": [
-                        "label",
-                        "instanceOf"
-                    ]
+                    "properties": {
+                        "label": {
+                            "$ref": "#/$defs/label"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "labelLanguage": {
+                            "$ref": "#/$defs/labelLanguage"
+                        },
+                        "instanceOf": {
+                            "$ref": "#/$defs/instanceOf"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "label",
+                            "instanceOf"
+                        ]
+                    }
                 }
+            },
+            "hooks": {
+                "programmingLanguage": "resolve-item-label"
             }
         },
         "animation": {
+            "$defs": {
+                "page": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "The Animation: page name (the namespace is implied), e.g. \"PolymerBasics/Newman\"."
+                },
+                "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The animation document: a complete HTML document, or an SVG document (wrapped into the minimal HTML shell by the wiki)."
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The item description. Defaults to the document's <meta name=\"description\">."
+                },
+                "attributedTo": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated author/creator item IDs (attributed to)."
+                },
+                "author": {
+                    "type": "string",
+                    "maxLength": 250,
+                    "description": "Free-text author name (the author name property), for an unlinked author."
+                },
+                "source": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated source-work item IDs (source)."
+                },
+                "sourceUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The source page URL (http/https)."
+                },
+                "year": {
+                    "type": "string",
+                    "pattern": "^\\d{4}$",
+                    "description": "The year, stored as a year-precision date."
+                },
+                "license": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The licence item ID (the shared license property)."
+                },
+                "licenseInfo": {
+                    "type": "string",
+                    "maxLength": 250,
+                    "description": "Additional licence information, free text."
+                },
+                "topic": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated item IDs for the topic the animation is about."
+                }
+            },
             "kinds": {
                 "animation": {
-                    "fields": [
-                        "page",
-                        "content",
-                        "description",
-                        "attributedTo",
-                        "author",
-                        "source",
-                        "sourceUrl",
-                        "year",
-                        "license",
-                        "licenseInfo",
-                        "topic"
-                    ],
-                    "requiredOnCreate": [
-                        "page",
-                        "content"
-                    ]
+                    "properties": {
+                        "page": {
+                            "$ref": "#/$defs/page"
+                        },
+                        "content": {
+                            "$ref": "#/$defs/content"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "attributedTo": {
+                            "$ref": "#/$defs/attributedTo"
+                        },
+                        "author": {
+                            "$ref": "#/$defs/author"
+                        },
+                        "source": {
+                            "$ref": "#/$defs/source"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "license": {
+                            "$ref": "#/$defs/license"
+                        },
+                        "licenseInfo": {
+                            "$ref": "#/$defs/licenseInfo"
+                        },
+                        "topic": {
+                            "$ref": "#/$defs/topic"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "page",
+                            "content"
+                        ]
+                    }
                 }
             },
             "clearableFields": [
@@ -807,31 +2861,149 @@
             ]
         },
         "lego": {
+            "$defs": {
+                "page": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "The Lego: page name (namespace implied), e.g. \"Christmas market stall\"."
+                },
+                "manual": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The complete HTML build manual document for Lego:<page>/manual."
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The LEGO set item description."
+                },
+                "designer": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated designer item IDs."
+                },
+                "pieces": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "Number of pieces."
+                },
+                "brickSystem": {
+                    "type": "string",
+                    "description": "Brick/construction system text."
+                },
+                "intendedAge": {
+                    "type": "string",
+                    "description": "Intended age for building the set, e.g. \"8+\" (lego-set)."
+                },
+                "setNumber": {
+                    "type": "string",
+                    "description": "The set number, e.g. \"10300\" (lego-set)."
+                },
+                "modelFile": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The .mpd File item ID."
+                },
+                "designPackage": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "The .zip File item ID."
+                },
+                "image": {
+                    "type": "string",
+                    "description": "Render image URL."
+                },
+                "license": {
+                    "type": "string",
+                    "pattern": "^[Qq][1-9]\\d*$",
+                    "description": "Licence item ID."
+                },
+                "licenseInfo": {
+                    "type": "string",
+                    "maxLength": 250,
+                    "description": "Additional licence information."
+                },
+                "year": {
+                    "type": "string",
+                    "pattern": "^\\d{4}$",
+                    "description": "Year."
+                },
+                "sourceUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Source page URL."
+                },
+                "manualPdf": {
+                    "type": "string",
+                    "description": "PDF manual File: title or File item ID."
+                },
+                "language": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "description": "Manual language code (default en)."
+                }
+            },
             "kinds": {
                 "lego-set": {
-                    "fields": [
-                        "page",
-                        "manual",
-                        "description",
-                        "designer",
-                        "pieces",
-                        "brickSystem",
-                        "intendedAge",
-                        "setNumber",
-                        "modelFile",
-                        "designPackage",
-                        "image",
-                        "license",
-                        "licenseInfo",
-                        "year",
-                        "sourceUrl",
-                        "manualPdf",
-                        "language"
-                    ],
-                    "requiredOnCreate": [
-                        "page",
-                        "manual"
-                    ]
+                    "properties": {
+                        "page": {
+                            "$ref": "#/$defs/page"
+                        },
+                        "manual": {
+                            "$ref": "#/$defs/manual"
+                        },
+                        "description": {
+                            "$ref": "#/$defs/description"
+                        },
+                        "designer": {
+                            "$ref": "#/$defs/designer"
+                        },
+                        "pieces": {
+                            "$ref": "#/$defs/pieces"
+                        },
+                        "brickSystem": {
+                            "$ref": "#/$defs/brickSystem"
+                        },
+                        "intendedAge": {
+                            "$ref": "#/$defs/intendedAge"
+                        },
+                        "setNumber": {
+                            "$ref": "#/$defs/setNumber"
+                        },
+                        "modelFile": {
+                            "$ref": "#/$defs/modelFile"
+                        },
+                        "designPackage": {
+                            "$ref": "#/$defs/designPackage"
+                        },
+                        "image": {
+                            "$ref": "#/$defs/image"
+                        },
+                        "license": {
+                            "$ref": "#/$defs/license"
+                        },
+                        "licenseInfo": {
+                            "$ref": "#/$defs/licenseInfo"
+                        },
+                        "year": {
+                            "$ref": "#/$defs/year"
+                        },
+                        "sourceUrl": {
+                            "$ref": "#/$defs/sourceUrl"
+                        },
+                        "manualPdf": {
+                            "$ref": "#/$defs/manualPdf"
+                        },
+                        "language": {
+                            "$ref": "#/$defs/language"
+                        }
+                    },
+                    "create": {
+                        "required": [
+                            "page",
+                            "manual"
+                        ]
+                    }
                 }
             },
             "clearableFields": [

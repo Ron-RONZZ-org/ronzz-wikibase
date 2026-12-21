@@ -248,6 +248,236 @@ final class SourceFieldMap {
 	 *
 	 * @return string[]
 	 */
+	/** A BCP-47 language code, as the flow service validates it. */
+	private const LANGUAGE_PATTERN = '^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$';
+
+	/** The primary source language: a BCP-47 code or the "Other" sentinel. */
+	private const SOURCE_LANGUAGE_PATTERN = '^(?:[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*|Other)$';
+
+	/** A single item ID (Q-number). */
+	private const ITEM_ID_PATTERN = '^[Qq][1-9]\d*$';
+
+	/**
+	 * The machine-readable field schemas (JSON Schema draft 2020-12, emitted
+	 * into the contract's `$defs`): the single source for the client-side
+	 * validation of every field of the AddSource flow. Only keywords Ajv 2020
+	 * + ajv-formats validate natively are used.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function fieldSchemas(): array {
+		return [
+			'title' => [
+				'type' => 'string',
+				'minLength' => 1,
+				'maxLength' => 250,
+				'description' => 'The work\'s title; becomes the item label. Required when creating.',
+			],
+			'description' => [
+				'type' => 'string',
+				'maxLength' => 2000,
+				'description' => 'A short description; becomes the item\'s English description.',
+			],
+			'abstract' => [
+				'type' => 'string',
+				'description' => 'The scholarly article\'s abstract; written as the == Abstract == section of the classic Source: page on create. Page prose, not an item statement.',
+			],
+			'bookSummary' => [
+				'type' => 'string',
+				'description' => 'A book\'s summary; written as the == Summary == section of the classic Source: page on create. The API field is bookSummary because summary is the edit-summary parameter. Page prose, not an item statement.',
+			],
+			'language' => [
+				'type' => 'string',
+				'pattern' => self::SOURCE_LANGUAGE_PATTERN,
+				'description' => 'The primary source language as an ISO 639 code (e.g. fr), or the literal "Other" paired with otherLanguage. Stored as a language statement (citable metadata); the item label and description term language is the separate labelLanguage field.',
+			],
+			'additionalLanguages' => [
+				'type' => 'string',
+				'description' => 'Comma/semicolon-separated additional ISO 639 language codes for a source available in several languages; the wiki writes one language statement per code.',
+			],
+			'otherLanguage' => [
+				'type' => 'string',
+				'maxLength' => 100,
+				'description' => 'The free-text language used when language is "Other" (a language outside the ISO 639 list); stored verbatim as the language statement.',
+			],
+			'labelLanguage' => [
+				'type' => 'string',
+				'pattern' => self::LANGUAGE_PATTERN,
+				'description' => 'The language the item label and description are stored in (default en). Independent of the source language(s).',
+			],
+			'authors' => [
+				'type' => 'string',
+				'description' => 'Comma/semicolon-separated item IDs of the authors or creators (agent-class items, e.g. Q6 person items). Prefer authorNames for a pasted author list.',
+			],
+			'publisher' => [
+				'type' => 'string',
+				'pattern' => self::ITEM_ID_PATTERN,
+				'description' => 'The publisher, as an item ID (entity-only on this flow). Accepted for book and scholarly-article.',
+			],
+			'journal' => [
+				'type' => 'string',
+				'pattern' => self::ITEM_ID_PATTERN,
+				'description' => 'The journal, as an item ID (entity-only). Accepted for scholarly-article only.',
+			],
+			'volume' => [
+				'type' => 'string',
+				'description' => 'Volume (scholarly-article, magazine-article, book-excerpt).',
+			],
+			'issue' => [
+				'type' => 'string',
+				'description' => 'Issue (scholarly-article, magazine-article).',
+			],
+			'pages' => [
+				'type' => 'string',
+				'description' => 'Page range or count (book, scholarly-article, newspaper-article, magazine-article, conference-paper).',
+			],
+			'chapters' => [
+				'type' => 'string',
+				'description' => 'Chapter count or range (book-excerpt only).',
+			],
+			'year' => [
+				'type' => 'string',
+				'pattern' => '^\d{4}$',
+				'description' => 'Publication or creation year; stored on the date property at year precision. Omitted on website (dynamic).',
+			],
+			'isbn' => [
+				'type' => 'string',
+				'description' => 'ISBN-13 (book only).',
+			],
+			'doi' => [
+				'type' => 'string',
+				'description' => 'DOI (scholarly-article, conference-paper).',
+			],
+			'wikidataId' => [
+				'type' => 'string',
+				'description' => 'The corresponding Wikidata entity ID, e.g. Q571, stored as a Wikidata ID statement.',
+			],
+			'openalexWorkId' => [
+				'type' => 'string',
+				'description' => 'OpenAlex Work ID, stored bare (scholarly-article, conference-paper).',
+			],
+			'pubmedId' => [
+				'type' => 'string',
+				'description' => 'PubMed ID (scholarly-article).',
+			],
+			'url' => [
+				'type' => 'string',
+				'format' => 'uri',
+				'description' => 'The work\'s URL (website, webpage, video, youtube-channel, youtube-video and the document classes), as an http(s) URL.',
+			],
+			'duration' => [
+				'type' => 'string',
+				'description' => 'Runtime as MM:SS or HH:MM:SS, stored as whole seconds (song, film, video, youtube-video).',
+			],
+			'youtubeChannelId' => [
+				'type' => 'string',
+				'description' => 'The channel ID, e.g. UC… (youtube-channel).',
+			],
+			'youtubeVideoId' => [
+				'type' => 'string',
+				'description' => 'The video ID (youtube-video).',
+			],
+			'accessUrl' => [
+				'type' => 'string',
+				'format' => 'uri',
+				'description' => 'A non-direct access URL for the work, as an http(s) URL (the classes that expose an access field).',
+			],
+			'accessFile' => [
+				'type' => 'object',
+				'required' => [ 'filepath' ],
+				'properties' => [
+					'filepath' => [
+						'type' => 'string',
+						'minLength' => 1,
+						'description' => 'Path of the file inside an allowed upload directory — e.g. a chat attachment path from list_chat_files (the OWUI store path the writer mounts read-only).',
+					],
+					'internal' => [
+						'type' => 'boolean',
+						'description' => 'Internal use only (default true): gates the bytes to logged-in readers and records "All rights reserved". Set false only for a public-domain/open-licensed copy AND pass license.',
+					],
+					'license' => [
+						'type' => 'string',
+						'pattern' => self::ITEM_ID_PATTERN,
+						'description' => 'Licence item id; required when internal is false.',
+					],
+					'language' => [
+						'type' => 'string',
+						'description' => 'BCP-47 language of this access copy (defaults to the source language).',
+					],
+					'description' => [
+						'type' => 'string',
+						'maxLength' => 2000,
+						'description' => 'File page description.',
+					],
+				],
+				'if' => [
+					'required' => [ 'internal' ],
+					'properties' => [ 'internal' => [ 'const' => false ] ],
+				],
+				'then' => [ 'required' => [ 'license' ] ],
+				'description' => 'Attach ONE file as the source access file (the Special:AddSource access editor). The bytes are uploaded through the wiki action=accessupload (the server names the file from the source label and sets the internal-use marker), then the access-file item and the has access file statement are written. Internal use is the default; a public file requires a licence Q-id. Idempotent: an already-linked file is a no-op (alreadyLinked). When the upload succeeds but the attach fails, the result is marked partial with the File: title.',
+			],
+			'parent' => [
+				'type' => 'string',
+				'description' => 'One or more parent-class items, comma-separated, written as part of statements: the website for a webpage, the channel for a youtube-video, the book for a book-excerpt, the legislation for a legal-provision. Required when creating those classes; each must be an existing item of the parent class.',
+			],
+			'court' => [
+				'type' => 'string',
+				'pattern' => self::ITEM_ID_PATTERN,
+				'description' => 'The court, as an item ID (legal-case).',
+			],
+			'territorialJurisdiction' => [
+				'type' => 'string',
+				'description' => 'Comma-separated OpenStreetMap ids (node|way|relation/<id>) for the territorial jurisdiction (the legal texts). Multi-value — the wiki writes one statement per id.',
+			],
+			'territorialJurisdictionLabel' => [
+				'type' => 'string',
+				'description' => 'A JSON object mapping each territorialJurisdiction id to its human-readable label (the hidden label sibling of the jurisdiction combobox).',
+			],
+			'caseNumber' => [
+				'type' => 'string',
+				'description' => 'The case number (legal-case).',
+			],
+			'patentNumber' => [
+				'type' => 'string',
+				'description' => 'The patent number (patent).',
+			],
+			'reportNumber' => [
+				'type' => 'string',
+				'description' => 'The report number (report, document).',
+			],
+			'legislationNumber' => [
+				'type' => 'string',
+				'description' => 'The legislation number (legislation, bill).',
+			],
+			'international' => [
+				'type' => 'string',
+				'description' => 'A marker (value \'yes\') for an international legal text (legal-case, legislation, bill, treaty); it replaces the territorial jurisdiction.',
+			],
+			'referenceCode' => [
+				'type' => 'string',
+				'maxLength' => 250,
+				'description' => 'The provision\'s identifier within its legislation, e.g. "Article 5" or "§ 3" (legal-provision only). Required when creating a legal-provision.',
+			],
+			'content' => [
+				'type' => 'string',
+				'description' => 'The clause text of a legal-provision (monolingual; its language is INHERITED from the parent legislation). Required when creating a legal-provision.',
+			],
+			'translations' => [
+				'type' => 'array',
+				'items' => [
+					'type' => 'object',
+					'required' => [ 'language', 'content' ],
+					'properties' => [
+						'language' => [ 'type' => 'string', 'description' => 'BCP-47 language code of the translation.' ],
+						'content' => [ 'type' => 'string', 'description' => 'The translated clause text.' ],
+					],
+				],
+				'description' => 'Added translations of a legal-provision, one {language, content} row per language (the AddQuotation shape). The original clause stays in content; each row is stored as a monolingual translation claim.',
+			],
+		];
+	}
+
 	public static function requiredOnCreate( string $classKey ): array {
 		// A legal provision has no title field: its label is derived from
 		// the reference code + the parent legislation, and the clause text
