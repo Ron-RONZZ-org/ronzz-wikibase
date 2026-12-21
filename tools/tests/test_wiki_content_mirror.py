@@ -62,9 +62,26 @@ class PathMapTest(unittest.TestCase):
             wm.build_path_map(entries),
         )
 
-    def test_case_insensitive_collision_is_refused(self):
-        with self.assertRaises(wm.SyncError):
-            wm.build_path_map([("A?B", ""), ("A*B", "")])
+    def test_case_insensitive_collision_gets_distinct_paths(self):
+        paths = wm.build_path_map([("A?B", ""), ("A*B", "")])
+        self.assertEqual("Main/A_B.wiki", paths["A*B"])
+        self.assertNotEqual(paths["A?B"], paths["A*B"])
+        self.assertTrue(paths["A?B"].startswith("Main/A_B~"))
+        self.assertTrue(paths["A?B"].endswith(".wiki"))
+
+    def test_case_only_difference_gets_distinct_paths(self):
+        title_a = "Category:Normalisation Function"
+        title_b = "Category:Normalisation function"
+        paths = wm.build_path_map([(title_a, "Category"), (title_b, "Category")])
+        self.assertEqual("Category/Normalisation Function.wiki", paths[title_a])
+        self.assertNotEqual(paths[title_a].casefold(), paths[title_b].casefold())
+
+    def test_collision_resolution_is_order_independent(self):
+        entries = [("Category:B", "Category"), ("Category:b", "Category")]
+        self.assertEqual(
+            wm.build_path_map(entries),
+            wm.build_path_map(list(reversed(entries))),
+        )
 
 
 class ChangedTitlesTest(unittest.TestCase):

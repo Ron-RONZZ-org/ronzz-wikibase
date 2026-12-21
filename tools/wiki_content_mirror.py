@@ -108,19 +108,27 @@ def mirror_path(namespace: str, title: str) -> str:
 
 
 def build_path_map(entries: list[tuple[str, str]]) -> dict[str, str]:
-    """title -> path, refusing case-insensitive collisions.
+    """title -> path, disambiguating collisions (case-insensitive too).
 
-    ``entries`` is ``(title, namespace name)`` in document order.
+    ``entries`` is ``(title, namespace name)``. MediaWiki titles are
+    case-sensitive (``Category:Normalisation function`` and
+    ``Category:Normalisation Function`` are two pages), but a checkout on
+    macOS/Windows is case-insensitive, so two titles that would share a path
+    after casefolding get distinct files: the first in title order keeps the
+    plain path, the later one gets a short hash suffix (``…~1a2b3c4d.wiki``).
+    The mapping is deterministic and independent of the order the API lists
+    the pages in.
     """
     paths: dict[str, str] = {}
     seen: dict[str, str] = {}
-    for title, namespace in entries:
+    for title, namespace in sorted(entries):
         path = mirror_path(namespace, title)
         key = path.casefold()
         if key in seen and seen[key] != title:
-            raise SyncError(
-                f"path collision: {seen[key]!r} and {title!r} both map to {path!r}"
-            )
+            digest = sha256(title)[:8]
+            stem = path[: -len(".wiki")] if path.endswith(".wiki") else path
+            path = f"{stem}~{digest}.wiki"
+            key = path.casefold()
         seen[key] = title
         paths[title] = path
     return paths
