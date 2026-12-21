@@ -10,13 +10,24 @@ to the wiki.
 Scope (namespace ids):
 
 - `0` Main
+- `6` File (page text), `8` MediaWiki, `10` Template, `12` Help, `14` Category,
+  `110` Forum, `828` Module
 - `2000` Cheatsheet, `2002` HowItWorks, `2008` FOSS
-- `2010` Person, `2012` Source, `2014` Collective, `2016` Software
+- `2010` Person, `2012` Source, `2014` Collective, `2016` Software,
+  `2018` Dataset, `2020` Animation, `2022` GeoGebra, `2024` Agent
+
+Two sibling layers complete the snapshot:
+
+- `wiki_mirror_entities.py` — the Wikibase entities (`Item:`/`Property:`) as
+  JSON, so the semantic content of the Person:/Source:/… namespaces travels
+  with its labels;
+- `wiki_mirror_media.py` — the media files, **only** those whose licence
+  allows redistribution (this repository is public; the rest is mirrored by the
+  private `ronzz-it-runbooks` repo).
 
 **Gated namespaces are refused**: `2004` RonzzInt and `2006` RonzzIT are
 mirrored by the private `ronzz-it-runbooks` repo; copying them here would leak
-gated content into this public repo. User/talk/category pages and the Wikibase
-`Item:`/`Property:` pages are out of scope.
+gated content into this public repo. User/talk pages are out of scope.
 
 Sync model:
 
@@ -57,11 +68,21 @@ import sys
 import time
 from pathlib import Path, PurePosixPath
 
+from wiki_mirror_entities import sync_entities
+from wiki_mirror_media import sync_media
 from wiki_pages_lib import SyncError, WikiApi, now_iso, sha256
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WIKI = "https://librescience.org"
-DEFAULT_NAMESPACES = [0, 2000, 2002, 2008, 2010, 2012, 2014, 2016]
+DEFAULT_NAMESPACES = [
+    0,                             # Main
+    6,                             # File (page text; binaries via the media layer)
+    8, 10, 12, 14,                 # MediaWiki, Template, Help, Category
+    110, 828,                      # Forum, Module
+    2000, 2002, 2008,              # Cheatsheet, HowItWorks, FOSS
+    2010, 2012, 2014, 2016,        # Person, Source, Collective, Software
+    2018, 2020, 2022, 2024,        # Dataset, Animation, GeoGebra, Agent
+]
 GATED_NAMESPACES = {2004, 2006}  # RonzzInt / RonzzIT — private mirror only
 PACE_SECONDS = 1.0
 
@@ -87,19 +108,27 @@ def mirror_path(namespace: str, title: str) -> str:
 
 
 def build_path_map(entries: list[tuple[str, str]]) -> dict[str, str]:
-    """title -> path, refusing case-insensitive collisions.
+    """title -> path, disambiguating collisions (case-insensitive too).
 
-    ``entries`` is ``(title, namespace name)`` in document order.
+    ``entries`` is ``(title, namespace name)``. MediaWiki titles are
+    case-sensitive (``Category:Normalisation function`` and
+    ``Category:Normalisation Function`` are two pages), but a checkout on
+    macOS/Windows is case-insensitive, so two titles that would share a path
+    after casefolding get distinct files: the first in title order keeps the
+    plain path, the later one gets a short hash suffix (``…~1a2b3c4d.wiki``).
+    The mapping is deterministic and independent of the order the API lists
+    the pages in.
     """
     paths: dict[str, str] = {}
     seen: dict[str, str] = {}
-    for title, namespace in entries:
+    for title, namespace in sorted(entries):
         path = mirror_path(namespace, title)
         key = path.casefold()
         if key in seen and seen[key] != title:
-            raise SyncError(
-                f"path collision: {seen[key]!r} and {title!r} both map to {path!r}"
-            )
+            digest = sha256(title)[:8]
+            stem = path[: -len(".wiki")] if path.endswith(".wiki") else path
+            path = f"{stem}~{digest}.wiki"
+            key = path.casefold()
         seen[key] = title
         paths[title] = path
     return paths
@@ -107,14 +136,19 @@ def build_path_map(entries: list[tuple[str, str]]) -> dict[str, str]:
 
 def load_state(path: Path) -> dict:
     if not path.is_file():
-        return {"version": 1, "pages": {}}
+        return {"version": 2, "pages": {}, "entities": {}, "media": {}}
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data.get("pages"), dict):
         raise SyncError(f"{path}: pages must be an object")
+    data.setdefault("version", 2)
+    for key in ("pages", "entities", "media"):
+        if not isinstance(data.get(key), dict):
+            data[key] = {}
     return data
 
 
 def write_state(path: Path, state: dict) -> None:
+    state["version"] = 2
     state["updated"] = now_iso()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -201,7 +235,8 @@ def fetch_contents(api: WikiApi, titles: list[str]) -> dict[str, dict]:
 
 
 def report_text(written: list[str], orphans: list[str], pruned: list[str],
-                checked: int) -> str:
+                checked: int, entities: dict | None = None,
+                media: dict | None = None) -> str:
     lines = [
         "# Wiki content mirror",
         "",
@@ -211,6 +246,21 @@ def report_text(written: list[str], orphans: list[str], pruned: list[str],
         f"- files pruned: {len(pruned)}",
         "",
     ]
+    if entities:
+        lines += [
+            f"- entities: {entities.get('total', 0)} total, "
+            f"{len(entities.get('written', []))} written, "
+            f"{entities.get('unchanged', 0)} unchanged",
+            "",
+        ]
+    if media:
+        lines += [
+            f"- media: {media.get('total', 0)} files, "
+            f"{len(media.get('mirrored', []))} mirrored, "
+            f"{media.get('skipped', 0)} not redistributable "
+            f"({media.get('bytes', 0)} bytes)",
+            "",
+        ]
     if written:
         lines += ["## Written", ""] + [f"- `{title}`" for title in written] + [""]
     if orphans:
@@ -292,7 +342,29 @@ def run(args: argparse.Namespace) -> int:
     if not args.dry_run and state_dirty:
         write_state(state_path, state)
 
-    report = report_text(written, orphans, pruned, len(paths))
+    entities_summary = None
+    if not args.no_entities:
+        entities_summary = sync_entities(
+            api, root, state, full=args.full, dry_run=args.dry_run,
+        )
+        print(f"[ok] entities: {entities_summary['total']} total, "
+              f"{len(entities_summary['written'])} written, "
+              f"{entities_summary['unchanged']} unchanged")
+
+    media_summary = None
+    if not args.no_media:
+        media_summary = sync_media(
+            api, root, state, full=args.full, dry_run=args.dry_run,
+        )
+        print(f"[ok] media: {media_summary['total']} files, "
+              f"{len(media_summary['mirrored'])} mirrored, "
+              f"{media_summary['skipped']} not redistributable")
+
+    if not args.dry_run:
+        write_state(state_path, state)
+
+    report = report_text(written, orphans, pruned, len(paths),
+                          entities=entities_summary, media=media_summary)
     if args.report:
         Path(args.report).write_text(report, encoding="utf-8")
     print(report)
@@ -317,6 +389,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force-prune", action="store_true",
                         help="allow pruning more than 10%% of the mirror in one run")
     parser.add_argument("--dry-run", action="store_true", help="write nothing")
+    parser.add_argument("--no-entities", action="store_true",
+                        help="skip the Wikibase entity layer")
+    parser.add_argument("--no-media", action="store_true",
+                        help="skip the media layer (redistributable files only)")
     parser.add_argument("--report", default=None, help="write the markdown report here")
     parser.add_argument("--wiki", default=DEFAULT_WIKI, help="wiki base URL")
     args = parser.parse_args(argv)
