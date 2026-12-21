@@ -39,6 +39,8 @@ final class Hooks {
 			'designer' => [ 'property' => $props['designer'] ?? null, 'type' => 'items' ],
 			'pieces' => [ 'property' => $props['pieceCount'] ?? null, 'type' => 'quantity' ],
 			'brickSystem' => [ 'property' => $props['brickSystem'] ?? null, 'type' => 'string' ],
+			'intendedAge' => [ 'property' => $props['intendedAge'] ?? null, 'type' => 'string' ],
+			'setNumber' => [ 'property' => $props['setNumber'] ?? null, 'type' => 'string' ],
 			'modelFile' => [ 'property' => $props['modelFile'] ?? null, 'type' => 'item' ],
 			'designPackage' => [ 'property' => $props['designPackage'] ?? null, 'type' => 'item' ],
 			'image' => [ 'property' => $props['image'] ?? null, 'type' => 'url' ],

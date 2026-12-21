@@ -9,14 +9,14 @@ final class LegoFieldMap {
 
 	public const ALL_FIELDS = [
 		'page', 'manual', 'description', 'designer', 'pieces', 'brickSystem',
-		'modelFile', 'designPackage', 'image', 'license', 'licenseInfo',
-		'year', 'sourceUrl', 'manualPdf', 'language',
+		'intendedAge', 'setNumber', 'modelFile', 'designPackage', 'image',
+		'license', 'licenseInfo', 'year', 'sourceUrl', 'manualPdf', 'language',
 	];
 
 	public const CLEARABLE_FIELDS = [
-		'designer', 'pieces', 'brickSystem', 'modelFile', 'designPackage',
-		'image', 'license', 'licenseInfo', 'year', 'sourceUrl', 'manualPdf',
-		'language',
+		'designer', 'pieces', 'brickSystem', 'intendedAge', 'setNumber',
+		'modelFile', 'designPackage', 'image', 'license', 'licenseInfo', 'year',
+		'sourceUrl', 'manualPdf', 'language',
 	];
 
 	public static function requiredOnCreate(): array {

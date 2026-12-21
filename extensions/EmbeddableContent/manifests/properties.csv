@@ -106,3 +106,5 @@ nombre de pièces,number of pieces,nombro da pecoj,le nombre de pièces nécessa
 système de briques,brick system,brika sistemo,le système de construction auquel appartient cet ensemble,the construction system this set belongs to,la konstrua sistemo al kiu apartenas ĉi tiu aro,string,,,
 fichier modèle,model file,modeldosiero,le fichier du modèle LDraw (.mpd) de cet ensemble,the LDraw model file (.mpd) of this set,la LDraw-modeldosiero (.mpd) de ĉi tiu aro,wikibase-item,,,
 "archive du plan","design package","dezajn-pakaĵo","l'archive ZIP contenant le modèle, les instructions, la liste des pièces et les rendus","the ZIP archive containing the model, the instructions, the parts list and the renders","la ZIP-arkivo enhavanta la modelon, la instrukciojn, la pecliston kaj la bildojn",wikibase-item,,,
+âge prévu,intended age,destinita aĝo,l'âge prévu pour construire cet ensemble,the intended age for building this set,la destinita aĝo por konstrui ĉi tiun aron,string,,,
+numéro d'ensemble,set number,nombro de aro,le numéro de cet ensemble,the set number of this set,la numero de ĉi tiu aro,string,,,

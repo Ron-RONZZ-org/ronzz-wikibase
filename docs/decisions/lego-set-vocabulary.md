@@ -33,6 +33,7 @@ on the wiki needs two things the instance did not have:
      `legoClasses.legoSet`;
    - properties: **`designer`** (item, aligned to Wikidata P287),
      **`number of pieces`** (quantity), **`brick system`** (string),
+     **`intended age`** (string), **`set number`** (string),
      **`model file`** (item — the File item of the `.mpd`), **`design
      package`** (item — the File item of the ZIP package); config map
      `legoProperties` also carries the shared licence/access keys
@@ -65,7 +66,7 @@ on the wiki needs two things the instance did not have:
 
 ## Consequences
 
-- Re-seed required: the D1 `importVocabulary.php` run creates the five
+- Re-seed required: the D1 `importVocabulary.php` run creates the seven
   properties and one class (create-only), then a full seed re-emission
   (`--only=properties,classes,languages,preseed,config`, never `--only=config`)
   emits `legoClasses`/`legoProperties`; php-fpm restart + objectcache purge

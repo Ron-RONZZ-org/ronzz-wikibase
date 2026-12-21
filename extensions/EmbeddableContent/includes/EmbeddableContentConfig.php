@@ -381,7 +381,8 @@ class EmbeddableContentConfig {
 
 	/**
 	 * LEGO set property ids (`designer`, `pieceCount`, `brickSystem`,
-	 * `modelFile`, `designPackage`, plus the shared access/licence keys).
+	 * `intendedAge`, `setNumber`, `modelFile`, `designPackage`, plus the shared
+	 * access/licence keys).
 	 *
 	 * @return array<string,string>
 	 */
