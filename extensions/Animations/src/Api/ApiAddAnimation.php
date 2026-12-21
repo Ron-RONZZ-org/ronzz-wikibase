@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Api;
+namespace MediaWiki\Extension\Animations\Api;
 
 use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\AnimationFieldMap;
-use EmbeddableContent\Flow\AnimationFlowService;
-use EmbeddableContent\Flow\AnimationItemWriter;
-use EmbeddableContent\Spec\AnimationContent;
+use MediaWiki\Extension\Animations\Flow\AnimationFieldMap;
+use MediaWiki\Extension\Animations\Flow\AnimationFlowService;
+use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
+use MediaWiki\Extension\Animations\Spec\AnimationContent;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Language\RawMessage;

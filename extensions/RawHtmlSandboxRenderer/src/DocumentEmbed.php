@@ -2,7 +2,9 @@
 
 declare( strict_types = 1 );
 
-namespace MediaWiki\Extension\Animations;
+namespace MediaWiki\Extension\RawHtmlSandboxRenderer;
+
+use MediaWiki\Title\Title;
 
 /**
  * Pure helpers for the `{{#animation:}}` embed.
@@ -12,7 +14,7 @@ namespace MediaWiki\Extension\Animations;
  *
  * @license GPL-2.0-or-later
  */
-final class AnimationEmbed {
+final class DocumentEmbed {
 
 	/**
 	 * The frame is isolated: scripts run in an opaque origin — no cookies, no
@@ -48,6 +50,22 @@ final class AnimationEmbed {
 			// A `…/index.php?title=Special:AnimationFrame` base already has a
 			// query string; the subpage rides the title value, so the revision
 			// must join with `&`.
+			$src .= ( str_contains( $src, '?' ) ? '&' : '?' ) . 'rev=' . $revId;
+		}
+		return $src;
+	}
+
+	/**
+	 * URL of a registered document page served by Special:RawHtmlFrame.
+	 * Accepts any prefixed title (Animation:Page, Lego:Page/manual).
+	 */
+	public static function frameSrcForTitle( string $base, Title $title, ?int $revId = null ): string {
+		$segments = array_map(
+			static fn ( string $segment ): string => rawurlencode( $segment ),
+			explode( '/', $title->getPrefixedDBkey() )
+		);
+		$src = rtrim( $base, '/' ) . '/' . implode( '/', $segments );
+		if ( $revId !== null && $revId > 0 ) {
 			$src .= ( str_contains( $src, '?' ) ? '&' : '?' ) . 'rev=' . $revId;
 		}
 		return $src;

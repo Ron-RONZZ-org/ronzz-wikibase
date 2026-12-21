@@ -737,6 +737,26 @@
                         "familyName"
                     ]
                 },
+                "lego-set": {
+                    "fields": [
+                        "label",
+                        "description",
+                        "labelLanguage",
+                        "designer",
+                        "pieces",
+                        "brickSystem",
+                        "modelFile",
+                        "designPackage",
+                        "image",
+                        "license",
+                        "licenseInfo",
+                        "year",
+                        "sourceUrl"
+                    ],
+                    "requiredOnCreate": [
+                        "label"
+                    ]
+                },
                 "other": {
                     "fields": [
                         "label",
@@ -782,6 +802,47 @@
                 "license",
                 "licenseInfo",
                 "topic"
+            ]
+        },
+        "lego": {
+            "kinds": {
+                "lego-set": {
+                    "fields": [
+                        "page",
+                        "manual",
+                        "description",
+                        "designer",
+                        "pieces",
+                        "brickSystem",
+                        "modelFile",
+                        "designPackage",
+                        "image",
+                        "license",
+                        "licenseInfo",
+                        "year",
+                        "sourceUrl",
+                        "manualPdf",
+                        "language"
+                    ],
+                    "requiredOnCreate": [
+                        "page",
+                        "manual"
+                    ]
+                }
+            },
+            "clearableFields": [
+                "designer",
+                "pieces",
+                "brickSystem",
+                "modelFile",
+                "designPackage",
+                "image",
+                "license",
+                "licenseInfo",
+                "year",
+                "sourceUrl",
+                "manualPdf",
+                "language"
             ]
         }
     }

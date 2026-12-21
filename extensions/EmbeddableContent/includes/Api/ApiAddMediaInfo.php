@@ -10,7 +10,7 @@ use EmbeddableContent\Flow\MediaFlowService;
 use EmbeddableContent\Flow\MediaItemWriter;
 use EmbeddableContent\Media\MediaNamespace;
 use EmbeddableContent\Media\MediaNamespaceRegistry;
-use EmbeddableContent\Spec\AnimationContent;
+use EmbeddableContent\Spec\MediaContent;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Language\RawMessage;
@@ -103,7 +103,7 @@ class ApiAddMediaInfo extends ApiBase {
 		$content = trim( (string)( $params['content'] ?? '' ) );
 		if ( $content !== '' ) {
 			if ( $namespace->contentKind() === MediaNamespace::CONTENT_HTML ) {
-				$normalized = AnimationContent::normalize(
+				$normalized = MediaContent::normalize(
 					$content,
 					$title->getSubpageText(),
 					(string)( $record['description'] ?? '' ),

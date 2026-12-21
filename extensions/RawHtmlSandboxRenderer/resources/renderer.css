@@ -1,0 +1,4 @@
+.rawhtml-document-embed { margin: 1em 0; }
+.rawhtml-document-embed .rawhtml-document-frame {
+	width: 100%; height: auto; display: block; border: 0;
+}

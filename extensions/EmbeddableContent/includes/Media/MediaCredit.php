@@ -133,14 +133,7 @@ final class MediaCredit {
 				$sources[] = self::externalLink( $urls[0] );
 			}
 		}
-		if ( $namespace->type() === 'animation' ) {
-			$message = wfMessage( 'embeddablecontent-animationcredit-prefix' );
-			$prefix = $parser !== null
-				? $message->inLanguage( $parser->getTargetLanguage() )->text()
-				: $message->inContentLanguage()->text();
-		} else {
-			$prefix = $namespace->namespaceName();
-		}
+		$prefix = $namespace->namespaceName();
 		$line = ImageCreditSpec::line( [
 			implode( ', ', $authors ),
 			implode( ', ', $licenses ),

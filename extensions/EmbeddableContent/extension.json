@@ -67,14 +67,6 @@
 		"includes/ServiceWiring.php"
 	],
 	"SpecialPages": {
-		"UpdateAnimationInfo": {
-			"class": "EmbeddableContent\\Spec\\SpecialUpdateAnimationInfo",
-			"services": [
-				"EmbeddableContent.Config",
-				"EmbeddableContent.AnimationFlowService",
-				"EmbeddableContent.AnimationItemWriter"
-			]
-		},
 		"UpdateMediaInfo": {
 			"class": "EmbeddableContent\\Spec\\SpecialUpdateMediaInfo",
 			"services": [
@@ -303,20 +295,6 @@
 				"EmbeddableContent.Config"
 			]
 		},
-		"addanimation": {
-			"class": "EmbeddableContent\\Api\\ApiAddAnimation",
-			"services": [
-				"EmbeddableContent.AnimationFlowService",
-				"EmbeddableContent.AnimationItemWriter",
-				"EmbeddableContent.Config"
-			]
-		},
-		"addanimation-fields": {
-			"class": "EmbeddableContent\\Api\\ApiAddAnimationFields",
-			"services": [
-				"EmbeddableContent.Config"
-			]
-		},
 		"addmediainfo": {
 			"class": "EmbeddableContent\\Api\\ApiAddMediaInfo",
 			"services": [
@@ -431,7 +409,8 @@
 		"HtmlPageLinkRendererBegin": "main",
 		"EditPage::showEditForm:initial": "main",
 		"SpecialSearchResultsAppend": "main",
-		"WikibaseChangeNotification": "main"
+		"WikibaseChangeNotification": "main",
+		"RawHtmlSandboxRendererDocumentInfo": "main"
 	},
 	"ResourceModules": {
 		"ext.embeddableContent.embed": {

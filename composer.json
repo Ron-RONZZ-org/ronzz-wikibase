@@ -24,7 +24,9 @@
       "MediaWiki\\Extension\\ThemeToggle\\": "extensions/ThemeToggle/includes/",
       "MediaWiki\\Extension\\Animations\\": "extensions/Animations/src/",
       "MediaWiki\\Extension\\FindReplace\\": "extensions/FindReplace/src/",
-      "MediaWiki\\Extension\\Portal\\": "extensions/Portal/src/"
+      "MediaWiki\\Extension\\Portal\\": "extensions/Portal/src/",
+      "MediaWiki\\Extension\\RawHtmlSandboxRenderer\\": "extensions/RawHtmlSandboxRenderer/src/",
+      "MediaWiki\\Extension\\Lego\\": "extensions/Lego/src/"
     }
   },
   "autoload-dev": {

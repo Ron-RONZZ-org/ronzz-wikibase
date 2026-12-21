@@ -1,0 +1,10 @@
+{
+	"@metadata": { "authors": [ "ronzz.org" ] },
+	"rawhtmlsandboxrenderer-desc": "Sert les pages wiki inscrites contenant un document HTML complet dans un cadre isolé par bac à sable et CSP.",
+	"rawhtmlframe": "Cadre de document HTML brut",
+	"rawhtmlsandboxrenderer-frame-no-page": "Aucune page de document n'a été nommée.",
+	"rawhtmlsandboxrenderer-frame-not-found": "Aucune page de document nommée « $1 ».",
+	"rawhtmlsandboxrenderer-frame-forbidden": "Vous n'êtes pas autorisé à lire ce document.",
+	"rawhtmlsandboxrenderer-frame-model": "La page utilise le modèle de contenu « $1 » ; elle doit être en texte brut.",
+	"rawhtmlsandboxrenderer-page-link": "Informations sur le document"
+}

@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\AnimationContent;
+use MediaWiki\Extension\Animations\Spec\AnimationContent;
 use PHPUnit\Framework\TestCase;
 
 /**

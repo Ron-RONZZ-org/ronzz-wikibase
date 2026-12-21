@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E2E for the Animations extension (`{{#animation:Page}}` + Special:AnimationFrame).
+"""E2E for the Animations extension (`{{#animation:Page}}` + Special:RawHtmlFrame).
 
 The animation is content: a complete HTML document in the `Animation:`
 namespace, served into a sandboxed iframe. This suite proves the contract on a
@@ -392,7 +392,7 @@ def check_embed_defaults(ctx: Context) -> None:
         raise FlowError(f"the iframe style lacks {expected_ratio!r}: {style!r}")
 
     src = unescape(attr(iframe, "src") or "")
-    if "Special:AnimationFrame" not in src:
+    if "Special:RawHtmlFrame" not in src:
         raise FlowError(f"the iframe src does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
         raise FlowError(f"the iframe src does not pin a revision: {src!r}")
@@ -428,11 +428,11 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     if status != 200:
         raise FlowError(f"the animation page responded {status}: {html[:400]!r}")
 
-    if "animation-page-frame" not in html:
+    if "rawhtml-document-page-frame" not in html:
         raise FlowError("the animation page did not render the page-view frame")
     iframe = only_iframe(html)
     src = unescape(attr(iframe, "src") or "")
-    if "Special:AnimationFrame" not in src:
+    if "Special:RawHtmlFrame" not in src:
         raise FlowError(f"the page-view iframe does not point at the frame endpoint: {src!r}")
     if not re.search(r"[?&]rev=\d+", src):
         raise FlowError(f"the page-view iframe does not pin a revision: {src!r}")
@@ -442,7 +442,7 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     if f"aspect-ratio: {VIEWPORT_WIDTH} / {VIEWPORT_HEIGHT}" not in style:
         raise FlowError(f"the page-view iframe lost its aspect ratio: {style!r}")
 
-    wrapper = re.search(r'<div\b[^>]*class="[^"]*animation-page-frame[^"]*"[^>]*>', html)
+    wrapper = re.search(r'<div\b[^>]*class="[^"]*rawhtml-document-page-frame[^"]*"[^>]*>', html)
     if wrapper is None:
         raise FlowError("the page-view wrapper is missing")
     wrapper_style = attr(wrapper.group(0), "style") or ""
@@ -507,7 +507,7 @@ def check_edit_preview_renders_frame(ctx: Context) -> None:
     """Show preview renders the unsaved document in a sandboxed frame, not
     the raw HTML source."""
     preview = edit_preview(ctx, ctx.animation_title, PREVIEW_DOC)
-    if "animation-preview-frame" not in preview:
+    if "rawhtml-document-preview-frame" not in preview:
         raise FlowError(
             "the edit preview did not render the animation frame "
             f"(marker={'animation-preview' in preview}, "
@@ -700,7 +700,7 @@ def check_animation_frame_credit(ctx: Context) -> None:
 
     # A *.js library is never decorated.
     status3, _, body3 = fetch_frame(
-        f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
+        f"{ctx.base}/wiki/Special:RawHtmlFrame/{LIB_NAME}"
     )
     if status3 != 200:
         raise FlowError(f"the library frame responded {status3}: {body3[:300]!r}")
@@ -732,7 +732,7 @@ def check_library_page_stays_raw(ctx: Context) -> None:
     status, html = fetch_page(f"{ctx.base}/wiki/Animation:{LIB_NAME}")
     if status != 200:
         raise FlowError(f"the library page responded {status}: {html[:300]!r}")
-    if "animation-page-frame" in html:
+    if "rawhtml-document-page-frame" in html:
         raise FlowError("a *.js library page was rendered as an animation frame")
 
 
@@ -820,7 +820,7 @@ def check_revision_pin_is_page_scoped(ctx: Context) -> None:
 
 
 def check_library_mime(ctx: Context) -> None:
-    url = f"{ctx.base}/wiki/Special:AnimationFrame/{LIB_NAME}"
+    url = f"{ctx.base}/wiki/Special:RawHtmlFrame/{LIB_NAME}"
     status, headers, body = fetch_frame(url)
     if status != 200:
         raise FlowError(f"the library page responded {status}: {body[:800]!r}")

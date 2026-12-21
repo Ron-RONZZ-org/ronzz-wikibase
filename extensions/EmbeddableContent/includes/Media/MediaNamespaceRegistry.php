@@ -26,39 +26,8 @@ final class MediaNamespaceRegistry {
 	private array $byNamespace = [];
 
 	public function __construct( EmbeddableContentConfig $config ) {
-		$mediaClasses = $config->mediaClasses();
-		$animationClass = $mediaClasses['animation'] ?? null;
-		if ( $animationClass === null ) {
-			$animationClass = $config->animationClasses()['animation'] ?? null;
-		}
-		$geogebraClass = $mediaClasses['geogebra'] ?? null;
-		if ( $geogebraClass === null ) {
-			$geogebraClass = $config->geogebraClasses()['geogebraWorksheet'] ?? null;
-		}
-
-		$this->add( new MediaNamespace(
-			'animation',
-			defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020,
-			'Animation',
-			$animationClass,
-			' (Animation)',
-			'Animation:',
-			MediaNamespace::CONTENT_HTML,
-			MediaNamespace::DESCRIPTION_META,
-			MediaNamespace::RAW_COMMENT_HTML
-		) );
-
-		$this->add( new MediaNamespace(
-			'geogebra',
-			defined( 'NS_GEOGEBRA' ) ? (int)NS_GEOGEBRA : 2022,
-			'GeoGebra',
-			$geogebraClass,
-			' (GeoGebra)',
-			'GeoGebra:',
-			MediaNamespace::CONTENT_COMMANDS,
-			MediaNamespace::DESCRIPTION_NONE,
-			MediaNamespace::RAW_COMMENT_NONE
-		) );
+		// Kinds are registered by their extensions through the
+		// EmbeddableContentRegisterMediaNamespaces hook (see ServiceWiring).
 	}
 
 	public function add( MediaNamespace $namespace ): void {

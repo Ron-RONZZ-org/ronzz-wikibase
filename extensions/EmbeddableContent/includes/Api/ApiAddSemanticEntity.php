@@ -392,6 +392,8 @@ class ApiAddSemanticEntity extends ApiBase {
 				return array_values( $config->fossClasses() );
 			case 'fictional-character':
 				return array_values( $config->fictionalCharacterClasses() );
+			case 'lego-set':
+				return array_values( $config->legoClasses() );
 			case 'other':
 				$instanceOf = (string)( $record['instanceOf'] ?? '' );
 				return $instanceOf !== '' ? [ $instanceOf ] : [];
@@ -408,6 +410,7 @@ class ApiAddSemanticEntity extends ApiBase {
 			'person' => [ 'NS_PERSON', 'Person' ],
 			'agent' => [ 'NS_AGENT', 'Agent' ],
 			'collective' => [ 'NS_COLLECTIVE', 'Collective' ],
+			'lego-set' => [ 'NS_LEGO', 'Lego' ],
 		];
 		if ( $kind === 'software' ) {
 			$specs['software'] = ( $record['pageKind'] ?? '' ) === SoftwarePageKind::SOFTWARE

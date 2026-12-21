@@ -11,8 +11,6 @@ use EmbeddableContent\Fetch\PageMetadataFetcher;
 use EmbeddableContent\Fetch\ProviderClient;
 use EmbeddableContent\Fetch\RateLimitedHttpClient;
 use EmbeddableContent\Fetch\WikipediaContentProvider;
-use EmbeddableContent\Flow\AnimationFlowService;
-use EmbeddableContent\Flow\AnimationItemWriter;
 use EmbeddableContent\Flow\MediaFlowService;
 use EmbeddableContent\Flow\MediaItemWriter;
 use EmbeddableContent\Media\MediaNamespaceRegistry;
@@ -42,22 +40,27 @@ return [
 	},
 
 	'EmbeddableContent.MediaNamespaceRegistry' => static function ( MediaWikiServices $services ): MediaNamespaceRegistry {
-		return new MediaNamespaceRegistry( $services->get( 'EmbeddableContent.Config' ) );
+		$registry = new MediaNamespaceRegistry( $services->get( 'EmbeddableContent.Config' ) );
+		$services->getHookContainer()->run( 'EmbeddableContentRegisterMediaNamespaces', [ $registry, $services->get( 'EmbeddableContent.Config' ) ] );
+		return $registry;
 	},
 
-	'EmbeddableContent.AnimationFlowService' => static function (): AnimationFlowService {
-		return new AnimationFlowService();
+	'EmbeddableContent.PageEntityRegistry' => static function ( MediaWikiServices $services ): \EmbeddableContent\PageEntity\PageEntityRegistry {
+		$registry = new \EmbeddableContent\PageEntity\PageEntityRegistry();
+		$services->getHookContainer()->run( 'EmbeddableContentRegisterPageEntityKinds', [ $registry ] );
+		return $registry;
+	},
+
+	'EmbeddableContent.EntityItemWriter' => static function ( MediaWikiServices $services ): \EmbeddableContent\PageEntity\EntityItemWriter {
+		return new \EmbeddableContent\PageEntity\EntityItemWriter( $services->get( 'EmbeddableContent.Config' ) );
+	},
+
+	'EmbeddableContent.PageEntityFlowService' => static function (): \EmbeddableContent\PageEntity\PageEntityFlowService {
+		return new \EmbeddableContent\PageEntity\PageEntityFlowService();
 	},
 
 	'EmbeddableContent.MediaFlowService' => static function (): MediaFlowService {
 		return new MediaFlowService();
-	},
-
-	'EmbeddableContent.AnimationItemWriter' => static function ( MediaWikiServices $services ): AnimationItemWriter {
-		return new AnimationItemWriter(
-			$services->get( 'EmbeddableContent.Config' ),
-			$services->get( 'EmbeddableContent.MediaNamespaceRegistry' )
-		);
 	},
 
 	'EmbeddableContent.MediaItemWriter' => static function ( MediaWikiServices $services ): MediaItemWriter {

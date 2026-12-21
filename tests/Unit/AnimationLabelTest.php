@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\AnimationLabel;
+use MediaWiki\Extension\Animations\Spec\AnimationLabel;
 use PHPUnit\Framework\TestCase;
 
 /**

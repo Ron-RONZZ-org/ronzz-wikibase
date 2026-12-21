@@ -5,7 +5,7 @@ declare( strict_types = 1 );
 namespace EmbeddableContent\Flow;
 
 use EmbeddableContent\Media\MediaNamespace;
-use EmbeddableContent\Spec\AnimationContent;
+use EmbeddableContent\PageEntity\HtmlMeta;
 
 /**
  * Pure validation of an animation record (page + facts).
@@ -49,7 +49,7 @@ class MediaFlowService {
 		$content = (string)( $record['content'] ?? '' );
 		if ( ( $namespace === null || $namespace->contentKind() === MediaNamespace::CONTENT_HTML )
 			&& trim( $content ) !== ''
-			&& !AnimationContent::looksLikeHtml( $content )
+			&& !HtmlMeta::looksLikeHtml( $content )
 		) {
 			return 'content is not a complete HTML document (an SVG must be normalized first).';
 		}
