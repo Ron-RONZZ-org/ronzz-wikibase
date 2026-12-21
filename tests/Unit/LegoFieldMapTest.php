@@ -27,9 +27,12 @@ class LegoFieldMapTest extends TestCase {
 		}
 		$contract = FieldContract::toArray();
 		foreach ( [ 'intendedAge', 'setNumber' ] as $field ) {
-			$this->assertContains( $field, $contract['flows']['lego']['kinds']['lego-set']['fields'] );
+			$this->assertArrayHasKey( $field, $contract['flows']['lego']['kinds']['lego-set']['properties'] );
 			$this->assertContains( $field, $contract['flows']['lego']['clearableFields'] );
-			$this->assertContains( $field, $contract['flows']['semantic-entity']['kinds']['lego-set']['fields'] );
+			$this->assertArrayHasKey(
+				$field,
+				$contract['flows']['semantic-entity']['kinds']['lego-set']['properties']
+			);
 		}
 	}
 }

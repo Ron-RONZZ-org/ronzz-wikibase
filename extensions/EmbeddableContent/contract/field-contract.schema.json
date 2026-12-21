@@ -1,0 +1,179 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://librescience.org/schemas/embeddable-field-contract.json",
+	"title": "EmbeddableContent field contract (v3)",
+	"description": "Meta-schema of the canonical field contract emitted by ronzz-wikibase (EmbeddableContent maintenance/emitFieldContract.php). The document is pure JSON Schema draft 2020-12 restricted to keywords Ajv 2020 + ajv-formats validate natively; every field under a flow's $defs is a JSON Schema fragment.",
+	"type": "object",
+	"required": [ "version", "generator", "flows" ],
+	"additionalProperties": false,
+	"properties": {
+		"version": { "const": 3 },
+		"generator": { "type": "string", "minLength": 1 },
+		"flows": {
+			"type": "object",
+			"required": [ "special-content", "citation-source", "semantic-entity", "animation", "lego" ],
+			"additionalProperties": false,
+			"properties": {
+				"special-content": { "$ref": "#/$defs/flow" },
+				"citation-source": { "$ref": "#/$defs/flow" },
+				"semantic-entity": { "$ref": "#/$defs/flow" },
+				"animation": { "$ref": "#/$defs/flow" },
+				"lego": { "$ref": "#/$defs/flow" }
+			}
+		}
+	},
+	"$defs": {
+		"flow": {
+			"type": "object",
+			"required": [ "$defs" ],
+			"additionalProperties": false,
+			"properties": {
+				"$defs": {
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"kinds": {
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": { "$ref": "#/$defs/kindEntry" }
+				},
+				"classes": {
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": { "$ref": "#/$defs/kindEntry" }
+				},
+				"hooks": {
+					"type": "object",
+					"additionalProperties": { "enum": [ "resolve-item-label", "upload-access-file" ] }
+				},
+				"clearableFields": {
+					"type": "array",
+					"items": { "type": "string", "minLength": 1 }
+				}
+			},
+			"oneOf": [
+				{ "required": [ "kinds" ], "not": { "required": [ "classes" ] } },
+				{ "required": [ "classes" ], "not": { "required": [ "kinds" ] } }
+			]
+		},
+		"kindEntry": {
+			"type": "object",
+			"required": [ "properties", "create" ],
+			"additionalProperties": false,
+			"properties": {
+				"properties": {
+					"type": "object",
+					"minProperties": 1,
+					"additionalProperties": {
+						"type": "object",
+						"required": [ "$ref" ],
+						"additionalProperties": false,
+						"properties": {
+							"$ref": { "type": "string", "pattern": "^#/\\$defs/[A-Za-z0-9_-]+$" }
+						}
+					}
+				},
+				"create": { "$ref": "#/$defs/fieldSchema" },
+				"wikiOnly": {
+					"type": "array",
+					"items": { "type": "string", "minLength": 1 }
+				}
+			}
+		},
+		"fieldSchema": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"$ref": { "type": "string", "pattern": "^#/\\$defs/[A-Za-z0-9_-]+$" },
+				"type": { "enum": [ "string", "boolean", "number", "integer", "object", "array" ] },
+				"description": { "type": "string", "minLength": 1 },
+				"enum": { "type": "array", "minItems": 1 },
+				"const": true,
+				"pattern": { "type": "string" },
+				"format": {
+					"enum": [
+						"uri",
+						"uri-reference",
+						"date",
+						"date-time",
+						"time",
+						"email",
+						"hostname",
+						"ipv4",
+						"ipv6",
+						"uuid",
+						"regex"
+					]
+				},
+				"minLength": { "type": "integer", "minimum": 0 },
+				"maxLength": { "type": "integer", "minimum": 0 },
+				"minimum": { "type": "number" },
+				"maximum": { "type": "number" },
+				"exclusiveMinimum": { "type": "number" },
+				"exclusiveMaximum": { "type": "number" },
+				"multipleOf": { "type": "number", "exclusiveMinimum": 0 },
+				"minProperties": { "type": "integer", "minimum": 0 },
+				"maxProperties": { "type": "integer", "minimum": 0 },
+				"minItems": { "type": "integer", "minimum": 0 },
+				"maxItems": { "type": "integer", "minimum": 0 },
+				"uniqueItems": { "type": "boolean" },
+				"properties": {
+					"type": "object",
+					"additionalProperties": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"patternProperties": {
+					"type": "object",
+					"additionalProperties": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"required": {
+					"type": "array",
+					"items": { "type": "string", "minLength": 1 }
+				},
+				"additionalProperties": {
+					"anyOf": [
+						{ "type": "boolean" },
+						{ "$ref": "#/$defs/fieldSchema" }
+					]
+				},
+				"propertyNames": { "$ref": "#/$defs/fieldSchema" },
+				"items": { "$ref": "#/$defs/fieldSchema" },
+				"prefixItems": {
+					"type": "array",
+					"items": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"contains": { "$ref": "#/$defs/fieldSchema" },
+				"anyOf": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"allOf": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"oneOf": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/$defs/fieldSchema" }
+				},
+				"not": { "$ref": "#/$defs/fieldSchema" },
+				"if": { "$ref": "#/$defs/fieldSchema" },
+				"then": { "$ref": "#/$defs/fieldSchema" },
+				"else": { "$ref": "#/$defs/fieldSchema" },
+				"dependentRequired": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "array",
+						"items": { "type": "string", "minLength": 1 }
+					}
+				},
+				"dependentSchemas": {
+					"type": "object",
+					"additionalProperties": { "$ref": "#/$defs/fieldSchema" }
+				}
+			}
+		}
+	}
+}
