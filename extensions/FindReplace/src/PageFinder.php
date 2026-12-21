@@ -62,6 +62,16 @@ final class PageFinder {
 	}
 
 	/**
+	 * Escape a literal LIKE term for use with `ESCAPE '!'`.
+	 *
+	 * A literal `!` is doubled first, then `%` and `_` are prefixed with
+	 * `!`, so a term containing SQL wildcards is matched literally.
+	 */
+	public static function escapeLike( string $term ): string {
+		return str_replace( [ '!', '%', '_' ], [ '!!', '!%', '!_' ], $term );
+	}
+
+	/**
 	 * @param int[] $namespaces
 	 * @return list<array{page_id:int,page_namespace:int,page_title:string,old_text:string,slot_role_id:int}>
 	 */
@@ -79,11 +89,22 @@ final class PageFinder {
 			->limit( $limit )
 			->caller( __METHOD__ );
 		// The Text table stores old_text as a blob, so a plain LIKE is
-		// byte-case-sensitive; lower both sides.
-		$quoted = $dbr->addQuotes( $dbr->escapeLike( $term ) );
-		$query->where( $regex
-			? "LOWER(CONVERT(old_text USING utf8mb4)) REGEXP LOWER($quoted)"
-			: "LOWER(CONVERT(old_text USING utf8mb4)) LIKE LOWER(CONCAT('%', $quoted, '%'))" );
+		// byte-case-sensitive; lower both sides. MediaWiki 1.46 has no
+		// Database::escapeLike(), so escape LIKE wildcards explicitly with
+		// `!` and declare the same ESCAPE character (the EntityTermSearch
+		// / ApiFileSearch convention). Regex terms are not LIKE patterns.
+		if ( $regex ) {
+			$query->where(
+				'LOWER(CONVERT(old_text USING utf8mb4)) REGEXP LOWER('
+				. $dbr->addQuotes( $term ) . ')'
+			);
+		} else {
+			$pattern = '%' . self::escapeLike( $term ) . '%';
+			$query->where(
+				'LOWER(CONVERT(old_text USING utf8mb4)) LIKE LOWER('
+				. $dbr->addQuotes( $pattern ) . ") ESCAPE '!'"
+			);
+		}
 		$rows = [];
 		foreach ( $query->fetchResultSet() as $row ) {
 			$rows[] = [
