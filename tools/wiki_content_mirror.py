@@ -294,6 +294,10 @@ def run(args: argparse.Namespace) -> int:
     state_dirty = False
     for title in sorted(contents):
         page = contents[title]
+        if page is None:
+            # Deleted or moved between the listing and the content fetch.
+            print(f"[warn] {title}: no content returned (skipped)", file=sys.stderr)
+            continue
         path = paths[title]
         dest = root / PurePosixPath(path)
         content = page["content"]
