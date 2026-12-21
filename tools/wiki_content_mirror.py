@@ -346,6 +346,17 @@ def run(args: argparse.Namespace) -> int:
     if not args.dry_run and state_dirty:
         write_state(state_path, state)
 
+    def state_fingerprint() -> str:
+        # ``updated`` is a timestamp rewritten by write_state(); ignore it so a
+        # run that changed nothing does not rewrite state.json and create an
+        # empty mirror commit.
+        return json.dumps(
+            {k: v for k, v in state.items() if k != "updated"},
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+
+    before_entities = state_fingerprint()
     entities_summary = None
     if not args.no_entities:
         entities_summary = sync_entities(
@@ -364,7 +375,8 @@ def run(args: argparse.Namespace) -> int:
               f"{len(media_summary['mirrored'])} mirrored, "
               f"{media_summary['skipped']} not redistributable")
 
-    if not args.dry_run:
+    state_changed = state_dirty or state_fingerprint() != before_entities
+    if not args.dry_run and state_changed:
         write_state(state_path, state)
 
     report = report_text(written, orphans, pruned, len(paths),
