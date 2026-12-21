@@ -2618,8 +2618,14 @@ by re-vendoring the matching MW release.
   `ParserOutput::addImage()` makes a re-upload purge embedding pages; no
   `<img>` fallback (the `.isvg-warning` note is all a no-JS reader sees).
   The extension replaces the pre-release `Template:Interactive SVG` +
-  `MediaWiki:InteractiveSvg.js` gadget (removed). Config:
-  `InteractiveSvgMaxWidth`. No DB/seed/manifest surface. See
+  `MediaWiki:InteractiveSvg.js` gadget (removed). Its single content-URI
+  policy (`safeUri`) allows fragments, embedded raster data URIs, same-origin
+  HTTP(S) URLs (any path by default) and optional
+  `InteractiveSvgAllowlist` origins/prefixes, with optional
+  `InteractiveSvgPathRestrictions`; this enables same-origin File: SVG
+  references and popup diagrams (``<image href>``) in inline figures. Config:
+  `InteractiveSvgMaxWidth`, `InteractiveSvgAllowlist`,
+  `InteractiveSvgPathRestrictions`. No DB/seed/manifest surface. See
   `InteractiveSvg/AGENTS.md` + `../docs/decisions/interactive-svg.md`.
 
 ### Pyodide4MediaWiki

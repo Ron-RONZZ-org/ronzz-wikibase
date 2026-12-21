@@ -56,7 +56,52 @@
 		return s.replace( /([^a-zA-Z0-9_-])/g, '\\$1' );
 	}
 
-	/* Only internal fragments and embedded rasters may be referenced. */
+	/* Config lists: allowlisted safe origins/URL prefixes and optional path restrictions. */
+	function configList( name ) {
+		var raw = window.mw && mw.config ? mw.config.get( name ) : null;
+		if ( !raw ) {
+			return [];
+		}
+		if ( Array.isArray( raw ) ) {
+			return raw.map( function ( item ) {
+				return String( item ).trim();
+			} ).filter( Boolean );
+		}
+		return String( raw ).split( ',' ).map( function ( item ) {
+			return item.trim();
+		} ).filter( Boolean );
+	}
+
+	var SAFE_URLS = configList( 'wgInteractiveSvgAllowlist' );
+	var PATH_RESTRICTIONS = configList( 'wgInteractiveSvgPathRestrictions' );
+
+	function allowEntries() {
+		var entries = [];
+		SAFE_URLS.forEach( function ( value ) {
+			try {
+				var u = new URL( value, document.baseURI || window.location.href );
+				if ( u.protocol === 'http:' || u.protocol === 'https:' ) {
+					entries.push( u );
+				}
+			} catch ( e ) {
+				// ignore malformed allowlist entries
+			}
+		} );
+		return entries;
+	}
+
+	function pathAllowed( pathname ) {
+		if ( !PATH_RESTRICTIONS.length ) {
+			return true;
+		}
+		return PATH_RESTRICTIONS.some( function ( prefix ) {
+			return pathname.indexOf( prefix ) === 0;
+		} );
+	}
+
+	/* Every content URI (href/xlink:href/src, CSS url()) goes through this one policy:
+	   fragments, embedded raster data URIs, same-origin URLs, and URLs matching the
+	   configured allowlist (origin or path prefix). Path restrictions are optional. */
 	function safeUri( uri ) {
 		if ( uri === null || uri === undefined ) {
 			return true;
@@ -65,7 +110,37 @@
 		if ( u === '' || u.charAt( 0 ) === '#' ) {
 			return true;
 		}
-		return /^data:image\/(png|jpe?g|gif|webp|avif);/i.test( u );
+		if ( /^data:image\/(png|jpe?g|gif|webp|avif)(?:;|,)/i.test( u ) ) {
+			return true;
+		}
+		if ( /^data:/i.test( u ) ) {
+			return false;
+		}
+		var parsed;
+		try {
+			parsed = new URL( u, document.baseURI || window.location.href );
+		} catch ( e ) {
+			return false;
+		}
+		if ( parsed.protocol !== 'http:' && parsed.protocol !== 'https:' ) {
+			return false;
+		}
+		if ( !pathAllowed( parsed.pathname ) ) {
+			return false;
+		}
+		if ( parsed.origin === window.location.origin ) {
+			return true;
+		}
+		return allowEntries().some( function ( entry ) {
+			if ( entry.origin !== parsed.origin ) {
+				return false;
+			}
+			if ( entry.pathname === '/' || entry.pathname === '' ) {
+				return true;
+			}
+			var base = entry.pathname.replace( /\/+$/, '' );
+			return parsed.pathname === base || parsed.pathname.indexOf( base + '/' ) === 0;
+		} );
 	}
 
 	function checkStyles( svg ) {
@@ -79,7 +154,7 @@
 			urls = css.match( /url\(\s*['"]?[^)'"]*['"]?\s*\)/g ) || [];
 			for ( j = 0; j < urls.length; j++ ) {
 				var inner = urls[ j ].replace( /^url\(\s*['"]?/, '' ).replace( /['"]?\s*\)$/, '' );
-				if ( !safeUri( inner ) ) {
+				if ( !inner.startsWith( 'data:font/' ) && !safeUri( inner ) ) {
 					throw new Error( 'unsafe style url' );
 				}
 			}
@@ -97,7 +172,7 @@
 					continue;
 				}
 				var allowed = safeUri( v ) ||
-					( el.localName === 'a' && /^https:\/\//i.test( String( v ).trim() ) );
+					( el.localName === 'a' && /^https?:\/\//i.test( String( v ).trim() ) );
 				if ( !allowed ) {
 					throw new Error( 'unsafe external reference' );
 				}

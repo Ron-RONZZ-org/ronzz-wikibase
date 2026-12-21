@@ -57,6 +57,19 @@ gadget (deleted at cut-over).
 - The SVG contract is external: `inkscape:label="hotspot-<key>"` and
   `inkscape:label="bubble-<key>"` (the bubble has base `opacity:0`; the
   module adds the `opacity:1 !important` rule for the active key).
+  A bubble may be nested inside its hotspot group; the module's
+  `mouseenter`/`mouseleave` stays active while the pointer is over the bubble,
+  and figure-authored CSS can include `:hover`/active-key pointer-events rules.
+- **URL policy (`safeUri`)**: fragments and embedded raster data URIs are
+  always allowed; HTTP(S) same-origin content URLs are allowed automatically
+  (any path by default), and `$wgInteractiveSvgAllowlist` adds safe origins or
+  URL prefixes (same-origin or cross-origin). Optional
+  `$wgInteractiveSvgPathRestrictions` limits resolved path prefixes (empty by
+  default: LibreScience content is trusted). Both configs are exported as
+  `wgInteractiveSvgAllowlist` / `wgInteractiveSvgPathRestrictions`; the same
+  `safeUri` is used for `href`/`xlink:href`/`src` and CSS `url()` (`@import`
+  stays banned, `data:image/svg+xml` stays rejected). Navigation `<a href>`
+  keeps its http(s) exception.
 - i18n in en/fr/eo (+ qqq); messages use escaped output only.
 
 ## Tests

@@ -126,6 +126,16 @@ final class Hooks {
 			$rawUrl
 		);
 
+		$parser->getOutput()->setJsConfigVar(
+			'wgInteractiveSvgAllowlist',
+			array_values( array_map( 'strval', (array)$this->config->get( 'InteractiveSvgAllowlist' ) ) )
+		);
+		$parser->getOutput()->setJsConfigVar(
+			'wgInteractiveSvgPathRestrictions',
+			array_values(
+				array_map( 'strval', (array)$this->config->get( 'InteractiveSvgPathRestrictions' ) )
+			)
+		);
 		$parser->getOutput()->addModuleStyles( [ 'ext.interactiveSvg.styles' ] );
 		$parser->getOutput()->addModules( [ 'ext.interactiveSvg' ] );
 

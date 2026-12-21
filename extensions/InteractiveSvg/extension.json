@@ -69,6 +69,14 @@
 		"InteractiveSvgMaxWidth": {
 			"value": 4000,
 			"description": "Upper bound, in pixels, for a {{#interactive-svg:}} width argument. A larger value renders an error notice instead of an embed."
+		},
+		"InteractiveSvgAllowlist": {
+			"value": [],
+			"description": "Extra safe origins or URL prefixes for content references inside an inlined SVG (same-origin is always allowed). Entries may be origins (https://upload.wikimedia.org) or URL prefixes (https://example.org/media/)."
+		},
+		"InteractiveSvgPathRestrictions": {
+			"value": [],
+			"description": "Optional path prefixes every resolved content URL must match. Empty means unrestricted (LibreScience content is trusted); same-origin paths are allowed automatically by default."
 		}
 	},
 	"manifest_version": 2
