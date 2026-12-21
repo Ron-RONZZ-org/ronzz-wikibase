@@ -45,9 +45,29 @@ class InputCollector(HTMLParser):
             self.inputs.append(dict(attrs))
 
 
-def opener() -> urllib.request.OpenerDirector:
+class HostRewritingRedirect(urllib.request.HTTPRedirectHandler):
+    """MediaWiki builds absolute redirects from $wgServer (http://wikibase in the
+    CI stack); point them at --base-url so the test can follow them from outside
+    the compose network."""
+
+    def __init__(self, base_url: str) -> None:
+        super().__init__()
+        self.base = urllib.parse.urlparse(base_url)
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        u = urllib.parse.urlparse(newurl)
+        if u.hostname and u.hostname != self.base.hostname:
+            u = u._replace(netloc=self.base.netloc, scheme=self.base.scheme)
+            newurl = urllib.parse.urlunparse(u)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def opener(base_url: str) -> urllib.request.OpenerDirector:
     jar = http.cookiejar.CookieJar()
-    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    return urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(jar),
+        HostRewritingRedirect(base_url),
+    )
 
 
 def api_call(op, api: str, params: dict, post: bool = False) -> dict:
@@ -143,7 +163,7 @@ def main() -> int:
     parser.add_argument("--password-file", required=True)
     args = parser.parse_args()
     password = Path(args.password_file).read_text(encoding="utf-8").strip()
-    op = opener()
+    op = opener(args.base_url)
     token = login(op, args.api_url, args.user, password)
     base = args.base_url.rstrip("/")
     suffix = str(int(time.time() * 1000))
