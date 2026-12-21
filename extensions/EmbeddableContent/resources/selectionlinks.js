@@ -61,6 +61,24 @@
 		return String( text || '' ).replace( /\s+/g, ' ' ).trim();
 	}
 
+	// Hidden math accessibility clones (KaTeX MathML + MathJax assistive
+	// MathML) duplicate the visible rendered glyph text. Selection payloads
+	// and the arrival index must walk the same text nodes, or a selection
+	// spanning `$…$` math encodes text that arrival cannot find.
+	var IGNORED_TEXT_SELECTOR = 'script, style, noscript, .wb-selection-toolbar, ' +
+		'.wb-media-viewer, .katex-mathml, mjx-assistive-mml';
+
+	function isIgnoredTextNode( node ) {
+		var parent = node.parentElement;
+		return !parent || !!parent.closest( IGNORED_TEXT_SELECTOR );
+	}
+
+	function textNodeFilter( node ) {
+		return isIgnoredTextNode( node )
+			? NodeFilter.FILTER_REJECT
+			: NodeFilter.FILTER_ACCEPT;
+	}
+
 	// ------------------------------------------------------------------
 	// Clipboard
 	// ------------------------------------------------------------------
@@ -130,6 +148,37 @@
 		return '';
 	}
 
+	/**
+	 * The range's text using the same ignored nodes and whitespace collapse as
+	 * buildIndex(), so a selection spanning rendered math encodes the visible
+	 * text arrival will search for.
+	 */
+	function selectedText( range ) {
+		var container = range.commonAncestorContainer;
+		if ( container.nodeType !== 1 ) {
+			container = container.parentNode;
+		}
+		if ( !container ) {
+			return '';
+		}
+		var walker = document.createTreeWalker( container, NodeFilter.SHOW_TEXT, {
+			acceptNode: textNodeFilter
+		} );
+		var text = '';
+		var node;
+		while ( ( node = walker.nextNode() ) ) {
+			if ( !range.intersectsNode( node ) ) {
+				continue;
+			}
+			var start = node === range.startContainer ? range.startOffset : 0;
+			var end = node === range.endContainer ? range.endOffset : node.data.length;
+			if ( end > start ) {
+				text += node.data.slice( start, end );
+			}
+		}
+		return normalizeText( text );
+	}
+
 	/** The current selection as { text, prefix, suffix, heading, rect }, or null. */
 	function selectionInfo() {
 		var selection = window.getSelection();
@@ -144,7 +193,7 @@
 		if ( editableAncestor( range.commonAncestorContainer ) ) {
 			return null;
 		}
-		var text = normalizeText( selection.toString() );
+		var text = selectedText( range );
 		if ( text.length < 2 ) {
 			return null;
 		}
@@ -286,13 +335,7 @@
 		var map = [];
 		var lastWasSpace = true;
 		var walker = document.createTreeWalker( root, NodeFilter.SHOW_TEXT, {
-			acceptNode: function ( node ) {
-				var parent = node.parentElement;
-				if ( !parent || parent.closest( 'script, style, noscript, .wb-selection-toolbar, .wb-media-viewer' ) ) {
-					return NodeFilter.FILTER_REJECT;
-				}
-				return NodeFilter.FILTER_ACCEPT;
-			}
+			acceptNode: textNodeFilter
 		} );
 		var node;
 		while ( ( node = walker.nextNode() ) ) {
@@ -389,7 +432,9 @@
 		range.setEnd( last.node, last.offset + 1 );
 
 		var nodes = [];
-		var walker = document.createTreeWalker( range.commonAncestorContainer, NodeFilter.SHOW_TEXT );
+		var walker = document.createTreeWalker( range.commonAncestorContainer, NodeFilter.SHOW_TEXT, {
+			acceptNode: textNodeFilter
+		} );
 		var node;
 		while ( ( node = walker.nextNode() ) ) {
 			if ( node.data.trim() && range.intersectsNode( node ) ) {

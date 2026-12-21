@@ -104,6 +104,13 @@ fullscreen. The glyphs are OOUI SVGs used as CSS masks (theme `currentColor`).
   (whitespace-/case-normalized, scored by the context and heading), scrolls
   it into view and wraps it in `.wb-sel-highlight`. The highlight persists
   until a click or Esc.
+- Selection extraction and arrival indexing use the same ignored-node
+  predicate (`script`, `style`, `noscript`, the toolbar, the media viewer,
+  `.katex-mathml`, `mjx-assistive-mml`). Hidden KaTeX/MathJax accessibility
+  MathML duplicates the visible glyph text; excluding it on both sides (and
+  from `highlightMatch`) makes selections spanning inline `$…$` math encode
+  text that arrival can find and highlight. Covered by
+  `tests/e2e/run_wiki_ux_e2e.mjs` (plain + inline-math selection links).
 
 ## Follow-up: figures inside separate collapsed blocks (2026-12)
 

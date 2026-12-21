@@ -3010,7 +3010,12 @@ by re-vendoring the matching MW release.
     (spaces → underscores). On arrival the module decodes the payload
     (`{t,p,s,h}`), finds the text (whitespace/case-normalized, context- and
     heading-scored), scrolls it into view and wraps it in
-    `.wb-sel-highlight` until a click or Esc.
+    `.wb-sel-highlight` until a click or Esc. Selection extraction and
+    arrival indexing share one ignored-node predicate (script/style/noscript,
+    toolbar, media viewer, `.katex-mathml`, `mjx-assistive-mml`): the hidden
+    KaTeX/MathJax accessibility MathML duplicates the visible glyph text, so
+    skipping it on both sides lets selections spanning inline `$…$` math
+    match and highlight.
 
 ## 2026-12 batch: File labels, classic-page subpages, animation entities
 

@@ -159,7 +159,10 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   the duplicate-name upload warning (the stock warning page appears
   immediately, no Review click) and the section **return** on cancel
   (core `[edit]`, "Add section below", page-level "Add section", delete
-  cancel/success). Zero tolerance for page/console errors.
+  cancel/success). It also covers the selection toolbar and `#wb-sel=`
+  arrival highlight for a plain paragraph and a selection spanning inline
+  `$…$` math (hidden KaTeX MathML must not enter the payload/index). Zero
+  tolerance for page/console errors.
 - **`tests/e2e/run_llm_context_e2e.py`** — LLM context URL: `action=raw`
   unchanged vs `action=raw&templates=expand` (templates + recursive
   `<ref>`/`{{#cite:}}` expansion, `<pre>`/`<nowiki>` untouched), rendered page
