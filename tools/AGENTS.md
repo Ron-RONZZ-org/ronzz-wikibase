@@ -173,26 +173,54 @@ does cover it).
   `docs/decisions/wiki-pages-parity.md`. Unit tests:
   `python3 -m unittest discover -s tools/tests`.
 - **`tools/wiki_content_mirror.py`** — one-way wiki → repo snapshot tool for
-  the public **content** namespaces: Main, Cheatsheet, HowItWorks, FOSS,
-  Person, Source, Collective, Software. The **snapshot itself lives in the
-  separate public repo `Ron-RONZZ-org/ronzzwikibase-public-mirror`**; this
-  repo keeps the tool and its unit tests, and that repo's
-  `.github/workflows/mirror.yml` clones this one and runs the tool with
-  `--dir . --state state.json --prune` every 15 minutes (auto-commit
-  `[skip ci]`). `--dir` is required, so a local run can never accidentally
-  write into this checkout. It never writes to the wiki; the wiki stays the
-  source of truth. Each run lists namespace titles, fetches the current
-  `revid`s, and downloads content **only for pages whose revid/path changed**
-  (`--full` refetches everything); `<dir>/state.json` records
-  `{path, revid, sha256, synced_at}`. Deletions are reported as orphans and
-  removed with `--prune` (git history keeps the old revision); a mass prune
-  over 10% is refused without `--force-prune`. Paths are
-  `<dir>/<Namespace>/<Title>.wiki` (main namespace → `Main/`, subpages →
-  directories, illegal characters replaced, case-insensitive path collisions
-  abort). **Gated `RonzzIT:` / `RonzzInt:` namespaces are refused** — the
-  mirror repo is public and those are mirrored by `ronzz-it-runbooks`.
-  Python stdlib only. Unit tests:
+  the public **content** namespaces: Main, File (page text), MediaWiki,
+  Template, Help, Category, Forum, Module, Cheatsheet, HowItWorks, FOSS,
+  Person, Source, Collective, Software, Dataset, Animation, GeoGebra, Agent.
+  The **snapshot itself lives in the separate public repo
+  `Ron-RONZZ-org/ronzzwikibase-public-mirror`**; this repo keeps the tool and
+  its unit tests, and that repo's `.github/workflows/mirror.yml` clones this
+  one and runs the tool with `--dir . --state state.json --prune` every 15
+  minutes (auto-commit `[skip ci]`). `--dir` is required, so a local run can
+  never accidentally write into this checkout. It never writes to the wiki;
+  the wiki stays the source of truth. Each run lists the namespace titles,
+  fetches the current `revid`s, and downloads content **only for pages whose
+  revid/path changed** (`--full` refetches everything);
+  `<dir>/state.json` records `{path, revid, sha256, synced_at}`. Deletions
+  are reported as orphans and removed with `--prune` (git history keeps the
+  old revision); a mass prune over 10% is refused without `--force-prune`.
+  Paths are `<dir>/<Namespace>/<Title>.wiki` (main namespace → `Main/`,
+  subpages → directories, illegal characters replaced, case-insensitive path
+  collisions abort). **Gated `RonzzIT:` / `RonzzInt:` namespaces are refused**
+  — the mirror repo is public and those are mirrored by `ronzz-it-runbooks`.
+  Two sibling layers complete the snapshot (both can be skipped with
+  `--no-entities` / `--no-media`): the Wikibase entities and the media
+  binaries. Python stdlib only. Unit tests:
   `python3 -m unittest discover -s tools/tests`.
+- **`tools/wiki_mirror_entities.py`** — the **entity layer** of the public
+  content mirror: every Wikibase item and property as JSON
+  (`<dir>/entities/<Q-id>.json` + `entities/index.json`). It exists because
+  the semantic namespaces (Person:/Source:/Collective:/FOSS:) are thin classic
+  pages — the substance (ORCID, DOI, licence) lives in the entity statements,
+  so a text-only mirror is structurally incomplete. Sync model: the entity
+  ids come from the `Item:`/`Property:` listings, every run fetches only the
+  current revision (`props=info`) and downloads the full entity **only for
+  the entities whose revision changed**; the index is rebuilt from the
+  mirrored files so it cannot drift. Python stdlib only. Unit tests:
+  `python3 -m unittest discover -s tools/tests`.
+- **`tools/wiki_mirror_media.py`** — the **media layer** of the public content
+  mirror: the binaries behind `[[File:…]]`. The mirror repository is
+  **public**, so the module is a licence gate: a file is copied only when its
+  licence allows redistribution. The licence is not on the file page but on
+  the file's Wikibase item (`P34` license; `P86` rights basis, `P61` author
+  name, `P6` attributed to, `P28` source, `P7` source URL). Accepted:
+  CC BY, CC BY-SA, CC0, public domain, GPL. Refused: non-commercial, no-
+  derivatives, "all rights reserved", proprietary and **no licence recorded**
+  — those files stay on the live wiki and are mirrored by the private
+  `ronzz-it-runbooks` repository. No size cap. `<dir>/media/index.json`
+  records every file with its licence and attribution, so a consumer can tell
+  mirrored files from link-only ones. Sync model: the file list carries the
+  sha1, and a file is downloaded only when its sha1 changed. Python stdlib
+  only. Unit tests: `python3 -m unittest discover -s tools/tests`.
 - **`tools/usertools/libretexts2wikitext.py`** — converts a LibreTexts page into a
   `.wiki` draft for this wiki. LibreTexts runs MindTouch, not MediaWiki (no
   `action=raw`; the `@api/deki` REST API is token-gated), so it fetches the

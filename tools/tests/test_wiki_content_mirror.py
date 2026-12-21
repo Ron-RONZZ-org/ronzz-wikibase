@@ -7,6 +7,7 @@ License: GPL-2.0-or-later
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -168,18 +169,27 @@ class StateRoundTripTest(unittest.TestCase):
     def test_load_missing_state_is_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(
-                {"version": 1, "pages": {}},
+                {"version": 2, "pages": {}, "entities": {}, "media": {}},
                 wm.load_state(Path(tmp) / "state.json"),
             )
 
     def test_write_then_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "state.json"
-            state = {"version": 1, "pages": {"Set": {"revid": 1}}}
+            state = {"version": 2, "pages": {"Set": {"revid": 1}}}
             wm.write_state(path, state)
             loaded = wm.load_state(path)
             self.assertEqual(1, loaded["pages"]["Set"]["revid"])
             self.assertIn("updated", loaded)
+
+    def test_old_state_without_layers_is_upgraded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            path.write_text(json.dumps({"version": 1, "pages": {"Set": {}}}))
+            loaded = wm.load_state(path)
+            self.assertEqual({}, loaded["entities"])
+            self.assertEqual({}, loaded["media"])
+            self.assertIn("Set", loaded["pages"])
 
 
 if __name__ == "__main__":

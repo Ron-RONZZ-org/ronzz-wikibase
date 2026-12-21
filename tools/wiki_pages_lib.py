@@ -254,6 +254,95 @@ class WikiApi:
                     revids[page["title"]] = int(revisions[0]["revid"])
         return revids
 
+    def wb_entities(self, ids: list[str], props: str) -> dict[str, dict]:
+        """Wikibase entities for ``ids`` (batch of 50 per request)."""
+        entities: dict[str, dict] = {}
+        for start in range(0, len(ids), 50):
+            chunk = ids[start:start + 50]
+            data = self._open(
+                {
+                    "action": "wbgetentities",
+                    "ids": "|".join(chunk),
+                    "props": props,
+                    "formatversion": "2",
+                    "format": "json",
+                }
+            )
+            entities.update(data.get("entities", {}))
+        return entities
+
+    def all_files(self) -> list[dict]:
+        """Every file on the wiki.
+
+        One pass over the ``allimages`` generator with ``imageinfo`` and
+        ``pageprops``: title (canonical), name, sitelinked item, url, size,
+        mime, sha1, uploader, timestamp. The canonical title matters — a file
+        called ``a_b.png`` lives on the page ``File:A b.png``.
+        """
+        files: list[dict] = []
+        cont: str | None = None
+        while True:
+            params = {
+                "action": "query",
+                "generator": "allimages",
+                "gailimit": "500",
+                "prop": "imageinfo|pageprops",
+                "iiprop": "url|size|mime|sha1|timestamp|user",
+                "formatversion": "2",
+                "format": "json",
+            }
+            if cont:
+                params["gaicontinue"] = cont
+            data = self._open(params)
+            for page in data.get("query", {}).get("pages", []):
+                info = (page.get("imageinfo") or [{}])[0]
+                title = page.get("title", "")
+                files.append({
+                    "title": title,
+                    "name": title.split(":", 1)[-1],
+                    "item": (page.get("pageprops") or {}).get("wikibase_item", ""),
+                    "url": info.get("url", ""),
+                    "size": info.get("size", 0),
+                    "mime": info.get("mime", ""),
+                    "sha1": info.get("sha1", ""),
+                    "user": info.get("user", ""),
+                    "timestamp": info.get("timestamp", ""),
+                })
+            cont = data.get("continue", {}).get("gaicontinue")
+            if not cont:
+                return files
+
+    def page_items(self, titles: list[str]) -> dict[str, str]:
+        """title -> sitelinked Wikibase item id (empty when the page has none)."""
+        items: dict[str, str] = {}
+        for start in range(0, len(titles), 50):
+            chunk = titles[start:start + 50]
+            data = self._open(
+                {
+                    "action": "query",
+                    "prop": "pageprops",
+                    "titles": "|".join(chunk),
+                    "formatversion": "2",
+                    "format": "json",
+                }
+            )
+            for page in data.get("query", {}).get("pages", []):
+                item = (page.get("pageprops") or {}).get("wikibase_item")
+                if item:
+                    items[page["title"]] = item
+        return items
+
+    def download(self, url: str) -> bytes:
+        """Fetch a binary (media file) from the wiki."""
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with self._opener.open(req, timeout=self.timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            raise SyncError(f"HTTP {exc.code} for {url}: {exc.reason}") from None
+        except (urllib.error.URLError, OSError) as exc:
+            raise SyncError(f"cannot download {url}: {exc}") from None
+
     def namespace_names(self) -> dict[int, str]:
         """Namespace id -> canonical/localized name (main namespace = '')."""
         data = self._open(
