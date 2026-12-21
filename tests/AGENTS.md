@@ -99,6 +99,13 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   item and asserts the rendered row appears/disappears on the very next view
   (no manual purge; the page stays parser-cacheable); **self-cleaning**
   (pages + auto-created item).
+- **`tests/e2e/run_movecategory_e2e.py`** — MoveCategory: checks the
+  `Template:` namespace is checked by default on `Special:MoveCategory`,
+  POSTs preview + confirm like a browser, waits for the job runner, and
+  asserts the category page moved without a redirect, the member page keeps
+  its sort key, the template category link is rewritten, and the batch status
+  page lists the items; **self-cleaning**. Needs the `movecategory_*` schema
+  installed (`maintenance/installSchema.php` in ci.yml).
 - **`tests/e2e/run_search_e2e.py`** — `Special:Search`'s **Items** section
   (EmbeddableContent): creates a scratch item whose label does not start
   with the search term, searches a mid-label fragment, and asserts the item

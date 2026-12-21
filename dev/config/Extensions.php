@@ -247,6 +247,12 @@ wfLoadExtension( 'ReplaceText' );
 // action sits directly below Move.
 wfLoadExtension( 'FindReplace' );
 
+// ---- MoveCategory (Special:MoveCategory, extensions/MoveCategory) ----
+// Sysop category rename wrapper around ReplaceText's Search: moves the
+// Category page without a redirect, rewrites category links via a job queue
+// (Template: included by default) and tracks batch progress/status.
+wfLoadExtension( 'MoveCategory' );
+
 // Bot-password grants for FindReplace (this MW build ignores extension.json
 // "Grants"; $wgGrantPermissions is the instance config). Self-contained so a
 // bot password created with just `findreplace-admin` can read/edit and use
