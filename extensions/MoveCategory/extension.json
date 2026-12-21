@@ -1,0 +1,82 @@
+{
+	"name": "MoveCategory",
+	"version": "0.1.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "movecategory-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "specialpage",
+	"requires": {
+		"MediaWiki": ">= 1.46.0",
+		"extensions": {
+			"Replace Text": "*"
+		}
+	},
+	"AvailableRights": [
+		"movecategory"
+	],
+	"GroupPermissions": {
+		"sysop": {
+			"movecategory": true
+		}
+	},
+	"config": {
+		"MoveCategoryPageLimit": {
+			"value": 1000,
+			"description": "Maximum number of matching pages shown and queued in one MoveCategory batch; a larger result is rejected with an explicit warning."
+		}
+	},
+	"SpecialPages": {
+		"MoveCategory": {
+			"class": "MediaWiki\\Extension\\MoveCategory\\Special\\SpecialMoveCategory"
+		}
+	},
+	"JobClasses": {
+		"moveCategory": {
+			"class": "MediaWiki\\Extension\\MoveCategory\\Job\\MoveCategoryJob",
+			"services": [
+				"ConnectionProvider",
+				"WikiPageFactory",
+				"UserFactory",
+				"PermissionManager"
+			]
+		}
+	},
+	"LogTypes": [
+		"movecategory"
+	],
+	"MessagesDirs": {
+		"MoveCategory": [
+			"i18n"
+		]
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\MoveCategory\\": "src/"
+	},
+	"Hooks": {
+		"LoadExtensionSchemaUpdates": "schema",
+		"ChangeTagsListActive": "tag",
+		"ListDefinedTags": "tag"
+	},
+	"HookHandlers": {
+		"schema": {
+			"class": "MediaWiki\\Extension\\MoveCategory\\SchemaHooks"
+		},
+		"tag": {
+			"class": "MediaWiki\\Extension\\MoveCategory\\Hooks"
+		}
+	},
+	"ResourceModules": {
+		"ext.movecategory": {
+			"scripts": [
+				"resources/movecategory.js"
+			],
+			"styles": [
+				"resources/movecategory.css"
+			]
+		}
+	},
+	"manifest_version": 2
+}

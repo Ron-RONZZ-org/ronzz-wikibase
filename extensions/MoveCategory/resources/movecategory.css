@@ -1,0 +1,21 @@
+.movecategory-form label,
+.movecategory-confirm label {
+	display: inline-block;
+	margin: 0.35em 0;
+}
+
+.movecategory-namespaces {
+	max-width: 80em;
+	margin: 0.5em 0 1em;
+}
+
+.movecategory-ns {
+	display: inline-block;
+	margin: 0.15em 0.8em 0.15em 0;
+	white-space: nowrap;
+}
+
+.movecategory-note {
+	color: #54595d;
+	font-size: 0.9em;
+}

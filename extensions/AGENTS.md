@@ -67,6 +67,16 @@ editors and multi-page mode for administrators. It reuses the vendored
 its case-sensitive search path. See `FindReplace/AGENTS.md` +
 `../docs/decisions/findreplace.md`.
 
+Plus **MoveCategory** (a standalone house extension wrapping ReplaceText):
+`Special:MoveCategory` — sysop category rename (`movecategory` right) with a
+dry-run preview, category-page move **without** a redirect, ReplaceText-style
+wikitext rewrites through the `moveCategory` job queue (`Template:` included
+by default), and a persisted batch/status page (`Special:MoveCategory/<id>`).
+It keeps vendored ReplaceText unmodified and reuses its `Search` query; the
+two `movecategory_*` tables are created by `update.php` or the extension's
+`maintenance/installSchema.php`. See `MoveCategory/AGENTS.md` +
+`../docs/decisions/movecategory.md`.
+
 Plus **CloudflarePurge** (a standalone house extension): purges a file's **unversioned** `/images/…` URL (original + renditions) from Cloudflare after an upload. The wiki's own media URLs are versioned and safe; this covers hand-typed links and API clients, which otherwise see the previous revision for the 14-day `immutable` TTL. Best-effort: a missing token leaves the hook inert and a failed purge never fails the upload. See `CloudflarePurge/AGENTS.md` + `../docs/decisions/cloudflare-purge.md`.
 
 Plus **vendored third-party** extensions: **DPLforum** (the forum — see

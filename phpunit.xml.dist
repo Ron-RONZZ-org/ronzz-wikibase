@@ -25,6 +25,7 @@
 			<directory>extensions/RawHtmlSandboxRenderer/src</directory>
 			<directory>extensions/Lego/src</directory>
 			<directory>extensions/Portal/src</directory>
+			<directory>extensions/MoveCategory/src</directory>
 		</include>
 	</source>
 </phpunit>
