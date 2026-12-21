@@ -61,6 +61,7 @@ services:
       - ../extensions/Portal:/var/www/html/extensions/Portal:ro
       - ../extensions/FindReplace:/var/www/html/extensions/FindReplace:ro
       - ../extensions/ReplaceText:/var/www/html/extensions/ReplaceText:ro
+      - ../extensions/MoveCategory:/var/www/html/extensions/MoveCategory:ro
       - ../extensions/CookieConsent:/var/www/html/extensions/CookieConsent:ro
     depends_on:
       mysql:
