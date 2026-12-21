@@ -1,0 +1,22 @@
+<div style="border:1px solid #c8ccd1;background:#f8f9fa;padding:0.5em 1em;margin-bottom:1em;">
+<blockquote>
+'''LEGO set''' — a custom LEGO model published with its build manual. Part of the [[Lego:Main|LEGO collection]].
+</blockquote>
+{| class="wikitable wb-infobox" style="float:right;clear:right;width:300px;margin:0 0 1em 1em;"
+|-
+! colspan="2" style="background:#f8f9fa;text-align:center;" | {{PAGENAME}}
+|-
+| colspan="2" style="text-align:center;" | {{{image|{{#item-image:}}}}}
+{{#statement-row:Instance of|instance of}}
+{{#statement-row:Designer|designer}}
+{{#statement-row:Number of pieces|number of pieces}}
+{{#statement-row:Brick system|brick system}}
+{{#statement-row:Model file|model file}}
+{{#statement-row:Design package|design package}}
+{{#statement-row:Licence|license}}
+{{#statement-row:Additional licence information|additional license information}}
+|-
+| Manual || {{#source-access:}} · [[Lego:{{PAGENAME}}/manual|open the build manual]]
+|}
+<includeonly>[[Category:LEGO sets]]</includeonly>
+<noinclude>This template reads its data from the LEGO-set item sitelinked to the page. The image cell shows the item's \`image\` statement via {{#item-image:}}; rows with no data are hidden ({{#statement-row:}}). The Manual row lists the access entries (HTML build manual + PDF booklet) via {{#source-access:}}.</noinclude>
