@@ -674,6 +674,7 @@
 	"embeddablecontent-mention-menu-capitalise": "Mettre la première lettre en majuscule",
 	"embeddablecontent-file-copyembed": "Copier le code d'intégration interne",
 	"embeddablecontent-file-copyembed-hint": "Copie [[File:…]] — à coller sur une page du wiki pour intégrer ce fichier",
+	"embeddablecontent-file-copyembed-interactive-hint": "Copie {{#interactive-svg:…}} — à coller sur une page du wiki pour intégrer cette figure interactive",
 	"embeddablecontent-file-copylink": "Copier le lien direct",
 	"embeddablecontent-file-copylink-hint": "Copie l'URL directe du fichier — à coller dans n'importe quelle page web ou document",
 	"embeddablecontent-contentpage-copymention": "Copier la mention interne",

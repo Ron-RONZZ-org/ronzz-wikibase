@@ -11,7 +11,8 @@
 ## Context
 
 The File: page renders two copy buttons inline next to the file-name title
-("Copy internal embed code" → `[[File:xxx]]`, "Copy direct link" → the media
+("Copy internal embed code" → `[[File:xxx]]`, or `{{#interactive-svg:xxx}}`
+for an interactive SVG with hotspot labels, "Copy direct link" → the media
 URL) — `resources/filepage.js` + `Hooks::onBeforePageDisplay`'s `NS_FILE`
 branch. Ordinary wiki pages had no equivalent: an editor wanting to link to
 the page they were reading had to type `[[Page name]]` by hand (or copy the

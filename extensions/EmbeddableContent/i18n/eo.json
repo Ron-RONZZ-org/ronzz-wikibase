@@ -674,6 +674,7 @@
 	"embeddablecontent-mention-menu-capitalise": "Majuskligi la unuan literon",
 	"embeddablecontent-file-copyembed": "Kopii la internan enig-kodon",
 	"embeddablecontent-file-copyembed-hint": "Kopias [[File:…]] — algluu ĝin en vikian paĝon por enigi ĉi tiun dosieron",
+	"embeddablecontent-file-copyembed-interactive-hint": "Kopias {{#interactive-svg:…}} — algluu ĝin en vikian paĝon por enigi ĉi tiun interagan figuron",
 	"embeddablecontent-file-copylink": "Kopii la rektan ligilon",
 	"embeddablecontent-file-copylink-hint": "Kopias la rektan URL-on de la dosiero — algluu ĝin en iun ajn retpaĝon aŭ dokumenton",
 	"embeddablecontent-contentpage-copymention": "Kopii la internan mencion",

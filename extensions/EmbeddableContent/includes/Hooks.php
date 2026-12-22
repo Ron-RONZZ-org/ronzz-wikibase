@@ -1067,6 +1067,13 @@ class Hooks {
 				$out->addJsConfigVars( 'wbFileName', $title->getText() );
 				$out->addJsConfigVars( 'wbFileUrl', MediaUrl::version( $file, $file->getFullUrl() ) );
 				$out->addJsConfigVars( 'wbFileMime', (string)$file->getMimeType() );
+				// Interactive SVGs (inkscape:label="hotspot-…" markers) must
+				// be embedded via {{#interactive-svg:…}}, not [[File:…]].
+				$out->addJsConfigVars(
+					'wbFileIsInteractiveSvg',
+					class_exists( \MediaWiki\Extension\InteractiveSvg\InteractiveSvgDetector::class )
+						&& \MediaWiki\Extension\InteractiveSvg\InteractiveSvgDetector::isInteractiveFile( $file )
+				);
 				// Bulk-delete of every older revision (resources/filepage.js).
 				// The API enforces the same right; the flag only decides
 				// whether the button is rendered.

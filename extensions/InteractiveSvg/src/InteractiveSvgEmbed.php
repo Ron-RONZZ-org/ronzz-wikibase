@@ -148,6 +148,27 @@ final class InteractiveSvgEmbed {
 		return $html;
 	}
 
+	/**
+	 * Whether the raw SVG source carries at least one interactive hotspot
+	 * marker (`inkscape:label="hotspot-<key>"`). This mirrors the contract
+	 * the client module enforces in `collectParts()` — a figure with no
+	 * labelled hotspot is rejected there, and a `bubble-*` alone is not
+	 * enough. The match is limited to a start tag so commented-out markup,
+	 * CDATA and plain text do not count; a literal `inkscape:label` check is
+	 * deliberate because `mount()` restores the namespace declaration after
+	 * DOMPurify, so figures with an undeclared prefix still work.
+	 */
+	public static function hasInteractiveHotspots( string $svg ): bool {
+		$markup = preg_replace( '/<!--.*?-->/s', '', $svg );
+		if ( !is_string( $markup ) ) {
+			return false;
+		}
+		return preg_match(
+			'/<[a-zA-Z][^>]*\sinkscape:label\s*=\s*(["\'])hotspot-/s',
+			$markup
+		) === 1;
+	}
+
 	private static function esc( string $value ): string {
 		return htmlspecialchars( $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
 	}

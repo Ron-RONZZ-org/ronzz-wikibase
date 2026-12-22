@@ -19,7 +19,11 @@ instance:
 7. the raw SVG is served at the versioned data-isvg-src URL (the file URL
    with `?_=<timestamp>`, what the module fetches) and through
    Special:Redirect/file,
-8. cleanup: the scratch page and the uploaded file are deleted
+8. the File: page exports `wbFileIsInteractiveSvg` (true for the hotspot
+   figure, false for a plain SVG) so "Copy internal embed code" emits
+   `{{#interactive-svg:…}}` only for interactive figures, and the filepage
+   module carries the interactive snippet construction,
+9. cleanup: the scratch page and the uploaded files are deleted
    (self-cleaning).
 
 Usage::
@@ -58,6 +62,12 @@ SVG_CONTENT = (
     '<rect x="10" y="10" width="60" height="20" fill="#fff"/>'
     '<text x="14" y="24">A</text></g>'
     '</svg>'
+)
+
+# A plain SVG with no hotspot labels: not an interactive figure.
+PLAIN_SVG_CONTENT = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">'
+    '<rect width="40" height="40" fill="#ccc"/></svg>'
 )
 
 
@@ -294,14 +304,40 @@ def flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     file_name = f"InteractiveSvg E2E {stamp}.svg"
     file_title = f"File:{file_name}"
+    plain_name = f"InteractiveSvg Plain E2E {stamp}.svg"
+    plain_title = f"File:{plain_name}"
     page_title = f"InteractiveSvg E2E {stamp}"
     created: list[str] = []
+    uploaded: list[str] = []
 
     try:
         up = api_upload(op, api, file_name, SVG_CONTENT.encode("utf-8"))
         if up.get("upload", {}).get("result") != "Success":
             raise FlowError(f"upload failed: {up!r}")
+        uploaded.append(file_title)
         print(f"[ok] uploaded {file_title}")
+        up_plain = api_upload(op, api, plain_name, PLAIN_SVG_CONTENT.encode("utf-8"))
+        if up_plain.get("upload", {}).get("result") != "Success":
+            raise FlowError(f"plain SVG upload failed: {up_plain!r}")
+        uploaded.append(plain_title)
+
+        # File: page embed-code detection: interactive for the hotspot figure,
+        # non-interactive for the plain one.
+        interactive_file = page_get(op, base, rendered_path(file_title))
+        if '"wbFileIsInteractiveSvg":true' not in interactive_file:
+            raise FlowError("interactive SVG File page missing wbFileIsInteractiveSvg=true")
+        if "ext.embeddableContent.filepage" not in interactive_file:
+            raise FlowError("interactive SVG File page does not load ext.embeddableContent.filepage")
+        plain_file = page_get(op, base, rendered_path(plain_title))
+        if '"wbFileIsInteractiveSvg":false' not in plain_file:
+            raise FlowError("plain SVG File page missing wbFileIsInteractiveSvg=false")
+        filepage_module = page_get(
+            op, base,
+            "/load.php?modules=ext.embeddableContent.filepage&lang=en&skin=vector&debug=true"
+        )
+        if "#interactive-svg:" not in filepage_module:
+            raise FlowError("filepage module lacks the interactive embed snippet construction")
+        print("[ok] File: page marks interactive vs plain SVG and switches the embed snippet")
 
         info = file_info(op, api, file_title)
         if info.get("mime") != "image/svg+xml":
@@ -350,18 +386,19 @@ def flow(op, api: str, base: str, keep: bool) -> None:
         assert_errors(op, api, file_name, stamp)
     finally:
         if keep:
-            print(f"[keep] leaving {len(created)} scratch page(s) + {file_title}")
+            print(f"[keep] leaving {len(created)} scratch page(s) + {', '.join(uploaded)}")
         else:
             for page in reversed(created):
                 try:
                     delete_page(op, api, page)
                 except Exception as exc:  # noqa: BLE001 — best-effort cleanup
                     print(f"[warn] cleanup of {page} failed: {exc}")
-            try:
-                delete_page(op, api, file_title)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[warn] cleanup of {file_title} failed: {exc}")
-            print(f"[ok] cleanup: {len(created)} page(s) + {file_title} deleted")
+            for title in uploaded:
+                try:
+                    delete_page(op, api, title)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[warn] cleanup of {title} failed: {exc}")
+            print(f"[ok] cleanup: {len(created)} page(s) + {len(uploaded)} file(s) deleted")
 
 
 def main() -> int:
