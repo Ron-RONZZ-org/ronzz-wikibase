@@ -62,10 +62,12 @@ Plus **FindReplace** (a standalone house extension): `Special:FindReplace`
 — per-occurrence find/replace with a case-aware replacement (`number
 sequence` → `scalar sequence`, `Number sequence` → `Scalar sequence`, `NUMBER
 SEQUENCE` → `SCALAR SEQUENCE`), a fuzzy score, single-page mode for logged-in
-editors and multi-page mode for administrators. It reuses the vendored
-**ReplaceText** engine (`extensions/ReplaceText`, see its `VENDORED.md`) for
-its case-sensitive search path. See `FindReplace/AGENTS.md` +
-`../docs/decisions/findreplace.md`.
+editors and multi-page mode for administrators (applied synchronously up to
+20 pages, job-queued above; save failures reported; "Done." is a success
+box). It reuses the vendored **ReplaceText** engine (`extensions/ReplaceText`,
+see its `VENDORED.md`) for its case-sensitive search path, and declares
+`ResourceFileModulePaths` so its ResourceLoader module actually loads. See
+`FindReplace/AGENTS.md` + `../docs/decisions/findreplace.md`.
 
 Plus **MoveCategory** (a standalone house extension wrapping ReplaceText):
 `Special:MoveCategory` — sysop category rename (`movecategory` right) with a

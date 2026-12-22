@@ -42,9 +42,13 @@ as its search engine.
 - **Toolbar.** `SkinTemplateNavigation::Universal` inserts the action into
   the page's More menu directly below **Move**.
 - **Apply.** Single page: synchronous `WikiPage::doUserEditContent` under the
-  editor's `edit` right. Multi-page: one `findReplace` job per page, each
-  re-finding the selected indices on the current revision and replacing only
-  those whose matched text is unchanged.
+  editor's `edit` right. Multi-page: synchronous up to 20 pages; above that,
+  one `findReplace` job per page, each re-finding the selected indices on the
+  current revision and replacing only those whose matched text is unchanged.
+  This hybrid avoids the up-to-5-minute job-queue delay on production
+  (`$wgJobRunRate = 0`, cron every 5 min) for typical batches while bounding
+  request time for large ones. Failed saves are surfaced in an error box; the
+  success banner ("Done.") uses `Html::successBox`.
 - **Fuzzy.** The score slider adds approximate windows within the candidate
   pages (the SQL prefilter still selects pages containing the term), so a
   fuzzy match never turns into a full-wiki scan.
@@ -68,6 +72,18 @@ as its search engine.
   the explicit `ESCAPE '!'` pattern (with stubbed RDBMS/config contracts, so
   a removed `Database` method would fatal the test as it did in production).
 - `php -l` + `node --check` for the shipped files; the full suite runs in CI.
+- `tests/e2e/run_findreplace_ux_e2e.mjs` — Playwright browser UX E2E: search
+  results render, select all / deselect all work (`ext.findreplace` loads),
+  replace applies the edit immediately, and the "Done." banner is a success
+  box.
+
+## Resource module paths (2026-12)
+
+`FindReplace/extension.json` must declare `ResourceFileModulePaths`
+(`localBasePath: ""`, `remoteExtPath: "FindReplace"`). Without it
+`resources/findreplace.js` resolved against core `$IP/resources` and
+`load.php` returned `package file not found`, so the select-all/deselect-all
+module (and the page CSS) never loaded.
 
 ## Bot passwords and grants (2026-12)
 
