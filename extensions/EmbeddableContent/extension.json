@@ -747,6 +747,22 @@
 				"mobile"
 			]
 		},
+		"ext.embeddableContent.copyurl": {
+			"scripts": [
+				"copyurl.js"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"embeddablecontent-gadget-copied",
+				"embeddablecontent-copyurl-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.embeddableContent.mathrenderer": {
 			"scripts": [
 				"mathrenderer.js"

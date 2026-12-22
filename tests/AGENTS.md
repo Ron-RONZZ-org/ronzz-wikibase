@@ -174,6 +174,10 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   menu labels, "Link only" URL, "Full text" fetched body, "Prompt snippet"
   Reference line; generalised to an Item: page (EntityData JSON) and an
   uploaded File: page (inline title toolbar).
+- **`tests/e2e/run_copyurl_ux_e2e.mjs`** (Playwright, CI) — the page-level
+  Copy URL view action sits immediately left of View history, targets the
+  canonical page URL and copies it on click (scratch content page + Item:
+  page; self-cleaning).
 - **`tests/e2e/run_cookie_consent_e2e.py`** — CookieConsent server contract
   (extension loaded, `ext.CookieConsent` + footer link, only `preference`
   category, no consent cookie before choice). **`run_cookie_consent_ux_e2e.mjs`**
