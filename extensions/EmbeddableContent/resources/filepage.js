@@ -5,7 +5,9 @@
  *
  * The server resolves the file name + media URL (Hooks::onBeforePageDisplay,
  * NS_FILE branch) into wbFileName / wbFileUrl, so the module needs no API
- * roundtrip.
+ * roundtrip. Interactive SVGs (wbFileIsInteractiveSvg, detected from the
+ * hotspot labels in the SVG source) copy `{{#interactive-svg:Name.svg}}`
+ * instead of the plain `[[File:Name.svg]]` embed.
  *
  * The same module completes a Special:Upload submission whose destination is
  * this File: page (BeforePageRedirect appends the hand-off params):
@@ -279,7 +281,13 @@
 		if ( !name || $( '#firstHeading' ).length === 0 ) {
 			return;
 		}
-		var snippet = '[[File:' + name + ']]';
+		var interactive = !!mw.config.get( 'wbFileIsInteractiveSvg' );
+		var snippet = interactive
+			? '{{#interactive-svg:' + name + '}}'
+			: '[[File:' + name + ']]';
+		var copyEmbedHint = interactive
+			? 'embeddablecontent-file-copyembed-interactive-hint'
+			: 'embeddablecontent-file-copyembed-hint';
 
 		// The File page's action toolbar, inline to the right of the title
 		// (created once). The update button (resources/updatebutton.js)
@@ -310,7 +318,7 @@
 			$toolbar.append( makeButton(
 				'ca-wb-file-copyembed',
 				'embeddablecontent-file-copyembed',
-				'embeddablecontent-file-copyembed-hint',
+				copyEmbedHint,
 				function () { copyText( snippet ); }
 			).attr( 'data-wb-order', 40 ) );
 			if ( url ) {

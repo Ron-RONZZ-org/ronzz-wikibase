@@ -687,6 +687,7 @@
 	"embeddablecontent-mention-menu-capitalise": "Capitalise first letter",
 	"embeddablecontent-file-copyembed": "Copy internal embed code",
 	"embeddablecontent-file-copyembed-hint": "Copies [[File:…]] — paste it on a wiki page to embed this file",
+	"embeddablecontent-file-copyembed-interactive-hint": "Copies {{#interactive-svg:…}} — paste it on a wiki page to embed this interactive figure",
 	"embeddablecontent-file-copylink": "Copy direct link",
 	"embeddablecontent-file-copylink-hint": "Copies the direct URL of the file — paste it in any web page or document",
 	"embeddablecontent-contentpage-copymention": "Copy internal mention",

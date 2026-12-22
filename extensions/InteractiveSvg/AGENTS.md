@@ -42,6 +42,16 @@ gadget (deleted at cut-over).
 - The server-side styles live in `resources/interactiveSvg.css`
   (`ext.interactiveSvg.styles`), using Codex theme tokens (audited by
   `tests/Unit/ThemeTokensTest.php`).
+- **Detection** — `InteractiveSvgEmbed::hasInteractiveHotspots( string $svg )`
+  (pure, unit-tested) reports whether raw SVG markup carries a start-tag
+  `inkscape:label="hotspot-<key>"` attribute (comments stripped first; the
+  literal `inkscape:` prefix is deliberate because `mount()` restores the
+  namespace declaration after DOMPurify). `InteractiveSvgDetector::isInteractiveFile(
+  File $file )` reads the local file for an `image/svg+xml` File and is used
+  by `EmbeddableContent\Hooks` to export `wbFileIsInteractiveSvg` on File:
+  pages; `filepage.js` then copies `{{#interactive-svg:Name.svg}}` (and an
+  interactive-specific hint) instead of `[[File:Name.svg]]`. Read/resolve
+  failures are logged as warnings and treated as non-interactive.
 
 ## Constraints and Invariants
 
@@ -75,13 +85,16 @@ gadget (deleted at cut-over).
 ## Tests
 
 - `tests/Unit/InteractiveSvgEmbedTest.php` — pure argument parsing
-  (width/align/caption, last-wins, defaults, size bounds) and markup
-  building/escaping.
-- `tests/e2e/run_interactivesvg_e2e.py` — uploads an SVG fixture, creates a
-  scratch page with a captioned `123px|left` embed and a default centered
-  embed, asserts the container/caption/actions/credit row markup, the
-  ResourceLoader modules, the error paths and the max-width boundary, and
-  checks `Special:Redirect/file` serves the raw SVG; self-cleaning.
+  (width/align/caption, last-wins, defaults, size bounds), markup
+  building/escaping, and `hasInteractiveHotspots()` (quotes, multiline tags,
+  undeclared prefix, bubble-only/bare/commented/CDATA/text negatives).
+- `tests/e2e/run_interactivesvg_e2e.py` — uploads an interactive SVG fixture
+  and a plain SVG, creates a scratch page with a captioned `123px|left` embed
+  and a default centered embed, asserts the container/caption/actions/credit
+  row markup, the ResourceLoader modules, the error paths and the max-width
+  boundary, checks `Special:Redirect/file` serves the raw SVG, and verifies
+  the File: page `wbFileIsInteractiveSvg` flag (true vs false) + filepage
+  module snippet; self-cleaning.
 
 ## Deployment
 

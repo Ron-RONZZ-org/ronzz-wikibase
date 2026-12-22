@@ -105,3 +105,22 @@ pointer inside the hotspot subtree). Navigation `<a href>` keeps its separate
 http(s) exception; `data:image/svg+xml` stays rejected. The svg-mcp companion
 tools emit this contract automatically (`add_hotspot`, `add_bubble`,
 `add_popup_tour`, `add_svg_embed`).
+
+## Amendment — File: page internal embed code (2026-12-22)
+
+The File: page's **Copy internal embed code** button always copied
+`[[File:Name.svg]]`, which does not render an interactive figure (the
+`interactiveSvg.js` module only mounts on `{{#interactive-svg:…}}`
+containers). A figure is detected server-side as interactive when its SVG
+source contains a start-tag `inkscape:label="hotspot-<key>"` marker — the
+same minimum contract the client module enforces (`collectParts()` rejects a
+figure with no labelled hotspot; a `bubble-*` alone is not enough).
+`InteractiveSvgEmbed::hasInteractiveHotspots()` is the pure regex check
+(comments stripped; literal `inkscape:label` matches what survives DOMPurify
++ `mount()`'s namespace restoration), and
+`InteractiveSvgDetector::isInteractiveFile()` reads the local file.
+`EmbeddableContent\Hooks` exports `wbFileIsInteractiveSvg` on File: pages;
+`filepage.js` copies `{{#interactive-svg:Name.svg}}` (and an interactive
+hint) when true, `[[File:Name.svg]]` otherwise. The `Special:Upload`
+"Copy internal embed code" hand-off reuses the same snippet, so newly
+uploaded interactive figures get the parser-function code too.
