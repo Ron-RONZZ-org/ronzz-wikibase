@@ -117,26 +117,37 @@
 			}
 			var row = toolbarRow();
 			if ( openUrl ) {
-				row.appendChild( makeLink(
+				var openLink = makeLink(
 					'ca-wb-animation-open',
 					'animations-opennewtab',
 					openUrl
-				) );
+				);
+				// Canonical toolbar ranks (ext.embeddableContent.toolbar), so
+				// the shared Copy LLM context button sorts into place.
+				openLink.setAttribute( 'data-wb-order', '30' );
+				row.appendChild( openLink );
 			}
 			if ( snippet ) {
-				row.appendChild( makeButton(
+				var copyEmbed = makeButton(
 					'ca-wb-animation-copyembed',
 					'animations-copyembed',
 					function () { copyText( snippet ); }
-				) );
+				);
+				copyEmbed.setAttribute( 'data-wb-order', '40' );
+				row.appendChild( copyEmbed );
 			}
 			if ( sourceUrl ) {
-				row.appendChild( makeButton(
+				var download = makeButton(
 					'ca-wb-animation-download',
 					'animations-downloadsource',
 					downloadSource
-				) );
+				);
+				download.setAttribute( 'data-wb-order', '60' );
+				row.appendChild( download );
 			}
+			// Re-sort so the shared Copy LLM context button keeps its rank no
+			// matter which module ran first.
+			mw.embeddableContent.toolbar.sort( $( row ) );
 		} );
 	}
 

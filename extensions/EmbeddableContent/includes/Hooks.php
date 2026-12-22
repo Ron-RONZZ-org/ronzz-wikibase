@@ -844,6 +844,11 @@ class Hooks {
 			return;
 		}
 
+		// "Copy LLM context" joins the page toolbar on every existing
+		// non-Special page (content pages, File:, media namespaces,
+		// category/template pages and entity pages).
+		self::wireLLMContext( $out, $title );
+
 		if ( $out->isArticle() && self::mediaNamespaceFor( $title ) !== null ) {
 			self::wireMediaFacts( $out, $title );
 			self::wireMentionToolbar( $out, $title );
@@ -1404,16 +1409,47 @@ class Hooks {
 			|| $title->getNamespace() === NS_TEMPLATE;
 		$out->addJsConfigVars( 'wbPrintToolbar', $contentPage ? 'content' : 'embed' );
 		$out->addModules( 'ext.embeddableContent.print' );
+	}
 
-		// "Copy LLM context" joins the same page toolbar on classic article
-		// pages (Settings pages, templates and entity pages are excluded).
-		if ( self::isClassicArticleTitle( $title ) ) {
-			$out->addJsConfigVars(
-				'wbLLMContextUrl',
-				$title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] )
-			);
-			$out->addModules( 'ext.embeddableContent.llmcontext' );
+	/**
+	 * Wire the "Copy LLM context" dropdown into the page toolbar.
+	 *
+	 * The LLM-friendly URL is the page's `?action=raw&templates=expand`
+	 * endpoint (templates, embedded content and `<ref>` citations recursively
+	 * expanded — see onRawPageViewBeforeOutput and Spec\NestedRefExpansion).
+	 * Entity pages (Item:/Property:) reject action=raw for their content
+	 * model (HTTP 415), so they point at Special:EntityData/<id>.json.
+	 *
+	 * The button renders on every existing non-Special page.
+	 * `wbLLMContextToolbar` picks the toolbar surface in
+	 * resources/llmcontext.js: `file` → the File: title toolbar, `embed` →
+	 * the shared block `.wb-embed-toolbar` row (classic per-kind and entity
+	 * pages), `content` → the inline title row.
+	 */
+	private static function wireLLMContext( OutputPage $out, Title $title ): void {
+		if ( !$title->exists() || $title->isSpecialPage() ) {
+			return;
 		}
+		$namespace = $title->getNamespace();
+		$isEntityPage = self::isEntityNamespace( $namespace );
+		if ( $isEntityPage ) {
+			$url = SpecialPage::getTitleFor(
+				'EntityData',
+				$title->getDBkey() . '.json'
+			)->getFullURL();
+		} else {
+			$url = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
+		}
+		if ( $namespace === NS_FILE ) {
+			$surface = 'file';
+		} elseif ( $isEntityPage || self::isClassicEntityNamespace( $namespace ) ) {
+			$surface = 'embed';
+		} else {
+			$surface = 'content';
+		}
+		$out->addJsConfigVars( 'wbLLMContextUrl', $url );
+		$out->addJsConfigVars( 'wbLLMContextToolbar', $surface );
+		$out->addModules( 'ext.embeddableContent.llmcontext' );
 	}
 
 	/**

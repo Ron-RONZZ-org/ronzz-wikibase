@@ -33,7 +33,9 @@ One shared primitive, **`ext.embeddableContent.toolbar`**
 | 35 | Copy category tag (Category: pages only) |
 | 40 | Copy embed code (flavour chooser **41**, language select **42** stay grouped right after it) |
 | 50 | Copy citation |
+| 55 | Copy LLM context (dropdown: Link only / Full text / Prompt snippet) |
 | 60 | Download (PDF / HTML / wikitext) |
+| 70 | Copy claim |
 
 Because the sort re-orders the **DOM**, the keyboard tab order matches the
 visual order. A sort that would not change the order is skipped, so a live

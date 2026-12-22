@@ -2966,12 +2966,13 @@ async function main() {
 			await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(contentTitle.replace(/ /g, '_'))}`,
 				{ waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('.wb-content-page-toolbar #ca-wb-print', { timeout: 15000 });
-			const contentWant = [ 'ca-wb-content-copymention', 'ca-wb-content-copycite', 'ca-wb-print' ];
+			await page.waitForSelector('.wb-content-page-toolbar #ca-wb-llmcontext', { timeout: 15000 });
+			const contentWant = [ 'ca-wb-content-copymention', 'ca-wb-content-copycite', 'ca-wb-llmcontext', 'ca-wb-print' ];
 			const contentGot = await toolbarOrder(page, '.wb-content-page-toolbar', contentWant);
 			if (JSON.stringify(contentGot) !== JSON.stringify(contentWant)) {
 				failures.push(`content-page toolbar order is ${JSON.stringify(contentGot)}, expected ${JSON.stringify(contentWant)}`);
 			} else {
-				console.log('[ok] content-page toolbar order: mention → citation → print');
+				console.log('[ok] content-page toolbar order: mention → citation → LLM context → print');
 			}
 		} finally {
 			await page.waitForFunction(() => window.mw && window.mw.loader && typeof window.mw.loader.using === 'function');
@@ -3049,29 +3050,31 @@ async function main() {
 				await page.click('.wb-citation-popup .oo-ui-buttonElement-button', { timeout: 10000 });
 				console.log('[ok] citation popup renders above the Add-more dialog and is clickable');
 
-				// The provision's Source: page carries the full seven-button row;
-				// assert the shared left→right order (update → internal
-				// citation → claim → mention → embed → citation → print).
+				// The provision's Source: page carries the full row; assert the
+				// shared left→right order (update → internal citation → mention
+				// → embed → citation → LLM context → print → claim).
 				const sourceTitle = `Source:Article 1 of ${legislationLabel} (Legislation)`;
 				await page.goto(
 					`${BASE_URL}/wiki/${encodeURIComponent(sourceTitle.replace(/ /g, '_'))}`,
 					{ waitUntil: 'domcontentloaded', timeout: 60000 });
 				await page.waitForSelector('.wb-embed-toolbar #ca-wb-embed-copy', { timeout: 15000 });
 				await page.waitForSelector('.wb-embed-toolbar #ca-wb-embed-cite', { timeout: 15000 });
+				await page.waitForSelector('.wb-embed-toolbar #ca-wb-llmcontext', { timeout: 15000 });
 				const embedWant = [
 					'ca-wb-update-basic',
 					'ca-wb-source-cite-internal',
-					'ca-wb-claim',
 					'ca-wb-mention',
 					'ca-wb-embed-copy',
 					'ca-wb-embed-cite',
+					'ca-wb-llmcontext',
 					'ca-wb-print',
+					'ca-wb-claim',
 				];
 				const embedGot = await toolbarOrder(page, '.wb-embed-toolbar', embedWant);
 				if (JSON.stringify(embedGot) !== JSON.stringify(embedWant)) {
 					failures.push(`Source: toolbar order is ${JSON.stringify(embedGot)}, expected ${JSON.stringify(embedWant)}`);
 				} else {
-					console.log('[ok] Source: toolbar order: update → internal citation → claim → mention → embed → citation → print');
+					console.log('[ok] Source: toolbar order: update → internal citation → mention → embed → citation → LLM context → print → claim');
 				}
 			} catch (e) {
 				failures.push('AddSource/law Add-more popup check failed: ' + e.message);
