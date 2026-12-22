@@ -62,6 +62,7 @@ deployed, how to operate it, and why it is designed the way it is.
   `llm-context-toolbar.md` (Copy LLM context button + recursive
   `action=raw&templates=expand`), `edit-metadata-action.md` ("Edit metadata"
   view action on every sitelinked page; File: Update metadata button retired),
+  `copy-url-action.md` (page-level Copy URL view action next to View history),
   `dual-track-math-rendering.md` (KaTeX default
   / MathJax opt-in + KaTeX right-click menu), `cookie-consent.md` (vendored
   patched CookieConsent, CNIL Reject all + 180-day consent),

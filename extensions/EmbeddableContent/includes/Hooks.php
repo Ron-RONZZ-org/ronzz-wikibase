@@ -119,6 +119,10 @@ class Hooks {
 			return;
 		}
 
+		// "Copy URL" immediately to the left of "View history" on every page
+		// whose default Views toolbar carries a history action.
+		self::addCopyUrlAction( $skin, $title, $links );
+
 		// "Edit metadata" next to Edit on every page with a metadata target
 		// (media namespaces, File: pages, and every content page sitelinked
 		// to an entity — the class's Special:Update* page, or the Item page
@@ -174,6 +178,43 @@ class Hooks {
 		$links['associated-pages']['sitelink'] = $tab;
 
 		$skin->getOutput()->addModules( 'ext.embeddableContent.sitelinktab' );
+	}
+
+	/**
+	 * The "Copy URL" page view action: inserted immediately to the LEFT of
+	 * "View history" on every page whose default Views toolbar has a history
+	 * action. The link points at the page's canonical URL
+	 * (`Title::getFullURL()`, no query string); resources/copyurl.js
+	 * intercepts a normal click and copies that URL (modified/middle clicks
+	 * keep the browser's default open behaviour).
+	 *
+	 * @param array<string,array<string,mixed>> &$links
+	 */
+	private static function addCopyUrlAction(
+		SkinTemplate $skin,
+		Title $title,
+		array &$links
+	): void {
+		if ( !isset( $links['views']['history'] )
+			|| isset( $links['views']['copyurl'] )
+		) {
+			return;
+		}
+		$action = [
+			'class' => 'ca-wb-copyurl',
+			'text' => $skin->msg( 'embeddablecontent-copyurl' )->text(),
+			'title' => $skin->msg( 'embeddablecontent-copyurl-hint' )->text(),
+			'href' => $title->getFullURL(),
+		];
+		$views = [];
+		foreach ( $links['views'] as $key => $value ) {
+			if ( $key === 'history' ) {
+				$views['copyurl'] = $action;
+			}
+			$views[$key] = $value;
+		}
+		$links['views'] = $views;
+		$skin->getOutput()->addModules( 'ext.embeddableContent.copyurl' );
 	}
 
 	/**
