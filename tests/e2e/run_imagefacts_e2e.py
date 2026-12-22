@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-import html
+from html import unescape as html_unescape
 import http.cookiejar
 import json
 import re
@@ -366,7 +366,7 @@ def main() -> int:
             file_page, re.S)
         if not meta:
             raise FlowError("File: page lacks the Edit metadata view action")
-        meta_href = html.unescape(meta.group(1))
+        meta_href = html_unescape(meta.group(1))
         if "Special:UpdateFile/" not in meta_href \
                 or file_title not in urllib.parse.unquote(meta_href):
             raise FlowError(
