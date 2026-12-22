@@ -119,10 +119,11 @@ class Hooks {
 			return;
 		}
 
-		// A media-namespace page's "Edit metadata" action, next to Edit.
-		if ( self::mediaNamespaceFor( $title ) !== null ) {
-			self::addMediaMetadataAction( $skin, $title, $links );
-		}
+		// "Edit metadata" next to Edit on every page with a metadata target
+		// (media namespaces, File: pages, and every content page sitelinked
+		// to an entity — the class's Special:Update* page, or the Item page
+		// when the class has none).
+		self::addEditMetadataAction( $skin, $title, $links );
 
 		// The "Add section" page action on every classic article page.
 		if ( self::isClassicArticleTitle( $title ) ) {
@@ -1049,18 +1050,9 @@ class Hooks {
 				// videoshare hides its end card and adds the control-bar
 				// share button (?embedplayer=true pages are File: pages too).
 				$out->addModules( 'ext.embeddableContent.videoshare' );
-				// The File page's semantic facts + new-version upload:
-				// Special:UpdateFile. Shown even for a legacy file without an
-				// item (the page then offers to create one).
-				$out->addJsConfigVars(
-					'wbUpdateBasicInfoUrl',
-					\MediaWiki\SpecialPage\SpecialPage::getTitleFor(
-						'UpdateFile',
-						$title->getPrefixedText()
-					)->getFullURL()
-				);
-				$out->addJsConfigVars( 'wbUpdateBasicInfoLabel', 'embeddablecontent-update-metadata' );
-				$out->addModules( 'ext.embeddableContent.updatebutton' );
+				// Semantic facts + new-version upload live at
+				// Special:UpdateFile — reached from the "Edit metadata" view
+				// action next to Edit (Hooks::addEditMetadataAction).
 			}
 			return;
 		}
@@ -1996,46 +1988,114 @@ class Hooks {
 	}
 
 	/**
-	 * The "Edit metadata" view action next to Edit (a media page's facts live
-	 * on its sitelinked item; Special:UpdateMediaInfo edits them with a diff
-	 * against the item's current statements).
+	 * The "Edit metadata" view action next to Edit on every page carrying
+	 * metadata:
+	 *  - media-namespace pages (Animation:/GeoGebra:) → Special:UpdateMediaInfo
+	 *    / Special:UpdateAnimationInfo;
+	 *  - File: pages → Special:UpdateFile (always, even for a legacy file
+	 *    with no sitelinked item — the form can create the item);
+	 *  - any other existing non-talk, non-entity page sitelinked to an item
+	 *    → the item class's Special:Update* page (`updateTargetForItem`,
+	 *    with the frompage marker so the update returns here), or the
+	 *    Item:Q… entity page when the class has no Special:Update*
+	 *    mechanism.
+	 * Excluded: the Wikibase entity namespaces (Item:/Property: — the page IS
+	 * the entity).
 	 *
 	 * @param array<string,array<string,mixed>> &$links
 	 */
-	private static function addMediaMetadataAction(
+	private static function addEditMetadataAction(
 		SkinTemplate $skin,
 		Title $title,
 		array &$links
 	): void {
-		if ( !isset( $links['views'] ) ) {
+		if ( !isset( $links['views'] ) || $title->isSpecialPage()
+			|| $title->isTalkPage() || self::isEntityNamespace( $title->getNamespace() )
+		) {
 			return;
 		}
-		$namespace = self::mediaNamespaceFor( $title );
-		$isAnimation = $namespace?->type() === 'animation';
+		$target = self::editMetadataTarget( $title );
+		if ( $target === null ) {
+			return;
+		}
 		$action = [
-			'class' => $isAnimation ? 'ca-wb-animation-metadata' : 'ca-wb-media-metadata',
-			'text' => $skin->msg(
-				$isAnimation ? 'embeddablecontent-animation-editmetadata' : 'embeddablecontent-media-editmetadata'
-			)->text(),
-			'href' => SpecialPage::getTitleFor(
-				$isAnimation ? 'UpdateAnimationInfo' : 'UpdateMediaInfo',
-				$title->getPrefixedText()
-			)->getFullURL(),
+			'class' => 'ca-wb-editmetadata',
+			'text' => $skin->msg( 'embeddablecontent-editmetadata' )->text(),
+			'href' => $target,
 		];
+		// Anchor next to Edit (fall back to VisualEditor / view-source when
+		// the user cannot edit, e.g. protected media pages), else append.
+		$anchor = isset( $links['views']['edit'] ) ? 'edit'
+			: ( isset( $links['views']['ve-edit'] ) ? 've-edit'
+				: ( isset( $links['views']['viewsource'] ) ? 'viewsource' : null ) );
 		$views = [];
 		$placed = false;
-		$key = $isAnimation ? 'animationmetadata' : 'mediametadata';
 		foreach ( $links['views'] as $existingKey => $value ) {
 			$views[$existingKey] = $value;
-			if ( $existingKey === 'edit' ) {
-				$views[$key] = $action;
+			if ( $anchor !== null && $existingKey === $anchor ) {
+				$views['editmetadata'] = $action;
 				$placed = true;
 			}
 		}
 		if ( !$placed ) {
-			$views[$key] = $action;
+			$views['editmetadata'] = $action;
 		}
 		$links['views'] = $views;
+	}
+
+	/**
+	 * The "Edit metadata" target URL for a title, or null when the page has
+	 * no sitelinked entity (and is not a media/File page).
+	 */
+	private static function editMetadataTarget( Title $title ): ?string {
+		$media = self::mediaNamespaceFor( $title );
+		if ( $media !== null ) {
+			$isAnimation = $media->type() === 'animation';
+			return SpecialPage::getTitleFor(
+				$isAnimation ? 'UpdateAnimationInfo' : 'UpdateMediaInfo',
+				$title->getPrefixedText()
+			)->getFullURL();
+		}
+		if ( $title->getNamespace() === NS_FILE ) {
+			return SpecialPage::getTitleFor(
+				'UpdateFile',
+				$title->getPrefixedText()
+			)->getFullURL();
+		}
+		$itemId = self::sitelinkedItemIdForTitle( $title );
+		if ( $itemId === null ) {
+			return null;
+		}
+		// A content page's Edit metadata returns to the page after saving.
+		$update = self::updateTargetForItem( $itemId, true );
+		if ( $update !== null ) {
+			return $update['url'];
+		}
+		return self::itemPageUrl( $itemId );
+	}
+
+	/** The Item:Q… page URL for an item (the unmanaged entity fallback). */
+	private static function itemPageUrl( string $itemId ): string {
+		$itemNamespace = WikibaseRepo::getEntityNamespaceLookup()
+			->getEntityNamespace( Item::ENTITY_TYPE );
+		if ( $itemNamespace !== false ) {
+			$title = Title::makeTitle( $itemNamespace, $itemId );
+			if ( $title !== null ) {
+				return $title->getFullURL();
+			}
+		}
+		return SpecialPage::getTitleFor( 'EntityPage', $itemId )->getFullURL();
+	}
+
+	/** The item id sitelinked to a page (`wikibase` sitelink), or null. */
+	private static function sitelinkedItemIdForTitle( Title $title ): ?string {
+		try {
+			$itemId = WikibaseRepo::getStore()->newSiteLinkStore()
+				->getItemIdForLink( 'wikibase', $title->getPrefixedText() );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		return $itemId?->getSerialization();
 	}
 
 	/**

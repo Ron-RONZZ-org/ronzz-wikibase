@@ -560,8 +560,14 @@ def check_animation_item_and_banner(ctx: Context) -> None:
         raise FlowError("the missing-authorship banner is absent on the Animation: page")
     if "Special:UpdateAnimationInfo" not in html:
         raise FlowError("the banner/actions do not link to Special:UpdateAnimationInfo")
-    if "ca-wb-animation-metadata" not in html:
-        raise FlowError("the 'Edit metadata' view action is absent")
+    meta = re.search(
+        r'<li id="ca-editmetadata"[^>]*>.*?<a[^>]*href="([^"]+)"', html, re.S)
+    if not meta or "ca-wb-editmetadata" not in html:
+        raise FlowError("the generic 'Edit metadata' view action (ca-wb-editmetadata) is absent")
+    meta_href = unescape(meta.group(1))
+    if "Special:UpdateAnimationInfo/" not in meta_href:
+        raise FlowError(
+            f"Edit metadata href is {meta_href!r}, expected Special:UpdateAnimationInfo")
 
 
 def search_item_id(ctx: Context, term: str) -> str:

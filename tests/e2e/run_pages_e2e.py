@@ -163,6 +163,15 @@ def fetch_response(op, url: str) -> tuple[int, str]:
         return e.code, e.read().decode("utf-8", "replace")
 
 
+def nav_action_href(body: str, key: str) -> str | None:
+    """href of the skin views action `ca-<key>` (Vector renders each view as
+    `<li id="ca-key"><a href="…">`)."""
+    m = re.search(
+        r'<li id="ca-' + re.escape(key) + r'"[^>]*>.*?<a[^>]*href="([^"]+)"',
+        body, re.S)
+    return html.unescape(m.group(1)) if m else None
+
+
 def page_post(op, url: str, fields: dict) -> tuple[str, str]:
     req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode(),
                                  headers={"User-Agent": UA})
@@ -1638,6 +1647,12 @@ def flow_source_law(op, base: str, api: str, resolve) -> tuple[str, str]:
     page_body = page_get(op, base, "/wiki/" + page_title.replace(" ", "_"))[1]
     if "frompage=1" not in page_body:
         raise FlowError(f"{page_title}: Update basic information URL lacks the frompage marker")
+    meta_href = nav_action_href(page_body, "editmetadata")
+    if not meta_href or f"Special:UpdateSource/{law}" not in meta_href \
+            or "frompage=1" not in meta_href:
+        raise FlowError(
+            f"{page_title}: Edit metadata href {meta_href!r} does not target "
+            f"Special:UpdateSource/{law} with frompage=1")
     flow_update_source_classic_return(op, base, api, law, translation, instance_of)
     print(f"[ok] AddSource/law -> {law}: clause in inherited fr + translation, "
           f"part-of legislation, {{#content:}} Source page, update returns to it")
@@ -2084,8 +2099,23 @@ def flow_main_page_item(op, base: str, api: str) -> tuple[str, str]:
     label = r["entities"][qid].get("labels", {}).get("en", {}).get("value")
     if label != title:
         raise FlowError(f"item {qid} label {label!r} != page title {title!r}")
+    # The page's generic item has no Special:Update* mechanism: Edit metadata
+    # links to the Item:Q… entity page and sits next to Edit (before history).
+    _, page_body = page_get(op, base, "/wiki/" + urllib.parse.quote(title.replace(" ", "_")))
+    meta_href = nav_action_href(page_body, "editmetadata")
+    if not meta_href or f"Item:{qid}" not in meta_href:
+        raise FlowError(
+            f"{title}: Edit metadata href {meta_href!r} does not target Item:{qid}")
+    meta_pos = page_body.find('id="ca-editmetadata"')
+    edit_pos = page_body.find('id="ca-edit"')
+    history_pos = page_body.find('id="ca-history"')
+    if meta_pos < 0 or (history_pos >= 0 and meta_pos > history_pos) \
+            or (edit_pos >= 0 and meta_pos < edit_pos):
+        raise FlowError(
+            f"{title}: Edit metadata is not placed next to Edit "
+            f"(edit={edit_pos}, editmetadata={meta_pos}, history={history_pos})")
     print(f"[ok] Main page {title!r} -> item {qid} "
-          f"(auto-created + sitelinked, label = title)")
+          f"(auto-created + sitelinked, label = title; Edit metadata → Item:{qid})")
     return qid, title
 
 
