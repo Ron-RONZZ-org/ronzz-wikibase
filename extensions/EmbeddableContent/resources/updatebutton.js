@@ -26,32 +26,13 @@
 		var $button = $( '<a class="wb-embed-toolbar-btn wb-update-basic-btn"></a>' )
 			.attr( 'href', url )
 			.text( mw.msg( labelKey ) );
-		// The update button is the PRIMARY action (rank 10). On a File: page
-		// it joins the EXISTING file toolbar (copy embed / copy link) instead
-		// of creating its own block row below the title; elsewhere it joins
-		// the shared block row.
-		function place( $row ) {
-			mw.embeddableContent.toolbar.add(
-				$row,
-				$button,
-				mw.embeddableContent.toolbar.ORDER.update
-			);
-		}
-		if ( mw.config.get( 'wgNamespaceNumber' ) === 6 ) {
-			var $fileToolbar = $( '.wb-file-toolbar' ).first();
-			if ( $fileToolbar.length ) {
-				place( $fileToolbar );
-				return;
-			}
-			// resources/filepage.js may still be building the toolbar; join
-			// it as soon as it fires the ready hook.
-			mw.hook( 'embeddableContent.fileToolbarReady' ).add( function ( $toolbar ) {
-				if ( $toolbar && !$button.parent().length ) {
-					place( $toolbar );
-				}
-			} );
-			return;
-		}
-		place( mw.embeddableContent.toolbar.getRow() );
+		// The update button is the PRIMARY action (rank 10) of the shared
+		// block row (Item:/classic per-kind pages). File: pages use the
+		// "Edit metadata" view action instead.
+		mw.embeddableContent.toolbar.add(
+			mw.embeddableContent.toolbar.getRow(),
+			$button,
+			mw.embeddableContent.toolbar.ORDER.update
+		);
 	} );
 }() );

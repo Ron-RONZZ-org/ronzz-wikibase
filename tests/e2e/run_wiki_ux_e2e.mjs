@@ -187,6 +187,23 @@ async function main() {
 		} else {
 			console.log('[ok] File: copy-link button copies the direct media URL');
 		}
+		// File: metadata is edited via the "Edit metadata" view action next
+		// to Edit (Special:UpdateFile); the inline-toolbar "Update metadata"
+		// button is retired.
+		const fileMeta = page.locator('#ca-editmetadata a');
+		if (await fileMeta.count() !== 1) {
+			failures.push('File: page missing the Edit metadata view action');
+		} else {
+			const metaHref = await fileMeta.getAttribute('href');
+			if (!metaHref || !metaHref.includes('Special:UpdateFile/')) {
+				failures.push(`File: Edit metadata href is ${JSON.stringify(metaHref)}, expected Special:UpdateFile`);
+			} else {
+				console.log('[ok] File: Edit metadata links to Special:UpdateFile');
+			}
+		}
+		if (await page.locator('.wb-update-basic-btn').count() !== 0) {
+			failures.push('File: page still renders the retired Update metadata toolbar button');
+		}
 
 		// --- File: "Open in a new tab" + no fullscreen --------------------
 		const openLink = page.locator('#ca-wb-file-open');

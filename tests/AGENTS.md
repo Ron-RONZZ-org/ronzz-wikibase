@@ -42,7 +42,8 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   result + `collisionAction=duplicate`, and source-only AddQuotation
   author inheritance.
 - **`tests/e2e/run_animations_e2e.py`** — the Animations extension: creates a
-  scratch `Animation:` page, asserts the embed's sandbox/caption/viewport/
+  scratch `Animation:` page (its generic `ca-wb-editmetadata` action →
+  `Special:UpdateAnimationInfo`), asserts the embed's sandbox/caption/viewport/
   native-width-cap, the frame document's isolation headers/CSP/revision pin,
   the `Animation:` page rendering the sandboxed frame (not the raw `<pre>`)
   with the copy-embed/download-source config, `action=raw`, the `*.js`

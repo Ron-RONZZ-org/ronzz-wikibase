@@ -60,7 +60,9 @@ deployed, how to operate it, and why it is designed the way it is.
   `#dataset-*` parser functions, `action=datasetupsert`/`datasetquery`;
   **Cargo rejected** — the #6/#7 Cargo decision is superseded), and
   `llm-context-toolbar.md` (Copy LLM context button + recursive
-  `action=raw&templates=expand`), `dual-track-math-rendering.md` (KaTeX default
+  `action=raw&templates=expand`), `edit-metadata-action.md` ("Edit metadata"
+  view action on every sitelinked page; File: Update metadata button retired),
+  `dual-track-math-rendering.md` (KaTeX default
   / MathJax opt-in + KaTeX right-click menu), `cookie-consent.md` (vendored
   patched CookieConsent, CNIL Reject all + 180-day consent),
   `public-portal.md` (public home page, `Special:Browse` category browser,
