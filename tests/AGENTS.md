@@ -166,9 +166,13 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
 - **`tests/e2e/run_llm_context_e2e.py`** — LLM context URL: `action=raw`
   unchanged vs `action=raw&templates=expand` (templates + recursive
   `<ref>`/`{{#cite:}}` expansion, `<pre>`/`<nowiki>` untouched), rendered page
-  carries `wbLLMContextUrl` + `ext.embeddableContent.llmcontext`; self-cleaning.
-  **`run_llm_context_ux_e2e.mjs`** (Playwright) — Copy LLM context button
-  copies the exact `Reference: <url>` line and the URL returns the page text.
+  carries `wbLLMContextUrl` + `wbLLMContextToolbar` + `ext.embeddableContent.llmcontext`,
+  Template: pages carry the same config, and an Item: page points at
+  `Special:EntityData/<id>.json`; self-cleaning.
+  **`run_llm_context_ux_e2e.mjs`** (Playwright) — Copy LLM context dropdown:
+  menu labels, "Link only" URL, "Full text" fetched body, "Prompt snippet"
+  Reference line; generalised to an Item: page (EntityData JSON) and an
+  uploaded File: page (inline title toolbar).
 - **`tests/e2e/run_cookie_consent_e2e.py`** — CookieConsent server contract
   (extension loaded, `ext.CookieConsent` + footer link, only `preference`
   category, no consent cookie before choice). **`run_cookie_consent_ux_e2e.mjs`**

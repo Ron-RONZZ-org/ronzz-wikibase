@@ -136,8 +136,23 @@ def page_url(title: str) -> str:
     return "/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
 
 
+def delete_item(op, api: str, item_id: str | None) -> None:
+    if not item_id:
+        return
+    try:
+        api_call(op, api, {
+            "action": "delete", "title": f"Item:{item_id}",
+            "token": csrf_token(op, api),
+            "reason": "LLM context E2E cleanup (item)", "format": "json",
+        }, post=True)
+        print(f"[ok] cleanup: Item:{item_id} deleted")
+    except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+        print(f"[warn] cleanup of Item:{item_id} failed: {exc}")
+
+
 def llm_flow(op, api: str, base: str, cite_item: str | None, keep: bool) -> None:
     stamp = int(time.time())
+    item_id = None
     template = f"Template:LLM Context E2E {stamp}"
     template_token = f"LLMCTXTPL{stamp}"
     page = f"LLM Context E2E {stamp}"
@@ -208,11 +223,47 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
             raise FlowError("content page lacks the wbLLMContextUrl config var")
         if not re.search(r'"wbLLMContextUrl"\s*:', html):
             raise FlowError("wbLLMContextUrl config var missing from rendered page")
+        if not re.search(r'"wbLLMContextToolbar"\s*:\s*"content"', html):
+            raise FlowError("content page does not select the inline LLM-context toolbar surface")
         print("[ok] content page carries the LLM-context module + wbLLMContextUrl config")
+
+        # Template: pages are generalised too (inline title toolbar).
+        _, template_html = raw_get(op, base, page_url(template))
+        if "ext.embeddableContent.llmcontext" not in template_html:
+            raise FlowError("Template: page does not load ext.embeddableContent.llmcontext")
+        tm = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', template_html)
+        if not tm or "templates=expand" not in tm.group(1):
+            raise FlowError("Template: page lacks the action=raw LLM-context URL")
+        print("[ok] Template: page carries the LLM-context config too")
+
+        # Item: pages use Special:EntityData/<id>.json (entity content
+        # models reject action=raw with HTTP 415).
+        item_label = f"LLM Context E2E Item {stamp}"
+        created = api_call(op, api, {
+            "action": "wbeditentity", "new": "item",
+            "data": json.dumps({"labels": {"en": {"language": "en", "value": item_label}}}),
+            "token": csrf_token(op, api), "summary": "LLM context E2E scratch item",
+            "format": "json",
+        }, post=True)
+        item_id = (created.get("entity") or {}).get("id")
+        if not item_id:
+            raise FlowError(f"wbeditentity did not create the scratch item: {created!r}")
+        _, item_html = raw_get(op, base, page_url(f"Item:{item_id}"))
+        if "ext.embeddableContent.llmcontext" not in item_html:
+            raise FlowError("Item: page does not load ext.embeddableContent.llmcontext")
+        im = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', item_html)
+        if not im or f"Special:EntityData/{item_id}.json" not in im.group(1):
+            raise FlowError(
+                f"Item: LLM-context URL does not point at Special:EntityData/{item_id}.json: {im and im.group(1)!r}")
+        if not re.search(r'"wbLLMContextToolbar"\s*:\s*"embed"', item_html):
+            raise FlowError("Item: page does not select the block LLM-context toolbar surface")
+        print("[ok] Item: page carries the EntityData JSON LLM-context URL")
     except Exception:
+        delete_item(op, api, item_id)
         delete_page(op, api, page, keep, "LLM context E2E cleanup (run_llm_context_e2e.py)")
         delete_page(op, api, template, keep, "LLM context E2E cleanup (run_llm_context_e2e.py)")
         raise
+    delete_item(op, api, item_id)
     delete_page(op, api, page, keep, "LLM context E2E cleanup (run_llm_context_e2e.py)")
     delete_page(op, api, template, keep, "LLM context E2E cleanup (run_llm_context_e2e.py)")
 

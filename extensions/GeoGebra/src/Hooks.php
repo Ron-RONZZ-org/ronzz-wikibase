@@ -391,6 +391,7 @@ final class Hooks {
 				[
 					'id' => 'wb-geogebra-open-newtab',
 					'class' => 'wb-embed-toolbar-btn',
+					'data-wb-order' => '30',
 					'href' => $openUrl,
 					'target' => '_blank',
 					'rel' => 'noopener noreferrer',
@@ -401,6 +402,7 @@ final class Hooks {
 				[
 					'id' => 'wb-geogebra-copy-embed',
 					'class' => 'wb-embed-toolbar-btn',
+					'data-wb-order' => '40',
 					'type' => 'button',
 				],
 				wfMessage( 'geogebra-page-copyembed' )->text()
@@ -408,6 +410,7 @@ final class Hooks {
 				'a',
 				[
 					'class' => 'wb-embed-toolbar-btn',
+					'data-wb-order' => '45',
 					'href' => $title->getLocalURL( [ 'action' => 'raw' ] ),
 				],
 				wfMessage( 'geogebra-page-opencommands' )->text()

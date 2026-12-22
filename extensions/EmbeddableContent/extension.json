@@ -724,14 +724,22 @@
 			"scripts": [
 				"llmcontext.js"
 			],
+			"styles": [
+				"llmcontext.css"
+			],
 			"dependencies": [
 				"mediawiki.notification",
+				"oojs-ui",
 				"ext.embeddableContent.toolbar",
 				"ext.embeddableContent.toolbarbutton"
 			],
 			"messages": [
 				"embeddablecontent-contentpage-llmcontext",
 				"embeddablecontent-contentpage-llmcontext-hint",
+				"embeddablecontent-llmcontext-link",
+				"embeddablecontent-llmcontext-fulltext",
+				"embeddablecontent-llmcontext-snippet",
+				"embeddablecontent-llmcontext-failed",
 				"embeddablecontent-gadget-copied"
 			],
 			"targets": [

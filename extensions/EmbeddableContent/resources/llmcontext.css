@@ -1,0 +1,29 @@
+/* "Copy LLM context" dropdown menu (mirrors the Download menu styling). */
+.wb-llmcontext-menu {
+	display: flex;
+	flex-direction: column;
+	min-width: 11em;
+}
+
+.wb-llmcontext-menu .oo-ui-buttonElement {
+	display: block;
+}
+
+.wb-llmcontext-menu .oo-ui-buttonElement-button {
+	display: block;
+	width: 100%;
+	padding: 0.5em 0.75em;
+	text-align: left;
+}
+
+.wb-llmcontext-menu .oo-ui-buttonElement-button:hover {
+	background: var( --background-color-neutral-subtle, #f8f9fa );
+}
+
+/* A small caret signals that the button opens a menu. */
+#ca-wb-llmcontext::after {
+	content: "▾";
+	margin-left: 0.35em;
+	font-size: 0.85em;
+	opacity: 0.75;
+}

@@ -25,6 +25,9 @@
 		}
 		toolbar.remove();
 		row.find( '.wb-embed-toolbar-btn' ).addClass( 'wb-embed-toolbar-btn--compact' );
+		// Keep the canonical ranks (including the shared Copy LLM context
+		// button) regardless of which module appended first.
+		mw.embeddableContent.toolbar.sort( row );
 	}
 
 	function copied() {

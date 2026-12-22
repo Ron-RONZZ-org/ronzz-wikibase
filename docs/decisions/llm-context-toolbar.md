@@ -31,14 +31,25 @@ The request asked for recursive citation expansion and a one-click
      stay byte-identical; self-closing `<ref …/>` tags are untouched;
    - a preprocessing failure is logged at warning level and the original body
      is kept (one malformed reference must not break the whole page output).
-3. **"Copy LLM context" button** joins the shared page toolbar on classic
-   article pages (the same scope as the print module:
-   `isClassicArticleTitle`; ordinary content pages use the inline title row,
-   classic per-kind pages the block row). `Hooks::wirePrintModule` sets
-   `wbLLMContextUrl` = `Title::getFullURL([ 'action' => 'raw', 'templates' => 'expand' ])`
-   and loads `ext.embeddableContent.llmcontext`. The button copies exactly
-   `Reference: <url>` (clipboard API + fallback) and sits at toolbar rank
-   `55` (`Copy citation` 50 → **LLM context** 55 → `Download` 60).
+3. **"Copy LLM context" dropdown** joins the page toolbar on **every
+   existing non-Special page** (content pages, `File:`, `Template:`, media
+   namespaces, classic per-kind and entity pages). `Hooks::wireLLMContext`
+   sets `wbLLMContextUrl` = `Title::getFullURL([ 'action' => 'raw',
+   'templates' => 'expand' ])` and `wbLLMContextToolbar` (`file` → the File:
+   inline title toolbar, `embed` → the shared block `.wb-embed-toolbar` row
+   on classic per-kind/entity pages, `content` → the inline title row), and
+   loads `ext.embeddableContent.llmcontext` (+ `llmcontext.css`).
+   `Item:`/`Property:` pages point at `Special:EntityData/<id>.json`
+   instead: their entity content models reject `action=raw` (HTTP 415).
+   The button opens a menu (OOUI `PopupWidget`, the Download-menu pattern)
+   with three options:
+   - **Link only** — the LLM-friendly URL;
+   - **Full text** — the fetched response body (the expanded wikitext, or
+     the entity JSON on entity pages);
+   - **Prompt snippet** — `Reference: <url>` (the original format).
+
+   It sits at toolbar rank `55` (`Copy citation` 50 → **LLM context** 55 →
+   `Download` 60).
 4. **Gated namespaces:** the same permission rules as normal page views apply
    (Lockdown returns the login page for anonymous requests on `RonzzIT:`/
    `RonzzInt:` pages); an LLM fetching a gated URL needs credentials.
@@ -50,14 +61,17 @@ The request asked for recursive citation expansion and a one-click
 - `<pre>`/`<nowiki>`/code examples remain raw as authored.
 - Unit tests: `tests/Unit/Spec/NestedRefExpansionTest.php`.
 - E2E: `tests/e2e/run_llm_context_e2e.py` (raw vs expanded, protected tags,
-  `{{#cite:}}` with `--cite-item`) and `tests/e2e/run_llm_context_ux_e2e.mjs`
-  (button clipboard equals the exact Reference line).
-- No vocabulary/config-map/LocalSettings change.
+  `{{#cite:}}` with `--cite-item`, Template: + Item: EntityData config) and
+  `tests/e2e/run_llm_context_ux_e2e.mjs` (the three dropdown options, an
+  `Item:` page's EntityData JSON URL and an uploaded `File:` page's inline
+  toolbar).
+- No vocabulary/config-map/LocalSettings change; deploy = extension rsync +
+  php-fpm restart + message blob purge (new i18n keys).
 
 ## References
 
-- `extensions/EmbeddableContent/includes/Hooks.php` (`wirePrintModule`,
+- `extensions/EmbeddableContent/includes/Hooks.php` (`wireLLMContext`,
   `onRawPageViewBeforeOutput`, `expandNestedRefs`)
 - `extensions/EmbeddableContent/includes/Spec/NestedRefExpansion.php`
-- `extensions/EmbeddableContent/resources/llmcontext.js`
+- `extensions/EmbeddableContent/resources/llmcontext.js` + `llmcontext.css`
 - `extensions/EmbeddableContent/resources/toolbar.js` (`ORDER.llmContext`)
