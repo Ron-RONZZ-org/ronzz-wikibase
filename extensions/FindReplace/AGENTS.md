@@ -20,13 +20,24 @@
   the literal term with `!` (`ESCAPE '!'`, the EntityTermSearch /
   ApiFileSearch convention) — MediaWiki 1.46 has no `Database::escapeLike()`.
   Do not edit `extensions/ReplaceText` — it is vendored (see its `VENDORED.md`).
-- **Apply**: single page is synchronous under the editor's `edit` right;
-  multi-page enqueues one `findReplace` `Job` per page (re-finds the selected
-  indices on the current revision, replaces only unchanged matches).
+- **Apply**: single page is synchronous under the editor's `edit` right.
+  Multi-page applies synchronously too up to `SYNC_PAGE_LIMIT` (20 pages)
+  and enqueues one `findReplace` `Job` per page above that (re-finds the
+  selected indices on the current revision, replaces only unchanged
+  matches). Save failures are reported, never swallowed; the success banner
+  is `Html::successBox` (`mediawiki.codex.messagebox.styles` is loaded so the
+  box is styled).
 - **UI**: server-rendered results (checkbox per occurrence, score, case
   variant) + `resources/findreplace.js` for select all / deselect all. The
   partial-case matches are listed after the automatic pass with a per-entry
   replacement field.
+- **ResourceLoader gotcha**: `ResourceModules` paths resolve against
+  `ResourceFileModulePaths` (`localBasePath: ""`, `remoteExtPath:
+  "FindReplace"`). Without that block they resolve against core `$IP/resources`
+  and `load.php` returns `package file not found` — the JS/CSS silently never
+  load (the select-all/deselect-all bug, Dec 2026).
+- **Tests**: `tests/e2e/run_findreplace_ux_e2e.mjs` (Playwright: search,
+  select/deselect all, replace, success banner, page text changed).
 - **Docs**: `docs/decisions/findreplace.md`.
 
 ## Bot passwords and grants

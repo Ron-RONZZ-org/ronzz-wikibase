@@ -178,6 +178,12 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   Copy URL view action sits immediately left of View history, targets the
   canonical page URL and copies it on click (scratch content page + Item:
   page; self-cleaning).
+- **`tests/e2e/run_findreplace_ux_e2e.mjs`** (Playwright, CI) —
+  Special:FindReplace: search results render with the `ext.findreplace`
+  module loaded, select all / deselect all flip every occurrence checkbox,
+  replacing only the checked occurrences applies immediately and shows the
+  "Done." banner as a Codex success box, and a small multi-page (scope=all)
+  replacement also applies synchronously (self-cleaning scratch pages).
 - **`tests/e2e/run_cookie_consent_e2e.py`** — CookieConsent server contract
   (extension loaded, `ext.CookieConsent` + footer link, only `preference`
   category, no consent cookie before choice). **`run_cookie_consent_ux_e2e.mjs`**

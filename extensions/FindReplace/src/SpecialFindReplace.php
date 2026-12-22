@@ -25,6 +25,13 @@ class SpecialFindReplace extends SpecialPage {
 
 	private const PAGE_LIMIT = 500;
 
+	/**
+	 * Multi-page replacements up to this many pages are applied immediately
+	 * in the request; larger batches go through the job queue (which on this
+	 * instance drains every 5 minutes).
+	 */
+	private const SYNC_PAGE_LIMIT = 20;
+
 	public function __construct() {
 		parent::__construct( 'FindReplace' );
 	}
@@ -51,7 +58,10 @@ class SpecialFindReplace extends SpecialPage {
 		$this->checkPermissions();
 		$this->setHeaders();
 		$out = $this->getOutput();
-		$out->addModuleStyles( 'ext.findreplace' );
+		$out->addModuleStyles( [
+			'ext.findreplace',
+			'mediawiki.codex.messagebox.styles',
+		] );
 		$out->addModules( 'ext.findreplace' );
 		$request = $this->getRequest();
 		switch ( $request->getVal( 'wpAction', '' ) ) {
@@ -69,11 +79,15 @@ class SpecialFindReplace extends SpecialPage {
 		}
 	}
 
-	private function showForm( ?string $notice = null ): void {
+	private function showForm( ?string $notice = null, bool $success = false ): void {
 		$out = $this->getOutput();
 		$request = $this->getRequest();
 		if ( $notice !== null ) {
-			$out->addHTML( Html::errorBox( $notice ) );
+			if ( $success ) {
+				$out->addHTML( Html::successBox( $notice ) );
+			} else {
+				$out->addHTML( Html::errorBox( $notice ) );
+			}
 		}
 		$pagePrefill = (string)$request->getVal( 'wpPage', (string)$request->getVal( 'page', '' ) );
 		if ( $pagePrefill === '' ) {
@@ -313,9 +327,8 @@ class SpecialFindReplace extends SpecialPage {
 			$this->showForm( 'Replacing across pages requires administrator rights.' );
 			return;
 		}
-		$applied = 0;
+		$work = [];
 		$manual = [];
-		$jobs = [];
 		foreach ( $byPage as $pageId => $indices ) {
 			$title = $titleFactory->newFromID( $pageId );
 			if ( $title === null ) {
@@ -348,27 +361,43 @@ class SpecialFindReplace extends SpecialPage {
 			if ( $selectedEntries === [] ) {
 				continue;
 			}
-			if ( $bulk ) {
-				$jobs[] = [ $title, $selectedEntries ];
-			} else {
+			$work[] = [
+				'title' => $title,
+				'wikiPage' => $wikiPage,
+				'content' => $content,
+				'text' => $text,
+				'matches' => $matches,
+				'entries' => $selectedEntries,
+			];
+		}
+		$sync = !$bulk || count( $work ) <= self::SYNC_PAGE_LIMIT;
+		$applied = 0;
+		$queued = 0;
+		$errors = [];
+		if ( $sync ) {
+			foreach ( $work as $item ) {
+				$title = $item['title'];
 				if ( !$user->isAllowed( 'edit' ) || !$user->probablyCan( 'edit', $title ) ) {
+					$errors[] = $title->getPrefixedText() . ': permission denied';
 					continue;
 				}
-				$text = $this->applyToText( $text, $matches, $selectedEntries, $options );
-				$status = $wikiPage->doUserEditContent(
-					\MediaWiki\Content\ContentHandler::makeContent( $text, $title, $content->getModel() ),
+				$text = $this->applyToText( $item['text'], $item['matches'], $item['entries'], $options );
+				$status = $item['wikiPage']->doUserEditContent(
+					\MediaWiki\Content\ContentHandler::makeContent( $text, $title, $item['content']->getModel() ),
 					$user,
 					'Find and replace: "' . $options['term'] . '" → "' . $options['replacement'] . '"',
 					EDIT_UPDATE
 				);
 				if ( $status->isOK() ) {
 					$applied++;
+				} else {
+					$errors[] = $title->getPrefixedText() . ': ' . (string)$status->getWikiText();
 				}
 			}
-		}
-		if ( $bulk ) {
+		} else {
 			$jobQueue = $services->getJobQueueGroup();
-			foreach ( $jobs as [ $title, $entries ] ) {
+			foreach ( $work as $item ) {
+				$title = $item['title'];
 				$job = $services->getJobFactory()->newJob( 'findReplace', [
 					'namespace' => $title->getNamespace(),
 					'title' => $title->getDBkey(),
@@ -379,20 +408,45 @@ class SpecialFindReplace extends SpecialPage {
 					'ignore_case' => $options['ignore_case'],
 					'fuzzy' => $options['fuzzy'],
 					'auto_case' => $options['auto_case'],
-					'selected' => $entries,
+					'selected' => $item['entries'],
 					'edit_summary' => 'Find and replace via Special:FindReplace',
 				] );
 				if ( $job !== null ) {
 					$jobQueue->push( $job );
-					$applied++;
+					$queued++;
+				} else {
+					$errors[] = $title->getPrefixedText() . ': could not queue job';
 				}
 			}
 		}
 		$out = $this->getOutput();
-		$out->addHTML( Html::successBox( "Queued/applied on $applied page(s)." ) );
+		if ( $applied > 0 ) {
+			$out->addHTML( Html::successBox( "Updated $applied page(s)." ) );
+		}
+		if ( $queued > 0 ) {
+			$out->addHTML( Html::successBox(
+				"Queued on $queued page(s). The job queue applies them within about 5 minutes."
+			) );
+		}
+		if ( $errors !== [] ) {
+			$out->addHTML( Html::errorBox(
+				Html::element( 'p', [], 'Some edits could not be applied:' )
+				. Html::rawElement( 'ul', [], implode( '', array_map(
+					static fn ( string $error ): string => Html::rawElement( 'li', [], htmlspecialchars( $error ) ),
+					$errors
+				) ) )
+			) );
+		}
 		$this->renderManual( $manual, $options );
-		if ( $manual === [] ) {
-			$this->showForm( 'Done.' );
+		if ( $manual !== [] ) {
+			return;
+		}
+		if ( $errors === [] && ( $applied > 0 || $queued > 0 ) ) {
+			$this->showForm( 'Done.', true );
+		} elseif ( $errors === [] ) {
+			$this->showForm( 'No edits were applied — the selected matches no longer exist.' );
+		} else {
+			$this->showForm();
 		}
 	}
 
@@ -504,8 +558,13 @@ class SpecialFindReplace extends SpecialPage {
 				$count++;
 			}
 		}
-		$this->getOutput()->addHTML( Html::successBox( "Updated $count page(s)." ) );
-		$this->showForm( 'Done.' );
+		$out = $this->getOutput();
+		if ( $count > 0 ) {
+			$out->addHTML( Html::successBox( "Updated $count page(s)." ) );
+			$this->showForm( 'Done.', true );
+		} else {
+			$this->showForm( 'No edits were applied.' );
+		}
 	}
 
 	/** @return array<int,string> namespace id => display name */

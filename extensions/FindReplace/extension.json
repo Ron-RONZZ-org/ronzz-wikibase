@@ -63,6 +63,10 @@
 			]
 		}
 	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "",
+		"remoteExtPath": "FindReplace"
+	},
 	"Hooks": {
 		"SkinTemplateNavigation::Universal": "main"
 	},
