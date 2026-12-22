@@ -59,6 +59,9 @@ function ignoredConsole(msg) {
 	return text.toLowerCase().includes('favicon.ico')
 		|| url.toLowerCase().includes('favicon.ico')
 		|| text.includes('jquery.ui')
+		// Pre-existing Item:-page gadget hint (`{{#statements:…}}` parsed by
+		// mediawiki.jqueryMsg), also ignored by run_wiki_ux_e2e.mjs.
+		|| text.includes('Unknown operation')
 		|| text.includes('No version information available for component');
 }
 
