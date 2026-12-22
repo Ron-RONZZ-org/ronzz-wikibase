@@ -170,4 +170,52 @@ final class InteractiveSvgEmbedTest extends TestCase {
 			InteractiveSvgEmbed::buildCaption( 'x', '', '' )
 		);
 	}
+
+	public function testInteractiveHotspotsDetection(): void {
+		$hotspot = '<svg xmlns="http://www.w3.org/2000/svg" '
+			. 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">'
+			. '<g inkscape:label="hotspot-a"><circle r="4"/></g></svg>';
+		$this->assertTrue( InteractiveSvgEmbed::hasInteractiveHotspots( $hotspot ) );
+
+		// Single quotes, whitespace around `=`, multiline tags, and multiple
+		// attributes before the label all match the contract.
+		$this->assertTrue( InteractiveSvgEmbed::hasInteractiveHotspots(
+			"<svg><g id=\"x\" inkscape:label = 'hotspot-a'/></svg>"
+		) );
+		$this->assertTrue( InteractiveSvgEmbed::hasInteractiveHotspots(
+			"<svg>\n<g\n  fill=\"#fff\"\n  inkscape:label=\"hotspot-a\">\n</g></svg>"
+		) );
+		// The client restores xmlns:inkscape after DOMPurify, so an undeclared
+		// prefix still works and must be detected.
+		$this->assertTrue( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><g inkscape:label="hotspot-a"/></svg>'
+		) );
+	}
+
+	public function testNonInteractiveSvgIsNotDetected(): void {
+		// Bubble-only, bare `label`, wrong value, non-inkscape attr.
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><g inkscape:label="bubble-a"/></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><g label="hotspot-a"/></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><g inkscape:label="hotspot"/></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><g inkscape:label="Hotspot-a"/></svg>'
+		) );
+		// Commented-out markup, CDATA and text content do not count.
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><!-- <g inkscape:label="hotspot-a"/> --></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><style><![CDATA[ g inkscape:label="hotspot-a" ]]></style></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots(
+			'<svg><text>inkscape:label="hotspot-a"</text></svg>'
+		) );
+		$this->assertFalse( InteractiveSvgEmbed::hasInteractiveHotspots( '<svg></svg>' ) );
+	}
 }

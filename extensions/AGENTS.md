@@ -1647,8 +1647,10 @@ by re-vendoring the matching MW release.
   branch resolves the file name + media URL into `wbFileName`/`wbFileUrl`
   and loads `ext.embeddableContent.filepage`, which renders two buttons
   inline right of the file-name title: "Copy internal embed code"
-  (`[[File:xxx]]`) and "Copy direct link" (the media URL). The same module
-  completes the `Special:Upload` hand-off (below). The File page's update
+  (`[[File:xxx]]`, or `{{#interactive-svg:xxx}}` when the SVG carries
+  `inkscape:label="hotspot-…"` — `wbFileIsInteractiveSvg` from
+  `InteractiveSvgDetector`) and "Copy direct link" (the media URL). The same
+  module completes the `Special:Upload` hand-off (below). The File page's update
   button is **"Update metadata"** (Special:UpdateFile) and joins this same
   file toolbar instead of a separate block row. PDF uploads keep a
   browser-native iframe viewer (no third-party PDF library) with **no
@@ -2639,7 +2641,11 @@ by re-vendoring the matching MW release.
   `InteractiveSvgPathRestrictions`; this enables same-origin File: SVG
   references and popup diagrams (``<image href>``) in inline figures. Config:
   `InteractiveSvgMaxWidth`, `InteractiveSvgAllowlist`,
-  `InteractiveSvgPathRestrictions`. No DB/seed/manifest surface. See
+  `InteractiveSvgPathRestrictions`. Server-side detection
+  (`InteractiveSvgEmbed::hasInteractiveHotspots` +
+  `InteractiveSvgDetector::isInteractiveFile`) drives the File: page's
+  `wbFileIsInteractiveSvg` and the `{{#interactive-svg:…}}` embed snippet.
+  No DB/seed/manifest surface. See
   `InteractiveSvg/AGENTS.md` + `../docs/decisions/interactive-svg.md`.
 
 ### Pyodide4MediaWiki

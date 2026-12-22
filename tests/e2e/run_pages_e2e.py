@@ -3762,6 +3762,8 @@ def flow_filepage_module_source(op, base: str) -> None:
         raise FlowError("filepage module: inline toolbar container missing")
     if "[[File:' + name + ']]" not in body:
         raise FlowError("filepage module: internal embed snippet construction missing")
+    if "{{#interactive-svg:' + name + '}}" not in body:
+        raise FlowError("filepage module: interactive SVG embed snippet construction missing")
     if "wbuploadcopy" not in body or "wbanother" not in body:
         raise FlowError("filepage module: upload hand-off params missing")
     if "window.opener.location.href" not in body:
