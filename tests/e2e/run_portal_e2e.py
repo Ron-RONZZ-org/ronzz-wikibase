@@ -301,7 +301,8 @@ def portal_flow(op, api: str, base: str, keep: bool) -> None:
         # Home widget.
         home_html = page_get(anon_op, base, rendered_path(home_page))
         for needle in (
-            "wb-portal-home", "wb-portal-search--home", "wb-portal-button",
+            "wb-portal-home", "wb-portal-home-logo", "wb-portal-home-title",
+            "wb-portal-search--home", "wb-portal-button",
             "May we suggest", "data-wb-portal-suggestions",
             "Special:Random", "Special:Browse",
         ):

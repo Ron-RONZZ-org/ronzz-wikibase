@@ -19,9 +19,19 @@
 	padding: 0 0 1rem;
 }
 
-.wb-portal-home-title {
+.wb-portal-home-logo {
+	display: block;
+	width: 96px;
+	height: 96px;
+	margin: 0 auto 1rem;
+}
+
+/* Two-class selector so it beats the skin's `.mw-body h1` (font-size 1.8em). */
+.wb-portal-home .wb-portal-home-title {
 	margin: 0 0 1.5rem;
 	text-align: center;
+	font-size: 3rem;
+	line-height: 1.15;
 	font-weight: normal;
 }
 

@@ -4,9 +4,9 @@
 
 `extensions/Portal` provides the Libre Science public surfaces:
 
-- **Home page**: `{{#portal-home:}}` (search bar, "I am feeling lucky",
-  "Browse by category", client-side "May we suggest" random main-namespace
-  pages).
+- **Home page**: `{{#portal-home:}}` (site logo from `$wgLogos` above the
+  enlarged title, search bar, "I am feeling lucky", "Browse by category",
+  client-side "May we suggest" random main-namespace pages).
 - **`Special:Browse`**: category browser — root categories are categories not
   belonging to any other category (hidden and empty categories excluded);
   subcategories are square tiles, pages are cards, with a breadcrumb, parent
