@@ -449,6 +449,16 @@ def check_animation_page_renders_frame(ctx: Context) -> None:
     if f"max-width: {VIEWPORT_WIDTH}px" not in wrapper_style:
         raise FlowError(f"the page-view wrapper lacks the native-width cap: {wrapper_style!r}")
 
+    # "Open in new tab" below the rendered document (generic sandbox renderer).
+    open_link = re.search(r'<a\b[^>]*class="[^"]*rawhtml-document-open-link[^"]*"[^>]*>', html)
+    if open_link is None:
+        raise FlowError("the page view has no Open in new tab link below the frame")
+    open_href = unescape(attr(open_link.group(0), "href") or "")
+    if "Special:RawHtmlFrame" not in open_href or "full=1" not in open_href:
+        raise FlowError(f"the Open in new tab link does not open the full frame: {open_href!r}")
+    if attr(open_link.group(0), "target") != "_blank":
+        raise FlowError("the Open in new tab link does not target a new tab")
+
     # The raw document (2 MB of source) must NOT be rendered as preformatted
     # text any more.
     if "<pre>" in html or "&lt;!DOCTYPE html&gt;" in html:

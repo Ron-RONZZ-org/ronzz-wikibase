@@ -150,6 +150,7 @@ final class Hooks {
 		);
 		$frameUrl .= ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'credit='
 			. rawurlencode( $info['frameCredit']['version'] ?? 'none' );
+		$openUrl = $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1';
 		$caption = DocumentMetadata::extractTitle( $text ) ?? $title->getText();
 		$description = DocumentMetadata::extractDescription( $text );
 		$iframe = Html::element( 'iframe', DocumentEmbed::iframeAttributes(
@@ -159,6 +160,23 @@ final class Hooks {
 			$this->sandbox(),
 			$description !== null ? $caption . ' — ' . $description : $caption
 		) );
+		// Below the rendered document: "Open in new tab" (the full-size
+		// frame endpoint, same as the Animation: title-bar action). The
+		// button reuses the shared toolbar-button primitive.
+		$openLink = Html::rawElement(
+			'p',
+			[ 'class' => 'rawhtml-document-open' ],
+			Html::element(
+				'a',
+				[
+					'class' => 'wb-embed-toolbar-btn rawhtml-document-open-link',
+					'href' => $openUrl,
+					'target' => '_blank',
+					'rel' => 'noopener noreferrer',
+				],
+				$article->getContext()->msg( 'rawhtmlsandboxrenderer-open-newtab' )->text()
+			)
+		);
 		// DocumentEmbed uses animation-* classes; keep its CSS module too.
 		$output = $article->getContext()->getOutput();
 		$output->addHTML( Html::rawElement(
@@ -167,13 +185,17 @@ final class Hooks {
 				'class' => 'rawhtml-document-embed rawhtml-document-page-frame',
 				'style' => DocumentEmbed::containerStyle( $width ),
 			],
-			$iframe
+			$iframe . $openLink
 		) );
 		if ( $info['pageInfoHtml'] !== '' ) {
 			$output->addHTML( $info['pageInfoHtml'] );
 			$output->addModuleStyles( 'ext.embeddableContent.imagecredit' );
 		}
-		$output->addModuleStyles( [ 'ext.rawhtmlsandboxrenderer', 'ext.animations' ] );
+		$output->addModuleStyles( [
+			'ext.rawhtmlsandboxrenderer',
+			'ext.animations',
+			'ext.embeddableContent.toolbarbutton',
+		] );
 		MediaWikiServices::getInstance()->getHookContainer()->run(
 			'RawHtmlSandboxRendererPageView',
 			[ $title, $infoTitle, $output ]

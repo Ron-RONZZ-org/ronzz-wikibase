@@ -6,5 +6,6 @@
 	"rawhtmlsandboxrenderer-frame-not-found": "Ne ekzistas dokumenta paĝo nomita «$1».",
 	"rawhtmlsandboxrenderer-frame-forbidden": "Vi ne rajtas legi ĉi tiun dokumenton.",
 	"rawhtmlsandboxrenderer-frame-model": "La paĝo uzas la enhavmodelon «$1»; ĝi devas esti simpla teksto.",
-	"rawhtmlsandboxrenderer-page-link": "Dokumentaj informoj"
+	"rawhtmlsandboxrenderer-page-link": "Dokumentaj informoj",
+	"rawhtmlsandboxrenderer-open-newtab": "Malfermi en nova langeto"
 }
