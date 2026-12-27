@@ -6,5 +6,6 @@
 	"rawhtmlsandboxrenderer-frame-not-found": "There is no document page named \"$1\".",
 	"rawhtmlsandboxrenderer-frame-forbidden": "You are not allowed to read this document.",
 	"rawhtmlsandboxrenderer-frame-model": "The document page uses the content model \"$1\"; it must be plain text.",
-	"rawhtmlsandboxrenderer-page-link": "Document info"
+	"rawhtmlsandboxrenderer-page-link": "Document info",
+	"rawhtmlsandboxrenderer-open-newtab": "Open in new tab"
 }
