@@ -92,7 +92,7 @@ final class PageDelimitedMarkdown {
 		if ( !is_array( $parts ) ) {
 			return [ 'markdown' => trim( $markdown ), 'pageCount' => 1 ];
 		}
-		$leading = (string)( $parts[0] ?? '' );
+		$leading = trim( (string)( $parts[0] ?? '' ) );
 		$pages = [];
 		for ( $i = 1; $i + 1 < count( $parts ); $i += 2 ) {
 			$number = (int)$parts[$i];
@@ -107,8 +107,9 @@ final class PageDelimitedMarkdown {
 			}
 		}
 		if ( isset( $pages[1] ) ) {
-			$pages[1] = $leading . "\n" . $pages[1];
-		} elseif ( trim( $leading ) !== '' ) {
+			$firstPage = trim( $pages[1] );
+			$pages[1] = $leading === '' ? $firstPage : $leading . "\n\n" . $firstPage;
+		} elseif ( $leading !== '' ) {
 			$pages[1] = $leading;
 		}
 		ksort( $pages );
@@ -147,7 +148,7 @@ final class PageDelimitedMarkdown {
 		$leading = trim( substr( $text, 0, (int)$matches[0][0][1] ) );
 		$pages = [];
 		for ( $i = 0; $i < $matchCount; $i++ ) {
-			$number = (int)$matches[0][$i][1];
+			$number = (int)$matches[1][$i][0];
 			$start = (int)$matches[0][$i][1] + strlen( (string)$matches[0][$i][0] );
 			$end = $i + 1 < $matchCount
 				? (int)$matches[0][$i + 1][1]
