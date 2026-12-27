@@ -347,7 +347,13 @@ final class SourceFlowService {
 
 		$tableOfContents = trim( (string)( $record['tableOfContents'] ?? '' ) );
 		if ( $tableOfContents !== '' && isset( $props['tableOfContents'] ) ) {
-			$specs[$props['tableOfContents']] = new StringValue( $tableOfContents );
+			// Wikibase string values reject vertical whitespace: store the
+			// multiline text escaped-at-rest (PayloadCodec), decoded by the
+			// {{#source-toc:}} renderer, the Update form prefill and the
+			// raw-text endpoint.
+			$specs[$props['tableOfContents']] = new StringValue(
+				PayloadCodec::escape( $tableOfContents )
+			);
 		}
 
 		// Legal/official-document facts (Zotero-aligned batch).

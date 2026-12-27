@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace EmbeddableContent\Pdf;
 
 use DataValues\StringValue;
+use EmbeddableContent\Content\PayloadCodec;
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\Flow\StatementGuidAssigner;
 use EmbeddableContent\PropertyIdFactory;
@@ -426,7 +427,9 @@ final class PdfTextExtractor {
 				if ( $snak instanceof PropertyValueSnak
 					&& $snak->getDataValue() instanceof StringValue
 				) {
-					$text = trim( (string)$snak->getDataValue()->getValue() );
+					$text = trim( PayloadCodec::decode(
+						(string)$snak->getDataValue()->getValue()
+					) );
 					if ( $text !== '' ) {
 						return $text;
 					}

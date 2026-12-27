@@ -304,7 +304,7 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
         }
         if table_of_contents:
             claims[table_of_contents] = item_claim(table_of_contents, {
-                "value": "Chapter 1 .... 1\nChapter 2 .... 2",
+                "value": "Chapter 1 .... 1\\nChapter 2 .... 2",
                 "type": "string",
             })
         # Drop the bogus instance-of claim (the class item id would not exist);
