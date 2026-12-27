@@ -85,7 +85,7 @@ final class SourceTableOfContents {
 			return $empty;
 		}
 
-		$parser->getOutput()->addModuleStyles( 'ext.embeddableContent.sourcetoc' );
+		$parser->getOutput()->addModuleStyles( [ 'ext.embeddableContent.sourcetoc' ] );
 		$summary = wfMessage( 'embeddablecontent-source-toc-summary' )
 			->inLanguage( $parser->getTargetLanguage() )->text();
 		$html = '<details class="wb-source-toc">'
