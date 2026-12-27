@@ -71,6 +71,7 @@ final class SourceFieldMap {
 		'issue',
 		'pages',
 		'chapters',
+		'tableOfContents',
 		'year',
 		'isbn',
 		'doi',
@@ -164,42 +165,42 @@ final class SourceFieldMap {
 	 *  review form: every class has an authors field (required except for
 	 *  book-excerpt), child classes carry parent, website carries no year. */
 	private const CLASS_FIELDS = [
-		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary' ],
-		'scholarly-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'journal', 'publisher', 'volume', 'issue', 'pages', 'year', 'doi', 'accessUrl', 'wikidataId', 'openalexWorkId', 'pubmedId', 'abstract' ],
+		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary', 'tableOfContents' ],
+		'scholarly-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'journal', 'publisher', 'volume', 'issue', 'pages', 'year', 'doi', 'accessUrl', 'wikidataId', 'openalexWorkId', 'pubmedId', 'abstract', 'tableOfContents' ],
 		'website' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'wikidataId' ],
 		'webpage' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'year', 'parent', 'wikidataId' ],
 		'song' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'accessUrl' ],
-		'film' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'accessUrl' ],
-		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url' ],
+		'film' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'accessUrl', 'tableOfContents' ],
+		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'tableOfContents' ],
 		'youtube-channel' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'youtubeChannelId' ],
-		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent' ],
-		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'pages', 'volume', 'chapters', 'year', 'accessUrl', 'parent' ],
+		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent', 'tableOfContents' ],
+		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'pages', 'volume', 'chapters', 'year', 'accessUrl', 'parent', 'tableOfContents' ],
 		// Zotero/CSL-aligned batch. authors is omitted where it is not
 		// meaningful (legal texts) — requiredOnCreate follows the exposure.
 		'newspaper-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'url', 'accessUrl', 'wikidataId' ],
 		'magazine-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'volume', 'issue', 'pages', 'year', 'url', 'accessUrl', 'wikidataId' ],
-		'conference-paper' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'doi', 'url', 'accessUrl', 'wikidataId', 'openalexWorkId' ],
-		'report' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'reportNumber', 'year', 'url', 'accessUrl', 'wikidataId' ],
-		'document' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'reportNumber', 'year', 'url', 'accessUrl', 'wikidataId' ],
-		'thesis' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'accessUrl', 'wikidataId' ],
-		'manuscript' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'accessUrl', 'wikidataId' ],
+		'conference-paper' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'doi', 'url', 'accessUrl', 'wikidataId', 'openalexWorkId', 'tableOfContents' ],
+		'report' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'reportNumber', 'year', 'url', 'accessUrl', 'wikidataId', 'tableOfContents' ],
+		'document' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'reportNumber', 'year', 'url', 'accessUrl', 'wikidataId', 'tableOfContents' ],
+		'thesis' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'accessUrl', 'wikidataId', 'tableOfContents' ],
+		'manuscript' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'accessUrl', 'wikidataId', 'tableOfContents' ],
 		'patent' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'patentNumber', 'year', 'url', 'wikidataId' ],
 		'legal-case' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'court', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'caseNumber', 'international', 'year', 'url', 'wikidataId' ],
-		'legislation' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'legislationNumber', 'international', 'year', 'url', 'wikidataId' ],
-		'bill' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'legislationNumber', 'international', 'year', 'url', 'wikidataId' ],
-		'treaty' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'international', 'year', 'url', 'wikidataId' ],
-		'interview' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'wikidataId' ],
+		'legislation' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'legislationNumber', 'international', 'year', 'url', 'wikidataId', 'tableOfContents' ],
+		'bill' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'legislationNumber', 'international', 'year', 'url', 'wikidataId', 'tableOfContents' ],
+		'treaty' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'territorialJurisdiction', 'territorialJurisdictionLabel', 'international', 'year', 'url', 'wikidataId', 'tableOfContents' ],
+		'interview' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'wikidataId', 'tableOfContents' ],
 		'map' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'accessUrl', 'wikidataId' ],
-		'presentation' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'wikidataId' ],
+		'presentation' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'wikidataId', 'tableOfContents' ],
 		'dataset' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'year', 'url', 'accessUrl', 'wikidataId' ],
 		// A transcript: a written record of spoken/audiovisual content. The
 		// transcript itself is an external resource — the access field links
 		// the URL/download/file; no publisher/URL/Wikidata field (the
 		// requested metadata-only shape, similar to `document`).
-		'transcript' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'accessUrl' ],
+		'transcript' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'accessUrl', 'tableOfContents' ],
 		// Catch-all: any text — historical texts, inscriptions, documents of
 		// uncertain nature.
-		'text' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'accessUrl', 'wikidataId' ],
+		'text' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'accessUrl', 'wikidataId', 'tableOfContents' ],
 		// A legal provision: the clause text is the payload (monolingual,
 		// language inherited from the parent legislation — never set by the
 		// client), with optional added translations. It carries NO title
@@ -334,6 +335,10 @@ final class SourceFieldMap {
 			'chapters' => [
 				'type' => 'string',
 				'description' => 'Chapter count or range (book-excerpt only).',
+			],
+			'tableOfContents' => [
+				'type' => 'string',
+				'description' => 'A multiline table of contents of a long source (one entry per line); stored as a string statement and shown in a collapsible section on the Source: page. Used by the raw-text endpoint for large files when no page range is requested.',
 			],
 			'year' => [
 				'type' => 'string',

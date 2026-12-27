@@ -187,6 +187,7 @@ class SpecialUpdateSource extends SpecialAddSource {
 		$record['youtubeChannelId'] = $this->firstStringForProperty( $item, $source['youtubeChannelId'] ?? null );
 		$record['youtubeVideoId'] = $this->firstStringForProperty( $item, $source['youtubeVideoId'] ?? null );
 		$record['chapters'] = $this->firstStringForProperty( $item, $source['chapters'] ?? null );
+		$record['tableOfContents'] = $this->firstStringForProperty( $item, $source['tableOfContents'] ?? null );
 		// The source language(s): the first stored `language` statement is
 		// the primary, the rest join `additionalLanguages`.
 		$languageValues = $this->stringValuesForProperty( $item, $source['language'] ?? null );

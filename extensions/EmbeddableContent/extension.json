@@ -487,6 +487,15 @@
 				"mobile"
 			]
 		},
+		"ext.embeddableContent.sourcetoc": {
+			"styles": [
+				"sourcetoc.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.embeddableContent.additionalstatements": {
 			"scripts": [
 				"additionalstatements.js"

@@ -64,6 +64,18 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	 */
 	private const URL_ENTRY_CLASSES = [ 'website', 'webpage' ];
 
+	/**
+	 * Classes whose content can be long enough to need a recorded table of
+	 * contents (a multiline string statement, shown on the Source: page and
+	 * returned by the raw-text endpoint for large files). Form class keys.
+	 */
+	private const TABLE_OF_CONTENTS_CLASSES = [
+		'book', 'bookExcerpt', 'scholarlyArticle', 'conferencePaper', 'report',
+		'document', 'thesis', 'manuscript', 'transcript', 'legislation', 'bill',
+		'treaty', 'video', 'film', 'youtubeVideo', 'interview', 'presentation',
+		'text',
+	];
+
 	/** @var string|null class key selected for the current request */
 	protected ?string $currentClassKey = null;
 
@@ -1516,6 +1528,16 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				$fields += $this->urlFieldSpec( $record );
 				$fields += $this->accessFieldSpec( $record );
 				break;
+		}
+
+		if ( in_array( $this->currentClassKey, self::TABLE_OF_CONTENTS_CLASSES, true ) ) {
+			$fields['tableOfContents'] = [
+				'type' => 'textarea',
+				'rows' => 8,
+				'label-message' => 'embeddablecontent-source-field-tableofcontents',
+				'help-message' => 'embeddablecontent-source-field-tableofcontents-help',
+				'default' => (string)( $record['tableOfContents'] ?? '' ),
+			];
 		}
 
 		$fields += $this->externalIdFieldSpecs( $record );

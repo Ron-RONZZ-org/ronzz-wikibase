@@ -60,7 +60,10 @@ deployed, how to operate it, and why it is designed the way it is.
   `#dataset-*` parser functions, `action=datasetupsert`/`datasetquery`;
   **Cargo rejected** — the #6/#7 Cargo decision is superseded), and
   `llm-context-toolbar.md` (Copy LLM context button + recursive
-  `action=raw&templates=expand`), `edit-metadata-action.md` ("Edit metadata"
+  `action=raw&templates=expand`),
+  `source-table-of-contents.md` (the Source `table of contents` string
+  property, the collapsible `{{#source-toc:}}` Source-page section, and its
+  use by the raw-text endpoint for large files), `edit-metadata-action.md` ("Edit metadata"
   view action on every sitelinked page; File: Update metadata button retired),
   `copy-url-action.md` (page-level Copy URL view action next to View history),
   `dual-track-math-rendering.md` (KaTeX default

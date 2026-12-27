@@ -489,6 +489,8 @@ class EmbeddableContentConfig {
 			'language',
 			// A legal provision's identifier within its legislation.
 			'referenceCode',
+			// A long source's multiline table of contents.
+			'tableOfContents',
 		] );
 	}
 

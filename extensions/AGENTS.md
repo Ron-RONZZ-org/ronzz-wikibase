@@ -1777,6 +1777,20 @@ by re-vendoring the matching MW release.
   vocabulary/seed/config-map change; deploy = extension rsync + php-fpm
   restart + parser-cache purge.
 
+- **Source table of contents (ADR `docs/decisions/source-table-of-contents.md`)**:
+  the new **`table of contents`** string property (fr *table des matières*,
+  eo *enhavtabelo*; `sourceProperties.tableOfContents`, re-seed required) is
+  exposed by the long-content source classes (book, book-excerpt,
+  scholarly-article, conference-paper, report, document, thesis, manuscript,
+  transcript, legislation, bill, treaty, video, film, youtube-video,
+  interview, presentation, text) as a multiline textarea on
+  `Special:AddSource` / `Special:UpdateSource`; stored as a string statement
+  by `SourceFlowService::statementSpecs` and included in the field contract.
+  `{{#source-toc:}}` (magic word `source-toc`, en/fr/eo) renders a
+  collapsible `<details class="wb-source-toc">` block on the Source: page
+  (parser-cache dependent; nothing when empty), styled by
+  `ext.embeddableContent.sourcetoc`; the long-class Source templates carry
+  the function after the infobox.
 - **PDF → Markdown extraction (ADR `docs/decisions/pdf-text-extraction.md`)**:
   Apache Tika 4 (host loopback `127.0.0.1:9998`, OCR `AUTO`) extracts every
   access-file PDF to a deterministic `<name>.extracted.txt` companion File

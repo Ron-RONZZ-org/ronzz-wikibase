@@ -50,6 +50,7 @@ class SourceFlowServiceTest extends TestCase {
 			'international' => 'P67',
 			'language' => 'P68',
 			'referenceCode' => 'P69',
+			'tableOfContents' => 'P71',
 		],
 		'translation' => 'P70',
 		'provenance' => [ 'attributedTo' => 'P6', 'date' => 'P8' ],
@@ -214,6 +215,29 @@ class SourceFlowServiceTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------- building
+
+	public function testTableOfContentsIsAcceptedAndWrittenAsAStringStatement(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'A Book',
+			'authors' => 'Q6',
+			'tableOfContents' => "Chapter 1 .... 1\nChapter 2 .... 15",
+		];
+		$this->assertNull( $service->prepare( 'book', $record, true ) );
+		$specs = $service->statementSpecs( 'book', $record );
+		$this->assertArrayHasKey( 'P71', $specs );
+		$this->assertInstanceOf( StringValue::class, $specs['P71'] );
+		$this->assertSame( "Chapter 1 .... 1\nChapter 2 .... 15", $specs['P71']->getValue() );
+
+		// Not exposed for short/structured classes.
+		$website = [ 'title' => 'A Site', 'url' => 'https://example.org/', 'tableOfContents' => 'x' ];
+		$this->assertStringContainsString( 'does not expose', (string)$service->prepare( 'website', $website, true ) );
+
+		// A blank field writes nothing (management/clearing follows the
+		// shared no-clobber + snapshot contract).
+		$blank = [ 'title' => 'A Book', 'authors' => 'Q6', 'tableOfContents' => '' ];
+		$this->assertArrayNotHasKey( 'P71', $service->statementSpecs( 'book', $blank ) );
+	}
 
 	public function testStatementSpecsForBook(): void {
 		$service = $this->makeService();
