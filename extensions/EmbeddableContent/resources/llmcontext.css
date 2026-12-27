@@ -27,3 +27,25 @@
 	font-size: 0.85em;
 	opacity: 0.75;
 }
+
+.wb-llmcontext-pagerange {
+	display: flex;
+	align-items: center;
+	gap: 0.35em;
+	padding: 0.4em 0.75em;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
+	font-size: 0.9em;
+}
+
+.wb-llmcontext-pagerange-label {
+	margin-right: auto;
+	color: var( --color-subtle, #54595d );
+}
+
+.wb-llmcontext-pagerange .oo-ui-textInputWidget {
+	width: 4.5em;
+}
+
+.wb-llmcontext-pagerange-sep {
+	color: var( --color-subtle, #54595d );
+}

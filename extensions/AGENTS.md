@@ -1791,6 +1791,14 @@ by re-vendoring the matching MW release.
   (parser-cache dependent; nothing when empty), styled by
   `ext.embeddableContent.sourcetoc`; the long-class Source templates carry
   the function after the infobox.
+- **Source LLM context + page range (ADR
+  `docs/decisions/llm-context-source-raw.md`)**: `Hooks::wireLLMContext`
+  points a `Source:` page's LLM context at `Special:SourceText/raw/File:…`
+  when the item links a PDF with an extracted companion (`wbLLMContextUrl`)
+  and sets `wbLLMContextPageRange`; the dropdown gains optional page-range
+  number fields building `/page/N` or `/page/N-M` for Link only / Full text /
+  Prompt snippet (invalid input shows a localized error; HTTP 403 shows the
+  permission-denied message).
 - **Raw source text endpoint + page-delimited extraction (ADR
   `docs/decisions/source-raw-text-endpoint.md`)**: `PdfTextExtractor` stores
   page-delimited Markdown (`<!-- wb-page:N -->` markers from Tika's HTML

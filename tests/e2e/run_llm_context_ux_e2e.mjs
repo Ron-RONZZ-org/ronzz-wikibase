@@ -112,6 +112,34 @@ async function uploadPng(filename, b64, pageText) {
 	return res.json();
 }
 
+async function uploadBytes(filename, bytes, ctype) {
+	const form = new FormData();
+	form.append('action', 'upload');
+	form.append('filename', filename);
+	form.append('token', await csrf());
+	form.append('ignorewarnings', '1');
+	form.append('format', 'json');
+	form.append('file', new Blob([bytes], { type: ctype }), filename);
+	const cookie = cookieHeader();
+	const headers = { 'User-Agent': UA };
+	if (cookie) headers.cookie = cookie;
+	const res = await fetch(API_URL, { method: 'POST', body: form, headers });
+	storeCookies(res.headers);
+	return res.json();
+}
+
+const E2E_PDF = Buffer.from(
+	'%PDF-1.4\n'
+	+ '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'
+	+ '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n'
+	+ '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] '
+	+ '/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n'
+	+ '4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 12 Tf 72 260 Td (E2E) Tj ET\nendstream\nendobj\n'
+	+ '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
+	+ 'trailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF\n',
+	'latin1'
+);
+
 let csrfToken = null;
 
 async function csrf() {
@@ -198,6 +226,11 @@ async function main() {
 	const fileMarker = `LLMFILE${stamp}`;
 	let itemId = null;
 	let token = null;
+	let sourcePageTitle = null;
+	let sourceItemId = null;
+	let accessFileItemId = null;
+	let sourcePdfTitle = null;
+	let sourceCompanionTitle = null;
 	{
 		const lt = await api({ action: 'query', meta: 'tokens', type: 'login', format: 'json' });
 		const login = await api({
@@ -395,6 +428,118 @@ async function main() {
 			}
 		}
 
+		// --- Source: page raw file text + page-range fields --------------
+		const pdfName = `LLM-ctx-source-${stamp}.pdf`;
+		const companionName = `LLM-ctx-source-${stamp}.extracted.txt`;
+		const companionText = '<!-- wb-page:1 -->\nSOURCE-ALPHA-ONE\n\n'
+			+ '<!-- wb-page:2 -->\nSOURCE-BETA-TWO\n';
+		const upPdf = await uploadBytes(pdfName, E2E_PDF, 'application/pdf');
+		const upTxt = await uploadBytes(
+			companionName, Buffer.from(companionText, 'utf8'), 'text/plain'
+		);
+		if (upPdf.upload?.result !== 'Success' || upTxt.upload?.result !== 'Success') {
+			failures.push(`could not upload the Source raw-text fixtures: ${JSON.stringify({ upPdf, upTxt })}`);
+		} else {
+			const fields = await api({ action: 'addsource-fields', format: 'json' });
+			const props = fields.sourcefields?.propertyIds || {};
+			const sourceProps = props.sourceProperties || {};
+			const hasAccessFile = sourceProps.hasAccessFile;
+			if (!hasAccessFile) {
+				failures.push('addsource-fields did not publish sourceProperties.hasAccessFile');
+			} else {
+				const fileItem = await api({
+					action: 'wbeditentity', new: 'item',
+					data: JSON.stringify({ labels: { en: { language: 'en', value: `LLM ctx file ${stamp} (File)` } } }),
+					token, summary: 'LLM context UX E2E scratch file item', format: 'json',
+				}, true);
+				accessFileItemId = fileItem.entity?.id || null;
+				if (!accessFileItemId) {
+					failures.push(`could not create the access-file item: ${JSON.stringify(fileItem)}`);
+				} else {
+					await api({
+						action: 'wbsetsitelink', id: accessFileItemId, linksite: 'wikibase',
+						linktitle: `File:${pdfName}`, token, format: 'json',
+					}, true);
+					const sourceItem = await api({
+						action: 'wbeditentity', new: 'item', token,
+						data: JSON.stringify({
+							labels: { en: { language: 'en', value: `LLM ctx source ${stamp}` } },
+							claims: {
+								[hasAccessFile]: [{
+									mainsnak: {
+										snaktype: 'value',
+										property: hasAccessFile,
+										datavalue: {
+											value: { 'entity-type': 'item', 'numeric-id': parseInt(accessFileItemId.slice(1), 10), id: accessFileItemId },
+											type: 'wikibase-entityid'
+										}
+									},
+									type: 'statement', rank: 'normal'
+								}]
+							}
+						}),
+						summary: 'LLM context UX E2E scratch source item', format: 'json',
+					}, true);
+					sourceItemId = sourceItem.entity?.id || null;
+					sourcePageTitle = `Source:LLM context UX source ${stamp}`;
+					await api({
+						action: 'edit', title: sourcePageTitle, text: `LLM context source ${stamp}.`,
+						token, summary: 'LLM context UX E2E scratch source page', format: 'json',
+					}, true);
+					if (sourceItemId) {
+						await api({
+							action: 'wbsetsitelink', id: sourceItemId, linksite: 'wikibase',
+							linktitle: sourcePageTitle, token, format: 'json',
+						}, true);
+					}
+					await page.goto(
+						`${BASE_URL}/wiki/${encodeURIComponent(sourcePageTitle.replace(/ /g, '_'))}`,
+						{ waitUntil: 'domcontentloaded', timeout: 60000 }
+					);
+					await dismissCookieNotice(page);
+					await page.waitForSelector('#ca-wb-llmcontext', { timeout: 15000 });
+					const pageRangeFlag = await page.evaluate(() => mw.config.get('wbLLMContextPageRange'));
+					const sourceCfgUrl = await page.evaluate(() => mw.config.get('wbLLMContextUrl'));
+					if (pageRangeFlag !== true) {
+						failures.push(`Source: page does not set wbLLMContextPageRange (got ${JSON.stringify(pageRangeFlag)})`);
+					}
+					if (!sourceCfgUrl || !sourceCfgUrl.includes('/Special:SourceText/raw/File:')) {
+						failures.push(`Source: LLM context URL is not the raw file endpoint: ${JSON.stringify(sourceCfgUrl)}`);
+					} else {
+						await page.click('#ca-wb-llmcontext');
+						await page.waitForSelector('.wb-llmcontext-pagerange', { timeout: 10000 });
+						const fromInput = page.locator('.wb-llmcontext-pagerange .wb-llmcontext-page-from input');
+						const toInput = page.locator('.wb-llmcontext-pagerange .wb-llmcontext-page-to input');
+						await fromInput.fill('2');
+						await toInput.fill('');
+						await page.evaluate(() => { window.__wbClipboard = ''; });
+						await page.click('.wb-llmcontext-menu [data-llmcontext-option="link"] .oo-ui-buttonElement-button');
+						await page.waitForFunction(() => (window.__wbClipboard || '').length > 0, null, { timeout: 10000 });
+						const pageTwoUrl = await page.evaluate(() => window.__wbClipboard || '');
+						if (pageTwoUrl !== `${sourceCfgUrl}/page/2`) {
+							failures.push(`Source: page-range link copied ${JSON.stringify(pageTwoUrl)}, expected ${JSON.stringify(sourceCfgUrl + '/page/2')}`);
+						} else {
+							console.log('[ok] Source: page page-range fields copy the /page/N raw URL');
+						}
+
+						await page.click('#ca-wb-llmcontext');
+						await page.waitForSelector('.wb-llmcontext-pagerange', { timeout: 10000 });
+						await page.locator('.wb-llmcontext-pagerange .wb-llmcontext-page-from input').fill('1');
+						await page.locator('.wb-llmcontext-pagerange .wb-llmcontext-page-to input').fill('2');
+						await page.evaluate(() => { window.__wbClipboard = ''; });
+						await page.click('.wb-llmcontext-menu [data-llmcontext-option="snippet"] .oo-ui-buttonElement-button');
+						await page.waitForFunction(() => (window.__wbClipboard || '').length > 0, null, { timeout: 10000 });
+						const rangedSnippet = await page.evaluate(() => window.__wbClipboard || '');
+						if (rangedSnippet !== `Reference: ${sourceCfgUrl}/page/1-2`) {
+							failures.push(`Source: ranged prompt snippet copied ${JSON.stringify(rangedSnippet)}, expected Reference: ${sourceCfgUrl}/page/1-2`);
+						} else {
+							console.log('[ok] Source: ranged prompt snippet uses /page/1-2');
+						}
+					}
+				}
+			}
+		}
+
 		await context.close();
 	} finally {
 		await browser.close();
@@ -410,6 +555,15 @@ async function main() {
 			}
 			await deleteScratch(fileTitle, token);
 			await deleteScratch(title, token);
+			if (sourcePageTitle) await deleteScratch(sourcePageTitle, token);
+			for (const eid of [ sourceItemId, accessFileItemId ]) {
+				if (!eid) continue;
+				const del = await api({ action: 'delete', title: `Item:${eid}`, token,
+					reason: 'LLM context UX E2E cleanup (source item)', format: 'json' }, true);
+				if (del.error) console.error(`[warn] cleanup of Item:${eid} failed: ${JSON.stringify(del.error)}`);
+			}
+			if (sourceCompanionTitle) await deleteScratch(sourceCompanionTitle, token);
+			if (sourcePdfTitle) await deleteScratch(sourcePdfTitle, token);
 		} else {
 			console.log(`[keep] leaving ${title}, ${fileTitle} and ${itemId || 'item'} on the instance`);
 		}

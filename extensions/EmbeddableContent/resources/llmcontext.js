@@ -81,6 +81,62 @@
 			{ key: 'snippet', label: 'embeddablecontent-llmcontext-snippet' }
 		];
 		var $content = $( '<div class="wb-llmcontext-menu"></div>' );
+
+		// Source: pages with an extracted access file: optional page-range
+		// fields build the /page/N or /page/N-M suffix on the raw endpoint.
+		var rangeEnabled = !!mw.config.get( 'wbLLMContextPageRange' );
+		var fromInput = null;
+		var toInput = null;
+		if ( rangeEnabled ) {
+			fromInput = new OO.ui.TextInputWidget( {
+				type: 'number',
+				placeholder: mw.msg( 'embeddablecontent-llmcontext-page-from' ),
+				classes: [ 'wb-llmcontext-page-from' ]
+			} );
+			toInput = new OO.ui.TextInputWidget( {
+				type: 'number',
+				placeholder: mw.msg( 'embeddablecontent-llmcontext-page-to' ),
+				classes: [ 'wb-llmcontext-page-to' ]
+			} );
+			var $range = $( '<div class="wb-llmcontext-pagerange"></div>' );
+			var $label = $( '<span class="wb-llmcontext-pagerange-label"></span>' )
+				.text( mw.msg( 'embeddablecontent-llmcontext-pagerange' ) )
+				.attr( 'title', mw.msg( 'embeddablecontent-llmcontext-pagerange-hint' ) );
+			$range.append(
+				$label,
+				fromInput.$element,
+				$( '<span class="wb-llmcontext-pagerange-sep">–</span>' ),
+				toInput.$element
+			);
+			$content.append( $range );
+		}
+
+		function targetUrl() {
+			if ( !rangeEnabled ) {
+				return url;
+			}
+			var fromRaw = String( fromInput.getValue() || '' ).trim();
+			var toRaw = String( toInput.getValue() || '' ).trim();
+			if ( fromRaw === '' && toRaw === '' ) {
+				return url;
+			}
+			if ( !/^\d+$/.test( fromRaw ) ) {
+				return null;
+			}
+			var from = parseInt( fromRaw, 10 );
+			var to = from;
+			if ( toRaw !== '' ) {
+				if ( !/^\d+$/.test( toRaw ) ) {
+					return null;
+				}
+				to = parseInt( toRaw, 10 );
+			}
+			if ( from < 1 || to < from ) {
+				return null;
+			}
+			return url + '/page/' + from + ( to !== from ? '-' + to : '' );
+		}
+
 		options.forEach( function ( option ) {
 			var button = new OO.ui.ButtonWidget( {
 				label: mw.msg( option.label ),
@@ -89,15 +145,27 @@
 			} );
 			button.$element.attr( 'data-llmcontext-option', option.key );
 			button.on( 'click', function () {
+				var target = targetUrl();
+				if ( target === null ) {
+					mw.notify(
+						mw.msg( 'embeddablecontent-llmcontext-pagerange-invalid' ),
+						{ type: 'error' }
+					);
+					return;
+				}
 				closeActive();
 				if ( option.key === 'link' ) {
-					copyText( url );
+					copyText( target );
 				} else if ( option.key === 'snippet' ) {
-					copyText( 'Reference: ' + url );
+					copyText( 'Reference: ' + target );
 				} else {
-					fetchText( url ).then( copyText ).catch( function () {
+					fetchText( target ).then( copyText ).catch( function ( err ) {
 						mw.notify(
-							mw.msg( 'embeddablecontent-llmcontext-failed' ),
+							mw.msg(
+								err && err.message === 'HTTP 403'
+									? 'embeddablecontent-llmcontext-forbidden'
+									: 'embeddablecontent-llmcontext-failed'
+							),
 							{ type: 'error' }
 						);
 					} );

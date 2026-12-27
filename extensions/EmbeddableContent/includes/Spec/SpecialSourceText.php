@@ -6,6 +6,7 @@ namespace EmbeddableContent\Spec;
 
 use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
+use EmbeddableContent\Pdf\SourceRawTextView;
 use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -149,68 +150,33 @@ class SpecialSourceText extends SpecialPage {
 			return;
 		}
 		$pages = PageDelimitedMarkdown::splitPages( $extracted['text'] );
-		$pageCount = count( $pages );
-		if ( $pageCount === 0 ) {
+		if ( count( $pages ) === 0 ) {
 			$this->respondRaw( 404, $this->msg(
 				'embeddablecontent-source-raw-missing',
 				$title->getPrefixedText()
 			)->inContentLanguage()->text() );
 			return;
 		}
-
-		$header = $this->msg( 'embeddablecontent-source-raw-header-pages', (string)$pageCount )
-			->inContentLanguage()->text()
-			. "\n" . $this->msg( 'embeddablecontent-source-raw-header-physical' )
-				->inContentLanguage()->text();
-
-		$from = $parsed['from'];
-		if ( $from !== null ) {
-			$to = $parsed['to'] ?? $from;
-			if ( $from < 1 || $to < $from ) {
-				$this->respondRaw( 400, $this->msg(
-					'embeddablecontent-source-raw-invalidpage',
-					$from . '-' . $to
-				)->inContentLanguage()->text() );
-				return;
-			}
-			if ( $from > $pageCount ) {
-				$this->respondRaw( 400, $this->msg(
-					'embeddablecontent-source-raw-outofrange',
-					(string)$from,
-					(string)$pageCount
-				)->inContentLanguage()->text() );
-				return;
-			}
-			if ( $to > $pageCount ) {
-				$to = $pageCount;
-			}
-			$header .= "\n" . $this->msg(
-				'embeddablecontent-source-raw-showing',
-				(string)$from,
-				(string)$to
-			)->inContentLanguage()->text();
-			$body = PageDelimitedMarkdown::slice( $extracted['text'], $from, $to );
-			$this->respondRaw( 200, $header . "\n\n" . $body . "\n" );
-			return;
-		}
-
 		$threshold = (int)$this->getConfig()->get( 'EmbeddableContentSourceTextTocThreshold' );
 		if ( $threshold <= 0 ) {
 			$threshold = 10;
 		}
-		if ( $pageCount > $threshold ) {
+		$toc = null;
+		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
 			$toc = PdfTextExtractor::tableOfContentsForPdf( $title );
-			if ( $toc !== null && $toc !== '' ) {
-				$header .= "\n" . $this->msg(
-					'embeddablecontent-source-raw-header-instruction'
-				)->inContentLanguage()->text()
-					. "\n" . $this->msg( 'embeddablecontent-source-raw-toc' )
-						->inContentLanguage()->text();
-				$this->respondRaw( 200, $header . "\n\n" . $toc . "\n" );
-				return;
-			}
 		}
-		$this->respondRaw( 200, $header . "\n\n" . trim( $extracted['text'] ) . "\n" );
+		$view = SourceRawTextView::build(
+			$extracted['text'],
+			$parsed['from'],
+			$parsed['to'],
+			$toc,
+			$threshold,
+			fn ( string $key, ...$args ): string => $this->msg(
+				$key,
+				...array_map( 'strval', $args )
+			)->inContentLanguage()->text()
+		);
+		$this->respondRaw( $view['status'], $view['body'] );
 	}
 
 	private function respondRaw( int $status, string $text ): void {

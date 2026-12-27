@@ -10,6 +10,8 @@ use EmbeddableContent\ParserFunctions\ItemImage;
 use EmbeddableContent\ParserFunctions\QuotationsOf;
 use EmbeddableContent\ParserFunctions\SourceAccess;
 use EmbeddableContent\Media\MediaUrl;
+use EmbeddableContent\Pdf\PdfTextExtractor;
+use EmbeddableContent\Spec\AccessEntries;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
@@ -1472,13 +1474,28 @@ class Hooks {
 		}
 		$namespace = $title->getNamespace();
 		$isEntityPage = self::isEntityNamespace( $namespace );
-		if ( $isEntityPage ) {
-			$url = SpecialPage::getTitleFor(
-				'EntityData',
-				$title->getDBkey() . '.json'
-			)->getFullURL();
-		} else {
-			$url = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
+		$sourceRaw = false;
+		$url = null;
+		// A Source: page with an extracted access file points at the raw
+		// text of the actual file (Special:SourceText/raw/File:…), not the
+		// Source: page wikitext. The raw endpoint carries the access file's
+		// permission gate.
+		if ( !$isEntityPage && $namespace === NS_SOURCE ) {
+			$rawUrl = self::sourceRawTextUrl( $title );
+			if ( $rawUrl !== null ) {
+				$url = $rawUrl;
+				$sourceRaw = true;
+			}
+		}
+		if ( $url === null ) {
+			if ( $isEntityPage ) {
+				$url = SpecialPage::getTitleFor(
+					'EntityData',
+					$title->getDBkey() . '.json'
+				)->getFullURL();
+			} else {
+				$url = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
+			}
 		}
 		if ( $namespace === NS_FILE ) {
 			$surface = 'file';
@@ -1489,7 +1506,55 @@ class Hooks {
 		}
 		$out->addJsConfigVars( 'wbLLMContextUrl', $url );
 		$out->addJsConfigVars( 'wbLLMContextToolbar', $surface );
+		if ( $sourceRaw ) {
+			$out->addJsConfigVars( 'wbLLMContextPageRange', true );
+		}
 		$out->addModules( 'ext.embeddableContent.llmcontext' );
+	}
+
+	/**
+	 * The raw source-text URL for a Source: page whose item links an access
+	 * file with an extracted-text companion, or null when none does (the
+	 * caller falls back to the Source: page wikitext URL). The first file
+	 * entry with extraction wins (statement order).
+	 */
+	private static function sourceRawTextUrl( Title $title ): ?string {
+		try {
+			$itemId = WikibaseRepo::getStore()->newSiteLinkStore()
+				->getItemIdForLink( 'wikibase', $title->getPrefixedText() );
+			if ( $itemId === null ) {
+				return null;
+			}
+			$entity = WikibaseRepo::getEntityLookup()->getEntity( $itemId );
+			if ( !$entity instanceof Item ) {
+				return null;
+			}
+			$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
+			if ( !$config instanceof EmbeddableContentConfig ) {
+				return null;
+			}
+			foreach ( AccessEntries::fromItem( $entity, $config ) as $entry ) {
+				if ( ( $entry['type'] ?? '' ) !== AccessEntries::TYPE_FILE ) {
+					continue;
+				}
+				$fileTitle = Title::newFromText( (string)( $entry['fileTitle'] ?? '' ), NS_FILE );
+				if ( $fileTitle === null || $fileTitle->getNamespace() !== NS_FILE ) {
+					continue;
+				}
+				if ( !PdfTextExtractor::isPdf( $fileTitle )
+					|| !PdfTextExtractor::hasExtraction( $fileTitle )
+				) {
+					continue;
+				}
+				return SpecialPage::getTitleFor(
+					'SourceText',
+					'raw/File:' . $fileTitle->getText()
+				)->getFullURL();
+			}
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'LLM context: source raw-text URL resolution failed: ' . $e->getMessage() );
+		}
+		return null;
 	}
 
 	/**

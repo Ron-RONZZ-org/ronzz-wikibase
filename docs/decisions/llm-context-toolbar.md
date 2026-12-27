@@ -75,3 +75,11 @@ The request asked for recursive citation expansion and a one-click
 - `extensions/EmbeddableContent/includes/Spec/NestedRefExpansion.php`
 - `extensions/EmbeddableContent/resources/llmcontext.js` + `llmcontext.css`
 - `extensions/EmbeddableContent/resources/toolbar.js` (`ORDER.llmContext`)
+
+## Amendment (Dec 2026): Source: pages use the raw source file
+
+On `Source:` pages with an extracted access file the LLM context URL is now
+the raw file text endpoint (`Special:SourceText/raw/File:…`) instead of the
+Source: page wikitext, and the dropdown gains optional **Page range**
+fields (`/page/N` or `/page/N-M` suffixes). Pages without an extracted
+access file keep the behaviour above. See `llm-context-source-raw.md`.

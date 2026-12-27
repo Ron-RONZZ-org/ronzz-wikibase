@@ -76,6 +76,14 @@ final class PdfTextExtractor {
 	}
 
 	/**
+	 * Whether a PDF has a companion extraction File page (any format).
+	 */
+	public static function hasExtraction( Title $pdfTitle ): bool {
+		$mdTitle = self::extractedTitle( $pdfTitle );
+		return $mdTitle !== null && $mdTitle->exists();
+	}
+
+	/**
 	 * Whether the companion extraction is missing or older than the PDF.
 	 */
 	public static function needsExtraction( Title $pdfTitle ): bool {
