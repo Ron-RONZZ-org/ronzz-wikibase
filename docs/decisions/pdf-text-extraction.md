@@ -83,3 +83,14 @@ Tesseract already runs for Open WebUI (`owui-tika`, `latest-full`, OCR
 - `manifests/properties.csv` (`extracted text`), `seed/config_builder.py`
 - `resources/sourcefiletext.js` / `.css`, `resources/filepage.js`
 - mediawiki-mcp-server `get-file-text`
+
+## Amendment (Dec 2026): page-delimited companions
+
+The companion `.extracted.txt` now stores canonical page markers
+(`<!-- wb-page:N -->`) derived from Tika's HTML output (one `<div class="page">`
+per physical page; see `source-raw-text-endpoint.md`). `needsExtraction()`
+treats a marker-less old-format companion as stale, so the existing
+`enqueuePdfExtractions.php` + dedicated worker backfills the existing PDFs
+(one re-extraction per PDF; scanned files re-run OCR). `Special:SourceText`
+and `action=sourcefiletext` keep returning the companion text unchanged apart
+from the marker lines.
