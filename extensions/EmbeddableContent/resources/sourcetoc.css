@@ -1,0 +1,25 @@
+/**
+ * The collapsible "Table of contents" block on a Source: page
+ * (`{{#source-toc:}}`). Uses Codex theme tokens so night mode stays
+ * readable.
+ */
+.wb-source-toc {
+	clear: both;
+	margin: 1em 0;
+	padding: 0.5em 1em;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background: var( --background-color-neutral-subtle, #f8f9fa );
+	color: var( --color-base, #202122 );
+}
+
+.wb-source-toc > summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.wb-source-toc-text {
+	margin-top: 0.5em;
+	line-height: 1.5;
+	white-space: pre-wrap;
+}

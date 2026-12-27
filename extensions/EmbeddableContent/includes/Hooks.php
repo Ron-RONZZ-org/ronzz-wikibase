@@ -2558,6 +2558,13 @@ class Hooks {
 		$parser->setFunctionHook( 'sourcearchive', static function ( Parser $parser ): array {
 			return \EmbeddableContent\ParserFunctions\SourceArchiveRow::onSourceArchive( $parser );
 		} );
+		// The collapsible "Table of contents" section on a Source: page.
+		$parser->setFunctionHook( 'sourcetoc', static function ( Parser $parser ) use ( $services ): array {
+			return \EmbeddableContent\ParserFunctions\SourceTableOfContents::onSourceTableOfContents(
+				$services->get( 'EmbeddableContent.Config' ),
+				$parser
+			);
+		} );
 		$parser->setFunctionHook( 'itemimage', static function ( Parser $parser, ...$args ) use ( $services ): array {
 			return ItemImage::onItemImage(
 				$services->get( 'EmbeddableContent.Config' ),

@@ -146,6 +146,31 @@ class FieldMapTest extends TestCase {
 		$this->assertSame( [ 'title' ], SourceFieldMap::requiredOnCreate( 'text' ) );
 	}
 
+	public function testSourceTableOfContentsField(): void {
+		// Long-content source classes expose the optional multiline table of
+		// contents field; short/structured classes do not.
+		$long = [
+			'book', 'book-excerpt', 'scholarly-article', 'conference-paper',
+			'report', 'document', 'thesis', 'manuscript', 'transcript',
+			'legislation', 'bill', 'treaty', 'video', 'film', 'youtube-video',
+			'interview', 'presentation', 'text',
+		];
+		foreach ( $long as $classKey ) {
+			$this->assertTrue(
+				SourceFieldMap::acceptsField( $classKey, 'tableOfContents' ),
+				"class $classKey must expose the tableOfContents field"
+			);
+		}
+		foreach ( [ 'website', 'webpage', 'song', 'youtube-channel', 'patent', 'legal-case', 'map', 'dataset', 'law', 'newspaper-article', 'magazine-article' ] as $classKey ) {
+			$this->assertFalse(
+				SourceFieldMap::acceptsField( $classKey, 'tableOfContents' ),
+				"class $classKey must not expose the tableOfContents field"
+			);
+		}
+		$this->assertContains( 'tableOfContents', SourceFieldMap::ALL_FIELDS );
+		$this->assertArrayHasKey( 'tableOfContents', SourceFieldMap::fieldSchemas() );
+	}
+
 	public function testSourceInternationalFieldIsLegalOnly(): void {
 		foreach ( [ 'legal-case', 'legislation', 'bill', 'treaty' ] as $classKey ) {
 			$this->assertTrue(

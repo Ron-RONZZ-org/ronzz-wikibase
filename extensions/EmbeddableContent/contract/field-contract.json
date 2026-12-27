@@ -270,6 +270,10 @@
                     "type": "string",
                     "description": "A book's summary; written as the == Summary == section of the classic Source: page on create. The API field is bookSummary because summary is the edit-summary parameter. Page prose, not an item statement."
                 },
+                "tableOfContents": {
+                    "type": "string",
+                    "description": "A multiline table of contents of a long source (one entry per line); stored as a string statement and shown in a collapsible section on the Source: page. Used by the raw-text endpoint for large files when no page range is requested."
+                },
                 "accessFile": {
                     "type": "object",
                     "required": [
@@ -480,6 +484,9 @@
                         "bookSummary": {
                             "$ref": "#/$defs/bookSummary"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -563,6 +570,9 @@
                         },
                         "abstract": {
                             "$ref": "#/$defs/abstract"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -793,6 +803,9 @@
                         "accessUrl": {
                             "$ref": "#/$defs/accessUrl"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -849,6 +862,9 @@
                         },
                         "url": {
                             "$ref": "#/$defs/url"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -970,6 +986,9 @@
                         "parent": {
                             "$ref": "#/$defs/parent"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1036,6 +1055,9 @@
                         },
                         "parent": {
                             "$ref": "#/$defs/parent"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -1248,6 +1270,9 @@
                         "openalexWorkId": {
                             "$ref": "#/$defs/openalexWorkId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1313,6 +1338,9 @@
                         },
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -1380,6 +1408,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1443,6 +1474,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1502,6 +1536,9 @@
                         },
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -1698,6 +1735,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1764,6 +1804,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1827,6 +1870,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1886,6 +1932,9 @@
                         },
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -2007,6 +2056,9 @@
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -2124,6 +2176,9 @@
                         "accessUrl": {
                             "$ref": "#/$defs/accessUrl"
                         },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -2183,6 +2238,9 @@
                         },
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
+                        },
+                        "tableOfContents": {
+                            "$ref": "#/$defs/tableOfContents"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"

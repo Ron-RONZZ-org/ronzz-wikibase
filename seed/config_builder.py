@@ -267,6 +267,8 @@ SOURCE_PROPERTY_KINDS = {
     "YouTube channel ID": "youtubeChannelId",
     "YouTube video ID": "youtubeVideoId",
     "chapters": "chapters",
+    # A long source's multiline table of contents (Source: page + raw text).
+    "table of contents": "tableOfContents",
     # Issue #35: access field — the license property is shared with the FOSS
     # vocabulary (same property id, new config key), access URL + file are new.
     "license": "license",

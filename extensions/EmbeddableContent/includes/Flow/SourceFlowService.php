@@ -345,6 +345,11 @@ final class SourceFlowService {
 			$specs[$props['chapters']] = new StringValue( (string)$record['chapters'] );
 		}
 
+		$tableOfContents = trim( (string)( $record['tableOfContents'] ?? '' ) );
+		if ( $tableOfContents !== '' && isset( $props['tableOfContents'] ) ) {
+			$specs[$props['tableOfContents']] = new StringValue( $tableOfContents );
+		}
+
 		// Legal/official-document facts (Zotero-aligned batch).
 		$courtItem = $this->parseItemId( (string)( $record['court'] ?? '' ) );
 		if ( $courtItem !== null && isset( $props['court'] ) ) {
