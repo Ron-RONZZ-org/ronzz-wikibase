@@ -2757,7 +2757,9 @@ by re-vendoring the matching MW release.
   prose that ranks. The caption exists for humans, accessibility and that text.
 - **The Animation: page shows the animation itself (2026-12).**
   `Hooks::onArticleViewHeader` renders the document in the same sandboxed
-  frame and suppresses the raw-text `<pre>`; the source stays on **Edit** /
+  frame (with a generic **Open in new tab** link below the frame from
+  `RawHtmlSandboxRenderer`, pointing at `Special:RawHtmlFrame/<Title>?rev=…&full=1`)
+  and suppresses the raw-text `<pre>`; the source stays on **Edit** /
   `action=raw`. Below the frame it renders the item facts as a centred
   metadata infobox (description, author, source, year, license, additional
   license information, topic), and the embed caption groups **Open full size**

@@ -37,3 +37,14 @@ duplicate the security-critical part (sandbox/CSP/caching).
 `Animations\Hooks` keeps only `{{#animation:}}`, the namespace move guard and
 its toolbar hook. Config keys are `RawHtmlSandboxRenderer*` with fallback to
 the legacy `Animation*` values. Existing animation URLs/embeds keep working.
+
+## Amendment (Dec 2026): "Open in new tab" below the rendered document
+
+The document page view (`Hooks::onArticleViewHeader`) renders an **Open in new
+tab** link directly below the sandboxed iframe, pointing at
+`Special:RawHtmlFrame/<Title>?rev=…&full=1` (the full-size frame, same as the
+Animations title-bar action). It reuses the shared `.wb-embed-toolbar-btn`
+primitive (`ext.embeddableContent.toolbarbutton`) and the new i18n message
+`rawhtmlsandboxrenderer-open-newtab` (en/fr/eo). It applies to every
+registered document page (`Animation:` and `Lego:<page>/manual`); the
+Animation title-bar button remains unchanged.

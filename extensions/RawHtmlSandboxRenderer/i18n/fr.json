@@ -6,5 +6,6 @@
 	"rawhtmlsandboxrenderer-frame-not-found": "Aucune page de document nommée « $1 ».",
 	"rawhtmlsandboxrenderer-frame-forbidden": "Vous n'êtes pas autorisé à lire ce document.",
 	"rawhtmlsandboxrenderer-frame-model": "La page utilise le modèle de contenu « $1 » ; elle doit être en texte brut.",
-	"rawhtmlsandboxrenderer-page-link": "Informations sur le document"
+	"rawhtmlsandboxrenderer-page-link": "Informations sur le document",
+	"rawhtmlsandboxrenderer-open-newtab": "Ouvrir dans un nouvel onglet"
 }

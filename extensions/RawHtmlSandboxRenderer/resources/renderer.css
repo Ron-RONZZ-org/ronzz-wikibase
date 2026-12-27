@@ -2,3 +2,5 @@
 .rawhtml-document-embed .rawhtml-document-frame {
 	width: 100%; height: auto; display: block; border: 0;
 }
+.rawhtml-document-open { margin: 0.5em 0 0; text-align: center; }
+.rawhtml-document-open-link { display: inline-block; text-decoration: none; }
