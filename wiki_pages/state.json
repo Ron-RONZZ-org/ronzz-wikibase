@@ -141,14 +141,14 @@
       "synced_at": "2026-11-19T10:09:58+00:00"
     },
     "Template:Bill": {
-      "revid": 18246,
-      "sha256": "e2d57b38ad447e38611961dc5c04bb4131f04fa7a356eee26f2f3430069add70",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26971,
+      "sha256": "e495ffc2b9f0c0416260d3e45cdd25d51518f69e0cc4006355a5e89b2f218106",
+      "synced_at": "2026-12-27T20:29:28+00:00"
     },
     "Template:Book": {
-      "revid": 18226,
-      "sha256": "2850a17d1353d6e3627744cba1dcecb11a4478f1eab6ac94d7df616e4325f228",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26972,
+      "sha256": "c7896be13d752465e976d36f41ca43bddae18fbac00687a2d7050ab4c110282d",
+      "synced_at": "2026-12-27T20:29:28+00:00"
     },
     "Template:Cc-by-4.0": {
       "revid": 752,
@@ -191,9 +191,9 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:ConferencePaper": {
-      "revid": 18239,
-      "sha256": "08a1019f1fa31bb518f4f264d6d0065a063d09a9ba7889f703f4e04e0134944a",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26973,
+      "sha256": "148b7accc4435312bb33a87d86056d353a543028b71b04c956915a3f6505d183",
+      "synced_at": "2026-12-27T20:29:29+00:00"
     },
     "Template:Curiosity": {
       "revid": 18849,
@@ -226,9 +226,9 @@
       "synced_at": "2026-11-22T09:10:24+00:00"
     },
     "Template:Document": {
-      "revid": 18236,
-      "sha256": "ba514690b5b0fda2945574ab3bdab1c4d206077600bd657c4903abc5a82e3e18",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26974,
+      "sha256": "b270671cb9c4342ce9d85b8b48c9d191ac05f2b3374174f7cb1185e7456ab8b9",
+      "synced_at": "2026-12-27T20:29:29+00:00"
     },
     "Template:End hidden": {
       "revid": 10047,
@@ -276,9 +276,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Film": {
-      "revid": 18231,
-      "sha256": "02ef773d5b7354c4c7a5717e6c1d5841ef41ad494f7520aa4af44e327f32cc07",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26975,
+      "sha256": "a6ac5b36d830d03eddd4cb059b04158af126f55b4c27731b8ef0973b28f3e9f2",
+      "synced_at": "2026-12-27T20:29:29+00:00"
     },
     "Template:Forumheader": {
       "revid": 2193,
@@ -346,9 +346,9 @@
       "synced_at": "2026-12-11T04:13:48+00:00"
     },
     "Template:Interview": {
-      "revid": 18240,
-      "sha256": "8bcaa0b8d1d12067e221f15c7f230830c1516b2d1b7c6d3392342751bdbf5adb",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26976,
+      "sha256": "d61eabb68f424efe85304b4e75d5af10a192c37c8b285333988be17b756efe88",
+      "synced_at": "2026-12-27T20:29:29+00:00"
     },
     "Template:Languages": {
       "revid": 7632,
@@ -366,9 +366,9 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:Legislation": {
-      "revid": 18249,
-      "sha256": "6b21be4c6d20f993bf8bbe6377c006ef8e2011ec469719dbccdfad9cca24bd08",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26977,
+      "sha256": "dc9897864c34f9332f9e9dd09cdb306092732f5825d08efd2fb89c7a86b95fd1",
+      "synced_at": "2026-12-27T20:29:30+00:00"
     },
     "Template:Lego": {
       "revid": 26487,
@@ -381,9 +381,9 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:Manuscript": {
-      "revid": 18243,
-      "sha256": "209a4e7fc76f8a8775aa5b001a3c89156c48f53178327c0c0b354f9181ffa4f4",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26978,
+      "sha256": "1ba77bf2f6c3080cde64862460be0b8bee25c6ee680a3b97a9a99042c55307a3",
+      "synced_at": "2026-12-27T20:29:30+00:00"
     },
     "Template:Map": {
       "revid": 18244,
@@ -421,14 +421,14 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:Presentation": {
-      "revid": 18245,
-      "sha256": "99bdf2f033178d1807330932dccecc51476ab9d52f1baf185a7d58ef711df9b4",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26979,
+      "sha256": "373549f4c24b30dbb48f267919e8439979958e03a6ac4809a0690a6d6bd76012",
+      "synced_at": "2026-12-27T20:29:30+00:00"
     },
     "Template:Report": {
-      "revid": 18237,
-      "sha256": "1a608c599f83e01f4bcb681f636ad87b3ec607d57b5d6cf958b6e440c7d70635",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26980,
+      "sha256": "cdb53916f0e9027cb4c0e8df83baf830fdc06986a62a8d70661b74f0135cf173",
+      "synced_at": "2026-12-27T20:29:31+00:00"
     },
     "Template:Rongzhou/Vivre en France": {
       "revid": 2785,
@@ -446,9 +446,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:ScholarlyArticle": {
-      "revid": 18227,
-      "sha256": "69bb758466b74c6b74c3ea0b9db9100cf9fe868fc25483f286a535a59639f508",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26981,
+      "sha256": "3d35759fe1fc75cd885f51c36232684e8d332cffd3d6eb3156b449501429a76d",
+      "synced_at": "2026-12-27T20:29:31+00:00"
     },
     "Template:Software": {
       "revid": 6305,
@@ -466,19 +466,19 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:Text": {
-      "revid": 18251,
-      "sha256": "c9e04f9d9ccb7a7d4cac41329071c0053fa6b486674acecb6de3d17b58af3c96",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26982,
+      "sha256": "07cf9ccb0bf6721189b6cba682d73c7d0afd625e621232c0ff5b057c8c66439d",
+      "synced_at": "2026-12-27T20:29:31+00:00"
     },
     "Template:Thesis": {
-      "revid": 18238,
-      "sha256": "4dc9da58184fbe9095a2797343f7156a2fa345c4496ca16b3961089c84620e26",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26983,
+      "sha256": "17005d7143ffd32fae90940695eaf60c54eabf504bec4cd596d16bdcc1559359",
+      "synced_at": "2026-12-27T20:29:32+00:00"
     },
     "Template:Transcript": {
-      "revid": 18252,
-      "sha256": "4ac70357c3e023975fbc7a8d823d8905529944d00e886503b8011fd62da9f808",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26984,
+      "sha256": "f1cbc5bf4dd76a8f9c794bbc51c36069e7fe8dad33ab799b4daa856362028827",
+      "synced_at": "2026-12-27T20:29:32+00:00"
     },
     "Template:Translation": {
       "revid": 15974,
@@ -486,14 +486,14 @@
       "synced_at": "2026-11-11T18:21:27+00:00"
     },
     "Template:Treaty": {
-      "revid": 18253,
-      "sha256": "d32f6667416c7874c69012f1e01629e393eae2e73f124645dcba72a82d40feb8",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26985,
+      "sha256": "dbf433f09c5e113700c3fb66ec47790b47c88995c69b7312a35849142acd6fb6",
+      "synced_at": "2026-12-27T20:29:32+00:00"
     },
     "Template:Video": {
-      "revid": 18232,
-      "sha256": "69c6e6309314055b4fcbdbbd05031eb707e5cea79953c95094fe08b5924796a9",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26986,
+      "sha256": "c7b2aee49d927bddd4e18f98ea08ffa5be882424d2fec816e27759224660bfc2",
+      "synced_at": "2026-12-27T20:29:32+00:00"
     },
     "Template:Webpage": {
       "revid": 18229,
@@ -511,11 +511,11 @@
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
     "Template:YouTubeVideo": {
-      "revid": 18234,
-      "sha256": "a2db2ce99e819e3571df256c198e1956a431183e82751a4f8dc67a293ce9ff77",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 26987,
+      "sha256": "85b8d74ddb267fc06a77069ee6fcafc2275963e7b430bbf60d3d8564afe6b3aa",
+      "synced_at": "2026-12-27T20:29:33+00:00"
     }
   },
-  "updated": "2026-12-21T19:55:35+00:00",
+  "updated": "2026-12-27T20:29:33+00:00",
   "version": 1
 }
