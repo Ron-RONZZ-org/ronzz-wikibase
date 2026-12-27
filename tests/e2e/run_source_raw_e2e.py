@@ -288,7 +288,12 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
 
         page_title = f"Source:Source raw E2E {stamp}"
         page_text = f"Source raw E2E {stamp}\n\n{{{{#source-toc:}}}}"
-        edit_page(op, api, token, page_title, page_text, "Source raw-text E2E scratch page")
+        # Create the page with a placeholder first: the TOC parser function
+        # only renders once the item is sitelinked and carries the statement,
+        # and an edit after the sitelink reliably purges the page's parser
+        # cache (an earlier parse would have cached the empty block).
+        edit_page(op, api, token, page_title, f"Source raw E2E {stamp}.",
+                  "Source raw-text E2E scratch page")
         file_item = wb_create_item(op, api, token, f"Source raw E2E file {stamp} (File)")
         wb_setsitelink(op, api, token, file_item, f"File:{stem}.pdf")
         source_item = wb_create_item(op, api, token, f"Source raw E2E {stamp}")
@@ -312,6 +317,8 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
         claims.pop(instance_of, None)
         wb_add_claims(op, api, token, source_item, claims)
         wb_setsitelink(op, api, token, source_item, page_title)
+        edit_page(op, api, token, page_title, page_text,
+                  "Source raw-text E2E scratch page (TOC)")
 
         status, _, html = fetch(op, f"{base}/wiki/{urllib.parse.quote(page_title.replace(' ', '_'))}")
         if status != 200:
