@@ -1791,6 +1791,17 @@ by re-vendoring the matching MW release.
   (parser-cache dependent; nothing when empty), styled by
   `ext.embeddableContent.sourcetoc`; the long-class Source templates carry
   the function after the infobox.
+- **Raw source text endpoint + page-delimited extraction (ADR
+  `docs/decisions/source-raw-text-endpoint.md`)**: `PdfTextExtractor` stores
+  page-delimited Markdown (`<!-- wb-page:N -->` markers from Tika's HTML
+  `<div class="page">` output, `Pdf\PageDelimitedMarkdown`); a marker-less
+  old companion counts as stale so the existing `extractPdfText` queue
+  backfills it. `Special:SourceText/raw/File:X.pdf[/page/N | /page/N-M]`
+  returns plain text with the access file's gate (internal-use files require
+  login), the physical-page warning and — for documents above
+  `EmbeddableContentSourceTextTocThreshold` (10) pages with no page suffix —
+  the Source item's `table of contents` plus the `/page/<start>-<end>`
+  instruction (fallback: full text).
 - **PDF → Markdown extraction (ADR `docs/decisions/pdf-text-extraction.md`)**:
   Apache Tika 4 (host loopback `127.0.0.1:9998`, OCR `AUTO`) extracts every
   access-file PDF to a deterministic `<name>.extracted.txt` companion File

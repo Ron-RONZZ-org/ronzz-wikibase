@@ -61,6 +61,10 @@
 		"EmbeddableContentDatasetInternalGroups": {
 			"value": [],
 			"description": "User groups allowed to read internal-tier datasets. Empty means deny-by-default (the future per-tier mechanism)."
+		},
+		"EmbeddableContentSourceTextTocThreshold": {
+			"value": 10,
+			"description": "Physical page threshold above which the raw source-text endpoint returns the Source's table of contents (with page-range instructions) when no /page/ suffix is requested."
 		}
 	},
 	"ServiceWiringFiles": [
