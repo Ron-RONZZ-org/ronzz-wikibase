@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace EmbeddableContent\ParserFunctions;
 
 use DataValues\StringValue;
+use EmbeddableContent\Content\PayloadCodec;
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\PropertyIdFactory;
 use MediaWiki\MediaWikiServices;
@@ -76,7 +77,7 @@ final class SourceTableOfContents {
 		foreach ( $entity->getStatements()->getByPropertyId( $numericPropertyId ) as $statement ) {
 			$snak = $statement->getMainSnak();
 			if ( $snak instanceof PropertyValueSnak && $snak->getDataValue() instanceof StringValue ) {
-				$text = trim( (string)$snak->getDataValue()->getValue() );
+				$text = trim( PayloadCodec::decode( (string)$snak->getDataValue()->getValue() ) );
 				break;
 			}
 		}
@@ -84,7 +85,7 @@ final class SourceTableOfContents {
 			return $empty;
 		}
 
-		$parser->getOutput()->addModuleStyles( 'ext.embeddableContent.sourcetoc' );
+		$parser->getOutput()->addModuleStyles( [ 'ext.embeddableContent.sourcetoc' ] );
 		$summary = wfMessage( 'embeddablecontent-source-toc-summary' )
 			->inLanguage( $parser->getTargetLanguage() )->text();
 		$html = '<details class="wb-source-toc">'

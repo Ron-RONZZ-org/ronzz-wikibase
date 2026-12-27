@@ -227,7 +227,11 @@ class SourceFlowServiceTest extends TestCase {
 		$specs = $service->statementSpecs( 'book', $record );
 		$this->assertArrayHasKey( 'P71', $specs );
 		$this->assertInstanceOf( StringValue::class, $specs['P71'] );
-		$this->assertSame( "Chapter 1 .... 1\nChapter 2 .... 15", $specs['P71']->getValue() );
+		$this->assertSame( "Chapter 1 .... 1\\nChapter 2 .... 15", $specs['P71']->getValue() );
+		$this->assertSame(
+			"Chapter 1 .... 1\nChapter 2 .... 15",
+			\EmbeddableContent\Content\PayloadCodec::decode( $specs['P71']->getValue() )
+		);
 
 		// Not exposed for short/structured classes.
 		$website = [ 'title' => 'A Site', 'url' => 'https://example.org/', 'tableOfContents' => 'x' ];

@@ -32,7 +32,11 @@ first and then request a page range instead of the whole document.
    forms and `Special:UpdateSource` for those classes (prefilled from the
    statement; stored as a string statement by
    `SourceFlowService::statementSpecs()`; blank values follow the shared
-   no-clobber + page-open-snapshot clear contract).
+   no-clobber + page-open-snapshot clear contract). Wikibase string values
+   reject vertical whitespace/tabs, so the multiline text is stored
+   escape-at-rest with `Content\PayloadCodec` and decoded by the
+   `{{#source-toc:}}` renderer, the Update form prefill and the raw-text
+   endpoint.
 4. **Visible on the Source: page**: the new `{{#source-toc:}}` parser function
    (`ParserFunctions/SourceTableOfContents`, magic word `source-toc`,
    en/fr/eo) reads the sitelinked item's statement and renders a collapsible

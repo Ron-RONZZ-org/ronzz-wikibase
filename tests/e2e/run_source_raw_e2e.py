@@ -152,6 +152,68 @@ def delete_file(op, api: str, token: str, title: str) -> None:
         print(f"[ok] cleanup: {title} deleted")
 
 
+def edit_page(op, api: str, token: str, title: str, text: str, summary: str) -> None:
+    r = api_call(op, api, {
+        "action": "edit", "title": title, "text": text, "token": token,
+        "summary": summary, "format": "json",
+    }, post=True)
+    if r.get("edit", {}).get("result") != "Success":
+        raise FlowError(f"creation of {title} failed: {r!r}")
+
+
+def wb_create_item(op, api: str, token: str, label: str) -> str:
+    created = api_call(op, api, {
+        "action": "wbeditentity", "new": "item", "token": token,
+        "data": json.dumps({"labels": {"en": {"language": "en", "value": label}}}),
+        "summary": "Source raw-text E2E scratch item", "format": "json",
+    }, post=True)
+    item_id = (created.get("entity") or {}).get("id")
+    if not item_id:
+        raise FlowError(f"wbeditentity did not create {label!r}: {created!r}")
+    return item_id
+
+
+def wb_setsitelink(op, api: str, token: str, item_id: str, title: str) -> None:
+    r = api_call(op, api, {
+        "action": "wbsetsitelink", "id": item_id, "linksite": "wikibase",
+        "linktitle": title, "token": token, "format": "json",
+    }, post=True)
+    if "error" in r:
+        raise FlowError(f"wbsetsitelink {item_id} -> {title} failed: {r!r}")
+
+
+def wb_add_claims(op, api: str, token: str, item_id: str, claims: dict) -> None:
+    r = api_call(op, api, {
+        "action": "wbeditentity", "id": item_id, "token": token,
+        "data": json.dumps({"claims": claims}),
+        "summary": "Source raw-text E2E scratch claims", "format": "json",
+    }, post=True)
+    if "error" in r:
+        raise FlowError(f"wbeditentity claims on {item_id} failed: {r!r}")
+
+
+def item_claim(property_id: str, datavalue: dict) -> list:
+    return [{
+        "mainsnak": {
+            "snaktype": "value",
+            "property": property_id,
+            "datavalue": datavalue,
+        },
+        "type": "statement",
+        "rank": "normal",
+    }]
+
+
+def delete_item(op, api: str, token: str, item_id: str) -> None:
+    try:
+        api_call(op, api, {
+            "action": "delete", "title": f"Item:{item_id}", "token": token,
+            "reason": "Source raw-text E2E cleanup", "format": "json",
+        }, post=True)
+    except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+        print(f"[warn] cleanup of Item:{item_id} failed: {exc}")
+
+
 def raw_flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     stem = f"Source raw E2E {stamp}"
@@ -210,12 +272,89 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
         if status != 200 or "text/plain" not in ctype.lower() or "ALPHA-PAGE-ONE" not in anon_body:
             raise FlowError(f"an anonymous reader could not fetch a public file: {status} {anon_body[:300]!r}")
         print("[ok] anonymous access to a public file's raw text works")
+
+        # Source: page wiring: the LLM context URL points at the raw file
+        # endpoint with the page-range flag; the collapsible TOC renders.
+        fields = api_call(op, api, {
+            "action": "addsource-fields", "format": "json",
+        })
+        props = (fields.get("sourcefields") or {}).get("propertyIds") or {}
+        source_props = props.get("sourceProperties") or {}
+        instance_of = props.get("instanceOf")
+        has_access_file = source_props.get("hasAccessFile")
+        table_of_contents = source_props.get("tableOfContents")
+        if not instance_of or not has_access_file:
+            raise FlowError(f"addsource-fields lacks source property ids: {props!r}")
+
+        page_title = f"Source:Source raw E2E {stamp}"
+        page_text = f"Source raw E2E {stamp}\n\n{{{{#source-toc:}}}}"
+        # Create the page with a placeholder first: the TOC parser function
+        # only renders once the item is sitelinked and carries the statement,
+        # and an edit after the sitelink reliably purges the page's parser
+        # cache (an earlier parse would have cached the empty block).
+        edit_page(op, api, token, page_title, f"Source raw E2E {stamp}.",
+                  "Source raw-text E2E scratch page")
+        file_item = wb_create_item(op, api, token, f"Source raw E2E file {stamp} (File)")
+        wb_setsitelink(op, api, token, file_item, f"File:{stem}.pdf")
+        source_item = wb_create_item(op, api, token, f"Source raw E2E {stamp}")
+        claims = {
+            instance_of: item_claim(instance_of, {
+                "value": {"entity-type": "item", "numeric-id": 1, "id": "Q1"},
+                "type": "wikibase-entityid",
+            }),
+            has_access_file: item_claim(has_access_file, {
+                "value": {"entity-type": "item", "numeric-id": int(file_item[1:]), "id": file_item},
+                "type": "wikibase-entityid",
+            }),
+        }
+        if table_of_contents:
+            claims[table_of_contents] = item_claim(table_of_contents, {
+                "value": "Chapter 1 .... 1\\nChapter 2 .... 2",
+                "type": "string",
+            })
+        # Drop the bogus instance-of claim (the class item id would not exist);
+        # the Source: page wiring only needs the item + the access file link.
+        claims.pop(instance_of, None)
+        wb_add_claims(op, api, token, source_item, claims)
+        wb_setsitelink(op, api, token, source_item, page_title)
+        edit_page(op, api, token, page_title, page_text,
+                  "Source raw-text E2E scratch page (TOC)")
+
+        status, _, html = fetch(op, f"{base}/wiki/{urllib.parse.quote(page_title.replace(' ', '_'))}")
+        if status != 200:
+            raise FlowError(f"Source page returned {status}: {html[:300]!r}")
+        if "ext.embeddableContent.llmcontext" not in html:
+            raise FlowError("Source page does not load the LLM-context module")
+        url_match = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', html)
+        if not url_match or "/Special:SourceText/raw/File:" not in url_match.group(1):
+            raise FlowError(f"Source page LLM-context URL is not the raw file endpoint: {url_match and url_match.group(1)!r}")
+        if '"wbLLMContextPageRange"' not in html:
+            raise FlowError("Source page lacks the wbLLMContextPageRange flag")
+        if table_of_contents:
+            if "wb-source-toc" not in html:
+                raise FlowError("Source page did not render the collapsible table of contents")
+            if "Chapter 1 .... 1" not in html:
+                raise FlowError("Source page table of contents text is missing")
+            print("[ok] Source page renders the collapsible table of contents")
+        print("[ok] Source page LLM context points at the raw file endpoint + page-range flag")
     finally:
         if keep:
             print(f"[keep] leaving {pdf_title} and {companion_title}")
         else:
-            delete_file(op, api, csrf_token(op, api), pdf_title)
-            delete_file(op, api, csrf_token(op, api), companion_title)
+            cleanup_token = csrf_token(op, api)
+            if "page_title" in locals():
+                try:
+                    api_call(op, api, {
+                        "action": "delete", "title": page_title, "token": cleanup_token,
+                        "reason": "Source raw-text E2E cleanup", "format": "json",
+                    }, post=True)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[warn] cleanup of {page_title} failed: {exc}")
+            for item_id in [locals().get("source_item"), locals().get("file_item")]:
+                if item_id:
+                    delete_item(op, api, cleanup_token, item_id)
+            delete_file(op, api, cleanup_token, pdf_title)
+            delete_file(op, api, cleanup_token, companion_title)
 
 
 def main() -> int:

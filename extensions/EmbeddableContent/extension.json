@@ -753,6 +753,12 @@
 				"embeddablecontent-llmcontext-fulltext",
 				"embeddablecontent-llmcontext-snippet",
 				"embeddablecontent-llmcontext-failed",
+				"embeddablecontent-llmcontext-forbidden",
+				"embeddablecontent-llmcontext-pagerange",
+				"embeddablecontent-llmcontext-pagerange-hint",
+				"embeddablecontent-llmcontext-page-from",
+				"embeddablecontent-llmcontext-page-to",
+				"embeddablecontent-llmcontext-pagerange-invalid",
 				"embeddablecontent-gadget-copied"
 			],
 			"targets": [

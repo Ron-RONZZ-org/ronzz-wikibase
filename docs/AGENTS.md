@@ -61,6 +61,8 @@ deployed, how to operate it, and why it is designed the way it is.
   **Cargo rejected** — the #6/#7 Cargo decision is superseded), and
   `llm-context-toolbar.md` (Copy LLM context button + recursive
   `action=raw&templates=expand`),
+  `llm-context-source-raw.md` (Source: pages' LLM context points at the
+  raw file endpoint; the page-range fields build `/page/N[-M]`),
   `source-raw-text-endpoint.md` (page-delimited PDF extraction, the
   `Special:SourceText/raw/…[/page/N[-M]]` plain-text endpoint, physical-page
   warning and large-file TOC rule),
