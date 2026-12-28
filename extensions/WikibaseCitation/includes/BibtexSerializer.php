@@ -9,6 +9,12 @@ namespace WikibaseCitation;
  * is unit-testable standalone. Deterministic; unknown CSL types map to
  * @misc (issue #6 §7: BibTeX is one of the five citation styles).
  *
+ * Covers the full set of fields the converter produces: authors, title,
+ * container (journal / booktitle), publisher, issued year, volume, issue /
+ * number, page range, total pages (`pagetotal`), DOI, ISBN, URL, language,
+ * section and the legal fields (authority → institution, jurisdiction →
+ * address).
+ *
  * @license GPL-2.0-or-later
  */
 class BibtexSerializer {
@@ -25,10 +31,25 @@ class BibtexSerializer {
 		'software' => 'software',
 		'thesis' => 'phdthesis',
 		'report' => 'techreport',
+		'manuscript' => 'unpublished',
+		'motion_picture' => 'misc',
+		'song' => 'misc',
+		'speech' => 'misc',
+		'interview' => 'misc',
+		'map' => 'misc',
+		'dataset' => 'misc',
+		'document' => 'misc',
+		'patent' => 'misc',
+		'legal_case' => 'misc',
+		'legislation' => 'misc',
+		'bill' => 'misc',
+		'treaty' => 'misc',
+		'legal provision' => 'misc',
 	];
 
 	public function serialize( array $csl ): string {
-		$type = $this->entryType( $csl['type'] ?? 'misc' );
+		$type = (string)( $csl['type'] ?? 'misc' );
+		$entryType = $this->entryType( $type );
 		$key = $this->entryKey( $csl );
 
 		$fields = [];
@@ -41,26 +62,46 @@ class BibtexSerializer {
 				$fields['author'] = implode( ' and ', $names );
 			}
 		}
-		if ( isset( $csl['title'] ) && $csl['title'] !== '' ) {
-			$fields['title'] = (string)$csl['title'];
-		}
-		if ( isset( $csl['container-title'] ) && $csl['container-title'] !== '' ) {
-			$fields['journal'] = (string)$csl['container-title'];
-		}
+		$this->addText( $fields, 'title', $csl['title'] ?? null );
+		$containerField = $entryType === 'inproceedings' || $entryType === 'incollection'
+			? 'booktitle'
+			: 'journal';
+		$this->addText( $fields, $containerField, $csl['container-title'] ?? null );
+		$this->addText( $fields, 'publisher', $csl['publisher'] ?? null );
 		$year = $this->year( $csl );
 		if ( $year !== null ) {
 			$fields['year'] = (string)$year;
 		}
-		if ( isset( $csl['URL'] ) && $csl['URL'] !== '' ) {
-			$fields['url'] = (string)$csl['URL'];
+		$this->addText( $fields, 'volume', $csl['volume'] ?? null );
+		// BibTeX `number` is the issue; a case / legislation / report number
+		// fills it when no issue is present.
+		if ( isset( $csl['issue'] ) && $csl['issue'] !== '' ) {
+			$fields['number'] = (string)$csl['issue'];
+		} elseif ( isset( $csl['number'] ) && $csl['number'] !== '' ) {
+			$fields['number'] = (string)$csl['number'];
 		}
+		$this->addText( $fields, 'pages', $csl['page'] ?? null );
+		$this->addText( $fields, 'pagetotal', $csl['number-of-pages'] ?? null );
+		$this->addText( $fields, 'doi', $csl['DOI'] ?? null );
+		$this->addText( $fields, 'isbn', $csl['ISBN'] ?? null );
+		$this->addText( $fields, 'url', $csl['URL'] ?? null );
+		$this->addText( $fields, 'language', $csl['language'] ?? null );
+		$this->addText( $fields, 'section', $csl['section'] ?? null );
+		$this->addText( $fields, 'institution', $csl['authority'] ?? null );
+		$this->addText( $fields, 'address', $csl['jurisdiction'] ?? null );
 
-		$lines = [ "@$type{" . $key . ',' ];
+		$lines = [ "@$entryType{" . $key . ',' ];
 		foreach ( $fields as $name => $value ) {
 			$lines[] = '  ' . $name . ' = {' . $this->brace( $value ) . '},';
 		}
 		$lines[] = '}';
 		return implode( "\n", $lines );
+	}
+
+	private function addText( array &$fields, string $name, $value ): void {
+		if ( is_string( $value ) && $value !== '' ) {
+			$fields[$name] = $value;
+		}
 	}
 
 	private function entryType( string $cslType ): string {

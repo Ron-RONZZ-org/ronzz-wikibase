@@ -42,7 +42,7 @@ class StatementToCslConverterTest extends TestCase {
 				return [
 					'container-title' => 'P21',
 					'publisher' => 'P22',
-					'volume' => 'P23',
+					'volume' => 'P32',
 					'page' => 'P23',
 					'DOI' => 'P24',
 					'givenName' => 'P25',
@@ -58,7 +58,10 @@ class StatementToCslConverterTest extends TestCase {
 			}
 
 			public function getTypeForSourceClass( string $classId ): ?string {
-				return $classId === 'Q20' ? 'book' : null;
+				return [
+					'Q20' => 'book',
+					'Q21' => 'article-journal',
+				][$classId] ?? null;
 			}
 		};
 	}
@@ -157,6 +160,31 @@ class StatementToCslConverterTest extends TestCase {
 					);
 					return $item;
 				}
+				if ( $entityId->getSerialization() === 'Q70' ) {
+					// A self-cited book whose `page(s)` value is its total
+					// pagination ("xvii, 519" — the Q5206 report).
+					$item = new Item( new ItemId( 'Q70' ) );
+					$item->setLabel( 'en', 'Physical Fluid Dynamics' );
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P31' ), new EntityIdValue( new ItemId( 'Q20' ) ) )
+					);
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P23' ), new StringValue( 'xvii, 519' ) )
+					);
+					return $item;
+				}
+				if ( $entityId->getSerialization() === 'Q71' ) {
+					// A self-cited journal article: `page(s)` is a page range.
+					$item = new Item( new ItemId( 'Q71' ) );
+					$item->setLabel( 'en', 'A journal article' );
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P31' ), new EntityIdValue( new ItemId( 'Q21' ) ) )
+					);
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P23' ), new StringValue( '42–50' ) )
+					);
+					return $item;
+				}
 				if ( $entityId->getSerialization() === 'Q60' ) {
 					// A SELF-cited book whose label carries the AddSource
 					// class-disambiguation suffix: the citation must strip the
@@ -173,7 +201,7 @@ class StatementToCslConverterTest extends TestCase {
 			}
 
 			public function hasEntity( EntityId $entityId ) {
-				return in_array( $entityId->getSerialization(), [ 'Q10', 'Q11', 'Q12', 'Q20', 'Q30', 'Q40', 'Q41', 'Q50', 'Q60' ], true );
+				return in_array( $entityId->getSerialization(), [ 'Q10', 'Q11', 'Q12', 'Q20', 'Q30', 'Q40', 'Q41', 'Q50', 'Q60', 'Q70', 'Q71' ], true );
 			}
 		};
 	}
@@ -776,5 +804,41 @@ class StatementToCslConverterTest extends TestCase {
 		$csl = $converter->toCslJson( $item );
 
 		$this->assertSame( 'https://example.org/quote-page', $csl['URL'] );
+	}
+
+	public function testBookPagesBecomeNumberOfPagesNotPageLocator(): void {
+		// Regression (Q5206): a book's `page(s)` ("xvii, 519") is its total
+		// pagination, not a page range — CSL `number-of-pages`, never `page`
+		// (APA rendered it as "(p. xvii, 519)").
+		$converter = new StatementToCslConverter(
+			$this->makeEntityLookup(),
+			$this->makeMapLookup(),
+			new CslTypeMapper( $this->makeMapLookup() ),
+			'P31',
+			[ 'Q20', 'Q21' ]
+		);
+		$book = $this->makeEntityLookup()->getEntity( new ItemId( 'Q70' ) );
+		$this->assertInstanceOf( Item::class, $book );
+		$csl = $converter->toCslJson( $book );
+		$this->assertSame( 'book', $csl['type'] );
+		$this->assertSame( 'xvii, 519', $csl['number-of-pages'] );
+		$this->assertArrayNotHasKey( 'page', $csl );
+	}
+
+	public function testJournalPageRangeStaysCslPage(): void {
+		// Serial types keep `page` as the page range / locator.
+		$converter = new StatementToCslConverter(
+			$this->makeEntityLookup(),
+			$this->makeMapLookup(),
+			new CslTypeMapper( $this->makeMapLookup() ),
+			'P31',
+			[ 'Q20', 'Q21' ]
+		);
+		$article = $this->makeEntityLookup()->getEntity( new ItemId( 'Q71' ) );
+		$this->assertInstanceOf( Item::class, $article );
+		$csl = $converter->toCslJson( $article );
+		$this->assertSame( 'article-journal', $csl['type'] );
+		$this->assertSame( '42–50', $csl['page'] );
+		$this->assertArrayNotHasKey( 'number-of-pages', $csl );
 	}
 }
