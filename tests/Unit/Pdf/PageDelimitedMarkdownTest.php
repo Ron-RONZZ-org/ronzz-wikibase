@@ -74,6 +74,15 @@ final class PageDelimitedMarkdownTest extends TestCase {
 		);
 	}
 
+	public function testOffsetMarkersRenumbersChunkPages(): void {
+		$chunk = "<!-- wb-page:1 -->\nOne\n\n<!-- wb-page:2 -->\nTwo\n";
+		$this->assertSame(
+			"<!-- wb-page:26 -->\nOne\n\n<!-- wb-page:27 -->\nTwo\n",
+			PageDelimitedMarkdown::offsetMarkers( $chunk, 25 )
+		);
+		$this->assertSame( $chunk, PageDelimitedMarkdown::offsetMarkers( $chunk, 0 ) );
+	}
+
 	public function testParseFileParamPageSuffixes(): void {
 		$this->assertSame(
 			[ 'file' => 'File:Book.pdf', 'from' => null, 'to' => null ],

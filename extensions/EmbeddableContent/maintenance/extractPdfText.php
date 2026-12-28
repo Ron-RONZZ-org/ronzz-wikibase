@@ -80,6 +80,16 @@ class ExtractPdfText extends Maintenance {
 				continue;
 			}
 			$result = PdfTextExtractor::extract( $title, $user, $source, $force );
+			// Large PDFs are chunked: loop until the final upload or an error.
+			while ( $result['status'] === 'progress' ) {
+				$this->output( sprintf(
+					"%s: progress — %s\n",
+					$title->getPrefixedText(),
+					$result['message']
+				) );
+				$force = false;
+				$result = PdfTextExtractor::extract( $title, $user, $source, $force );
+			}
 			$this->output( sprintf(
 				"%s: %s (%d chars%s) — %s\n",
 				$title->getPrefixedText(),

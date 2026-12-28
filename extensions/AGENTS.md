@@ -1812,6 +1812,15 @@ by re-vendoring the matching MW release.
   `EmbeddableContentSourceTextTocThreshold` (10) pages with no page suffix —
   the Source item's `table of contents` plus the `/page/<start>-<end>`
   instruction (fallback: full text).
+- **Chunked large-PDF Tika extraction (ADR `docs/decisions/pdf-chunked-extraction.md`)**:
+  `Pdf\PdfPageSplitter` (Ghostscript page count + `proc_open` argv split),
+  `Pdf\PdfChunkState` (pure state transitions), and `PdfTextExtractor`
+  resumable chunking above `pdfChunkPages` (default 25): one batch per
+  `extract()` call returns `progress`; `ExtractPdfTextJob` loops within
+  `pdfChunkWorkerBudget` and pushes a continuation; per-batch Tika failures
+  split recursively. Small PDFs / no `gs` keep the one-shot path. Q5206 and
+  other pre-existing large PDFs need `enqueuePdfExtractions.php --scan=500`
+  after deploy.
 - **PDF → Markdown extraction (ADR `docs/decisions/pdf-text-extraction.md`)**:
   Apache Tika 4 (host loopback `127.0.0.1:9998`, OCR `AUTO`) extracts every
   access-file PDF to a deterministic `<name>.extracted.txt` companion File

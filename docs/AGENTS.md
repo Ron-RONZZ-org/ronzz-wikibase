@@ -67,7 +67,8 @@ deployed, how to operate it, and why it is designed the way it is.
   raw file endpoint; the page-range fields build `/page/N[-M]`),
   `source-raw-text-endpoint.md` (page-delimited PDF extraction, the
   `Special:SourceText/raw/…[/page/N[-M]]` plain-text endpoint, physical-page
-  warning and large-file TOC rule),
+  warning and large-file TOC rule), `pdf-chunked-extraction.md` (Ghostscript page batches
+  + resumable state for large PDFs above Tika's 5-minute cap),
   `source-table-of-contents.md` (the Source `table of contents` string
   property, the collapsible `{{#source-toc:}}` Source-page section, and its
   use by the raw-text endpoint for large files), `search-title-suggestions.md` (CONTAINS title

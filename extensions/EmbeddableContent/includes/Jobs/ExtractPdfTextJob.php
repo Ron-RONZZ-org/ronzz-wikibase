@@ -4,8 +4,12 @@ declare( strict_types = 1 );
 
 namespace EmbeddableContent\Jobs;
 
+use EmbeddableContent\EmbeddableContentConfig;
+use EmbeddableContent\Pdf\PdfChunkState;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use MediaWiki\JobQueue\Job;
+use MediaWiki\JobQueue\JobSpecification;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 
@@ -49,16 +53,41 @@ class ExtractPdfTextJob extends Job {
 			$this->setLastError( 'No usable maintenance user.' );
 			return false;
 		}
-		$result = PdfTextExtractor::extract(
-			$title,
-			$user,
-			$this->params['source'] ?? null,
-			$force
-		);
-		if ( $result['status'] === 'error' ) {
-			$this->setLastError( $result['message'] );
-			return false;
+		$services = MediaWikiServices::getInstance();
+		$budget = PdfChunkState::DEFAULT_WORKER_BUDGET;
+		$config = $services->get( 'EmbeddableContent.Config' );
+		if ( $config instanceof EmbeddableContentConfig ) {
+			$budget = $config->pdfChunkWorkerBudget();
 		}
+		$started = microtime( true );
+		$source = $this->params['source'] ?? null;
+		// Large PDFs are extracted in page batches: keep extracting batches
+		// until the budget is used, then enqueue a continuation; a batch
+		// error returns false so the runner retries with the state intact.
+		do {
+			$result = PdfTextExtractor::extract( $title, $user, $source, $force );
+			if ( $result['status'] === 'error' ) {
+				$this->setLastError( $result['message'] );
+				return false;
+			}
+			if ( $result['status'] !== 'progress' ) {
+				return true;
+			}
+			$force = false;
+			if ( microtime( true ) - $started >= $budget ) {
+				break;
+			}
+		} while ( true );
+		$params = $this->params;
+		$params['force'] = false;
+		$services->getJobQueueGroupFactory()->makeJobQueueGroup()->push(
+			new JobSpecification(
+				'extractPdfText',
+				$params,
+				[ 'removeDuplicates' => true ],
+				$title
+			)
+		);
 		return true;
 	}
 }
