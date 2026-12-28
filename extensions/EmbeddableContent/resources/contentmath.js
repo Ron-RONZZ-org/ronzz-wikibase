@@ -318,14 +318,45 @@
 		textNode.parentNode.replaceChild( frag, textNode );
 	}
 
-	function renderAll( root ) {
-		if ( !window.katex ) {
-			return;
+	// The Vector 2022 "Contents" table of contents lives outside
+	// #mw-content-text (it is a sidebar sibling built from the heading text),
+	// so it is not covered by the content walk. Include the TOC roots so math
+	// in section headings also renders in the TOC when KaTeX is selected.
+	var TOC_SELECTORS = [
+		'#vector-toc', '.vector-toc', '#toc', '.toc',
+		'.mw-parser-output .toc', '.mw-table-of-contents'
+	];
+
+	function isInsideAny( node, containers ) {
+		for ( var i = 0; i < containers.length; i++ ) {
+			if ( containers[ i ] !== node && containers[ i ].contains( node ) ) {
+				return true;
+			}
 		}
-		var container = root || document.querySelector( '#mw-content-text' ) || document.body;
-		if ( !container ) {
-			return;
+		return false;
+	}
+
+	function defaultRoots() {
+		var roots = [];
+		var content = document.querySelector( '#mw-content-text' );
+		if ( content ) {
+			roots.push( content );
 		}
+		TOC_SELECTORS.forEach( function ( selector ) {
+			var list = document.querySelectorAll( selector );
+			Array.prototype.forEach.call( list, function ( node ) {
+				if ( !roots.includes( node ) && !isInsideAny( node, roots ) ) {
+					roots.push( node );
+				}
+			} );
+		} );
+		if ( roots.length === 0 && document.body ) {
+			roots.push( document.body );
+		}
+		return roots;
+	}
+
+	function renderContainer( container ) {
 		renderServerMarkers( container );
 		var delims = buildDelimiters();
 		var walker = document.createTreeWalker( container, NodeFilter.SHOW_TEXT, null );
@@ -351,10 +382,26 @@
 		} );
 	}
 
+	function renderAll( root ) {
+		if ( !window.katex ) {
+			return;
+		}
+		var containers = root ? [ root ] : defaultRoots();
+		containers.forEach( function ( container ) {
+			if ( container ) {
+				renderContainer( container );
+			}
+		} );
+	}
+
 	$( function () {
 		renderAll();
 	} );
-	mw.hook( 'wikipage.content' ).add( function ( $content ) {
-		renderAll( $content && $content[ 0 ] ? $content[ 0 ] : undefined );
+	mw.hook( 'wikipage.content' ).add( function () {
+		renderAll();
+	} );
+	// Vector 2022 may rebuild the table of contents after a content refresh.
+	mw.hook( 'wikipage.tableOfContents' ).add( function () {
+		renderAll();
 	} );
 }() );
