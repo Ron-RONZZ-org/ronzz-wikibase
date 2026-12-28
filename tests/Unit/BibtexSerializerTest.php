@@ -57,4 +57,48 @@ class BibtexSerializerTest extends TestCase {
 		$this->assertStringStartsWith( '@misc{item,', $out );
 		$this->assertStringEndsWith( '}', $out );
 	}
+
+	public function testJournalFieldsAreSerialized(): void {
+		$out = $this->serializer->serialize( [
+			'type' => 'article-journal',
+			'title' => 'On Entropy',
+			'author' => [ [ 'given' => 'Ada', 'family' => 'Lovelace' ] ],
+			'container-title' => 'Journal of Physics',
+			'issued' => [ 'date-parts' => [ [ 1843, 1 ] ] ],
+			'publisher' => 'Taylor & Francis',
+			'volume' => '12',
+			'issue' => '3',
+			'page' => '42-50',
+			'DOI' => '10.1000/entropy',
+			'ISBN' => '978-0-00-000000-0',
+			'URL' => 'https://example.org/a',
+			'language' => 'en',
+		] );
+		$this->assertStringContainsString( 'journal = {Journal of Physics},', $out );
+		$this->assertStringContainsString( 'publisher = {Taylor & Francis},', $out );
+		$this->assertStringContainsString( 'volume = {12},', $out );
+		$this->assertStringContainsString( 'number = {3},', $out );
+		$this->assertStringContainsString( 'pages = {42-50},', $out );
+		$this->assertStringContainsString( 'doi = {10.1000/entropy},', $out );
+		$this->assertStringContainsString( 'isbn = {978-0-00-000000-0},', $out );
+		$this->assertStringContainsString( 'language = {en},', $out );
+	}
+
+	public function testConferenceContainerBecomesBooktitleAndBookTotalPages(): void {
+		$conference = $this->serializer->serialize( [
+			'type' => 'paper-conference',
+			'title' => 'A Talk',
+			'container-title' => 'Proceedings of X',
+		] );
+		$this->assertStringStartsWith( '@inproceedings{', $conference );
+		$this->assertStringContainsString( 'booktitle = {Proceedings of X},', $conference );
+
+		$book = $this->serializer->serialize( [
+			'type' => 'book',
+			'title' => 'Physical Fluid Dynamics',
+			'number-of-pages' => 'xvii, 519',
+		] );
+		$this->assertStringContainsString( 'pagetotal = {xvii, 519},', $book );
+		$this->assertStringNotContainsString( 'pages =', $book );
+	}
 }
