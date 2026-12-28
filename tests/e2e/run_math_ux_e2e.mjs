@@ -77,6 +77,10 @@ Overline: $\\overline{\\langle v, u \\rangle}$
 
 Chemistry: $\\ce{H2O}$
 
+== Entropy $S = k_B \\ln \\Omega$ ==
+
+Section body for the table of contents.
+
 Code stays literal:
 <syntaxhighlight lang="bash">
 price=\$5.00
@@ -256,9 +260,24 @@ async function main() {
 		} else {
 			console.log('[ok] mhchem \\ce{H2O} rendered with KaTeX');
 		}
+		const toc = await page.evaluate(() => {
+			const root = document.querySelector('#vector-toc, .vector-toc, #toc, .toc');
+			if (!root) return null;
+			return {
+				katex: root.querySelectorAll('.katex').length,
+				rawDollar: (root.textContent || '').includes('$')
+			};
+		});
+		if (!toc) {
+			failures.push('table of contents root not found on the scratch page');
+		} else if (toc.katex < 1 || toc.rawDollar) {
+			failures.push(`table of contents did not render KaTeX (katex=${toc.katex}, rawDollar=${toc.rawDollar})`);
+		} else {
+			console.log(`[ok] table of contents renders KaTeX (${toc.katex} formulas, no raw $)`);
+		}
 
 		// Right-click menu: Copy TeX code + Show TeX code.
-		const firstKatex = page.locator('.katex').first();
+		const firstKatex = page.locator('#mw-content-text .katex').first();
 		await firstKatex.click({ button: 'right' });
 		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
 		const menuLabels = await page.evaluate(() => ({

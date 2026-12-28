@@ -52,6 +52,10 @@ right-click menu mirroring MathJax's TeX entries.
    markers), skips pre/code/syntaxhighlight/mathjax_ignore/already-rendered
    nodes, uses the 90 supported macros from `ext.SimpleMathJax.js` and the
    vendored mhchem contrib. Parse errors leave the original TeX text visible.
+   It renders both `#mw-content-text` and the Vector 2022 "Contents" sidebar
+   (`#vector-toc`, legacy `#toc`/`.toc`), which sits outside the content
+   container — math in section headings now typesets in the TOC too
+   (2026-12-28 fix).
 5. **Compatibility fallback**: a page containing `\label`, `\eqref`, `\ref`
    or `\unicode{` is flagged `smj-katex-incompatible` and loads MathJax even
    when the reader preference is KaTeX.
