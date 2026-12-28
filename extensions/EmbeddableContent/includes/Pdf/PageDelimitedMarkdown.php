@@ -134,6 +134,24 @@ final class PageDelimitedMarkdown {
 	}
 
 	/**
+	 * Renumber every canonical page marker by `$offset` (used when a chunked
+	 * extraction batch starting at physical page N+1 returns markers 1..M).
+	 */
+	public static function offsetMarkers( string $text, int $offset ): string {
+		if ( $offset === 0 ) {
+			return $text;
+		}
+		$result = preg_replace_callback(
+			self::MARKER_REGEX,
+			static function ( array $match ) use ( $offset ): string {
+				return self::MARKER_PREFIX . ( (int)$match[1] + $offset ) . self::MARKER_SUFFIX;
+			},
+			$text
+		);
+		return is_string( $result ) ? $result : $text;
+	}
+
+	/**
 	 * Split canonical page-delimited text into pages keyed by physical page
 	 * number (1-based). Text without markers is treated as page 1.
 	 *

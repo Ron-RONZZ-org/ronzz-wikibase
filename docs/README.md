@@ -177,6 +177,9 @@ Special:SourceFile; the custom fullscreen control was later removed — see
 `fullscreen-removed-open-newtab.md`; native fullscreen was then added for
 content tables/images in `content-tables-and-fullscreen.md`).
 
+Dec 2026 chunked large-PDF OCR: `pdf-chunked-extraction.md` (Ghostscript
+page batches + resumable state; large scans no longer hit Tika's 5-minute
+HTTP 422).
 Nov 2026 PDF text extraction: `pdf-text-extraction.md` (Tika 4 loopback →
 Markdown `.extracted.txt` companion with the source file's internal marker;
 `extracted text` qualifier on `has access file`; `Special:SourceText` +

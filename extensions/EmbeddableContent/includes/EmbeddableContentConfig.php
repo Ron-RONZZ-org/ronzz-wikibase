@@ -427,6 +427,38 @@ class EmbeddableContentConfig {
 			: \EmbeddableContent\Pdf\TikaClient::DEFAULT_TIMEOUT;
 	}
 
+	/** Pages per chunk for large-PDF chunked extraction (default 25). */
+	public function pdfChunkPages(): int {
+		$value = $this->raw['pdfChunkPages'] ?? null;
+		return is_numeric( $value ) && (int)$value > 0
+			? (int)$value
+			: \EmbeddableContent\Pdf\PdfChunkState::DEFAULT_CHUNK_PAGES;
+	}
+
+	/** Per-chunk Tika timeout in seconds (default 180). */
+	public function pdfChunkTimeout(): float {
+		$value = $this->raw['pdfChunkTimeout'] ?? null;
+		return is_numeric( $value ) && (float)$value > 0
+			? (float)$value
+			: \EmbeddableContent\Pdf\PdfChunkState::DEFAULT_CHUNK_TIMEOUT;
+	}
+
+	/** Time budget for one extraction job run in seconds (default 360). */
+	public function pdfChunkWorkerBudget(): float {
+		$value = $this->raw['pdfChunkWorkerBudget'] ?? null;
+		return is_numeric( $value ) && (float)$value > 0
+			? (float)$value
+			: \EmbeddableContent\Pdf\PdfChunkState::DEFAULT_WORKER_BUDGET;
+	}
+
+	/** Ghostscript binary used to count/split PDF pages (default `gs`). */
+	public function pdfGsBinary(): string {
+		$value = $this->optionalString( 'pdfGsBinary' );
+		return $value !== null && $value !== ''
+			? $value
+			: \EmbeddableContent\Pdf\PdfPageSplitter::DEFAULT_BINARY;
+	}
+
 	/**
 	 * The legal-provision source class id, or null when not configured. The
 	 * law class is a child of `legislation` whose payload is monolingual text

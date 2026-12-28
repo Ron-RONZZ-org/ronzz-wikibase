@@ -114,7 +114,14 @@ final class PdfTextExtractor {
 	 * Extract one PDF. Returns a result array; never throws for a normal
 	 * extraction failure (the caller logs it).
 	 *
-	 * @return array{status:string,message:string,chars:int,partial:bool}
+	 * Small PDFs (or when Ghostscript is unavailable) are extracted in one
+	 * Tika request. Large PDFs (> pdfChunkPages physical pages) are extracted
+	 * one page batch per call with resumable state in the temp directory: a
+	 * call returns `status: progress` until the last batch, then uploads and
+	 * links the companion and returns `ok`. The job runner loops batches
+	 * within its time budget and enqueues a continuation.
+	 *
+	 * @return array{status:string,message:string,chars:int,partial:bool,page?:int,total?:int}
 	 */
 	public static function extract(
 		Title $pdfTitle,
@@ -141,6 +148,26 @@ final class PdfTextExtractor {
 			return self::result( 'error', 'extension config unavailable' );
 		}
 
+		$splitter = new PdfPageSplitter( $config->pdfGsBinary() );
+		$totalPages = $splitter->pageCount( $path );
+		if ( $totalPages === null || $totalPages <= $config->pdfChunkPages() ) {
+			return self::extractOneShot( $pdfTitle, $user, $sourceItemId, $config, $path );
+		}
+		return self::extractChunked(
+			$pdfTitle, $user, $sourceItemId, $force, $pdfFile, $path, $config, $splitter, $totalPages
+		);
+	}
+
+	/**
+	 * @return array{status:string,message:string,chars:int,partial:bool}
+	 */
+	private static function extractOneShot(
+		Title $pdfTitle,
+		User $user,
+		?string $sourceItemId,
+		EmbeddableContentConfig $config,
+		string $path
+	): array {
 		try {
 			$tika = new TikaClient( $config->pdfTikaEndpoint(), $config->pdfTikaTimeout() );
 			$extracted = $tika->extractPaginatedMarkdown( $path );
@@ -151,27 +178,215 @@ final class PdfTextExtractor {
 		if ( $markdown === '' ) {
 			return self::result( 'error', 'Tika returned no text' );
 		}
+		return self::finishExtraction(
+			$pdfTitle, $user, $sourceItemId, $config, $markdown, $extracted['partial']
+		);
+	}
 
+	/**
+	 * @return array{status:string,message:string,chars:int,partial:bool,page?:int,total?:int}
+	 */
+	private static function finishExtraction(
+		Title $pdfTitle,
+		User $user,
+		?string $sourceItemId,
+		EmbeddableContentConfig $config,
+		string $markdown,
+		bool $partial
+	): array {
 		$mdTitle = self::extractedTitle( $pdfTitle );
 		if ( $mdTitle === null ) {
 			return self::result( 'error', 'could not derive the companion file title' );
 		}
-		$uploadError = self::uploadMarkdown( $mdTitle, $markdown, $pdfTitle, $extracted['partial'], $user );
+		$uploadError = self::uploadMarkdown( $mdTitle, $markdown, $pdfTitle, $partial, $user );
 		if ( $uploadError !== null ) {
 			return self::result( 'error', $uploadError );
 		}
-
 		$extractedItemId = self::ensureFileItem( $config, $mdTitle, $pdfTitle, $user );
 		$linkError = $extractedItemId !== null
 			? self::linkSources( $config, $pdfTitle, $extractedItemId, $sourceItemId, $user )
 			: 'companion File item could not be created';
-
 		return [
 			'status' => 'ok',
 			'message' => $linkError ?? 'extracted and linked',
 			'chars' => mb_strlen( $markdown ),
-			'partial' => $extracted['partial'],
+			'partial' => $partial,
 		];
+	}
+
+	/**
+	 * @return array{status:string,message:string,chars:int,partial:bool,page?:int,total?:int}
+	 */
+	private static function extractChunked(
+		Title $pdfTitle,
+		User $user,
+		?string $sourceItemId,
+		bool $force,
+		\MediaWiki\FileRepo\File $pdfFile,
+		string $path,
+		EmbeddableContentConfig $config,
+		PdfPageSplitter $splitter,
+		int $totalPages
+	): array {
+		$stateDir = self::chunkStateDir();
+		if ( !is_dir( $stateDir ) && !@mkdir( $stateDir, 0700, true ) && !is_dir( $stateDir ) ) {
+			return self::result( 'error', 'could not create the extraction state directory' );
+		}
+		$key = sha1(
+			$pdfTitle->getPrefixedText() . '|' . $pdfFile->getTimestamp()
+			. '|' . (int)@filesize( $path )
+		);
+		$jsonPath = $stateDir . '/' . $key . '.json';
+		$mdPath = $stateDir . '/' . $key . '.md';
+		$lockPath = $stateDir . '/' . $key . '.lock';
+		$lock = @fopen( $lockPath, 'c' );
+		if ( $lock === false ) {
+			return self::result( 'error', 'could not open the extraction state lock' );
+		}
+		if ( !flock( $lock, LOCK_EX | LOCK_NB ) ) {
+			fclose( $lock );
+			return self::result( 'skip', 'another extraction batch is in progress' );
+		}
+		try {
+			$state = null;
+			if ( !$force && is_file( $jsonPath ) ) {
+				$raw = file_get_contents( $jsonPath );
+				$state = is_string( $raw ) ? json_decode( $raw, true ) : null;
+			}
+			if ( !PdfChunkState::isValid( $state, $totalPages ) ) {
+				$state = PdfChunkState::initial( $totalPages, $config->pdfChunkPages() );
+				if ( file_put_contents( $mdPath, '' ) === false ) {
+					return self::result( 'error', 'could not initialize the extraction state' );
+				}
+				self::writeChunkState( $jsonPath, $state );
+			}
+			$range = PdfChunkState::nextRange( $state );
+			$batchMessage = '';
+			if ( $range !== null ) {
+				[ $from, $to ] = [ $range['from'], $range['to'] ];
+				try {
+					$batch = self::extractRange(
+						$splitter,
+						new TikaClient( $config->pdfTikaEndpoint(), $config->pdfChunkTimeout() ),
+						$path,
+						$from,
+						$to
+					);
+				} catch ( \Throwable $e ) {
+					return self::result(
+						'error',
+						"pages {$from}-{$to}: " . $e->getMessage()
+					);
+				}
+				$chunk = PageDelimitedMarkdown::offsetMarkers(
+					trim( (string)$batch['markdown'] ),
+					$from - 1
+				);
+				if ( $chunk !== '' ) {
+					$existing = is_file( $mdPath ) ? (string)file_get_contents( $mdPath ) : '';
+					$combined = ( $existing === '' ? '' : rtrim( $existing ) . "\n\n" )
+						. $chunk . "\n";
+					if ( file_put_contents( $mdPath, $combined, LOCK_EX ) === false ) {
+						return self::result( 'error', 'could not persist the extracted batch' );
+					}
+				}
+				$state = PdfChunkState::advance( $state, $to, (bool)$batch['partial'] );
+				self::writeChunkState( $jsonPath, $state );
+				$batchMessage = "pages {$from}-{$to} of {$totalPages}";
+			}
+			if ( !PdfChunkState::isComplete( $state ) ) {
+				$range = PdfChunkState::nextRange( $state );
+				return [
+					'status' => 'progress',
+					'message' => $batchMessage !== '' ? "extracted {$batchMessage}" : 'extraction in progress',
+					'chars' => 0,
+					'partial' => (bool)$state['partial'],
+					'page' => (int)$state['nextPage'],
+					'total' => $totalPages,
+				];
+			}
+			$markdown = trim( (string)( is_file( $mdPath ) ? file_get_contents( $mdPath ) : '' ) );
+			if ( $markdown === '' ) {
+				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath );
+				return self::result( 'error', 'Tika returned no text' );
+			}
+			$result = self::finishExtraction(
+				$pdfTitle, $user, $sourceItemId, $config, $markdown, (bool)$state['partial']
+			);
+			if ( $result['status'] === 'ok' ) {
+				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath );
+			}
+			return $result;
+		} finally {
+			flock( $lock, LOCK_UN );
+			fclose( $lock );
+		}
+	}
+
+	/**
+	 * Extract a page range from the PDF, recursively splitting the range in
+	 * half when Tika fails (e.g. HTTP 422 parse timeout on a slow batch).
+	 * Returns markers relative to the requested range (1..).
+	 *
+	 * @return array{markdown:string,partial:bool}
+	 */
+	private static function extractRange(
+		PdfPageSplitter $splitter,
+		TikaClient $tika,
+		string $pdfPath,
+		int $from,
+		int $to,
+		int $depth = 0
+	): array {
+		$tmp = tempnam( wfTempDir(), 'wbpdfchunk' );
+		if ( $tmp === false ) {
+			throw new TikaException( 'could not create a temporary chunk file' );
+		}
+		try {
+			if ( !$splitter->split( $pdfPath, $from, $to, $tmp ) ) {
+				throw new TikaException( "could not split pages {$from}-{$to}" );
+			}
+			$result = $tika->extractPaginatedMarkdown( $tmp );
+			return [
+				'markdown' => (string)$result['markdown'],
+				'partial' => (bool)$result['partial'],
+			];
+		} catch ( TikaException $e ) {
+			if ( $from >= $to || $depth >= 8 ) {
+				throw $e;
+			}
+			$mid = intdiv( $from + $to, 2 );
+			$left = self::extractRange( $splitter, $tika, $pdfPath, $from, $mid, $depth + 1 );
+			$right = self::extractRange( $splitter, $tika, $pdfPath, $mid + 1, $to, $depth + 1 );
+			$rightOffset = $mid - $from + 1;
+			return [
+				'markdown' => trim( $left['markdown'] ) . "\n\n"
+					. PageDelimitedMarkdown::offsetMarkers( trim( $right['markdown'] ), $rightOffset ),
+				'partial' => $left['partial'] || $right['partial'],
+			];
+		} finally {
+			@unlink( $tmp );
+		}
+	}
+
+	private static function chunkStateDir(): string {
+		$euid = function_exists( 'posix_geteuid' ) ? (int)posix_geteuid() : 0;
+		return wfTempDir() . '/wikibase-pdftext-state-' . $euid;
+	}
+
+	private static function writeChunkState( string $jsonPath, array $state ): void {
+		$tmp = $jsonPath . '.tmp.' . getmypid();
+		if ( @file_put_contents( $tmp, (string)json_encode( $state ) ) !== false ) {
+			@rename( $tmp, $jsonPath );
+		} else {
+			@unlink( $tmp );
+		}
+	}
+
+	private static function cleanupChunkState( string $jsonPath, string $mdPath, string $lockPath ): void {
+		@unlink( $jsonPath );
+		@unlink( $mdPath );
+		@unlink( $lockPath );
 	}
 
 	/**
