@@ -222,7 +222,7 @@ final class PdfTextExtractor {
 		User $user,
 		?string $sourceItemId,
 		bool $force,
-		\MediaWiki\FileRepo\File $pdfFile,
+		\MediaWiki\FileRepo\File\File $pdfFile,
 		string $path,
 		EmbeddableContentConfig $config,
 		PdfPageSplitter $splitter,
