@@ -19,6 +19,16 @@
 
 	var activePopup = null;
 
+	/**
+	 * The Source item's APA citation (server config var; empty elsewhere).
+	 * Source LLM-context copies put it above the Reference line, matching
+	 * the raw source-text endpoint's body.
+	 */
+	function citationPrefix() {
+		var citation = String( mw.config.get( 'wbLLMContextCitation' ) || '' ).trim();
+		return citation ? citation + '\n\n' : '';
+	}
+
 	function closeActive() {
 		if ( activePopup ) {
 			activePopup.$element.remove();
@@ -157,7 +167,7 @@
 				if ( option.key === 'link' ) {
 					copyText( target );
 				} else if ( option.key === 'snippet' ) {
-					copyText( 'Reference: ' + target );
+					copyText( citationPrefix() + 'Reference: ' + target );
 				} else {
 					fetchText( target ).then( copyText ).catch( function ( err ) {
 						mw.notify(

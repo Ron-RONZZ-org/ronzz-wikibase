@@ -8,11 +8,12 @@ namespace EmbeddableContent\Pdf;
  * Pure response composition for the raw source-text endpoint
  * (`Special:SourceText/raw/File:X.pdf[/page/N[-M]]`).
  *
- * Every response starts with the physical-page header. A `/page/` request
- * returns the requested physical pages (inclusive, end clamped); a large
- * document (more than $threshold pages) without a page suffix returns the
- * Source's table of contents with the `/page/<start>-<end>` instruction when
- * a TOC is recorded, else the full text.
+ * Every successful (200) response starts with the Source item's APA citation
+ * when one is given, followed by the physical-page header. A `/page/`
+ * request returns the requested physical pages (inclusive, end clamped); a
+ * large document (more than $threshold pages) without a page suffix returns
+ * the Source's table of contents with the `/page/<start>-<end>` instruction
+ * when a TOC is recorded, else the full text.
  *
  * Messages are injected (callable key + args → string) so this is
  * unit-testable without MediaWiki.
@@ -28,6 +29,7 @@ final class SourceRawTextView {
 	 * @param string|null $toc the Source item's recorded table of contents
 	 * @param int $threshold page count above which the TOC is returned
 	 * @param callable(string, mixed...):string $message
+	 * @param string|null $citation APA citation prepended above the header
 	 * @return array{status:int,body:string}
 	 */
 	public static function build(
@@ -36,7 +38,8 @@ final class SourceRawTextView {
 		?int $to,
 		?string $toc,
 		int $threshold,
-		callable $message
+		callable $message,
+		?string $citation = null
 	): array {
 		$pages = PageDelimitedMarkdown::splitPages( $extractedText );
 		$pageCount = count( $pages );
@@ -46,7 +49,11 @@ final class SourceRawTextView {
 				'body' => (string)$message( 'embeddablecontent-source-raw-missing', '' ),
 			];
 		}
-		$header = (string)$message( 'embeddablecontent-source-raw-header-pages', $pageCount )
+		$prefix = $citation !== null && trim( $citation ) !== ''
+			? trim( $citation ) . "\n\n"
+			: '';
+		$header = $prefix
+			. (string)$message( 'embeddablecontent-source-raw-header-pages', $pageCount )
 			. "\n" . (string)$message( 'embeddablecontent-source-raw-header-physical' );
 
 		if ( $from !== null ) {

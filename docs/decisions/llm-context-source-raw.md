@@ -37,7 +37,14 @@ an optional page range for long documents.
    (internal-use files require a logged-in session); an anonymous Full text
    on an internal-use file shows a dedicated "permission denied / log in"
    notification instead of a generic failure.
-4. **i18n**: five new `embeddablecontent-llmcontext-*` messages (en/fr/eo);
+4. **APA citation first.** On every Source: page with a sitelinked item the
+   server exposes the item's APA citation (`wbLLMContextCitation`): the raw
+   source-text endpoint prepends it above `This document has N pages.` for
+   full text, TOC-only and `/page/N[-M]` responses, the fallback Source:
+   page `?action=raw&templates=expand` body starts with it, and **Prompt
+   snippet** copies `<citation>\n\nReference: <url>` (Source pages only;
+   other pages keep `Reference: <url>`).
+5. **i18n**: five new `embeddablecontent-llmcontext-*` messages (en/fr/eo);
    the page-range row has a hint that the numbers are physical pages.
 
 ## Consequences
