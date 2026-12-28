@@ -1509,6 +1509,15 @@ class Hooks {
 		if ( $sourceRaw ) {
 			$out->addJsConfigVars( 'wbLLMContextPageRange', true );
 		}
+		if ( $namespace === NS_SOURCE ) {
+			$citation = \EmbeddableContent\Spec\SourceCitation::apaForSourcePage(
+				$title,
+				\MediaWiki\Context\RequestContext::getMain()->getLanguage()->getCode()
+			);
+			if ( $citation !== null ) {
+				$out->addJsConfigVars( 'wbLLMContextCitation', $citation );
+			}
+		}
 		$out->addModules( 'ext.embeddableContent.llmcontext' );
 	}
 
@@ -2229,6 +2238,18 @@ class Hooks {
 		// citations ({{#cite:Q…}}) inside references expand too.
 		if ( $title !== null && $request->getRawVal( 'templates' ) === 'expand' ) {
 			$text = self::expandNestedRefs( $text, $title );
+			// Source: pages without an extracted PDF use this wikitext URL
+			// as their LLM context: prepend the item's APA citation like the
+			// raw source-text endpoint does.
+			if ( $title->getNamespace() === NS_SOURCE ) {
+				$citation = \EmbeddableContent\Spec\SourceCitation::apaForSourcePage(
+					$title,
+					\MediaWiki\Context\RequestContext::getMain()->getLanguage()->getCode()
+				);
+				if ( $citation !== null ) {
+					$text = $citation . "\n\n" . $text;
+				}
+			}
 		}
 		$namespace = $title !== null ? self::mediaNamespaceFor( $title ) : null;
 		if ( $namespace === null || !$namespace->prependsRawComment() ) {
