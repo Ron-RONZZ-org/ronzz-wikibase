@@ -500,6 +500,10 @@ async function main() {
 					await page.waitForSelector('#ca-wb-llmcontext', { timeout: 15000 });
 					const pageRangeFlag = await page.evaluate(() => mw.config.get('wbLLMContextPageRange'));
 					const sourceCfgUrl = await page.evaluate(() => mw.config.get('wbLLMContextUrl'));
+					const sourceCitation = await page.evaluate(() => mw.config.get('wbLLMContextCitation') || '');
+					if (!sourceCitation.includes(String(stamp))) {
+						failures.push(`Source: page lacks wbLLMContextCitation with the item label (got ${JSON.stringify(sourceCitation)})`);
+					}
 					if (pageRangeFlag !== true) {
 						failures.push(`Source: page does not set wbLLMContextPageRange (got ${JSON.stringify(pageRangeFlag)})`);
 					}
@@ -530,10 +534,11 @@ async function main() {
 						await page.click('.wb-llmcontext-menu [data-llmcontext-option="snippet"] .oo-ui-buttonElement-button');
 						await page.waitForFunction(() => (window.__wbClipboard || '').length > 0, null, { timeout: 10000 });
 						const rangedSnippet = await page.evaluate(() => window.__wbClipboard || '');
-						if (rangedSnippet !== `Reference: ${sourceCfgUrl}/page/1-2`) {
-							failures.push(`Source: ranged prompt snippet copied ${JSON.stringify(rangedSnippet)}, expected Reference: ${sourceCfgUrl}/page/1-2`);
+						const expectedSnippet = `${sourceCitation}\n\nReference: ${sourceCfgUrl}/page/1-2`;
+						if (rangedSnippet !== expectedSnippet) {
+							failures.push(`Source: ranged prompt snippet copied ${JSON.stringify(rangedSnippet)}, expected ${JSON.stringify(expectedSnippet)}`);
 						} else {
-							console.log('[ok] Source: ranged prompt snippet uses /page/1-2');
+							console.log('[ok] Source: ranged prompt snippet puts the APA citation above Reference /page/1-2');
 						}
 					}
 				}

@@ -337,6 +337,31 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
                 raise FlowError("Source page table of contents text is missing")
             print("[ok] Source page renders the collapsible table of contents")
         print("[ok] Source page LLM context points at the raw file endpoint + page-range flag")
+
+        # APA citation of the Source item sits above the page-count header
+        # (WDQS reverse lookup may lag briefly after the claim write).
+        def citation_prefix(body: str) -> str:
+            head, sep, _ = body.partition("This document has 2 pages.")
+            if not sep:
+                raise FlowError(f"raw body lacks the page-count header: {body[:400]!r}")
+            return head.strip()
+
+        prefix = ""
+        for _ in range(20):
+            status, _, cited_body = fetch(op, raw_base)
+            if status == 200:
+                prefix = citation_prefix(cited_body)
+                if prefix and str(stamp) in prefix:
+                    break
+            time.sleep(3)
+        if not prefix or str(stamp) not in prefix:
+            raise FlowError(f"raw endpoint lacks the Source APA citation above the header: {prefix!r}")
+        status, _, cited_page = fetch(op, raw_base + "/page/2")
+        if status != 200 or citation_prefix(cited_page) != prefix:
+            raise FlowError(
+                f"/page/2 lacks the same APA citation above the header: {cited_page[:400]!r}"
+            )
+        print("[ok] raw endpoint puts the Source APA citation above the page-count header")
     finally:
         if keep:
             print(f"[keep] leaving {pdf_title} and {companion_title}")

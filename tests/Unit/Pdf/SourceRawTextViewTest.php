@@ -18,7 +18,7 @@ final class SourceRawTextViewTest extends TestCase {
 		. "<!-- wb-page:3 -->\nPage three\n";
 
 	/** @return array{status:int,body:string} */
-	private function build( ?int $from, ?int $to, ?string $toc, int $threshold = 10 ): array {
+	private function build( ?int $from, ?int $to, ?string $toc, int $threshold = 10, ?string $citation = null ): array {
 		$messages = [
 			'embeddablecontent-source-raw-header-pages' => 'PAGES:$1',
 			'embeddablecontent-source-raw-header-physical' => 'PHYSICAL',
@@ -41,7 +41,8 @@ final class SourceRawTextViewTest extends TestCase {
 					$text = str_replace( '$' . ( $i + 1 ), (string)$arg, $text );
 				}
 				return $text;
-			}
+			},
+			$citation
 		);
 	}
 
@@ -92,5 +93,22 @@ final class SourceRawTextViewTest extends TestCase {
 		$out = $this->build( 4, null, null );
 		$this->assertSame( 400, $out['status'] );
 		$this->assertStringContainsString( 'OUT:4/3', $out['body'] );
+	}
+
+	public function testCitationIsPrependedAboveTheHeader(): void {
+		$citation = 'Tritton, D. J. (1988). Physical Fluid Dynamics. Oxford University Press.';
+		$full = $this->build( null, null, null, 10, $citation );
+		$this->assertStringStartsWith( $citation . "\n\nPAGES:3\nPHYSICAL", $full['body'] );
+
+		$toc = $this->build( null, null, 'Chapter 1', 2, $citation );
+		$this->assertStringStartsWith( $citation . "\n\nPAGES:3", $toc['body'] );
+
+		$range = $this->build( 2, null, null, 10, $citation );
+		$this->assertStringStartsWith( $citation . "\n\nPAGES:3", $range['body'] );
+	}
+
+	public function testNoCitationKeepsHeaderFirst(): void {
+		$result = $this->build( null, null, null, 10, null );
+		$this->assertStringStartsWith( "PAGES:3\nPHYSICAL", $result['body'] );
 	}
 }
