@@ -238,6 +238,12 @@
 				"EmbeddableContent.EntityTermSearch"
 			]
 		},
+		"titlesuggest": {
+			"class": "EmbeddableContent\\Api\\ApiTitleSuggest",
+			"services": [
+				"EmbeddableContent.TitleSuggestionSearch"
+			]
+		},
 		"authority-search": {
 			"class": "EmbeddableContent\\Api\\ApiAuthoritySearch",
 			"services": [

@@ -49,7 +49,7 @@ final class HomeRenderer {
 			. '</div>';
 
 		$parser->getOutput()->addModuleStyles( [ 'ext.portal' ] );
-		$parser->getOutput()->addModules( [ 'ext.portal.home' ] );
+		$parser->getOutput()->addModules( [ 'ext.portal.home', 'ext.portal.searchsuggest' ] );
 		return [ 'text' => $html, 'noparse' => false, 'isHTML' => true ];
 	}
 }

@@ -156,7 +156,8 @@ minor-edit checkbox) and `geogebra-inline-commands.md` (the
 player without an uploaded `.ggb`).
 
 Sync/search follow-ups: `search-items-section.md` (Special:Search surfaces
-Wikibase item labels through the shared CONTAINS term search),
+Wikibase item labels through the shared CONTAINS term search), `search-title-suggestions.md`
+(partial-title typeahead for the header search and Portal home search box),
 `addsource-class-scoped-search.md` (AddSource Wikidata candidates are scoped
 to the selected class — book also accepts literary works), and
 `wiki-pages-parity.md` (two-way repo ↔ production sync for
