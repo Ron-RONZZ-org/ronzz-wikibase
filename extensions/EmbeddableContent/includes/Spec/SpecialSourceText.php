@@ -165,6 +165,9 @@ class SpecialSourceText extends SpecialPage {
 		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
 			$toc = PdfTextExtractor::tableOfContentsForPdf( $title );
 		}
+		// The APA citation of the Source item linking the PDF sits above the
+		// page-count header so an LLM always receives the reference first.
+		$citation = SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() );
 		$view = SourceRawTextView::build(
 			$extracted['text'],
 			$parsed['from'],
@@ -174,7 +177,8 @@ class SpecialSourceText extends SpecialPage {
 			fn ( string $key, ...$args ): string => $this->msg(
 				$key,
 				...array_map( 'strval', $args )
-			)->inContentLanguage()->text()
+			)->inContentLanguage()->text(),
+			$citation
 		);
 		$this->respondRaw( $view['status'], $view['body'] );
 	}

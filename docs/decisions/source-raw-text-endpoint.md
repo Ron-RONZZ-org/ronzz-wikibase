@@ -60,7 +60,10 @@ already get automatic OCR text storage through Apache Tika and the dedicated
    back to the full text.
 5. **Every raw response header** carries the page count and the physical-page
    warning; full text keeps the canonical page markers, page-range responses
-   carry the markers of the returned pages plus `Showing pages X–Y.`.
+   carry the markers of the returned pages plus `Showing pages X–Y.` Every
+   200 response is prefixed with the APA citation of the Source item linking
+   the PDF (above the page-count header); resolution/render failures are
+   logged and omitted without breaking the response.
 
 ## Consequences
 
