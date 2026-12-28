@@ -142,6 +142,25 @@ def search_html(op, base: str, term: str) -> str:
             f"window={window!r}") from None
 
 
+def edit_page(op, api: str, token: str, title: str, text: str, summary: str) -> None:
+    result = api_call(op, api, {
+        "action": "edit", "title": title, "text": text, "token": token,
+        "summary": summary, "format": "json",
+    }, post=True)
+    if result.get("edit", {}).get("result") != "Success":
+        raise SearchError(f"edit of {title} failed: {result!r}")
+
+
+def delete_page(op, api: str, token: str, title: str) -> None:
+    try:
+        api_call(op, api, {
+            "action": "delete", "title": title, "token": token,
+            "reason": "search E2E cleanup", "format": "json",
+        }, post=True)
+    except Exception as exc:  # noqa: BLE001 — best-effort cleanup
+        print(f"[warn] cleanup of {title} failed: {exc}")
+
+
 def diagnose_search(html: str, qid: str) -> str:
     """Compact failure context: profile, section markers, result count."""
     import re
@@ -189,7 +208,43 @@ def run(args: argparse.Namespace) -> None:
     fuzzy_qid = create_item(op, args.api_url, csrf(op, args.api_url), fuzzy_label)
     ids.append(fuzzy_qid)
 
+    # Title typeahead: two classic pages containing the stamp — one as a
+    # PREFIX, one mid-title — must both be suggested by action=titlesuggest
+    # (core opensearch would only return the prefix one).
+    token_s = str(stamp)
+    title_prefix = f"{token_s} prefix page"
+    title_contains = f"Alpha {token_s} mid page"
+    token_csrf = csrf(op, args.api_url)
+    pages = [title_prefix, title_contains]
+    edit_page(op, args.api_url, token_csrf, title_prefix, f"Search typeahead prefix {token_s}.",
+              "search typeahead E2E fixture")
+    edit_page(op, args.api_url, token_csrf, title_contains, f"Search typeahead contains {token_s}.",
+              "search typeahead E2E fixture")
+    print(f"[ok] scratch pages created ({title_prefix!r}, {title_contains!r})")
+
     try:
+        sugg = api_call(op, args.api_url, {
+            "action": "titlesuggest", "search": token_s, "namespaces": "0",
+            "limit": "10", "format": "json", "formatversion": "2",
+        })
+        result_titles = [row.get("title") for row in sugg.get("results", [])]
+        if title_prefix not in result_titles or title_contains not in result_titles:
+            raise SearchError(
+                f"action=titlesuggest mid-title miss for {token_s!r}: {result_titles!r}")
+        if result_titles.index(title_prefix) >= result_titles.index(title_contains):
+            raise SearchError(
+                f"action=titlesuggest did not rank the prefix title before the "
+                f"mid-title one: {result_titles!r}")
+        if not all(row.get("url") for row in sugg.get("results", [])):
+            raise SearchError(f"action=titlesuggest result lacks url: {sugg!r}")
+        # Namespace filter: no Talk: results for the same query in namespace 0.
+        talk = api_call(op, args.api_url, {
+            "action": "titlesuggest", "search": token_s, "namespaces": "1",
+            "limit": "10", "format": "json", "formatversion": "2",
+        })
+        if any(row.get("namespace") != 1 for row in talk.get("results", [])):
+            raise SearchError(f"action=titlesuggest namespace filter leaked: {talk!r}")
+        print(f"[ok] action=titlesuggest suggests mid-title pages and ranks prefix first")
         # First prove the term-store search the hook uses can see the new
         # item; a miss here isolates the failure to the search index/term
         # store rather than the Special:Search hook. Term-store writes are
@@ -258,14 +313,16 @@ def run(args: argparse.Namespace) -> None:
         print(f"[ok] Special:Search fuzzy-matches {fuzzy_qid} for the typo {fuzzy_typo!r}")
     finally:
         if args.keep:
-            print(f"[keep] leaving {', '.join(ids)}")
+            print(f"[keep] leaving {', '.join(ids)} and pages {', '.join(pages)}")
         else:
+            for page_title in pages:
+                delete_page(op, args.api_url, csrf(op, args.api_url), page_title)
             for qid in ids:
                 try:
                     delete_item(op, args.api_url, csrf(op, args.api_url), qid)
                 except Exception as exc:  # noqa: BLE001 — best-effort cleanup
                     print(f"[warn] cleanup of {qid} failed: {exc}")
-            print(f"[ok] cleanup: {len(ids)} scratch item(s) deleted")
+            print(f"[ok] cleanup: {len(ids)} scratch item(s) and {len(pages)} page(s) deleted")
 
 
 def main(argv: list[str] | None = None) -> int:

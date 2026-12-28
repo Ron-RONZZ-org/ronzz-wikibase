@@ -43,6 +43,7 @@ final class SpecialBrowse extends SpecialPage {
 		$this->setHeaders();
 		$output = $this->getOutput();
 		$output->addModuleStyles( [ 'ext.portal' ] );
+		$output->addModules( [ 'ext.portal.searchsuggest' ] );
 
 		$searchUrl = SpecialPage::getTitleFor( 'Search' )->getLinkURL();
 		$output->addHTML( PortalHtml::searchForm(

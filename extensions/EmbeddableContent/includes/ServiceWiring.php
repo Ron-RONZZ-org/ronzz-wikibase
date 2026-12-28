@@ -76,6 +76,12 @@ return [
 		return new EntityTermSearch( $services->get( 'EmbeddableContent.Config' ) );
 	},
 
+	'EmbeddableContent.TitleSuggestionSearch' => static function (): \EmbeddableContent\Search\TitleSuggestionSearch {
+		// CONTAINS title suggestions for the search typeahead / Portal
+		// home search box (action=titlesuggest).
+		return new \EmbeddableContent\Search\TitleSuggestionSearch();
+	},
+
 	'EmbeddableContent.ContentRenderer' => static function ( MediaWikiServices $services ): ContentRenderer {
 		return new ContentRenderer(
 			$services->get( 'EmbeddableContent.Config' ),
