@@ -277,7 +277,7 @@ async function main() {
 		}
 
 		// Right-click menu: Copy TeX code + Show TeX code.
-		const firstKatex = page.locator('.katex').first();
+		const firstKatex = page.locator('#mw-content-text .katex').first();
 		await firstKatex.click({ button: 'right' });
 		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
 		const menuLabels = await page.evaluate(() => ({
