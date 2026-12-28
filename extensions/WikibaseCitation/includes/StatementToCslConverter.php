@@ -48,6 +48,19 @@ class StatementToCslConverter {
 		'authority', 'jurisdiction', 'section', 'number',
 	];
 
+	/**
+	 * CSL types for which the source's `page(s)` value is a page RANGE or
+	 * locator (CSL `page`). Every other type (book, report, thesis,
+	 * manuscript, document, …) carries the item's total pagination in
+	 * `page(s)` — CSL `number-of-pages` — which APA must not print as a
+	 * locator ("(p. xvii, 519)" for a book).
+	 */
+	private const PAGE_RANGE_TYPES = [
+		'article', 'article-journal', 'article-magazine', 'article-newspaper',
+		'chapter', 'entry', 'entry-dictionary', 'entry-encyclopedia',
+		'paper-conference', 'review', 'review-book',
+	];
+
 	/** @var EntityLookup */
 	private $entityLookup;
 
@@ -177,9 +190,17 @@ class StatementToCslConverter {
 			return (string)$value;
 		}, $csl, 'URL', $preferredLanguage );
 
-		// Issue #7: source-level fields from the source item.
+		// Issue #7: source-level fields from the source item. `page(s)` is a
+		// page range/locator for serial types and the item's total pagination
+		// for monographic types (book "xvii, 519" must not render as an APA
+		// "(p. …)" locator) — see PAGE_RANGE_TYPES.
+		$cslType = (string)( $csl['type'] ?? '' );
 		foreach ( self::SOURCE_LEVEL_FIELDS as $field ) {
-			$this->addFromSource( $sourceItem, $field, $csl, $preferredLanguage );
+			$targetField = $field;
+			if ( $field === 'page' && !in_array( $cslType, self::PAGE_RANGE_TYPES, true ) ) {
+				$targetField = 'number-of-pages';
+			}
+			$this->addFromSource( $sourceItem, $field, $csl, $preferredLanguage, $targetField );
 		}
 		// `number` is mapped to `case number`; a legislation has no case
 		// number, so fall back to its `legislation number` (the official id).
@@ -607,7 +628,13 @@ class StatementToCslConverter {
 	 *
 	 * @param array<string,mixed> $csl
 	 */
-	private function addFromSource( ?Item $sourceItem, string $field, array &$csl, ?string $preferredLanguage ): void {
+	private function addFromSource(
+		?Item $sourceItem,
+		string $field,
+		array &$csl,
+		?string $preferredLanguage,
+		?string $targetField = null
+	): void {
 		if ( $sourceItem === null ) {
 			return;
 		}
@@ -638,7 +665,7 @@ class StatementToCslConverter {
 		if ( $value === null || $value === '' ) {
 			return;
 		}
-		$csl[$field] = $value;
+		$csl[$targetField ?? $field] = $value;
 	}
 
 	/**

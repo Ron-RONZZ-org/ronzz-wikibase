@@ -85,6 +85,8 @@ Architecture/design choices (ADR-style) live in `docs/decisions/`:
 `opaque-id.md` (entity IDs stay opaque Q/P), `ontology-alignment.md` (mirror
 properties + equivalence mappings), `raw-rdf-in-blazegraph.md` (two-worlds:
 curated entities + native RDF), `cite-by-qid.md` (citations as a derived view),
+`citation-engine-review.md` (citation-engine audit: book `page(s)` mapping and
+BibTeX/RIS field coverage),
 `static-llm-translation.md` (static LLM-maintained copies, no translation markup),
 `automatic-languages-bar.md` (the languages bar is injected by default on
 content pages),
