@@ -1,11 +1,13 @@
 /**
  * Classic-page search client for the Vector 2022 / Minerva typeahead.
  *
- * Uses `action=opensearch` over the reader's search namespaces (the same
- * endpoint core `mediawiki.searchSuggest` uses) instead of the REST search
- * route, which this instance does not expose. Item:/Property: titles do not
- * match label text, so entities do not appear in the dropdown (they are
- * surfaced by the Special:Search "Items" section instead).
+ * Uses `action=titlesuggest` (CONTAINS over classic page titles, ranked
+ * exact > prefix > contains) over the reader's search namespaces instead of
+ * the REST search route (which this instance does not expose) and instead of
+ * core `action=opensearch` (prefix-only: typing "entropy" found no
+ * "Thermodynamic entropy"). Item:/Property: titles do not match label text,
+ * so entities do not appear in the dropdown (they are surfaced by the
+ * Special:Search "Items" section instead).
  */
 ( function ( mw ) {
 	'use strict';
@@ -40,24 +42,25 @@
 	function fetchByTitle( query, limit = 10 ) {
 		const api = new mw.Api();
 		const params = {
-			action: 'opensearch',
+			action: 'titlesuggest',
 			search: query,
 			limit,
-			format: 'json'
+			format: 'json',
+			formatversion: 2
 		};
 		const namespaces = searchNamespaces();
 		if ( namespaces.length ) {
-			params.namespace = namespaces;
+			params.namespaces = namespaces.join( '|' );
 		}
 		const request = api.get( params );
 		const fetch = request.then( ( data ) => ( {
 			query,
-			results: ( data[ 1 ] || [] ).map( ( title, i ) => ( {
-				value: title,
-				label: title,
+			results: ( ( data && data.results ) || [] ).map( ( row ) => ( {
+				value: row.title,
+				label: row.title,
 				match: '',
-				description: ( data[ 2 ] || [] )[ i ] || '',
-				url: ( data[ 3 ] || [] ) [ i ] || ''
+				description: '',
+				url: row.url || ''
 			} ) )
 		} ) );
 
@@ -69,8 +72,8 @@
 
 	module.exports = {
 		fetchByTitle: ( query, limit ) => fetchByTitle( query, limit ),
-		// opensearch has no continuation; the skin asks for the next batch on
-		// scroll — return an empty page so it stops cleanly.
+		// The title suggestion API has no continuation; the skin asks for
+		// the next batch on scroll — return an empty page so it stops cleanly.
 		loadMore: ( query ) => ( {
 			fetch: Promise.resolve( { query, results: [] } ),
 			abort: () => {}

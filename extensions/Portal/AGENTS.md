@@ -24,6 +24,10 @@
 
 ## How it works
 
+- `resources/searchsuggest.js` (module `ext.portal.searchsuggest`, loaded
+  by `{{#portal-home:}}` and `Special:Browse`) wires `action=titlesuggest`
+  (EmbeddableContent) to `.wb-portal-search-input` as an accessible listbox
+  (partial-title suggestions, exact > prefix > contains).
 - `src/Hooks.php` registers `pageicon`/`portalhome` parser functions, runs
   `PageIcon::applyDefaultImage()` on `ParserAfterTidy`, and sets the html/body
   classes in `BeforePageDisplay`.

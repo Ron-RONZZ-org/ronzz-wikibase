@@ -62,6 +62,19 @@
 				"desktop",
 				"mobile"
 			]
+		},
+		"ext.portal.searchsuggest": {
+			"scripts": [
+				"searchsuggest.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.user"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
 		}
 	},
 	"ResourceFileModulePaths": {
