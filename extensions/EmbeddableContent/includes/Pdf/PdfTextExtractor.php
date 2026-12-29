@@ -755,15 +755,6 @@ final class PdfTextExtractor {
 		if ( !$config instanceof EmbeddableContentConfig ) {
 			return null;
 		}
-		$propertyId = $config->sourcePropertyIds()['tableOfContents'] ?? null;
-		if ( $propertyId === null ) {
-			return null;
-		}
-		try {
-			$numericPropertyId = PropertyIdFactory::create( $propertyId );
-		} catch ( \Throwable $e ) {
-			return null;
-		}
 		foreach ( self::sourceItemIdsForPdf( $pdfTitle ) as $sourceId ) {
 			try {
 				$source = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $sourceId ) );
@@ -773,17 +764,42 @@ final class PdfTextExtractor {
 			if ( !$source instanceof Item ) {
 				continue;
 			}
-			foreach ( $source->getStatements()->getByPropertyId( $numericPropertyId ) as $statement ) {
-				$snak = $statement->getMainSnak();
-				if ( $snak instanceof PropertyValueSnak
-					&& $snak->getDataValue() instanceof StringValue
-				) {
-					$text = trim( PayloadCodec::decode(
-						(string)$snak->getDataValue()->getValue()
-					) );
-					if ( $text !== '' ) {
-						return $text;
-					}
+			$text = self::tableOfContentsOfItem( $source, $config );
+			if ( $text !== null ) {
+				return $text;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * One Source item's `table of contents` statement (first non-empty,
+	 * decoded), or null when it records none. Shared by the PDF-keyed lookup
+	 * above and the Source-item raw route (`SourceText\SourceTextResolver`).
+	 */
+	public static function tableOfContentsOfItem(
+		Item $source,
+		EmbeddableContentConfig $config
+	): ?string {
+		$propertyId = $config->sourcePropertyIds()['tableOfContents'] ?? null;
+		if ( $propertyId === null ) {
+			return null;
+		}
+		try {
+			$numericPropertyId = PropertyIdFactory::create( $propertyId );
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		foreach ( $source->getStatements()->getByPropertyId( $numericPropertyId ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( $snak instanceof PropertyValueSnak
+				&& $snak->getDataValue() instanceof StringValue
+			) {
+				$text = trim( PayloadCodec::decode(
+					(string)$snak->getDataValue()->getValue()
+				) );
+				if ( $text !== '' ) {
+					return $text;
 				}
 			}
 		}
