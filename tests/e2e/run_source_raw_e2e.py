@@ -410,10 +410,15 @@ def companion_flow(op, api: str, base: str, keep: bool) -> None:
     page_title = f"Source:{label}"
     try:
         api_upload(op, api, token, f"{label} (LLM context).txt", companion.encode(), "text/plain")
+        # The page must exist before wbsetsitelink (the API validates the
+        # sitelink target page); the second edit after the sitelink purges
+        # the page's parser cache so the item's wiring is what renders.
+        edit_page(op, api, token, page_title, f"{label}.",
+                  "Source companion E2E scratch page")
         source_item = wb_create_item(op, api, token, label)
         wb_setsitelink(op, api, token, source_item, page_title)
         edit_page(op, api, token, page_title, f"{label}.",
-                  "Source companion E2E scratch page")
+                  "Source companion E2E scratch page (sitelinked)")
         item_base = f"{base}/wiki/Special:SourceText/raw/item/{source_item}"
 
         status, ctype, body = fetch(op, item_base)
