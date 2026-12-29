@@ -15,6 +15,10 @@ use LibreScienceTools\Flow\MediaFlowService;
 use LibreScienceTools\Flow\MediaItemWriter;
 use LibreScienceTools\Media\MediaNamespaceRegistry;
 use LibreScienceTools\Flow\LawCiteService;
+use LibreScienceTools\LlmContext\LlmContextLocator;
+use LibreScienceTools\LlmContext\LlmContextService;
+use LibreScienceTools\LlmContext\PageContextComposer;
+use LibreScienceTools\LlmContext\SourceContextComposer;
 use LibreScienceTools\Flow\LawItemWriter;
 use LibreScienceTools\Search\EntityTermSearch;
 use LibreScienceTools\Store\LawStore;
@@ -36,6 +40,33 @@ return [
 	'LibreScienceTools.Config' => static function ( MediaWikiServices $services ): LibreScienceToolsConfig {
 		return new LibreScienceToolsConfig(
 			$services->getMainConfig()->get( 'LibreScienceToolsConfig' )
+		);
+	},
+
+	'LibreScienceTools.LlmContextLocator' => static function ( MediaWikiServices $services ): LlmContextLocator {
+		return new LlmContextLocator(
+			$services->getPermissionManager(),
+			$services->getRepoGroup(),
+			$services->getUserFactory(),
+			$services->get( 'LibreScienceTools.Config' )
+		);
+	},
+
+	'LibreScienceTools.LlmContextService' => static function ( MediaWikiServices $services ): LlmContextService {
+		$locator = $services->get( 'LibreScienceTools.LlmContextLocator' );
+		$threshold = (int)$services->getMainConfig()->get( 'LibreScienceToolsSourceTextTocThreshold' );
+		return new LlmContextService(
+			$locator,
+			new PageContextComposer(
+				$services->getPermissionManager(),
+				$services->getParserFactory(),
+				$services->getRevisionLookup(),
+				$locator
+			),
+			new SourceContextComposer(
+				$services->getPermissionManager(),
+				$threshold > 0 ? $threshold : 10
+			)
 		);
 	},
 

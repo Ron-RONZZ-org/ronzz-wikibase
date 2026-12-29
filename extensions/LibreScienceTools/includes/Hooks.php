@@ -1539,58 +1539,17 @@ class Hooks {
 		if ( !$title->exists() || $title->isSpecialPage() ) {
 			return;
 		}
-		$namespace = $title->getNamespace();
-		$isEntityPage = self::isEntityNamespace( $namespace );
-		$sourceRaw = false;
-		$sourceInfo = null;
-		$url = null;
-		// A Source: page with an extracted access file points at the raw
-		// text of the actual file (Special:SourceText/raw/File:…), not the
-		// Source: page wikitext. The raw endpoint carries the access file's
-		// permission gate.
-		if ( !$isEntityPage && $namespace === NS_SOURCE ) {
-			$sourceInfo = self::sourceRawTextInfo( $title );
-			if ( $sourceInfo !== null ) {
-				$url = $sourceInfo['url'];
-				$sourceRaw = true;
-			}
-		}
-		if ( $url === null ) {
-			if ( $isEntityPage ) {
-				$url = SpecialPage::getTitleFor(
-					'EntityData',
-					$title->getDBkey() . '.json'
-				)->getFullURL();
-			} else {
-				$url = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
-			}
-		}
-		if ( $namespace === NS_FILE ) {
-			$surface = 'file';
-		} elseif ( $isEntityPage || self::isClassicEntityNamespace( $namespace ) ) {
-			$surface = 'embed';
-		} else {
-			$surface = 'content';
+		$service = MediaWikiServices::getInstance()->get( 'LibreScienceTools.LlmContextService' );
+		$meta = $service->describeTitle( $title, $out->getUser(), $out->getLanguage() );
+		if ( $meta === null ) {
+			return;
 		}
 		// Access-gated LLM context: mint a short-lived, resource-scoped token
 		// when the viewer is a registered user with access (Lockdown-gated
 		// page, internal-use File: page, or a Source raw target whose
 		// companion/access file is internal-use).
-		$resource = null;
-		$needsToken = false;
-		if ( $sourceRaw && $sourceInfo !== null ) {
-			$resource = $sourceInfo['resource'] ?? null;
-			$needsToken = !empty( $sourceInfo['internal'] );
-		} elseif ( $isEntityPage ) {
-			// Item:/Property: use Special:EntityData/<id>.json, which is not
-			// an allow-listed token endpoint.
-		} else {
-			$resource = LLMContextToken::pageResource( $title->getPrefixedText() );
-			$needsToken = self::isReadRestrictedForAnon( $title )
-				|| ( $namespace === NS_FILE && InternalFile::isInternal( $title ) );
-		}
-		if ( $needsToken && $resource !== null ) {
-			$token = LLMContextGate::mint( $resource, $out->getUser() );
+		if ( $meta['needsToken'] && $meta['resource'] !== null ) {
+			$token = LLMContextGate::mint( $meta['resource'], $out->getUser() );
 			if ( $token !== null ) {
 				$out->addJsConfigVars( 'wbLLMContextToken', $token );
 				$out->addJsConfigVars(
@@ -1599,123 +1558,20 @@ class Hooks {
 				);
 			}
 		}
-		$out->addJsConfigVars( 'wbLLMContextUrl', $url );
-		$out->addJsConfigVars( 'wbLLMContextToolbar', $surface );
-		if ( $sourceRaw && $sourceInfo !== null ) {
+		$out->addJsConfigVars( 'wbLLMContextUrl', $meta['url'] );
+		$out->addJsConfigVars( 'wbLLMContextToolbar', $meta['surface'] );
+		if ( $meta['sourceRaw'] ) {
 			$out->addJsConfigVars( 'wbLLMContextPageRange', true );
-			$out->addJsConfigVars( 'wbLLMContextPageRangeMax', (int)$sourceInfo['pageMax'] );
-			if ( (int)$sourceInfo['sectionMax'] > 0 ) {
+			$out->addJsConfigVars( 'wbLLMContextPageRangeMax', (int)$meta['pageMax'] );
+			if ( (int)$meta['sectionMax'] > 0 ) {
 				$out->addJsConfigVars( 'wbLLMContextSectionRange', true );
-				$out->addJsConfigVars( 'wbLLMContextSectionRangeMax', (int)$sourceInfo['sectionMax'] );
+				$out->addJsConfigVars( 'wbLLMContextSectionRangeMax', (int)$meta['sectionMax'] );
 			}
 		}
-		if ( $namespace === NS_SOURCE ) {
-			$citation = \LibreScienceTools\Spec\SourceCitation::apaForSourcePage(
-				$title,
-				\MediaWiki\Context\RequestContext::getMain()->getLanguage()->getCode()
-			);
-			if ( $citation !== null ) {
-				$out->addJsConfigVars( 'wbLLMContextCitation', $citation );
-			}
+		if ( $title->getNamespace() === NS_SOURCE && $meta['citation'] !== null ) {
+			$out->addJsConfigVars( 'wbLLMContextCitation', $meta['citation'] );
 		}
 		$out->addModules( 'ext.libreScienceTools.llmcontext' );
-	}
-
-	/**
-	 * The raw source-text URL and range maxima for a Source: page, or null
-	 * when the item has neither a canonical LLM-context companion nor an
-	 * access file with an extracted-text companion (the caller falls back to
-	 * the Source: page wikitext URL).
-	 *
-	 * The canonical Source-level companion wins: the URL is keyed by the
-	 * Source item (`Special:SourceText/raw/item/<Qid>`), so a rename of the
-	 * companion File cannot break the link and the range maxima come from the
-	 * text the Source-level route serves. Otherwise the first PDF file entry
-	 * with an extraction wins (statement order) and the URL keeps the File
-	 * form.
-	 *
-	 * @return array{url:string,pageMax:int,sectionMax:int,internal:bool,resource:string}|null
-	 */
-	private static function sourceRawTextInfo( Title $title ): ?array {
-		try {
-			$itemId = WikibaseRepo::getStore()->newSiteLinkStore()
-				->getItemIdForLink( 'wikibase', $title->getPrefixedText() );
-			if ( $itemId === null ) {
-				return null;
-			}
-			$entity = WikibaseRepo::getEntityLookup()->getEntity( $itemId );
-			if ( !$entity instanceof Item ) {
-				return null;
-			}
-			$companion = SourceTextResolver::forItem( $entity );
-			if ( $companion !== null ) {
-				$text = $companion['text'];
-				return [
-					'url' => SpecialPage::getTitleFor(
-						'SourceText',
-						'raw/item/' . $itemId->getSerialization()
-					)->getFullURL(),
-					'pageMax' => PageDelimitedMarkdown::pageCount( $text ),
-					'sectionMax' => SourceSectionMarkers::max(
-						SourceSectionMarkers::parse( $text )
-					),
-					'internal' => !empty( $companion['internal'] ),
-					'resource' => LLMContextToken::itemResource( $itemId->getSerialization() ),
-				];
-			}
-			$config = MediaWikiServices::getInstance()->get( 'LibreScienceTools.Config' );
-			if ( !$config instanceof LibreScienceToolsConfig ) {
-				return null;
-			}
-			foreach ( AccessEntries::fromItem( $entity, $config ) as $entry ) {
-				if ( ( $entry['type'] ?? '' ) !== AccessEntries::TYPE_FILE ) {
-					continue;
-				}
-				$fileTitle = Title::newFromText( (string)( $entry['fileTitle'] ?? '' ), NS_FILE );
-				if ( $fileTitle === null || $fileTitle->getNamespace() !== NS_FILE ) {
-					continue;
-				}
-				if ( !PdfTextExtractor::isPdf( $fileTitle )
-					|| !PdfTextExtractor::hasExtraction( $fileTitle )
-				) {
-					continue;
-				}
-				$url = SpecialPage::getTitleFor(
-					'SourceText',
-					'raw/File:' . $fileTitle->getText()
-				)->getFullURL();
-				$info = [
-					'url' => $url,
-					'pageMax' => 0,
-					'sectionMax' => 0,
-					'internal' => InternalFile::isInternal( $fileTitle ),
-					'resource' => LLMContextToken::pageResource( $fileTitle->getPrefixedText() ),
-				];
-				$extracted = PdfTextExtractor::read( $fileTitle );
-				if ( $extracted !== null ) {
-					$text = (string)$extracted['text'];
-					$info['pageMax'] = PageDelimitedMarkdown::pageCount( $text );
-					$info['sectionMax'] = SourceSectionMarkers::max(
-						SourceSectionMarkers::parse( $text )
-					);
-				}
-				return $info;
-			}
-		} catch ( \Throwable $e ) {
-			wfLogWarning( 'LLM context: source raw-text URL resolution failed: ' . $e->getMessage() );
-		}
-		return null;
-	}
-
-	/** Whether anonymous readers cannot read the page (Lockdown-gated). */
-	private static function isReadRestrictedForAnon( Title $title ): bool {
-		try {
-			$services = MediaWikiServices::getInstance();
-			$anon = $services->getUserFactory()->newAnonymous();
-			return !$services->getPermissionManager()->userCan( 'read', $anon, $title );
-		} catch ( \Throwable $e ) {
-			return false;
-		}
 	}
 
 	/**
@@ -1741,7 +1597,8 @@ class Hooks {
 			'examples' => [],
 		];
 		if ( $isFile ) {
-			$context['mediaUrl'] = self::fileMediaUrl( $title, $token !== '' ? $token : null );
+			$locator = MediaWikiServices::getInstance()->get( 'LibreScienceTools.LlmContextLocator' );
+			$context['mediaUrl'] = $locator->fileMedia( $title, $token !== '' ? $token : null )['url'];
 		}
 		if ( $auth !== null ) {
 			$rawUrl = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
@@ -1760,35 +1617,6 @@ class Hooks {
 					->inContentLanguage()->text();
 			}
 		);
-	}
-
-	/**
-	 * The link to a File: page's raw media content: the canonical original
-	 * file URL for a public file; for an internal-use file the token-gated
-	 * `Special:SourceText/raw/File:<name>/media` route (carrying the token
-	 * when one is in play).
-	 */
-	private static function fileMediaUrl( Title $title, ?string $token ): string {
-		if ( InternalFile::isInternal( $title ) ) {
-			$url = SpecialPage::getTitleFor(
-				'SourceText',
-				'raw/File:' . $title->getText() . '/media'
-			)->getFullURL();
-			if ( $token !== null && $token !== '' ) {
-				$url = LLMContextToken::appendToUrl( $url, $token );
-			}
-			return $url;
-		}
-		try {
-			$file = MediaWikiServices::getInstance()->getRepoGroup()->getLocalRepo()
-				->findFile( $title );
-			if ( $file === false || !$file->exists() ) {
-				return '';
-			}
-			return MediaUrl::version( $file, $file->getFullUrl() );
-		} catch ( \Throwable $e ) {
-			return '';
-		}
 	}
 
 	/**
@@ -2462,19 +2290,13 @@ class Hooks {
 		// extension-tag bodies raw. Recursively preprocess <ref> bodies so
 		// citations ({{#cite:Q…}}) inside references expand too.
 		if ( $title !== null && $request->getRawVal( 'templates' ) === 'expand' ) {
-			$text = self::expandNestedRefs( $text, $title );
-			// Source: pages without an extracted PDF use this wikitext URL
-			// as their LLM context: prepend the item's APA citation like the
-			// raw source-text endpoint does.
-			if ( $title->getNamespace() === NS_SOURCE ) {
-				$citation = \LibreScienceTools\Spec\SourceCitation::apaForSourcePage(
-					$title,
-					\MediaWiki\Context\RequestContext::getMain()->getLanguage()->getCode()
-				);
-				if ( $citation !== null ) {
-					$text = $citation . "\n\n" . $text;
-				}
-			}
+			// Nested <ref> expansion and the Source citation prefix live in
+			// the LlmContext module, shared with action=llmcontext.
+			$service = MediaWikiServices::getInstance()->get( 'LibreScienceTools.LlmContextService' );
+			$options = \MediaWiki\Parser\ParserOptions::newFromContext(
+				\MediaWiki\Context\RequestContext::getMain()
+			);
+			$text = $service->completeRawPage( $text, $title, $options );
 			// LLM context header: the token + usage instructions on a
 			// token-authenticated request, and the raw media link on File:
 			// pages (access-gated for internal-use files).
@@ -2501,38 +2323,6 @@ class Hooks {
 		) {
 			$text = \MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentMetadata::withCenteringStyle( $text );
 		}
-	}
-
-	/**
-	 * Recursively expand the wikitext inside `<ref>` tags for the LLM context
-	 * URL, using the same Parser::preprocess() semantics as the surrounding
-	 * action=raw&templates=expand output.
-	 */
-	private static function expandNestedRefs( string $text, \MediaWiki\Title\Title $title ): string {
-		if ( stripos( $text, '<ref' ) === false ) {
-			return $text;
-		}
-		$parser = MediaWikiServices::getInstance()->getParserFactory()->getInstance();
-		$options = \MediaWiki\Parser\ParserOptions::newFromContext(
-			\MediaWiki\Context\RequestContext::getMain()
-		);
-		return \LibreScienceTools\Spec\NestedRefExpansion::expand(
-			$text,
-			static function ( string $inner ) use ( $parser, $title, $options ): string {
-				if ( trim( $inner ) === '' ) {
-					return $inner;
-				}
-				try {
-					return $parser->preprocess( $inner, $title, $options );
-				} catch ( \Throwable $e ) {
-					\MediaWiki\Logger\LoggerFactory::getInstance( 'LibreScienceTools' )->warning(
-						'LLM context: ref expansion failed for {title}: {error}',
-						[ 'title' => $title->getPrefixedText(), 'error' => $e->getMessage() ]
-					);
-					return $inner;
-				}
-			}
-		);
 	}
 
 	/**

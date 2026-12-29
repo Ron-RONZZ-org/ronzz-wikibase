@@ -347,6 +347,12 @@
 		"libresciencetools-contract": {
 			"class": "LibreScienceTools\\Api\\ApiLibreScienceToolsContract"
 		},
+		"llmcontext": {
+			"class": "LibreScienceTools\\Api\\ApiLlmContext",
+			"services": [
+				"LibreScienceTools.LlmContextService"
+			]
+		},
 		"embeddable-contract": {
 			"class": "LibreScienceTools\\Api\\ApiLegacyEmbeddableContract"
 		},
