@@ -6,10 +6,10 @@ declare( strict_types = 1 );
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\SourceText\CompanionStore;
-use EmbeddableContent\Spec\AccessEntries;
+use EmbeddableContent\SourceText\SourceTextBuilder;
+use EmbeddableContent\Spec\SourceTextFormat;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\MediaWikiServices;
-use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
@@ -24,20 +24,26 @@ require_once "$IP/maintenance/Maintenance.php";
 /**
  * Write the canonical Source-level LLM-context companion File
  * (`Spec\SourceCompanion`: `File:<Source item en label> (LLM context).txt`)
- * from the PDF access file's Tika extraction.
+ * from each Source's BEST text source, in `Spec\SourceTextFormat` tier order:
  *
- * One companion per Source item: the FIRST file access entry that is a PDF
- * with a current `.extracted.txt` extraction wins (statement order), matching
- * the Source-level raw route (`SourceText\SourceTextResolver`). The companion
- * text is that extraction verbatim (page and section markers included); the
- * companion is marked internal-use exactly when the entry is NOT public.
+ *   1. native text  — `.md`/`.markdown`/`.txt` read as-is, `.tex` with
+ *                     section comments added;
+ *   2. convertible  — `.html`/`.htm`/`.xhtml`/`.epub`/JATS `.xml` converted
+ *                     with pandoc, section markers from the Markdown headings;
+ *   3. PDF          — the access file's Apache Tika extraction.
+ *
+ * One companion per Source item: the first candidate (statement order) of
+ * the best tier wins (`SourceText\SourceTextBuilder`). A candidate that
+ * fails to read or convert is logged and the next tier is tried — a single
+ * bad file never aborts the run. The companion is marked internal-use
+ * exactly when the deriving access entry is NOT public.
  *
  * Manual:
  *   --source=Q42    one Source item
- *   --scan=N        inspect the newest N PDFs (default 200, newest first) and
- *                   resolve the Source items linking each through the WDQS
- *                   `has access file` reverse lookup — re-run with a larger N
- *                   to backfill the rest of the instance
+ *   --scan=N        inspect the newest N file pages per tier (default 200,
+ *                   newest first) and resolve the Source items linking each
+ *                   through the WDQS `has access file` reverse lookup — re-run
+ *                   with a larger N to backfill the rest of the instance
  *   --dry-run       print what would be written, no uploads
  *
  * A Source item with no English label has no companion (the naming rule is
@@ -48,10 +54,11 @@ class BuildSourceCompanions extends Maintenance {
 	public function __construct() {
 		parent::__construct();
 		$this->addDescription(
-			"Write the canonical Source LLM-context companion File from each Source's PDF Tika extraction."
+			'Write the canonical Source LLM-context companion File from each Source\'s'
+			. ' native text, converted HTML/EPUB/JATS, or PDF Tika extraction.'
 		);
 		$this->addOption( 'source', 'A single Source item id (Q…)', false, true );
-		$this->addOption( 'scan', 'PDFs to inspect in the scan (default 200)', false, true );
+		$this->addOption( 'scan', 'File pages per tier to inspect in the scan (default 200)', false, true );
 		$this->addOption( 'dry-run', 'Print what would be written, no uploads' );
 	}
 
@@ -75,7 +82,7 @@ class BuildSourceCompanions extends Maintenance {
 			$sourceIds = self::scanSourceIds( max( 1, (int)( $this->getOption( 'scan' ) ?? 200 ) ) );
 		}
 		if ( $sourceIds === [] ) {
-			$this->output( "no Source item links a PDF with an extraction\n" );
+			$this->output( "no Source item links a text-bearing file\n" );
 			return true;
 		}
 
@@ -88,34 +95,25 @@ class BuildSourceCompanions extends Maintenance {
 				$failed++;
 				continue;
 			}
-			$origin = self::pdfOrigin( $item, $config );
-			if ( $origin === null ) {
-				$this->output( "{$sourceId}: no PDF access file with an extraction\n" );
+			$built = SourceTextBuilder::build( $item, $config );
+			if ( $built === null ) {
+				$this->output( "{$sourceId}: no convertible or extracted text source\n" );
 				$failed++;
 				continue;
 			}
-			$extracted = PdfTextExtractor::read( $origin['title'] );
-			if ( $extracted === null ) {
-				$this->output( sprintf(
-					"%s: the extraction of %s is unreadable\n",
-					$sourceId,
-					$origin['title']->getPrefixedText()
-				) );
-				$failed++;
-				continue;
-			}
-			$text = (string)$extracted['text'];
-			$provenance = 'Markdown extracted from the attached PDF (Apache Tika)'
-				. ( $extracted['partial'] ? ' — partial extraction' : '' );
+			$text = $built['text'];
+			$provenance = $built['provenance'];
 			$companionTitle = CompanionStore::titleForItem( $item );
 			if ( $dryRun ) {
 				$this->output( sprintf(
-					"would write %s for %s (%d chars%s, %s)\n",
+					"would write %s for %s (%d chars, tier %d from %s, %s, %s)\n",
 					$companionTitle !== null ? $companionTitle->getPrefixedText() : '(no English label)',
 					$sourceId,
 					strlen( $text ),
-					$extracted['partial'] ? ', partial' : '',
-					$origin['internal'] ? 'internal' : 'public'
+					$built['tier'],
+					$built['fileTitle']->getPrefixedText(),
+					$built['internal'] ? 'internal' : 'public',
+					$provenance
 				) );
 				continue;
 			}
@@ -123,7 +121,7 @@ class BuildSourceCompanions extends Maintenance {
 				$writtenTitle = CompanionStore::write(
 					$item,
 					$text,
-					$origin['internal'],
+					$built['internal'],
 					$user,
 					$provenance
 				);
@@ -138,12 +136,14 @@ class BuildSourceCompanions extends Maintenance {
 				continue;
 			}
 			$this->output( sprintf(
-				"wrote %s for %s (%d chars%s, %s)\n",
+				"wrote %s for %s (%d chars, tier %d from %s, %s, %s)\n",
 				$writtenTitle,
 				$sourceId,
 				strlen( $text ),
-				$extracted['partial'] ? ', partial' : '',
-				$origin['internal'] ? 'internal' : 'public'
+				$built['tier'],
+				$built['fileTitle']->getPrefixedText(),
+				$built['internal'] ? 'internal' : 'public',
+				$provenance
 			) );
 			$written++;
 		}
@@ -154,21 +154,34 @@ class BuildSourceCompanions extends Maintenance {
 	}
 
 	/**
-	 * The Source item ids linking a PDF that has an extraction, discovered
-	 * through the newest $scan PDFs and the WDQS `has access file` reverse
-	 * lookup (the `PdfTextExtractor::sourceItemIdsForPdf` query).
+	 * The Source item ids linking a text-bearing file, discovered through the
+	 * newest $scan PDFs that have an extraction plus the newest $scan file
+	 * pages of the native and convertible tiers, and the WDQS `has access
+	 * file` reverse lookup for each.
 	 *
 	 * @return string[]
 	 */
 	private static function scanSourceIds( int $scan ): array {
-		$ids = [];
+		$titles = [];
 		foreach ( PdfTextExtractor::pdfTitles( $scan ) as $pdfTitle ) {
-			if ( !PdfTextExtractor::isPdf( $pdfTitle )
-				|| !PdfTextExtractor::hasExtraction( $pdfTitle )
+			if ( PdfTextExtractor::isPdf( $pdfTitle )
+				&& PdfTextExtractor::hasExtraction( $pdfTitle )
 			) {
-				continue;
+				$titles[] = $pdfTitle;
 			}
-			foreach ( PdfTextExtractor::sourceItemIdsForPdf( $pdfTitle ) as $sourceId ) {
+		}
+		foreach ( SourceTextBuilder::textFileTitles(
+			array_merge(
+				SourceTextFormat::NATIVE_EXTENSIONS,
+				SourceTextFormat::CONVERTIBLE_EXTENSIONS
+			),
+			$scan
+		) as $title ) {
+			$titles[] = $title;
+		}
+		$ids = [];
+		foreach ( $titles as $title ) {
+			foreach ( SourceTextBuilder::sourceItemIdsForFile( $title ) as $sourceId ) {
 				$sourceId = strtoupper( trim( $sourceId ) );
 				if ( preg_match( '/^Q[1-9]\d*$/', $sourceId ) === 1 ) {
 					$ids[$sourceId] = $sourceId;
@@ -176,30 +189,6 @@ class BuildSourceCompanions extends Maintenance {
 			}
 		}
 		return array_values( $ids );
-	}
-
-	/**
-	 * The first PDF access entry of the Source item that has a current Tika
-	 * extraction, with the internal-use flag derived from the entry's public
-	 * state (an entry without a public licence is internal).
-	 *
-	 * @return array{title:Title,internal:bool}|null
-	 */
-	private static function pdfOrigin( Item $item, EmbeddableContentConfig $config ): ?array {
-		foreach ( AccessEntries::fromItem( $item, $config ) as $entry ) {
-			if ( ( $entry['type'] ?? '' ) !== AccessEntries::TYPE_FILE ) {
-				continue;
-			}
-			$title = AccessEntries::fileTitle( (string)( $entry['fileTitle'] ?? '' ) );
-			if ( $title === null
-				|| !PdfTextExtractor::isPdf( $title )
-				|| !PdfTextExtractor::hasExtraction( $title )
-			) {
-				continue;
-			}
-			return [ 'title' => $title, 'internal' => empty( $entry['public'] ) ];
-		}
-		return null;
 	}
 
 	private static function loadItem( string $sourceId ): ?Item {

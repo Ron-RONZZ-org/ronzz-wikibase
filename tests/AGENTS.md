@@ -195,6 +195,25 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   Source: page's `wbLLMContextUrl` + page/section maxima (self-cleaning).
   The internal-companion login gate is not E2E-covered (the marker is a
   filesystem write only a maintenance run can produce).
+- **Source text conversion pipeline (2026-12)**: the pure layer is
+  `tests/Unit/Spec/SourceTextFormatTest.php` (tier classification of every
+  extension, case/multi-dot names, `choose()` preferring the best tier then
+  document order), `tests/Unit/Spec/PandocCommandTest.php` (the exact pandoc
+  argv array, the extension → input-format map, the JATS root sniff —
+  declaration/doctype/comments/BOM tolerated, PreTeXt and unknown roots
+  refused — and the `--version` banner parsing),
+  `tests/Unit/Spec/TexSectionMarkersTest.php` (`% wb-section:` comments
+  before every sectioning level, `\label` anchor on the same or the next
+  non-empty line, markup-stripped titles with math kept, idempotency) and
+  the `insertFromMarkdownHeadings` cases in
+  `tests/Unit/Spec/SourceSectionMarkersTest.php` (sequential markers,
+  fenced code blocks skipped, already-marked text untouched, slug fallback);
+  `tests/Unit/EmbeddableContentConfigTest.php` covers the
+  `pandocBinary`/`pandocTimeout` defaults and overrides. No pandoc binary is
+  needed in CI — the process glue (`SourceText\PandocConverter`,
+  `SourceText\SourceTextBuilder`) is not unit-tested; `php -l` plus a
+  standalone smoke script on the host cover it, and the real conversion was
+  smoked against pandoc 3.1.3 (HTML → Markdown + markers).
 - **`tests/e2e/run_copyurl_ux_e2e.mjs`** (Playwright, CI) — the page-level
   Copy URL view action sits immediately left of View history, targets the
   canonical page URL and copies it on click (scratch content page + Item:
