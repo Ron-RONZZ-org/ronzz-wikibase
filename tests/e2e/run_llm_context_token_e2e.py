@@ -178,8 +178,15 @@ def delete_file(op, api: str, token: str, file_title: str) -> None:
 
 
 def config_var(html: str, name: str) -> str | None:
-    m = re.search(rf'"{re.escape(name)}"\s*:\s*"([^"]*)"', html)
-    return m.group(1) if m else None
+    """Read one JS config string value, decoding the JSON string escapes
+    (MediaWiki encodes `&` as `\\u0026` in the inline config JSON)."""
+    m = re.search(rf'"{re.escape(name)}"\s*:\s*"((?:[^"\\]|\\.)*)"', html)
+    if not m:
+        return None
+    try:
+        return json.loads('"' + m.group(1) + '"')
+    except ValueError:
+        return m.group(1)
 
 
 def path_and_query(url: str) -> str:
@@ -265,8 +272,7 @@ def flow(op, api: str, base: str, keep: bool) -> None:
             raise FlowError(f"token is not base64url.payload.signature shaped: {llm_token!r}")
         print(f"[ok] internal File: page exposes a token (validity: {validity})")
 
-        # The config JSON escapes slashes (`\/`); decode before parsing the URL.
-        raw_base = base + path_and_query(raw_url_cfg.replace("\\/", "/"))
+        raw_base = base + path_and_query(raw_url_cfg)
 
         # 4. Anonymous raw without a token: header with the non-token Media route.
         status, _, anon_raw = fetch_text(anon, raw_base)
