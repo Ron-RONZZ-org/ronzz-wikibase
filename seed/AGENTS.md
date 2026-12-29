@@ -71,4 +71,11 @@ self-verification (the production safety net).
 - The D1 importers (`importVocabulary.php`) and the seed both read the
   manifests — a manifest change may need both paths updated; keep the
   exact-label skip contract intact.
+- `preseed.csv` flags: `foss` marks the free/open-source software licences
+  (`instance of free software license`, drives the `FOSS:`/`Software:` page
+  split); `open` marks the licences that grant reuse of the work — the CC
+  line (incl. BY-NC/BY-ND), GNU FDL, Unlicense, public domain and every FOSS
+  licence (`instance of open licence`, read by the LLM-context gate). A FOSS
+  licence is always `open`; a new licence row must set both columns. A new
+  preseed class needs a matching row in `manifests/classes.csv`.
 - Entity IDs are opaque `[A-Z]\d+` — the seed never invents slugs.

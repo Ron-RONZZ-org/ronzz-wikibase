@@ -263,16 +263,26 @@ class SeedOrchestrator:
         Software-license rows flagged `foss` are ALSO classified `instance
         of` the free software license class: that class is what
         Special:AddSoftware reads to decide the FOSS: vs Software: classic
-        page. Idempotent: exact-en-label skip, same contract as every
-        phase; the extra class claim is added to EXISTING items too
-        (add_claims skips claims already present, so re-running converges).
+        page. Software-license rows flagged `open` are ALSO classified
+        `instance of` the open licence class: that class is what the
+        LLM-context gate reads to tell whether a licence item is an open
+        licence (reuse of the work granted). Idempotent: exact-en-label
+        skip, same contract as every phase; the extra class claims are
+        added to EXISTING items too (add_claims skips claims already
+        present, so re-running converges).
         """
         print(f"— preseed items ({len(self.preseed)})")
         instance_of_id = self.find("instance of", "property", ANCHOR_LANGUAGE)
         foss_license_class_id = self.class_ids.get("free software license")
+        open_license_class_id = self.class_ids.get("open licence")
         if self.args.dry_run:
             for row in self.preseed:
-                extra = " + free software license" if (row["foss"] and row["class_label"] == "software license") else ""
+                extras = []
+                if row["foss"] and row["class_label"] == "software license":
+                    extras.append("free software license")
+                if row["open"] and row["class_label"] == "software license":
+                    extras.append("open licence")
+                extra = "".join(f" + {name}" for name in extras)
                 print(f"  [dry-run] create {row['labels'][ANCHOR_LANGUAGE]} "
                       f"(instance of {row['class_label']}{extra})")
             return
@@ -281,19 +291,26 @@ class SeedOrchestrator:
             label = row["labels"][ANCHOR_LANGUAGE]
             existing = self.find(label, "item", ANCHOR_LANGUAGE)
             is_foss_license = bool(row["foss"]) and row["class_label"] == "software license"
+            is_open_license = bool(row["open"]) and row["class_label"] == "software license"
             if existing:
                 self.preseed_ids[label] = existing
                 if row["class_label"] == "software license":
                     self.license_ids[label] = existing
                 if row["class_label"] == "rights basis":
                     self.rights_basis_ids[label] = existing
-                # Re-classify a FOSS license created before the class
-                # existed (idempotent — add_claims skips existing claims).
+                # Re-classify a licence created before the class existed
+                # (idempotent — add_claims skips existing claims).
                 if is_foss_license and instance_of_id and foss_license_class_id:
                     self.api.add_claims(
                         existing,
                         {instance_of_id: [dogfood.entity_claim(instance_of_id, foss_license_class_id)]},
                         SUMMARY_PREFIX + "classify preseed item (free software license)",
+                    )
+                if is_open_license and instance_of_id and open_license_class_id:
+                    self.api.add_claims(
+                        existing,
+                        {instance_of_id: [dogfood.entity_claim(instance_of_id, open_license_class_id)]},
+                        SUMMARY_PREFIX + "classify preseed item (open licence)",
                     )
                 print(f"  skip {label} ({existing})")
                 continue
@@ -317,6 +334,10 @@ class SeedOrchestrator:
             if is_foss_license and instance_of_id and foss_license_class_id:
                 claims.setdefault(instance_of_id, []).append(
                     dogfood.entity_claim(instance_of_id, foss_license_class_id)
+                )
+            if is_open_license and instance_of_id and open_license_class_id:
+                claims.setdefault(instance_of_id, []).append(
+                    dogfood.entity_claim(instance_of_id, open_license_class_id)
                 )
             if claims:
                 self.api.add_claims(

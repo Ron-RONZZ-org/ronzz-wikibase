@@ -146,6 +146,53 @@ class ManifestLoaderTest(unittest.TestCase):
             by_class.setdefault(r["class_label"], set()).add(r["labels"]["en"])
         self.assertTrue(flagged <= by_class["software license"])
 
+    def test_open_licence_class_and_preseed_flag(self):
+        """The `open licence` class classifies every licence item that grants
+        reuse of the work — the Creative Commons licences (CC0, BY, BY-SA,
+        BY-ND, BY-NC, BY-NC-SA, BY-NC-ND at 4.0 and 3.0), GNU FDL-1.3, the
+        Unlicense, public domain, and every FOSS licence. The LLM-context
+        gate reads the `instance of open licence` statement."""
+        classes = manifest_loader.load_classes(MANIFESTS / "classes.csv")
+        open_class = next((c for c in classes if c["labels"]["en"] == "open licence"), None)
+        self.assertIsNotNone(open_class, 'class "open licence" missing from classes.csv')
+        self.assert_trilingual(open_class, "open licence")
+        self.assertEqual(open_class["labels"]["en"], "open licence")
+        self.assertEqual(open_class["labels"]["fr"], "licence ouverte")
+        self.assertEqual(open_class["labels"]["eo"], "malferma permesilo")
+        self.assertIsNone(open_class["align_wikidata"])  # unaligned on purpose
+
+        rows = manifest_loader.load_preseed(MANIFESTS / "preseed.csv")
+        for row in rows:
+            self.assertIn("open", row, f'preseed row {row["labels"]["en"]!r} has no "open" flag')
+            self.assertIsInstance(row["open"], bool)
+        opened = {r["labels"]["en"] for r in rows if r["open"]}
+        # Every FOSS licence is an open licence.
+        self.assertTrue({r["labels"]["en"] for r in rows if r["foss"]} <= opened)
+        # The Creative Commons line (incl. the ND / NC variants, which are
+        # open licences but not FOSS licences), GFDL, Unlicense, public domain.
+        for lic in ["CC0 1.0", "CC BY 4.0", "CC BY-SA 4.0", "CC BY-ND 4.0",
+                    "CC BY-NC 4.0", "CC BY-NC-SA 4.0", "CC BY-NC-ND 4.0",
+                    "CC BY 3.0", "CC BY-SA 3.0", "CC BY-ND 3.0",
+                    "CC BY-NC 3.0", "CC BY-NC-SA 3.0", "CC BY-NC-ND 3.0",
+                    "GNU FDL-1.3", "The Unlicense", "Public domain",
+                    "MIT License", "Apache License 2.0", "Open Database License 1.0"]:
+            self.assertIn(lic, opened, f"{lic!r} must be open-flagged")
+        # Closed licences are not open.
+        for closed in ["Proprietary", "All rights reserved"]:
+            self.assertNotIn(closed, opened, f"{closed!r} must NOT be open-flagged")
+        # The flag only applies to software-license rows: never OS, UI,
+        # rights-basis, review-status or extraction-method rows.
+        by_class: dict[str, set[str]] = {}
+        for r in rows:
+            by_class.setdefault(r["class_label"], set()).add(r["labels"]["en"])
+        self.assertTrue(opened <= by_class["software license"])
+        for non_license_class in ["operating system", "user interface", "rights basis",
+                                  "review status", "extraction method"]:
+            self.assertFalse(
+                by_class.get(non_license_class, set()) & opened,
+                f"{non_license_class!r} rows must never be open-flagged",
+            )
+
     def test_manifest_languages(self):
         langs = manifest_loader.manifest_languages(MANIFESTS / "properties.csv")
         self.assertEqual(langs, ["fr", "en", "eo"])
@@ -542,6 +589,71 @@ class ConfigBuilderTest(unittest.TestCase):
         self.assertIn("== Properties ==", report)
         self.assertIn("| instance of || P31", report)
         self.assertIn("| quotation || Q5", report)
+
+
+class SeedPhasePreseedTest(unittest.TestCase):
+    """phase_preseed classifies open-licence items as `instance of open licence`
+    (new AND pre-existing items), and never closed ones."""
+
+    def _preseed_row(self, label, foss, open_flag):
+        terms = {"en": label, "fr": label, "eo": label}
+        return {"class_label": "software license", "labels": terms,
+                "descriptions": terms, "foss": foss, "open": open_flag}
+
+    def test_phase_preseed_adds_open_licence_class(self):
+        args = types.SimpleNamespace(
+            dry_run=False, api_url="http://example.invalid/api.php",
+            user=None, password=None, timeout=5, lang=None,
+            manifests_dir=str(MANIFESTS),
+        )
+        orch = SeedOrchestrator(args)
+        orch.class_ids = {
+            "software license": "Q207",
+            "free software license": "Q208",
+            "open licence": "Q209",
+        }
+        orch.preseed = [
+            self._preseed_row("MIT License", True, True),         # new: foss + open
+            self._preseed_row("CC BY-NC 4.0", False, True),       # new: open only
+            self._preseed_row("Proprietary", False, False),       # new: closed
+            self._preseed_row("GNU GPL-3.0", True, True),         # existing: re-classify
+        ]
+        existing = {"GNU GPL-3.0": "Q400"}
+        created: dict[str, str] = {}
+
+        def create_item(labels, descriptions, summary):
+            item_id = f"Q{500 + len(created)}"
+            created[labels["en"]] = item_id
+            return item_id
+
+        claim_calls: list[tuple[str, dict]] = []
+        orch.find = lambda label, entity_type, language: (
+            "P31" if label == "instance of" else existing.get(label)
+        )
+        orch.api.create_item = create_item
+        orch.api.add_claims = lambda entity_id, claims, summary: claim_calls.append((entity_id, claims))
+
+        orch.phase_preseed()
+
+        by_item = {item_id: claims for item_id, claims in claim_calls}
+        mit_targets = [c["mainsnak"]["datavalue"]["value"]["id"]
+                       for c in by_item[created["MIT License"]]["P31"]]
+        self.assertIn("Q207", mit_targets)
+        self.assertIn("Q209", mit_targets)   # open licence
+        self.assertIn("Q208", mit_targets)   # free software license
+        cc_targets = [c["mainsnak"]["datavalue"]["value"]["id"]
+                      for c in by_item[created["CC BY-NC 4.0"]]["P31"]]
+        self.assertEqual(cc_targets, ["Q207", "Q209"])
+        proprietary_targets = [c["mainsnak"]["datavalue"]["value"]["id"]
+                               for c in by_item[created["Proprietary"]]["P31"]]
+        self.assertEqual(proprietary_targets, ["Q207"])
+        # The existing item is re-classified (one add_claims call per class).
+        existing_targets = set()
+        for entity_id, claims in claim_calls:
+            if entity_id == "Q400":
+                existing_targets |= {c["mainsnak"]["datavalue"]["value"]["id"]
+                                     for c in claims["P31"]}
+        self.assertEqual(existing_targets, {"Q208", "Q209"})
 
 
 class SeedPhaseConfigTest(unittest.TestCase):
