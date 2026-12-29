@@ -95,6 +95,20 @@ final class CompanionStore {
 			return null;
 		}
 		$itemId = $source->getId() !== null ? $source->getId()->getSerialization() : '';
+		// An unchanged text is a no-op: MediaWiki refuses an upload that is an
+		// exact duplicate of the current version, so skip the upload and only
+		// make sure the internal-use marker is right.
+		$existing = self::read( $source );
+		if ( $existing !== null && $existing['text'] === $text ) {
+			try {
+				InternalFile::setInternal( $title, $internal, $user );
+			} catch ( \Throwable $e ) {
+				throw new \RuntimeException(
+					'The internal-use marker could not be updated: ' . $e->getMessage()
+				);
+			}
+			return $title->getPrefixedText();
+		}
 		$tmp = tempnam( wfTempDir(), 'wbsrccompanion' );
 		if ( $tmp === false ) {
 			throw new \RuntimeException( 'Could not create a temporary companion file.' );
