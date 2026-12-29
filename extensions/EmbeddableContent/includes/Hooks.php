@@ -551,6 +551,16 @@ class Hooks {
 			$user,
 			$revision instanceof \MediaWiki\Revision\RevisionRecord ? $revision : null
 		);
+		// Main-namespace classic pages: keep the page↔item link across moves
+		// and merge the source item into the target item when a move replaces
+		// an existing page (the destination item wins).
+		if ( $oldTitle->getNamespace() === NS_MAIN && $newTitle->getNamespace() === NS_MAIN ) {
+			\EmbeddableContent\Flow\ClassicPageMoveSync::onPageMoveComplete(
+				$oldTitle,
+				$newTitle,
+				$user
+			);
+		}
 	}
 
 	/**
@@ -576,7 +586,17 @@ class Hooks {
 		ManualLogEntry $logEntry,
 		int $archivedRevisionCount
 	): void {
-		\EmbeddableContent\Flow\OrphanItemDeleter::handle( $page, $deleter, $reason );
+		// A target page deleted to make way for a move keeps its item (the
+		// move lands on that title); only an ordinary deletion orphans the
+		// page's bare item.
+		$moveOver = \EmbeddableContent\Flow\ClassicPageMoveSync::recordTargetDeletion(
+			$page,
+			$reason,
+			$logEntry
+		);
+		if ( !$moveOver ) {
+			\EmbeddableContent\Flow\OrphanItemDeleter::handle( $page, $deleter, $reason );
+		}
 		\EmbeddableContent\SourceArchive\SourceArchive::onPageDeleted( $page );
 	}
 

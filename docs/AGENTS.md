@@ -85,7 +85,11 @@ deployed, how to operate it, and why it is designed the way it is.
   `domain-migration.md` (rebrand to Libre Science at `librescience.org`,
   legacy `wikibase.ronzz.org` redirect, entity-URI namespace move), and
   `interactive-svg.md` (the `extensions/InteractiveSvg` parser-function
-  extension replacing the pre-release `Template:Interactive SVG` gadget).
+  extension replacing the pre-release `Template:Interactive SVG` gadget),
+  and `page-move-item-merge.md` (a Main-namespace move over an existing page
+  keeps the destination item, merges the source item's statements/terms/
+  sitelinks into it and deletes the source item; the move-over deletion no
+  longer orphan-deletes the target's item).
 
 ## Constraints and Invariants
 

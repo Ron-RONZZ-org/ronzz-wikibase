@@ -239,6 +239,11 @@ this use case (page-scoped write model, delete-then-reparse saves, 2 MB / 5 k
 caps, no per-dataset access control); the original Cargo decision in #6/#7 is
 superseded.
 
+Dec 2026 move-over item merge: `page-move-item-merge.md` — moving a
+Main-namespace page over an existing page keeps the destination item
+(vacated titles are no longer orphan-deleted), merges the source item's
+statements/missing terms/other sitelinks into it, and deletes the source item.
+
 Nov 2026 classic-page media UX: `classic-page-media-ux.md` — TMH’s end card is
 suppressed (video + audio) and replaced by a control-bar share icon; a
 dedicated native-fullscreen image viewer (Wikipedia-style chrome, 5 s
