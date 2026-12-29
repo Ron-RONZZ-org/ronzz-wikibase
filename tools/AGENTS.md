@@ -93,6 +93,16 @@ does cover it).
   `missing-parent`), in markdown/json/csv. Run on the server host over the
   loopback API (`--api-url http://127.0.0.1:8081/api.php`). Unit tests:
   `python3 -m unittest discover -s tools/tests`.
+- **`tools/nginx_flood_report.py`** — fingerprints a bot flood from the wiki's
+  timed nginx access log: status breakdown, distinct client IPs and the most
+  frequent request signatures (query arguments, digits collapsed, values
+  shortened). A signature that takes a large share of the window is the
+  candidate for an nginx `map` block or a Cloudflare WAF rule — the
+  2026-12-29 `returnto`/`Special:Badtitle` flood turned into its `BeforeInitialize`
+  guard this way. Run on the server host: `python3 tools/nginx_flood_report.py
+  --minutes 10 --top 10` (`--log` defaults to
+  `/var/log/nginx/wikibase.access.log`). Unit tests:
+  `python3 -m unittest discover -s tools/tests`.
 - **`tools/migrate_hidden_blocks.py`** — migrates the legacy
   `'''Proof''':` / `'''Solution''':` / `'''Example''':` labels (colon inside
   or outside the bold) to `{{Hidden proof}}` / `{{Hidden solution}}` /
