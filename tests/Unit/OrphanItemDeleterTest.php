@@ -5,7 +5,7 @@ declare( strict_types = 1 );
 namespace Tests\Unit;
 
 use DataValues\StringValue;
-use EmbeddableContent\Flow\OrphanItemDeleter;
+use LibreScienceTools\Flow\OrphanItemDeleter;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;

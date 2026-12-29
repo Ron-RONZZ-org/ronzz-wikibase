@@ -19,8 +19,8 @@ declare( strict_types = 1 );
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use EmbeddableContent\Fetch\CurlHttpClient;
-use EmbeddableContent\Fetch\ProviderClient;
+use LibreScienceTools\Fetch\CurlHttpClient;
+use LibreScienceTools\Fetch\ProviderClient;
 
 $client = ProviderClient::default( new CurlHttpClient() );
 

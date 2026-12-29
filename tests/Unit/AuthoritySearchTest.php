@@ -5,15 +5,15 @@ declare( strict_types = 1 );
 namespace Tests\Unit;
 
 use DataValues\StringValue;
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Fetch\AuthorRecord;
-use EmbeddableContent\Fetch\AuthoritySearch;
-use EmbeddableContent\Fetch\PageMetadataFetcher;
-use EmbeddableContent\Fetch\ProviderClient;
-use EmbeddableContent\Fetch\ProviderResult;
-use EmbeddableContent\Fetch\WorkRecord;
-use EmbeddableContent\PropertyIdFactory;
-use EmbeddableContent\Search\EntityTermSearch;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Fetch\AuthorRecord;
+use LibreScienceTools\Fetch\AuthoritySearch;
+use LibreScienceTools\Fetch\PageMetadataFetcher;
+use LibreScienceTools\Fetch\ProviderClient;
+use LibreScienceTools\Fetch\ProviderResult;
+use LibreScienceTools\Fetch\WorkRecord;
+use LibreScienceTools\PropertyIdFactory;
+use LibreScienceTools\Search\EntityTermSearch;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
@@ -32,7 +32,7 @@ class AuthoritySearchTest extends TestCase {
 	private function search(
 		ProviderClient $client,
 		EntityTermSearch $entitySearch,
-		EmbeddableContentConfig $config,
+		LibreScienceToolsConfig $config,
 		?callable $entityLookup = null
 	): AuthoritySearch {
 		return new AuthoritySearch(
@@ -55,7 +55,7 @@ class AuthoritySearchTest extends TestCase {
 		$result = $this->search(
 			$client,
 			$this->createMock( EntityTermSearch::class ),
-			$this->createMock( EmbeddableContentConfig::class )
+			$this->createMock( LibreScienceToolsConfig::class )
 		)->search( 'work', 'harvest', [ 'wikidataId' => 'Q1' ] );
 
 		$this->assertCount( 1, $result['records'] );
@@ -89,7 +89,7 @@ class AuthoritySearchTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock( EmbeddableContentConfig::class );
+		$config = $this->createMock( LibreScienceToolsConfig::class );
 		$config->method( 'publisherClass' )->willReturn( 'Q9' );
 		$config->method( 'agentClasses' )->willReturn( [ 'person' => 'Q5' ] );
 		$config->method( 'scholarlyJournalClass' )->willReturn( 'Q1731' );
@@ -123,7 +123,7 @@ class AuthoritySearchTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock( EmbeddableContentConfig::class );
+		$config = $this->createMock( LibreScienceToolsConfig::class );
 		$config->method( 'agentClasses' )->willReturn( [ 'person' => 'Q5' ] );
 		$config->method( 'sourceClasses' )->willReturn( [ 'book' => 'Q9' ] );
 		$config->method( 'externalIdPropertyIds' )->willReturn( [ 'wikidata' => 'P12' ] );
@@ -153,7 +153,7 @@ class AuthoritySearchTest extends TestCase {
 			->with( 'Dune', [ 'Q571' ] )
 			->willReturn( new ProviderResult( [ new WorkRecord( title: 'Dune' ) ] ) );
 
-		$config = $this->createMock( EmbeddableContentConfig::class );
+		$config = $this->createMock( LibreScienceToolsConfig::class );
 		$config->method( 'sourceClassSearchClasses' )->willReturn( [ 'book' => [ 'Q571' ] ] );
 
 		$this->search( $client, $this->createMock( EntityTermSearch::class ), $config )

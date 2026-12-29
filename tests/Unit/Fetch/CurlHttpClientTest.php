@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\CurlHttpClient;
-use EmbeddableContent\Fetch\ProviderException;
+use LibreScienceTools\Fetch\CurlHttpClient;
+use LibreScienceTools\Fetch\ProviderException;
 use PHPUnit\Framework\TestCase;
 
 /**

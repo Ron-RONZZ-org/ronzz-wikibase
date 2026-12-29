@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Law\LegiParser;
+use LibreScienceTools\Law\LegiParser;
 use PHPUnit\Framework\TestCase;
 
 /**

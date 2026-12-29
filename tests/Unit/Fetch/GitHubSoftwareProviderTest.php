@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\GitHubSoftwareProvider;
-use EmbeddableContent\Fetch\SoftwareRecord;
+use LibreScienceTools\Fetch\GitHubSoftwareProvider;
+use LibreScienceTools\Fetch\SoftwareRecord;
 use PHPUnit\Framework\TestCase;
 
 /**

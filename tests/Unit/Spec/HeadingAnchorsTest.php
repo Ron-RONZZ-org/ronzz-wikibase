@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\HeadingAnchors;
+use LibreScienceTools\Spec\HeadingAnchors;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\HeadingAnchors
+ * @covers \LibreScienceTools\Spec\HeadingAnchors
  * @license GPL-2.0-or-later
  */
 class HeadingAnchorsTest extends TestCase {

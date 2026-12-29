@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\PdfPageSplitter;
+use LibreScienceTools\Pdf\PdfPageSplitter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\PdfPageSplitter
+ * @covers \LibreScienceTools\Pdf\PdfPageSplitter
  * @license GPL-2.0-or-later
  */
 final class PdfPageSplitterTest extends TestCase {

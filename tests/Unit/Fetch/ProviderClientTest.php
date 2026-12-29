@@ -4,16 +4,16 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\CrossrefProvider;
-use EmbeddableContent\Fetch\GitHubSoftwareProvider;
-use EmbeddableContent\Fetch\OpenAlexProvider;
-use EmbeddableContent\Fetch\OpenLibraryProvider;
-use EmbeddableContent\Fetch\OrcidProvider;
-use EmbeddableContent\Fetch\ProviderClient;
-use EmbeddableContent\Fetch\WikidataEntityProvider;
-use EmbeddableContent\Fetch\WikidataPersonProvider;
-use EmbeddableContent\Fetch\WikidataSoftwareProvider;
-use EmbeddableContent\Fetch\WikidataWorkProvider;
+use LibreScienceTools\Fetch\CrossrefProvider;
+use LibreScienceTools\Fetch\GitHubSoftwareProvider;
+use LibreScienceTools\Fetch\OpenAlexProvider;
+use LibreScienceTools\Fetch\OpenLibraryProvider;
+use LibreScienceTools\Fetch\OrcidProvider;
+use LibreScienceTools\Fetch\ProviderClient;
+use LibreScienceTools\Fetch\WikidataEntityProvider;
+use LibreScienceTools\Fetch\WikidataPersonProvider;
+use LibreScienceTools\Fetch\WikidataSoftwareProvider;
+use LibreScienceTools\Fetch\WikidataWorkProvider;
 use PHPUnit\Framework\TestCase;
 
 /**

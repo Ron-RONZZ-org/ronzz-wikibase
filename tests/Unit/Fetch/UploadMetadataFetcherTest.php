@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\UploadMetadataFetcher;
+use LibreScienceTools\Fetch\UploadMetadataFetcher;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Fetch\UploadMetadataFetcher
+ * @covers \LibreScienceTools\Fetch\UploadMetadataFetcher
  * @license GPL-2.0-or-later
  */
 final class UploadMetadataFetcherTest extends TestCase {

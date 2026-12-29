@@ -326,14 +326,14 @@ def flow(op, api: str, base: str, keep: bool) -> None:
         interactive_file = page_get(op, base, rendered_path(file_title))
         if '"wbFileIsInteractiveSvg":true' not in interactive_file:
             raise FlowError("interactive SVG File page missing wbFileIsInteractiveSvg=true")
-        if "ext.embeddableContent.filepage" not in interactive_file:
-            raise FlowError("interactive SVG File page does not load ext.embeddableContent.filepage")
+        if "ext.libreScienceTools.filepage" not in interactive_file:
+            raise FlowError("interactive SVG File page does not load ext.libreScienceTools.filepage")
         plain_file = page_get(op, base, rendered_path(plain_title))
         if '"wbFileIsInteractiveSvg":false' not in plain_file:
             raise FlowError("plain SVG File page missing wbFileIsInteractiveSvg=false")
         filepage_module = page_get(
             op, base,
-            "/load.php?modules=ext.embeddableContent.filepage&lang=en&skin=vector&debug=true"
+            "/load.php?modules=ext.libreScienceTools.filepage&lang=en&skin=vector&debug=true"
         )
         if "#interactive-svg:" not in filepage_module:
             raise FlowError("filepage module lacks the interactive embed snippet construction")

@@ -4,29 +4,29 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Lego;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\PageEntity\PageEntityKind;
-use EmbeddableContent\PageEntity\PageEntityRegistry;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\PageEntity\PageEntityKind;
+use LibreScienceTools\PageEntity\PageEntityRegistry;
 use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentRuleRegistry;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 /**
  * Registers the LEGO set page-entity kind and the /manual document rule.
- * All lifecycle/writer/credit machinery is generic in EmbeddableContent/
+ * All lifecycle/writer/credit machinery is generic in LibreScienceTools/
  * RawHtmlSandboxRenderer.
  *
  * @license GPL-2.0-or-later
  */
 final class Hooks {
 
-	public static function onEmbeddableContentRegisterPageEntityKinds( PageEntityRegistry $registry ): void {
+	public static function onLibreScienceToolsRegisterPageEntityKinds( PageEntityRegistry $registry ): void {
 		$services = MediaWikiServices::getInstance();
-		if ( !$services->hasService( 'EmbeddableContent.Config' ) ) {
+		if ( !$services->hasService( 'LibreScienceTools.Config' ) ) {
 			return;
 		}
-		$config = $services->get( 'EmbeddableContent.Config' );
-		if ( !$config instanceof EmbeddableContentConfig ) {
+		$config = $services->get( 'LibreScienceTools.Config' );
+		if ( !$config instanceof LibreScienceToolsConfig ) {
 			return;
 		}
 		$props = $config->legoPropertyIds();

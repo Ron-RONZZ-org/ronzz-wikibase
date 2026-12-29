@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\OrcidProvider;
-use EmbeddableContent\Fetch\PersonRecord;
+use LibreScienceTools\Fetch\OrcidProvider;
+use LibreScienceTools\Fetch\PersonRecord;
 use PHPUnit\Framework\TestCase;
 
 /**

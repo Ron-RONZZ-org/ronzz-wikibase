@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\ExtractionBudget;
+use LibreScienceTools\Pdf\ExtractionBudget;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\ExtractionBudget
+ * @covers \LibreScienceTools\Pdf\ExtractionBudget
  * @license GPL-2.0-or-later
  */
 final class ExtractionBudgetTest extends TestCase {

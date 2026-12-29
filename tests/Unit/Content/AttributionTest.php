@@ -5,8 +5,8 @@ declare( strict_types = 1 );
 namespace Tests\Unit\Content;
 
 use DataValues\StringValue;
-use EmbeddableContent\Content\Attribution;
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\Content\Attribution;
+use LibreScienceTools\LibreScienceToolsConfig;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\PropertyId;
 use Wikibase\DataModel\Entity\EntityId;
@@ -18,7 +18,7 @@ use Wikibase\DataModel\SiteLink;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 
 /**
- * @covers \EmbeddableContent\Content\Attribution
+ * @covers \LibreScienceTools\Content\Attribution
  * @license GPL-2.0-or-later
  */
 final class AttributionTest extends TestCase {
@@ -78,9 +78,9 @@ final class AttributionTest extends TestCase {
 	private function messages(): callable {
 		return static function ( string $key, ...$args ): string {
 			return match ( $key ) {
-				'embeddablecontent-law-article-label' => 'Article ' . ( $args[0] ?? '' ),
-				'embeddablecontent-law-preamble' => 'Preamble',
-				'embeddablecontent-law-annex-label' => 'Annex ' . ( $args[0] ?? '' ),
+				'libresciencetools-law-article-label' => 'Article ' . ( $args[0] ?? '' ),
+				'libresciencetools-law-preamble' => 'Preamble',
+				'libresciencetools-law-annex-label' => 'Annex ' . ( $args[0] ?? '' ),
 				default => $key,
 			};
 		};
@@ -94,7 +94,7 @@ final class AttributionTest extends TestCase {
 		$item->getStatements()->addNewStatement(
 			new PropertyValueSnak( new PropertyId( 'P8' ), new EntityIdValue( new ItemId( 'Q20' ) ) )
 		);
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$this->assertSame(
 			"-Ada Lovelace, ''[[Source:Notes by the Translator|Notes by the Translator]]''",
 			Attribution::quotationWikitext( $item, $config, $this->lookup() )
@@ -106,7 +106,7 @@ final class AttributionTest extends TestCase {
 	}
 
 	public function testQuotationAttributionEmptyWhenNoProvenance(): void {
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$this->assertSame(
 			'',
 			Attribution::quotationWikitext( new Item(), $config, $this->lookup() )
@@ -121,7 +121,7 @@ final class AttributionTest extends TestCase {
 		$provision->getStatements()->addNewStatement(
 			new PropertyValueSnak( new PropertyId( 'P78' ), new StringValue( '4' ) )
 		);
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$law = Attribution::law( $provision, $config, $this->lookup(), $this->messages() );
 
 		$this->assertSame( 'Article 4', $law['article'] );
@@ -145,7 +145,7 @@ final class AttributionTest extends TestCase {
 		$provision->getStatements()->addNewStatement(
 			new PropertyValueSnak( new PropertyId( 'P78' ), new StringValue( 'Article 5' ) )
 		);
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$law = Attribution::law( $provision, $config, $this->lookup(), $this->messages() );
 
 		$this->assertSame( 'Article 5', $law['article'] );
@@ -158,7 +158,7 @@ final class AttributionTest extends TestCase {
 	}
 
 	public function testLawNormalizesPreambleAndAnnexReferences(): void {
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$lookup = $this->lookup();
 
 		$preamble = new Item();
@@ -183,7 +183,7 @@ final class AttributionTest extends TestCase {
 		$provision->getStatements()->addNewStatement(
 			new PropertyValueSnak( new PropertyId( 'P78' ), new StringValue( '4' ) )
 		);
-		$config = new EmbeddableContentConfig( self::CONFIG );
+		$config = new LibreScienceToolsConfig( self::CONFIG );
 		$law = Attribution::law( $provision, $config, $this->lookup(), $this->messages() );
 		$this->assertSame( '-Article 4', Attribution::lawWikitext( $law ) );
 	}

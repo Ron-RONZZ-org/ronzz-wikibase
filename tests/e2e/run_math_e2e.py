@@ -388,7 +388,7 @@ def assert_no_xss(body: str, title: str) -> None:
 
 def assert_page_contract(body: str, title: str) -> None:
     """The rendered page loads the default KaTeX module + client config."""
-    if "ext.embeddableContent.contentmath" not in body:
+    if "ext.libreScienceTools.contentmath" not in body:
         raise FlowError(f"{title}: page does not load the default KaTeX contentmath module")
     if "ext.SimpleMathJax" in body:
         raise FlowError(f"{title}: default KaTeX page also loads ext.SimpleMathJax (opt-out broken)")
@@ -407,7 +407,7 @@ def assert_mathjax_opt_in(op, base: str, page: str) -> None:
     body = page_get(anon, base, rendered_path(page) + "?wbmath=mathjax")
     if "ext.SimpleMathJax" not in body:
         raise FlowError("wbmath=mathjax page does not load ext.SimpleMathJax")
-    if "ext.embeddableContent.contentmath" in body:
+    if "ext.libreScienceTools.contentmath" in body:
         raise FlowError("wbmath=mathjax page still loads the KaTeX contentmath module")
     print("[ok] ?wbmath=mathjax opts in to the MathJax renderer")
 
@@ -425,10 +425,10 @@ def assert_logged_in_option(op, api: str, base: str, page: str) -> None:
                 raise FlowError(f"action=options wb-math-renderer={value} failed: {r!r}")
             body = page_get(op, base, rendered_path(page))
             if value == "mathjax":
-                if "ext.SimpleMathJax" not in body or "ext.embeddableContent.contentmath" in body:
+                if "ext.SimpleMathJax" not in body or "ext.libreScienceTools.contentmath" in body:
                     raise FlowError("logged-in wb-math-renderer=mathjax did not load MathJax only")
             else:
-                if "ext.embeddableContent.contentmath" not in body or "ext.SimpleMathJax" in body:
+                if "ext.libreScienceTools.contentmath" not in body or "ext.SimpleMathJax" in body:
                     raise FlowError("logged-in wb-math-renderer=katex did not load KaTeX only")
     finally:
         api_call(op, api, {
@@ -443,7 +443,7 @@ def assert_label_fallback(op, api: str, base: str, page: str) -> None:
     body = page_get(op, base, rendered_path(page))
     if "ext.SimpleMathJax" not in body:
         raise FlowError("\\label page did not fall back to ext.SimpleMathJax")
-    if "ext.embeddableContent.contentmath" in body:
+    if "ext.libreScienceTools.contentmath" in body:
         raise FlowError("\\label page also loaded the KaTeX contentmath module")
     print("[ok] KaTeX-incompatible (\\label) page falls back to MathJax")
 
@@ -451,7 +451,7 @@ def assert_label_fallback(op, api: str, base: str, page: str) -> None:
 def assert_no_math_page(op, api: str, base: str, page: str) -> None:
     """A page with no math loads neither renderer module."""
     body = page_get(op, base, rendered_path(page))
-    if "ext.SimpleMathJax" in body or "ext.embeddableContent.contentmath" in body:
+    if "ext.SimpleMathJax" in body or "ext.libreScienceTools.contentmath" in body:
         raise FlowError("no-math page loaded a math renderer module")
     print("[ok] no-math page loads neither math renderer module")
 

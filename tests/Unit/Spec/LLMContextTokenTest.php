@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\LLMContextToken;
+use LibreScienceTools\Spec\LLMContextToken;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pure token logic for the access-gated "Copy LLM context" links: HMAC
  * signing, expiry, resource scoping, tamper rejection and base64url helpers.
  *
- * @covers \EmbeddableContent\Spec\LLMContextToken
+ * @covers \LibreScienceTools\Spec\LLMContextToken
  * @license GPL-2.0-or-later
  */
 final class LLMContextTokenTest extends TestCase {

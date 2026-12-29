@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Upload;
 
-use EmbeddableContent\Upload\ImageUploadHelper;
+use LibreScienceTools\Upload\ImageUploadHelper;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * path (handleUpload / UploadFromUrl) is covered by the dev-stack page-flow
  * E2E, per the repo's testing conventions.
  *
- * @covers \EmbeddableContent\Upload\ImageUploadHelper
+ * @covers \LibreScienceTools\Upload\ImageUploadHelper
  * @license GPL-2.0-or-later
  */
 final class ImageUploadHelperTest extends TestCase {
@@ -114,7 +114,7 @@ final class ImageUploadHelperTest extends TestCase {
 	}
 
 	public function testFileFieldCarriesThePreviewSlot(): void {
-		$spec = ImageUploadHelper::fileField( 'portrait', 'embeddablecontent-person-portrait-file' );
+		$spec = ImageUploadHelper::fileField( 'portrait', 'libresciencetools-person-portrait-file' );
 		$this->assertStringContainsString( 'wb-image-preview', $spec['help'] );
 	}
 
@@ -198,10 +198,10 @@ final class ImageUploadHelperTest extends TestCase {
 	public function testModeFieldOffersFourSourcesWithNoDefault(): void {
 		$spec = ImageUploadHelper::modeField(
 			'logo',
-			'embeddablecontent-software-logo-mode',
-			'embeddablecontent-software-logo-mode-file',
-			'embeddablecontent-software-logo-mode-url',
-			'embeddablecontent-upload-mode-existing'
+			'libresciencetools-software-logo-mode',
+			'libresciencetools-software-logo-mode-file',
+			'libresciencetools-software-logo-mode-url',
+			'libresciencetools-upload-mode-existing'
 		);
 		$this->assertSame( 'radio', $spec['type'] );
 		// No REAL source is pre-checked: the '' default matches only the
@@ -211,18 +211,18 @@ final class ImageUploadHelperTest extends TestCase {
 		$this->assertSame( '', $spec['default'] );
 		$this->assertSame(
 			[
-				'embeddablecontent-upload-mode-choose' => '',
-				'embeddablecontent-software-logo-mode-file' => 'file',
-				'embeddablecontent-software-logo-mode-url' => 'url',
-				'embeddablecontent-upload-mode-existing' => 'existing',
-				'embeddablecontent-upload-mode-clipboard' => 'clipboard',
+				'libresciencetools-upload-mode-choose' => '',
+				'libresciencetools-software-logo-mode-file' => 'file',
+				'libresciencetools-software-logo-mode-url' => 'url',
+				'libresciencetools-upload-mode-existing' => 'existing',
+				'libresciencetools-upload-mode-clipboard' => 'clipboard',
 			],
 			$spec['options-messages']
 		);
 	}
 
 	public function testFileFieldVisibleOnlyWhenModeFile(): void {
-		$spec = ImageUploadHelper::fileField( 'portrait', 'embeddablecontent-person-portrait-file' );
+		$spec = ImageUploadHelper::fileField( 'portrait', 'libresciencetools-person-portrait-file' );
 		$this->assertSame( 'file', $spec['type'] );
 		// The input also serves clipboard mode: the pasted bytes land here.
 		$this->assertSame(
@@ -239,7 +239,7 @@ final class ImageUploadHelperTest extends TestCase {
 	}
 
 	public function testUrlFieldVisibleOnlyWhenModeUrl(): void {
-		$spec = ImageUploadHelper::urlField( 'logo', 'embeddablecontent-collective-logo-url' );
+		$spec = ImageUploadHelper::urlField( 'logo', 'libresciencetools-collective-logo-url' );
 		$this->assertSame( 'url', $spec['type'] );
 		$this->assertSame(
 			[ 'OR', [ '===', 'logoInclude', '' ], [ '!==', 'logoMode', 'url' ] ],
@@ -249,7 +249,7 @@ final class ImageUploadHelperTest extends TestCase {
 	}
 
 	public function testExistingFieldVisibleOnlyWhenModeExisting(): void {
-		$spec = ImageUploadHelper::existingField( 'logo', 'embeddablecontent-upload-existing' );
+		$spec = ImageUploadHelper::existingField( 'logo', 'libresciencetools-upload-existing' );
 		$this->assertSame( 'combobox', $spec['type'] );
 		$this->assertSame( 'wb-file-combobox', $spec['cssclass'] );
 		$this->assertSame(
@@ -267,8 +267,8 @@ final class ImageUploadHelperTest extends TestCase {
 	 */
 	public function testLicenseFieldHiddenWhenModeExisting(): void {
 		$spec = ImageUploadHelper::licenseField(
-			'logo', 'embeddablecontent-collective-logo-license',
-			'embeddablecontent-collective-logo-license-help',
+			'logo', 'libresciencetools-collective-logo-license',
+			'libresciencetools-collective-logo-license-help',
 			$this->configStub()
 		);
 		$this->assertSame(
@@ -280,7 +280,7 @@ final class ImageUploadHelperTest extends TestCase {
 	public function testAuthorFieldGroupHiddenWhenModeExisting(): void {
 		$fields = ImageUploadHelper::authorFields(
 			'portrait',
-			'embeddablecontent-person-portrait-author',
+			'libresciencetools-person-portrait-author',
 			$this->configStub()
 		);
 		$this->assertArrayHasKey( 'portraitAuthor', $fields );
@@ -304,7 +304,7 @@ final class ImageUploadHelperTest extends TestCase {
 	}
 
 	public function testLicenseInfoFieldHiddenWhenModeExisting(): void {
-		$spec = ImageUploadHelper::licenseInfoField( 'logo', 'embeddablecontent-collective-logo-license-info' );
+		$spec = ImageUploadHelper::licenseInfoField( 'logo', 'libresciencetools-collective-logo-license-info' );
 		$this->assertSame(
 			[ 'OR', [ '===', 'logoInclude', '' ], [ '===', 'logoMode', 'existing' ] ],
 			$spec['hide-if']
@@ -316,10 +316,10 @@ final class ImageUploadHelperTest extends TestCase {
 	 * → the empty fallback), but the parent constructor asserts the base
 	 * shape first.
 	 *
-	 * @return \EmbeddableContent\EmbeddableContentConfig
+	 * @return \LibreScienceTools\LibreScienceToolsConfig
 	 */
-	private function configStub(): \EmbeddableContent\EmbeddableContentConfig {
-		return new \EmbeddableContent\EmbeddableContentConfig( [
+	private function configStub(): \LibreScienceTools\LibreScienceToolsConfig {
+		return new \LibreScienceTools\LibreScienceToolsConfig( [
 			'instanceOf' => 'P31',
 			'classes' => [ 'quotation' => 'Q1', 'code' => 'Q2', 'math' => 'Q3' ],
 			'payloadProperties' => [ 'quotation' => 'P1', 'code' => 'P2', 'math' => 'P3' ],

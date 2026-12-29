@@ -23,12 +23,12 @@ gadget (deleted at cut-over).
   - the container `.interactive-svg.isvg-align-<align>` with
     `data-interactive-svg="File:Name.svg"` and `data-isvg-src` (the raw SVG
     URL, versioned with `?_=<timestamp>` via `MediaUrl::version` when
-    EmbeddableContent is present), plus `data-isvg-width` +
+    LibreScienceTools is present), plus `data-isvg-width` +
     `style="width: Npx;"` when a width is given;
   - the `.isvg-warning` no-JS note (hidden once the module mounts);
   - the `.isvg-caption` row: caption text, **Open full size** (raw SVG URL,
     new tab, `rel="nofollow noopener noreferrer"`) + **File page**, and the
-    file's automatic credit line via `EmbeddableContent\Media\ImageCredit::creditLineFor`
+    file's automatic credit line via `LibreScienceTools\Media\ImageCredit::creditLineFor`
     (guarded by `class_exists`, as Animations does for its credit).
 - The `ext.interactiveSvg` ResourceLoader module loads `resources/purify.min.js`
   (DOMPurify 3.5.1, Apache-2.0/MPL-2.0) then `resources/interactiveSvg.js`:
@@ -48,7 +48,7 @@ gadget (deleted at cut-over).
   literal `inkscape:` prefix is deliberate because `mount()` restores the
   namespace declaration after DOMPurify). `InteractiveSvgDetector::isInteractiveFile(
   File $file )` reads the local file for an `image/svg+xml` File and is used
-  by `EmbeddableContent\Hooks` to export `wbFileIsInteractiveSvg` on File:
+  by `LibreScienceTools\Hooks` to export `wbFileIsInteractiveSvg` on File:
   pages; `filepage.js` then copies `{{#interactive-svg:Name.svg}}` (and an
   interactive-specific hint) instead of `[[File:Name.svg]]`. Read/resolve
   failures are logged as warnings and treated as non-interactive.

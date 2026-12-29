@@ -5,9 +5,9 @@ declare( strict_types = 1 );
 namespace Tests\Unit\Spec;
 
 use DataValues\StringValue;
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\PropertyIdFactory;
-use EmbeddableContent\Spec\AccessEntries;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\PropertyIdFactory;
+use LibreScienceTools\Spec\AccessEntries;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;
@@ -63,7 +63,7 @@ final class AccessEntriesTest extends TestCase {
 	}
 
 	public function testAttachExtractedTextAddsAndReplacesTheQualifier(): void {
-		$config = new EmbeddableContentConfig( [
+		$config = new LibreScienceToolsConfig( [
 			'instanceOf' => 'P1',
 			'classes' => [ 'quotation' => 'Q1', 'code' => 'Q2', 'math' => 'Q3' ],
 			'payloadProperties' => [ 'quotation' => 'P2', 'code' => 'P3', 'math' => 'P4' ],
@@ -97,8 +97,8 @@ final class AccessEntriesTest extends TestCase {
 	}
 
 
-	private function accessConfig(): EmbeddableContentConfig {
-		return new EmbeddableContentConfig( [
+	private function accessConfig(): LibreScienceToolsConfig {
+		return new LibreScienceToolsConfig( [
 			'instanceOf' => 'P1',
 			'classes' => [ 'quotation' => 'Q1', 'code' => 'Q2', 'math' => 'Q3' ],
 			'payloadProperties' => [ 'quotation' => 'P2', 'code' => 'P3', 'math' => 'P4' ],

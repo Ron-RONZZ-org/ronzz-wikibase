@@ -12,7 +12,7 @@ use MediaWiki\Logger\LoggerFactory;
  *
  * The contract lives in the figure itself: at least one
  * `inkscape:label="hotspot-<key>"` marker (see InteractiveSvgEmbed and
- * resources/interactiveSvg.js). Other extensions (EmbeddableContent's File:
+ * resources/interactiveSvg.js). Other extensions (LibreScienceTools's File:
  * page "Copy internal embed code") use this to emit
  * `{{#interactive-svg:Name.svg}}` instead of `[[File:Name.svg]]`.
  *

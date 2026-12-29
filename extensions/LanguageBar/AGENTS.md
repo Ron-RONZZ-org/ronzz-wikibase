@@ -62,7 +62,7 @@ talk, and the gated `RonzzIT:`/`RonzzInt:` namespaces are excluded.
 - The bar must not carry an inline `style=` — that bypasses the theme (the
   old `background:#f8f9fa` stayed light in Dark mode). Style changes go in
   `resources/languages-bar.css` using theme tokens.
-- Do not put this logic in EmbeddableContent — it is unrelated (translation
+- Do not put this logic in LibreScienceTools — it is unrelated (translation
   navigation, not content embedding).
 
 ## Input/Output Expectations

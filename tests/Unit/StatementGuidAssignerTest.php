@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Flow\StatementGuidAssigner;
+use LibreScienceTools\Flow\StatementGuidAssigner;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;

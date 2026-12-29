@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the ResourceLoader dependency wiring that is invisible to the
- * server-rendered HTML: sectionactions.js uses mw.embeddableContent.mentionContext
+ * server-rendered HTML: sectionactions.js uses mw.libreScienceTools.mentionContext
  * (right-click menu), so the module must declare mentioncontext as a
  * dependency or the controls silently fail on pages that do not load
  * contentpagetoolbar (User:, Help:, …).
@@ -19,7 +19,7 @@ final class ResourceModuleDependenciesTest extends TestCase {
 
 	private function modules(): array {
 		$json = file_get_contents(
-			__DIR__ . '/../../extensions/EmbeddableContent/extension.json'
+			__DIR__ . '/../../extensions/LibreScienceTools/extension.json'
 		);
 		$this->assertIsString( $json );
 		$data = json_decode( $json, true );
@@ -29,27 +29,27 @@ final class ResourceModuleDependenciesTest extends TestCase {
 
 	public function testSectionActionsDependsOnMentionContext(): void {
 		$modules = $this->modules();
-		$this->assertArrayHasKey( 'ext.embeddableContent.sectionactions', $modules );
+		$this->assertArrayHasKey( 'ext.libreScienceTools.sectionactions', $modules );
 		$this->assertContains(
-			'ext.embeddableContent.mentioncontext',
-			$modules['ext.embeddableContent.sectionactions']['dependencies']
+			'ext.libreScienceTools.mentioncontext',
+			$modules['ext.libreScienceTools.sectionactions']['dependencies']
 		);
 	}
 
 	public function testContentFormPreviewUsesSharedAttributionModule(): void {
 		$modules = $this->modules();
-		$this->assertArrayHasKey( 'ext.embeddableContent.attribution', $modules );
+		$this->assertArrayHasKey( 'ext.libreScienceTools.attribution', $modules );
 		$this->assertContains(
-			'ext.embeddableContent.attribution',
-			$modules['ext.embeddableContent.contentformpreview']['dependencies']
+			'ext.libreScienceTools.attribution',
+			$modules['ext.libreScienceTools.contentformpreview']['dependencies']
 		);
 	}
 
 	public function testContentPageToolbarDependsOnMentionContext(): void {
 		$modules = $this->modules();
 		$this->assertContains(
-			'ext.embeddableContent.mentioncontext',
-			$modules['ext.embeddableContent.contentpagetoolbar']['dependencies']
+			'ext.libreScienceTools.mentioncontext',
+			$modules['ext.libreScienceTools.contentpagetoolbar']['dependencies']
 		);
 	}
 
@@ -57,27 +57,27 @@ final class ResourceModuleDependenciesTest extends TestCase {
 		$modules = $this->modules();
 		$this->assertContains(
 			'ext.CookieConsent',
-			$modules['ext.embeddableContent.mathrenderer']['dependencies']
+			$modules['ext.libreScienceTools.mathrenderer']['dependencies']
 		);
 		$this->assertContains(
-			'ext.embeddableContent.mathmenu',
-			$modules['ext.embeddableContent.katex']['dependencies']
+			'ext.libreScienceTools.mathmenu',
+			$modules['ext.libreScienceTools.katex']['dependencies']
 		);
 		$this->assertContains(
-			'ext.embeddableContent.katex',
-			$modules['ext.embeddableContent.contentmath']['dependencies']
+			'ext.libreScienceTools.katex',
+			$modules['ext.libreScienceTools.contentmath']['dependencies']
 		);
 	}
 
 	public function testLlmContextDependsOnToolbar(): void {
 		$modules = $this->modules();
 		$this->assertContains(
-			'ext.embeddableContent.toolbar',
-			$modules['ext.embeddableContent.llmcontext']['dependencies']
+			'ext.libreScienceTools.toolbar',
+			$modules['ext.libreScienceTools.llmcontext']['dependencies']
 		);
 		$this->assertContains(
-			'embeddablecontent-contentpage-llmcontext',
-			$modules['ext.embeddableContent.llmcontext']['messages']
+			'libresciencetools-contentpage-llmcontext',
+			$modules['ext.libreScienceTools.llmcontext']['messages']
 		);
 	}
 

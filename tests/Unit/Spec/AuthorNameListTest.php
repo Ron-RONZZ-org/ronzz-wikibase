@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\AuthorNameList;
+use LibreScienceTools\Spec\AuthorNameList;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Author-name string parsing for the AddSource "Search for authors" flow.
  *
- * @covers \EmbeddableContent\Spec\AuthorNameList
+ * @covers \LibreScienceTools\Spec\AuthorNameList
  * @license GPL-2.0-or-later
  */
 class AuthorNameListTest extends TestCase {

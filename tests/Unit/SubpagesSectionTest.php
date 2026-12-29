@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\SubpagesSection;
+use LibreScienceTools\Spec\SubpagesSection;
 use PHPUnit\Framework\TestCase;
 
 /**

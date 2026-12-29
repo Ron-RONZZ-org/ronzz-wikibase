@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Pdf\PageDelimitedMarkdown;
-use EmbeddableContent\Spec\SourcePageBreaks;
+use LibreScienceTools\Pdf\PageDelimitedMarkdown;
+use LibreScienceTools\Spec\SourcePageBreaks;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SourcePageBreaks
+ * @covers \LibreScienceTools\Spec\SourcePageBreaks
  * @license GPL-2.0-or-later
  */
 final class SourcePageBreaksTest extends TestCase {

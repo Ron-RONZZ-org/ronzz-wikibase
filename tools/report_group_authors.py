@@ -20,7 +20,7 @@ Usage::
         --output group-authors.json \
         [--resolve]
 
-``--resolve`` requires the deployed EmbeddableContent authorresolve API; the
+``--resolve`` requires the deployed LibreScienceTools authorresolve API; the
 report itself only needs SPARQL and the read-only MediaWiki API.
 
 License: GPL-2.0-or-later

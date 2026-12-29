@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\WikipediaContentProvider;
+use LibreScienceTools\Fetch\WikipediaContentProvider;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -2,6 +2,6 @@
  * Animation: page toolbar.
  *
  * The inline title-bar row and the button primitive are owned by
- * EmbeddableContent (resources/toolbar.js + toolbarbutton.css); this module
+ * LibreScienceTools (resources/toolbar.js + toolbarbutton.css); this module
  * only builds the Animation: page's buttons into that shared row.
  */

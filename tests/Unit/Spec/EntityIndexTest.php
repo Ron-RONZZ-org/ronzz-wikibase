@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\EntityIndexPaging;
+use LibreScienceTools\Spec\EntityIndexPaging;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\EntityIndexPaging
+ * @covers \LibreScienceTools\Spec\EntityIndexPaging
  * @license GPL-2.0-or-later
  */
 class EntityIndexTest extends TestCase {

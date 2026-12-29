@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\MediaOpenLink;
+use LibreScienceTools\Spec\MediaOpenLink;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for the pure "Open in a new tab" media fragment
  * (Spec\MediaOpenLink).
  *
- * @covers \EmbeddableContent\Spec\MediaOpenLink
+ * @covers \LibreScienceTools\Spec\MediaOpenLink
  * @license GPL-2.0-or-later
  */
 final class MediaOpenLinkTest extends TestCase {

@@ -24,7 +24,7 @@ self-hosted Wikibase (structured-data wiki) at **librescience.org** (brand:
 canonical domain). This
 repo tracks the v1 plan and follow-up issues, holds the instance
 documentation (`docs/`), and hosts the custom extension code
-(EmbeddableContent, WikibaseCitation, LanguageBar) plus the vendored
+(LibreScienceTools, WikibaseCitation, LanguageBar) plus the vendored
 third-party DPLforum forum extension, and the seed tooling that bootstrapped
 the instance.
 
@@ -117,7 +117,7 @@ never print them. Server-side scripts use the loopback
 | Wiki platform | MediaWiki 1.46 + Wikibase (repo), self-hosted at librescience.org |
 | Query service | WDQS (Blazegraph SPARQL 0.3.156) |
 | Database | MySQL / MariaDB |
-| Custom extensions | EmbeddableContent (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — dual-track `$…$`/`$$…$$`/`<math>` rendering: KaTeX default, MathJax 4 opt-in via Appearance; `extensions/SimpleMathJax/`); CookieConsent (vendored third-party GDPR/CNIL cookie notice — Reject all + 180-day consent, `extensions/CookieConsent/`); EmbeddableContent also carries the "Copy LLM context" toolbar button (`?action=raw&templates=expand` with recursive `<ref>` expansion); Scribunto (vendored third-party Lua modules — the unmodified MediaWiki 1.46 release tree, providing the `mw.svg` icon library behind `Module:Icon`/`Template:Icon`, `extensions/Scribunto/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); InteractiveSvg (`{{#interactive-svg:}}` inlines an uploaded SVG with interactive hotspot/bubble groups — a house extension, `extensions/InteractiveSvg/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`); CloudflarePurge (purges a file's unversioned `/images/…` URL from Cloudflare after an upload, so API clients and hand-typed links are not stale for the 14-day `immutable` TTL — a house extension, `extensions/CloudflarePurge/`); Portal (public home page `{{#portal-home:}}`, `Special:Browse` category browser, `{{#page-icon:...}}` page/category icons; a house extension, `extensions/Portal/`) |
+| Custom extensions | LibreScienceTools (D3 + issue #7), WikibaseCitation (D4), LanguageBar (automatic `{{Languages}}` bar on content pages), CodeBlockSpaces (restores literal spaces inside `<pre>`/`<code>` — reverts core's French-space armoring for code) — standalone, never forks of Wikibase; DPLforum (vendored third-party forum, `extensions/DPLforum/`) + InputBox (vendored, thread-creation field, `extensions/InputBox/`); Diagrams (vendored third-party diagram extension — PlantUML/GraphViz/Mscgen server-side + Mermaid client-side, `extensions/Diagrams/`); SimpleMathJax (vendored third-party inline-LaTeX math — dual-track `$…$`/`$$…$$`/`<math>` rendering: KaTeX default, MathJax 4 opt-in via Appearance; `extensions/SimpleMathJax/`); CookieConsent (vendored third-party GDPR/CNIL cookie notice — Reject all + 180-day consent, `extensions/CookieConsent/`); LibreScienceTools also carries the "Copy LLM context" toolbar button (`?action=raw&templates=expand` with recursive `<ref>` expansion); Scribunto (vendored third-party Lua modules — the unmodified MediaWiki 1.46 release tree, providing the `mw.svg` icon library behind `Module:Icon`/`Template:Icon`, `extensions/Scribunto/`) — see their `VENDORED.md`; GeoGebra (interactive `[[File:x.ggb]]` worksheets — a house media handler rendering a sandboxed cross-origin player iframe, `extensions/GeoGebra/`); CSVTable (uploaded `[[File:x.csv]]` rendered as a wikitable — a house media handler, `extensions/CSVTable/`); InteractiveSvg (`{{#interactive-svg:}}` inlines an uploaded SVG with interactive hotspot/bubble groups — a house extension, `extensions/InteractiveSvg/`); Pyodide4MediaWiki (client-side Python execution of `class="pyodide"` code blocks via Pyodide/WASM — matplotlib figures rasterised to inline PNGs in the worker — a house extension, `extensions/Pyodide4MediaWiki/`); ThemeToggle (Vector 2022 sun/moon quick toggle for the skin's native day/night theme — a house extension, `extensions/ThemeToggle/`); Animations (JS/SVG animations as CONTENT — a complete HTML document in the `Animation:` namespace embedded with `{{#animation:Page}}` and served verbatim into a sandboxed iframe by `Special:AnimationFrame`; adding an animation is a page edit, never a code change or a deploy — a house extension, `extensions/Animations/`); CloudflarePurge (purges a file's unversioned `/images/…` URL from Cloudflare after an upload, so API clients and hand-typed links are not stale for the 14-day `immutable` TTL — a house extension, `extensions/CloudflarePurge/`); Portal (public home page `{{#portal-home:}}`, `Special:Browse` category browser, `{{#page-icon:...}}` page/category icons; a house extension, `extensions/Portal/`) |
 | Seed/tooling | Python 3 (stdlib only) |
 | Unit tests | PHPUnit 10 (pure-PHP) + Python `unittest` |
 | E2E | Python suites in `tests/e2e/` (curl the live endpoints) |
@@ -141,7 +141,7 @@ never print them. Server-side scripts use the loopback
 - **Python**: seed, tools and E2E suites use the **standard library only**
   (urllib, json, csv, argparse) — no pip dependencies.
 - Vendored third-party frontend assets live in
-  `extensions/EmbeddableContent/resources/` (KaTeX, highlight.js, CSL styles) —
+  `extensions/LibreScienceTools/resources/` (KaTeX, highlight.js, CSL styles) —
   never re-fetch from CDNs at runtime. SimpleMathJax's MathJax 4 assets + NewCM font
   (~22 MB) are NOT committed — installed per environment by
   `tools/install-mathjax.sh` (pinned sha256-checked tarballs; also never a
@@ -258,7 +258,7 @@ but cannot drive web-page flows.
 2. **Do not test directly via backend API alone** — the E2E suites verify the
    user-facing surfaces (3 embed surfaces, 5 citation styles, SPARQL, page
    flows on `Special:` pages).
-3. **The XSS suite is mandatory for EmbeddableContent** — injections must not
+3. **The XSS suite is mandatory for LibreScienceTools** — injections must not
    survive rendering (quote/code/math embed surfaces).
 4. **Every bug fix must include a test that would have caught the regression**
    (e.g. the `Special:Embed` 500 and special-page-visibility fixes shipped
@@ -379,7 +379,7 @@ Root AGENTS.md (global rules)
     ├── content-creation/AGENTS.md  (wiki content via MCP — live pages, never local files)
     ├── dev/AGENTS.md               (dev/CI wikibase-docker stack)
     ├── docs/AGENTS.md              (instance documentation)
-    ├── extensions/AGENTS.md        (EmbeddableContent + WikibaseCitation + LanguageBar + CodeBlockSpaces + GeoGebra + CSVTable + InteractiveSvg + Pyodide4MediaWiki + ThemeToggle + Animations + Portal + vendored DPLforum/Diagrams/SimpleMathJax)
+    ├── extensions/AGENTS.md        (LibreScienceTools + WikibaseCitation + LanguageBar + CodeBlockSpaces + GeoGebra + CSVTable + InteractiveSvg + Pyodide4MediaWiki + ThemeToggle + Animations + Portal + vendored DPLforum/Diagrams/SimpleMathJax)
     ├── seed/AGENTS.md              (instance bootstrap orchestrator)
     ├── tests/AGENTS.md             (PHPUnit unit + E2E/XSS/page-flow suites)
     └── tools/AGENTS.md             (manifest generators + fetch smoke test)

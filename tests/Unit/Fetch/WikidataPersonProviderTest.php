@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\PersonRecord;
-use EmbeddableContent\Fetch\WikidataPersonProvider;
+use LibreScienceTools\Fetch\PersonRecord;
+use LibreScienceTools\Fetch\WikidataPersonProvider;
 use PHPUnit\Framework\TestCase;
 
 /**

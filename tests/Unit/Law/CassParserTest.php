@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Law\CassParser;
+use LibreScienceTools\Law\CassParser;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\CommonsMetadataParser;
+use LibreScienceTools\Fetch\CommonsMetadataParser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Fetch\CommonsMetadataParser
+ * @covers \LibreScienceTools\Fetch\CommonsMetadataParser
  * @license GPL-2.0-or-later
  */
 final class CommonsMetadataParserTest extends TestCase {

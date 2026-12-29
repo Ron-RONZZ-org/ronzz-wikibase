@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\SourceArchive;
 
-use EmbeddableContent\SourceArchive\WikitextScrubber;
+use LibreScienceTools\SourceArchive\WikitextScrubber;
 use PHPUnit\Framework\TestCase;
 
 /**

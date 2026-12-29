@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\InternalFile;
+use LibreScienceTools\Spec\InternalFile;
 use PHPUnit\Framework\TestCase;
 
 /**

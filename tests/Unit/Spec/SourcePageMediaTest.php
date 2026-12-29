@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SourcePageMedia;
+use LibreScienceTools\Spec\SourcePageMedia;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SourcePageMedia
+ * @covers \LibreScienceTools\Spec\SourcePageMedia
  * @license GPL-2.0-or-later
  */
 final class SourcePageMediaTest extends TestCase {

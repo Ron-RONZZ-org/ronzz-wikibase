@@ -16,7 +16,7 @@ seed, D1 importers, E2E + XSS suites) before touching production.
 - The WBS image requires a configuration volume at `/config` (host dir
   `dev/config/`). On first boot it generates `InstanceSettings.php` +
   `LocalSettings.php` there; the generated `LocalSettings.php` loads
-  `dev/config/Extensions.php`, which enables our extensions (EmbeddableContent,
+  `dev/config/Extensions.php`, which enables our extensions (LibreScienceTools,
   WikibaseCitation, vendored DPLforum) and — once
   the seed has emitted it — the seed config map
   (`dev/config/ronzz-wikibase-config.php`). A `jobrunner` container shares

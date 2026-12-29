@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\PdfChunkState;
+use LibreScienceTools\Pdf\PdfChunkState;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\PdfChunkState
+ * @covers \LibreScienceTools\Pdf\PdfChunkState
  * @license GPL-2.0-or-later
  */
 final class PdfChunkStateTest extends TestCase {

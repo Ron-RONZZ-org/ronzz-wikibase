@@ -18,7 +18,7 @@
 		"UpdateAnimationInfo": {
 			"class": "MediaWiki\\Extension\\Animations\\Spec\\SpecialUpdateAnimationInfo",
 			"services": [
-				"EmbeddableContent.Config",
+				"LibreScienceTools.Config",
 				"Animations.AnimationFlowService",
 				"Animations.AnimationItemWriter"
 			]
@@ -27,8 +27,8 @@
 	"Hooks": {
 		"ParserFirstCallInit": "main",
 		"MovePageIsValidMove": "main",
-		"EmbeddableContentRegisterPageEntityKinds": "registrations",
-		"EmbeddableContentRegisterMediaNamespaces": "registrations",
+		"LibreScienceToolsRegisterPageEntityKinds": "registrations",
+		"LibreScienceToolsRegisterMediaNamespaces": "registrations",
 		"RawHtmlSandboxRendererRegisterRules": "registrations",
 		"RawHtmlSandboxRendererPageView": "registrations"
 	},
@@ -66,8 +66,8 @@
 				"mobile"
 			],
 			"dependencies": [
-				"ext.embeddableContent.toolbarbutton",
-				"ext.embeddableContent.toolbar"
+				"ext.libreScienceTools.toolbarbutton",
+				"ext.libreScienceTools.toolbar"
 			]
 		},
 		"ext.animations.page": {
@@ -79,8 +79,8 @@
 			],
 			"dependencies": [
 				"mediawiki.notification",
-				"ext.embeddableContent.toolbarbutton",
-				"ext.embeddableContent.toolbar"
+				"ext.libreScienceTools.toolbarbutton",
+				"ext.libreScienceTools.toolbar"
 			],
 			"messages": [
 				"animations-opennewtab",
@@ -143,13 +143,13 @@
 			"services": [
 				"Animations.AnimationFlowService",
 				"Animations.AnimationItemWriter",
-				"EmbeddableContent.Config"
+				"LibreScienceTools.Config"
 			]
 		},
 		"addanimation-fields": {
 			"class": "MediaWiki\\Extension\\Animations\\Api\\ApiAddAnimationFields",
 			"services": [
-				"EmbeddableContent.Config"
+				"LibreScienceTools.Config"
 			]
 		}
 	}

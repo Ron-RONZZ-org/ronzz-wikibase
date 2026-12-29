@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\NamespacePageTitle;
+use LibreScienceTools\Spec\NamespacePageTitle;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\NamespacePageTitle
+ * @covers \LibreScienceTools\Spec\NamespacePageTitle
  * @license GPL-2.0-or-later
  */
 class NamespacePageTitleTest extends TestCase {

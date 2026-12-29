@@ -19,7 +19,7 @@ does cover it).
 - **`tools/generate_language_manifest.py`** — dumps the installed Pygments
   lexers (`pygmentize -L lexers`), keeps a curated default subset of
   well-known languages, and writes the human-review manifest
-  `extensions/EmbeddableContent/manifests/languages.csv`, which the seed (D2)
+  `extensions/LibreScienceTools/manifests/languages.csv`, which the seed (D2)
   later imports as language *items* (each `instance of` the `programming
   language` class). The renderer's canonical contract is the Pygments lexer
   name; unknown languages fall back to the `text` lexer at render time.
@@ -381,10 +381,10 @@ does cover it).
 
 ## Documentation Reference
 
-- `extensions/EmbeddableContent/manifests/languages.csv` — the produced
+- `extensions/LibreScienceTools/manifests/languages.csv` — the produced
   artifact (committed)
 - `seed/README.md` / `seed/AGENTS.md` — how the manifest feeds D2
-- `extensions/EmbeddableContent/includes/Fetch/` — the layer the smoke test
+- `extensions/LibreScienceTools/includes/Fetch/` — the layer the smoke test
   proves
 - `docs/decisions/` — ontology alignment rules that constrain manifest
   content

@@ -2,7 +2,7 @@
 
 ## Summary
 
-The custom MediaWiki extensions of ronzz-wikibase: **EmbeddableContent**
+The custom MediaWiki extensions of ronzz-wikibase: **LibreScienceTools**
 (D3 + issue #7: embeddable quotation/code/math content, external-authority
 entity creation, embed skin, toolbar gadget), **WikibaseCitation** (D4:
 citation formatting from Wikibase statements) and **LanguageBar** (the
@@ -186,7 +186,7 @@ by re-vendoring the matching MW release.
 
 ## Purpose and Expected Behavior
 
-### EmbeddableContent
+### LibreScienceTools
 
 - **Partial-title typeahead (2026-12-28)**: `action=titlesuggest` (`Api\ApiTitleSuggest` + `Search\TitleSuggestionSearch` + pure `Search\TitleSuggestionRanker`) runs a permission-filtered CONTAINS `LIKE '%term%'` over `page_title` in the reader's namespaces (entity namespaces excluded), ranked exact > prefix > contains; `resources/searchclient/searchClient.js` uses it instead of prefix-only `action=opensearch`, and Portal's `ext.portal.searchsuggest` wires it to the home-page / `Special:Browse` search form. See `docs/decisions/search-title-suggestions.md`.
 - **LLM context toolbar + dual-track math renderer (2026-12)**:
@@ -198,9 +198,9 @@ by re-vendoring the matching MW release.
   - **Access-gated LLM context tokens + File: media link (2026-12-29)**:
     `Spec\LLMContextToken` is the stateless HMAC-SHA256 token (`wbllmtoken`,
     payload resource key + owner uid + expiry + 128-bit nonce; resource keys
-    `page:<PrefixedTitle>` / `item:<Qid>`; TTL `EmbeddableContentLLMContextTokenTtl`
-    default 1800 s; secret `EmbeddableContentLLMContextSecret` or
-    domain-separated fallback to `EmbeddableContentMediaAuthSecret`).
+    `page:<PrefixedTitle>` / `item:<Qid>`; TTL `LibreScienceToolsLLMContextTokenTtl`
+    default 1800 s; secret `LibreScienceToolsLLMContextSecret` or
+    domain-separated fallback to `LibreScienceToolsMediaAuthSecret`).
     `Hooks::wireLLMContext` mints one only for access-gated resources
     (anonymous cannot `read` the page, internal-use File: page, or an
     internal Source raw companion/PDF) when the viewer is registered with
@@ -225,9 +225,9 @@ by re-vendoring the matching MW release.
     `$accessBlock` (token/validity/examples after the citation on tokenized
     responses). See `docs/decisions/llm-context-access-token.md`.
   - `Hooks::wireLLMContext` (every existing non-Special page) sets `wbLLMContextUrl` (`?action=raw&templates=expand` with recursive `<ref>` citation expansion in `RawPageViewBeforeOutput` via `Spec\NestedRefExpansion`; `Special:EntityData/<id>.json` on `Item:`/`Property:`, whose content models reject `action=raw` with HTTP 415) and `wbLLMContextToolbar` (`file`/`embed`/`content`), and loads `resources/llmcontext.js` + `llmcontext.css`; the "Copy LLM context" dropdown copies **Link only** (the URL), **Full text** (the fetched expanded wikitext/entity JSON) or **Prompt snippet** (`Reference: <url>`) at toolbar order `llmContext = 55`. See `docs/decisions/llm-context-toolbar.md`.
-  - Math renderer preference `wb-math-renderer` (`katex` default / `mathjax`): logged-in user option (`GetPreferences` api pref), anonymous cookie after preference consent (or `?wbmath=` temporary). Appearance toggle in `resources/mathrenderer.js`; `onSimpleMathJaxResourceModules` selects `ext.embeddableContent.contentmath` (KaTeX; `resources/contentmath.js` mirrors SimpleMathJax delimiters/macros + mhchem and renders both `#mw-content-text` and the Vector 2022 Contents sidebar `#vector-toc`/`#toc` so heading math typesets in the TOC) vs the SimpleMathJax default, skipping renderers on no-math pages; `\label`/`\eqref`/`\ref`/`\unicode` pages fall back to MathJax (`smj-katex-incompatible`). KaTeX right-click menu (`resources/mathmenu.js`) offers Show/Copy TeX code. See `docs/decisions/dual-track-math-rendering.md`.
+  - Math renderer preference `wb-math-renderer` (`katex` default / `mathjax`): logged-in user option (`GetPreferences` api pref), anonymous cookie after preference consent (or `?wbmath=` temporary). Appearance toggle in `resources/mathrenderer.js`; `onSimpleMathJaxResourceModules` selects `ext.libreScienceTools.contentmath` (KaTeX; `resources/contentmath.js` mirrors SimpleMathJax delimiters/macros + mhchem and renders both `#mw-content-text` and the Vector 2022 Contents sidebar `#vector-toc`/`#toc` so heading math typesets in the TOC) vs the SimpleMathJax default, skipping renderers on no-math pages; `\label`/`\eqref`/`\ref`/`\unicode` pages fall back to MathJax (`smj-katex-incompatible`). KaTeX right-click menu (`resources/mathmenu.js`) offers Show/Copy TeX code. See `docs/decisions/dual-track-math-rendering.md`.
   - `extensions/CookieConsent/` (vendored + patched) provides the cookie notice: Reject all, 180-day `given`/`denied` consent cookies, only the `preference` category enabled; anonymous ThemeToggle and math renderer cookies are gated on `cookieConsent.isConsentGiven('preference')`. See `docs/decisions/cookie-consent.md` and `extensions/CookieConsent/VENDORED.md`.
-  - **"Edit metadata" view action (2026-12)**: `Hooks::addEditMetadataAction` renders one generic `editmetadata` / `ca-wb-editmetadata` action next to Edit on every existing non-Special/non-talk/non-entity page: media namespaces → UpdateAnimationInfo/UpdateMediaInfo, `File:` → Special:UpdateFile (even without an item), sitelinked pages → `updateTargetForItem($id, true)` (the class's `Special:Update*`, else the `Item:Q…` page). The File: title-toolbar **Update metadata** button is retired (`wbUpdateBasicInfo*` / `updatebutton` NS_FILE wiring + `embeddablecontent-update-metadata` message removed). See `docs/decisions/edit-metadata-action.md`.
+  - **"Edit metadata" view action (2026-12)**: `Hooks::addEditMetadataAction` renders one generic `editmetadata` / `ca-wb-editmetadata` action next to Edit on every existing non-Special/non-talk/non-entity page: media namespaces → UpdateAnimationInfo/UpdateMediaInfo, `File:` → Special:UpdateFile (even without an item), sitelinked pages → `updateTargetForItem($id, true)` (the class's `Special:Update*`, else the `Item:Q…` page). The File: title-toolbar **Update metadata** button is retired (`wbUpdateBasicInfo*` / `updatebutton` NS_FILE wiring + `libresciencetools-update-metadata` message removed). See `docs/decisions/edit-metadata-action.md`.
   - **"Copy URL" view action (2026-12)**: `Hooks::addCopyUrlAction` inserts `copyurl` / `ca-wb-copyurl` immediately before `history` in `$links['views']` on every page with a View history action; its `href` is `Title::getFullURL()` and `resources/copyurl.js` intercepts plain clicks to copy that canonical URL (modified/middle clicks keep the link). See `docs/decisions/copy-url-action.md`.
 - **Media namespaces (2026-12)**: the `Animation:` item/credit machinery is
   now descriptor-driven. `Media/MediaNamespace` + `MediaNamespaceRegistry`
@@ -259,7 +259,7 @@ by re-vendoring the matching MW release.
   browser forms keep their own field vocabulary and browser-only steps (external-authority
   search, URL-first metadata fetch, content review, image/file uploads); delegating the
   forms' statement building to the services is a documented follow-up.
-- **Canonical field contract (`extensions/EmbeddableContent/contract/field-contract.json`)**:
+- **Canonical field contract (`extensions/LibreScienceTools/contract/field-contract.json`)**:
   `Flow/FieldContract` aggregates the three `Flow/*FieldMap` classes into a versioned
   JSON document; `maintenance/emitFieldContract.php` writes it (a PURE script — the maps
   carry no MW dependency), and `tests/Unit/FieldContractTest` fails if the committed file
@@ -273,7 +273,7 @@ by re-vendoring the matching MW release.
   MCP server pins a verbatim copy and generates its embeddable add tools' schemas from it.
   Web-published field lists (`action=*-fields`) and the JSON share one emitter, so the
   discovery contract and the write path cannot disagree.
-- **Dataset manifest contract (`extensions/EmbeddableContent/contract/dataset-manifest.schema.json`)**:
+- **Dataset manifest contract (`extensions/LibreScienceTools/contract/dataset-manifest.schema.json`)**:
   `Spec/DatasetSchema` (manifest) + `Spec/DatasetSqlSchema` (DDL) are the single definition;
   `maintenance/emitDatasetContract.php` (a PURE script) emits the manifest/envelope/validation-report schemas, the store field
   map (`dataset-store-fields.json`), the envelope example and `sql/dataset-schema.sql`
@@ -375,7 +375,7 @@ by re-vendoring the matching MW release.
   classifies `foss`-flagged licenses `instance of` BOTH `software license`
   (the license-combobox class) and `free software license` (re-classifying
   existing items idempotently); the seed emits `fossLicenseClasses`
-  (`EmbeddableContentConfig::fossLicenseClasses()`). The base-class page
+  (`LibreScienceToolsConfig::fossLicenseClasses()`). The base-class page
   machinery reads record-aware `pageNamespaceForRecord()` /
   `pageTemplateForRecord()` (default = the old `pageNamespace()` /
   `pageTemplate()` contract), so create, update-heal and update-rename all
@@ -501,7 +501,7 @@ by re-vendoring the matching MW release.
   service joined to `P31/P279*`, author searches add the same class clause.
   `ProviderClient` passes the scope only to that provider — OpenLibrary/
   OpenAlex/Crossref results stay unfiltered because they are already
-  class-appropriate. `EmbeddableContentConfig::sourceClassSearchClasses()`
+  class-appropriate. `LibreScienceToolsConfig::sourceClassSearchClasses()`
   validates the list and falls back to the single aligned QID on a config
   emitted before this key.
 - **AddSource round 4 — optional fields, multi-value jurisdiction,
@@ -629,9 +629,9 @@ by re-vendoring the matching MW release.
   visible), `Special:SourceFile` and `[[File:…]]` (an `ImageBeforeProduceHTML`
   placeholder; internal files disable the parser cache). Logged-in readers
   keep the normal File: page, embeds, thumbnails and the preview/download.
-  Config: `$wgEmbeddableContentMediaAuthSecret`,
-  `$wgEmbeddableContentMediaMarkerDirectory` (outside the web root),
-  `$wgEmbeddableContentInternalFileCategory`. The marker root is outside the
+  Config: `$wgLibreScienceToolsMediaAuthSecret`,
+  `$wgLibreScienceToolsMediaMarkerDirectory` (outside the web root),
+  `$wgLibreScienceToolsInternalFileCategory`. The marker root is outside the
   web root; `maintenance/syncInternalFileMarkers.php` rebuilds it from the
   category after a restore. The page-flow E2E covers the app side;
   `--media-gate` additionally verifies the production nginx gate.
@@ -723,9 +723,9 @@ by re-vendoring the matching MW release.
   (article label from `reference code`, parent from `part of`); the line is
   appended to `{{#content:}}` (after translations), the preview, and the
   external embed footer (`wb-embed-law-source`); the client-side attribution
-  DOM is shared via `ext.embeddableContent.attribution`; (d) **section
-  controls**: `ext.embeddableContent.sectionactions` depends on
-  `ext.embeddableContent.mentioncontext` (without it the right-click
+  DOM is shared via `ext.libreScienceTools.attribution`; (d) **section
+  controls**: `ext.libreScienceTools.sectionactions` depends on
+  `ext.libreScienceTools.mentioncontext` (without it the right-click
   `mentionContext.attach()` threw on pages not loading `mentioncontext`, so
   `User:`/`Help:` had no controls), and the page-level inline toolbar
   (`contentpagetoolbar.js`: mention/citation/print) now loads on every classic
@@ -777,9 +777,9 @@ by re-vendoring the matching MW release.
 - **AddSource/law "Add more" fixes + popup parity (ADR
   `docs/decisions/addsource-law-addmore.md` §Follow-up)**: four defects in the
   shipped popup — (a) the primary button rendered the RAW
-  `embeddablecontent-update-button` key: `wbJustAddedEditLabel` carries a
+  `libresciencetools-update-button` key: `wbJustAddedEditLabel` carries a
   message KEY resolved client-side, and the key was missing from the
-  `ext.embeddableContent.addmore` `messages` list (now declared); (b) the popup
+  `ext.libreScienceTools.addmore` `messages` list (now declared); (b) the popup
   now also offers **"Copy internal citation"** (`<ref>{{#cite:Q…}}</ref>`) via
   the shared `entityActions.internalCitationControls` (also used by
   `sourcecite.js`), gated by `wbJustAddedInternalCitation` (a source-class
@@ -973,7 +973,7 @@ by re-vendoring the matching MW release.
   on-type dropdown itself suggests **classic page titles**:
   `$wgWBRepoSettings['enableEntitySearchUI'] = false` (2026-10-21) removes
   Wikibase's entity-only typeahead replacement, and
-  `ext.embeddableContent.searchclient` (set as the `searchModule` by
+  `ext.libreScienceTools.searchclient` (set as the `searchModule` by
   `Hooks::onSkinPageReadyConfig`) implements the Vector 2022 client over
   `action=opensearch` — the skin's default client calls the unrouted
   `/rest.php/v1/search/title` route (404) and cannot be used. The client
@@ -1139,9 +1139,9 @@ by re-vendoring the matching MW release.
   deploy).
 - **Template-page title toolbar (2026-12)**: `Hooks::onBeforePageDisplay`
   sets `wbTemplateSnippet` for `NS_TEMPLATE` and loads the existing
-  `ext.embeddableContent.contentpagetoolbar`; the inline row gains a **Copy
+  `ext.libreScienceTools.contentpagetoolbar`; the inline row gains a **Copy
   embed code** button (`ca-wb-template-copyembed`) that copies
-  `{{<template name>}}` (reusing `embeddablecontent-gadget-copyembed`). The
+  `{{<template name>}}` (reusing `libresciencetools-gadget-copyembed`). The
   printable-version Download button joins the same row
   (`wirePrintModule` treats `NS_TEMPLATE` as the content surface). E2E:
   `run_wiki_ux_e2e.mjs` (Template:Hidden proof) and the Hidden-proof CSS mask
@@ -1150,9 +1150,9 @@ by re-vendoring the matching MW release.
   sets `wbCategoryTag` on `NS_CATEGORY` (`[[Category:Foo]]`, NO leading
   colon — the mention keeps `[[:Category:Foo]]`) and
   `resources/contentpagetoolbar.js` renders **Copy category tag**
-  (`ca-wb-content-copycategory`, rank 35 in `ext.embeddableContent.toolbar`)
+  (`ca-wb-content-copycategory`, rank 35 in `ext.libreScienceTools.toolbar`)
   next to **Copy internal mention**. i18n
-  `embeddablecontent-contentpage-copycategory` / `-hint` (en/fr/eo). E2E:
+  `libresciencetools-contentpage-copycategory` / `-hint` (en/fr/eo). E2E:
   `run_section_actions_e2e.py` (`category_tag_flow`) and
   `run_wiki_ux_e2e.mjs` (Category:Proper name).
 - **In-frame media credit (2026-12)**: `MediaCredit::frameCredit()` is the
@@ -1251,7 +1251,7 @@ by re-vendoring the matching MW release.
   class never changes. The class→Update map (`Hooks::updateTargetForItem`,
   the renamed `updateUrlForItem`) now also covers the content classes and
   sets a per-kind button label — content items render an **"Edit content"**
-  button (`wbUpdateBasicInfoLabel` + `embeddablecontent-update-content-button`,
+  button (`wbUpdateBasicInfoLabel` + `libresciencetools-update-content-button`,
   en/fr/eo), the semantic entities keep "Update basic information". The
   form→record conversion of the Add* submit was extracted to
   `SpecialAddContentItem::flowRecordFromForm()` so the Add and the Update
@@ -1498,7 +1498,7 @@ by re-vendoring the matching MW release.
   keep the stored label as-is. (d) **Item toolbar one row + citation format
   chooser** — `updatebutton.js` and `gadget.js` share one
   `.wb-embed-toolbar` flex row (create-or-reuse
-  `mw.embeddableContent.toolbar.getRow()`, update button prepends); copy
+  `mw.libreScienceTools.toolbar.getRow()`, update button prepends); copy
   citation gains an APA (default)/Vancouver/BibTeX/
   RIS selector (`wb-embed-toolbar-style`), fetched lazily and cached per
   format (the APA probe doubles as the first text).
@@ -1610,7 +1610,7 @@ by re-vendoring the matching MW release.
   `resources/fileselect.js` queries it and batch-fetches the 64 px
   thumbnails via one `imageinfo` call (latest-wins `searchSeq` guard, raw
   in-flight requests kept for abort). It exposes
-  `mw.embeddableContent.fileselect.wireWidget(combo)` so JS-created
+  `mw.libreScienceTools.fileselect.wireWidget(combo)` so JS-created
   comboboxes reuse the same search/preview (the Add\* multi-image dialog's
   "existing file" field does). (b) **Subdomain parent inference** —
   `SiteRootMatcher::findByHost` matches a recorded website whose host is the
@@ -1620,11 +1620,11 @@ by re-vendoring the matching MW release.
   auto-assign + exception-safe degradation unchanged. (c) **Source: pages
   "Copy internal citation"** — `Hooks::onBeforePageDisplay`'s `NS_SOURCE`
   branch resolves the page→item id (site-link store) and sets
-  `wbInternalCiteItem` + loads `ext.embeddableContent.sourcecite`
+  `wbInternalCiteItem` + loads `ext.libreScienceTools.sourcecite`
   (`resources/sourcecite.js`), which renders ONE `.wb-embed-toolbar` button
   under the title copying `<ref>{{#cite:Q42}}</ref>` (the gadget row +
   "Copied to clipboard." primitives). i18n keys
-  `embeddablecontent-sourcecite-button`/`-hint` (en/fr/eo).
+  `libresciencetools-sourcecite-button`/`-hint` (en/fr/eo).
 
 - **Sep-2026 UX batch (ADR `docs/decisions/ux-batch-2026-09.md`)**:
   (a) **Autofill-confirm banner buttons are DELEGATED** (`resources/
@@ -1691,7 +1691,7 @@ by re-vendoring the matching MW release.
 - **Sep-2026 UX batch B (ADR `docs/decisions/ux-batch-2026-09b.md`)**:
   (a) **File: page copy toolbar** — `Hooks::onBeforePageDisplay`'s `NS_FILE`
   branch resolves the file name + media URL into `wbFileName`/`wbFileUrl`
-  and loads `ext.embeddableContent.filepage`, which renders two buttons
+  and loads `ext.libreScienceTools.filepage`, which renders two buttons
   inline right of the file-name title: "Copy internal embed code"
   (`[[File:xxx]]`, or `{{#interactive-svg:xxx}}` when the SVG carries
   `inkscape:label="hotspot-…"` — `wbFileIsInteractiveSvg` from
@@ -1713,12 +1713,12 @@ by re-vendoring the matching MW release.
   path skips a caption that already carries the server link
   (`.wb-media-open`), so a thumbnail shows it once. Infoboxes
   (`.wb-infobox`, `.wb-image-gallery`) are excluded. The viewer styles live
-  in `resources/fileviewer.css` (module `ext.embeddableContent.fileviewer`);
+  in `resources/fileviewer.css` (module `ext.libreScienceTools.fileviewer`);
   the old `pdfviewer.js`/`pdfviewer.css` module is gone.
   (b) **Alphabetical pickers** — `Spec/LabelSorter` (ICU `Collator`,
   locale-aware) sorts Special:AddSource's source-type radio picker and
   Special:AddCollective's class select; the latter also gains localized
-  human labels (`embeddablecontent-agent-class-*`, en/fr/eo) instead of the
+  human labels (`libresciencetools-agent-class-*`, en/fr/eo) instead of the
   raw camelCase config keys (the field VALUE stays the class item id, so the
   harvest inference / duplicate guard / statement building are unchanged).
   (c) **Special:Upload** — a second submit button ("Submit and upload
@@ -1745,7 +1745,7 @@ by re-vendoring the matching MW release.
   clipboard write is not allowed without a user gesture (Firefox rejects it,
   Chromium only auto-grants a focused tab), so `filepage.js` attempts the
   copy best-effort and, on failure, renders a persistent one-click
-  `[[File:xxx]]` notice (`wb-uploadcopy-notice` + `embeddablecontent-upload-copyembed-notice`,
+  `[[File:xxx]]` notice (`wb-uploadcopy-notice` + `libresciencetools-upload-copyembed-notice`,
   en/fr/eo) — the copy can never be silently forced on page load. See
   `SimpleMathJax/VENDORED.md` for the companion quote-guard
   paragraph-break fix (the `Atom#Elements` bold regression).
@@ -1759,7 +1759,7 @@ by re-vendoring the matching MW release.
   stale CSRF token via `action=query&meta=tokens&type=csrf`, and closes the
   destination tab. `Hooks::onBeforePageDisplay` adds the
   `wb-upload-token-failed` body class the response reader uses;
-  `resources/uploadmeta.js` fires `embeddableContent.uploadmeta.failed` when
+  `resources/uploadmeta.js` fires `libreScienceTools.uploadmeta.failed` when
   its Wikimedia blob conversion aborts; `filepage.js` renders an explicit
   "Upload another from same author" link for a reopened File: page.
 
@@ -1819,7 +1819,7 @@ by re-vendoring the matching MW release.
   the new `UploadForm:BeforeProcessing` handler
   (`UploadHooks::onUploadForm_BeforeProcessing`, relabels the destination
   from the sniffed MIME before verification — covers JS-off). i18n keys
-  `embeddablecontent-upload-resize`/`-autoext`/`-resizing` (en/fr/eo). No
+  `libresciencetools-upload-resize`/`-autoext`/`-resizing` (en/fr/eo). No
   vocabulary/seed/config-map change; deploy = extension rsync + php-fpm
   restart + parser-cache purge.
 
@@ -1835,7 +1835,7 @@ by re-vendoring the matching MW release.
   `{{#source-toc:}}` (magic word `source-toc`, en/fr/eo) renders a
   collapsible `<details class="wb-source-toc">` block on the Source: page
   (parser-cache dependent; nothing when empty), styled by
-  `ext.embeddableContent.sourcetoc`; the long-class Source templates carry
+  `ext.libreScienceTools.sourcetoc`; the long-class Source templates carry
   the function after the infobox.
 - **Source LLM context + page range (ADR
   `docs/decisions/llm-context-source-raw.md`)**: `Hooks::wireLLMContext`
@@ -1853,7 +1853,7 @@ by re-vendoring the matching MW release.
   backfills it. `Special:SourceText/raw/File:X.pdf[/page/N | /page/N-M]`
   returns plain text with the access file's gate (internal-use files require
   login), the physical-page warning and — for documents above
-  `EmbeddableContentSourceTextTocThreshold` (10) pages with no page suffix —
+  `LibreScienceToolsSourceTextTocThreshold` (10) pages with no page suffix —
   the Source item's `table of contents` plus the `/page/<start>-<end>`
   instruction (fallback: full text).
 - **Chunked large-PDF Tika extraction (ADR `docs/decisions/pdf-chunked-extraction.md`)**:
@@ -1927,7 +1927,7 @@ by re-vendoring the matching MW release.
   (`resources/tui-image-editor/`, MIT, SHA-256 + refresh in `VENDORED.md`)
   gives crop / flip / rotate / filter on `Special:Upload`, the Add\*/Update\*
   portrait/logo fields and the Add\* multi-image dialog. The bundle is loaded
-  **on demand** (`ext.embeddableContent.imageeditor`) only when the user clicks
+  **on demand** (`ext.libreScienceTools.imageeditor`) only when the user clicks
   **Edit image**; the editor's Google Analytics ping is disabled by
   `resources/tui-telemetry-off.js` (loaded first) and
   `usageStatistics: false`. Apply exports `editor.toDataURL()` into a new
@@ -1973,7 +1973,7 @@ by re-vendoring the matching MW release.
   `docs/decisions/fictional-character-alias.md`)**: (a) every classic per-kind
   page (`Source:`/`Person:`/`Collective:`/`FOSS:`/`Software:`) gains a "Copy
   internal mention" button — `Hooks::wireMentionButton` sets `wbMentionLink`
-  and loads `ext.embeddableContent.mention` (`resources/mention.js`), which
+  and loads `ext.libreScienceTools.mention` (`resources/mention.js`), which
   copies the bare `[[<page>]]` and sits to the right of the "Copy internal
   citation" button when present. `Hooks::onHtmlPageLinkRendererBegin` renders
   an UNPIPED classic-namespace link with the namespace stripped (and Source
@@ -1997,7 +1997,7 @@ by re-vendoring the matching MW release.
 - **Quotation translations + IDN URLs (ADR
   `docs/decisions/quotation-translations.md`)**: (a) a NEW monolingualtext
   **`translation` property** (manifest + config map `translation` +
-  `EmbeddableContentConfig::translationPropertyId()`) holds the ADDED
+  `LibreScienceToolsConfig::translationPropertyId()`) holds the ADDED
   translations of a quotation; the `content text` claim stays the ORIGINAL.
   `Special:AddQuotation` (quotation only) gains an HTMLForm **`cloner`**
   "Add translation" field (language combobox + translated-text textarea per
@@ -2034,12 +2034,12 @@ by re-vendoring the matching MW release.
   module deps.
   (b) **Content-item Item: page preview** — `Hooks::onBeforePageDisplay`'s
   Item branch detects the content kind (the `updateTargetForItem` scan) and
-  loads `ext.embeddableContent.contentpreview`
+  loads `ext.libreScienceTools.contentpreview`
   (`resources/contentpreview.js`, `wbContentPreviewItem`): it fetches
   `action=embed` and injects the framed fragment into `.wb-content-preview`
   directly below `.wb-embed-toolbar` (order-independent insertion via the
   shared `toolbar.getRow()`), then
-  fires `ext.embeddableContent.embedContentAdded` — `math.js`/`code.js` now
+  fires `ext.libreScienceTools.embedContentAdded` — `math.js`/`code.js` now
   (re-)render on that hook (`code.js` skips already-highlighted blocks).
   (c) **`{{#statement-row:Label|property}}`** (magic word `statement-row`,
   en/fr/eo; `includes/ParserFunctions/StatementRow.php`) — the
@@ -2098,7 +2098,7 @@ by re-vendoring the matching MW release.
   (the blob fallback's original selection wins over the converted
   `wpSourceType`) preserves the source radio across "upload another";
   the **dependency-free** `resources/uploadpaste.js` (RL module
-  `ext.embeddableContent.uploadpaste`, NO dependencies) owns the intake: a
+  `ext.libreScienceTools.uploadpaste`, NO dependencies) owns the intake: a
   dropped image on the Source-filename area and a pasted image **anywhere
   on the page**. Both switch to File, enable the file input explicitly (core's
   radio handler may not be bound yet; a disabled control is excluded from
@@ -2131,7 +2131,7 @@ by re-vendoring the matching MW release.
   and its submit-button sync is silent — core inserts an uploadwarning
   spinner on every `change`, so repeated clicks accumulated spinners and
   aborted API calls.
-  (c) **Printable-version enhancements** — `ext.embeddableContent.print`
+  (c) **Printable-version enhancements** — `ext.libreScienceTools.print`
   (loaded on existing article pages; Special:/Item:/Property:/File:
   excluded) sets `wbPrintTitle = Title::getSubpageText()` (namespace +
   subpage parent dropped), hides the subpage breadcrumb and injected
@@ -2174,7 +2174,7 @@ by re-vendoring the matching MW release.
   restart (+ the runbook's objectcache/message purge).
 - **Canonical page-action-toolbar order (ADR
   `docs/decisions/page-toolbar-order.md`)**: a new shared
-  `ext.embeddableContent.toolbar` module (`resources/toolbar.js`) ranks each
+  `ext.libreScienceTools.toolbar` module (`resources/toolbar.js`) ranks each
   toolbar control (`data-wb-order`) and re-sorts the row, so the block
   `.wb-embed-toolbar` (entity + classic per-kind pages) and the inline
   `.wb-content-page-toolbar` render ONE deterministic left→right order —
@@ -2223,7 +2223,7 @@ by re-vendoring the matching MW release.
   (`ca-appendsection`, `?action=appendsection`) between Edit/View source and
   View history on classic article pages (core only renders its own
   `addsection` item for talk pages / `__NEWSECTIONLINK__`); i18n
-  `embeddablecontent-addsection` (en/fr/eo). (e) **Label/description
+  `libresciencetools-addsection` (en/fr/eo). (e) **Label/description
   fallback** — `Hooks::onMediaWikiServices` decorates Wikibase's
   `LanguageFallbackChainFactory` (repo + client, when present) so the term
   chain appends the instance `fallbackLanguages` (`[en, fr, eo, mul]` for an
@@ -2247,7 +2247,7 @@ by re-vendoring the matching MW release.
   `action=addspecialcontent`) and the MCP server's pinned contract/tools
   refreshed. (b) every content-page heading's `[edit]` link gains two
   same-style controls inside it (`resources/sectionactions.js`, module
-  `ext.embeddableContent.sectionactions`, loaded on the content-page branch):
+  `ext.libreScienceTools.sectionactions`, loaded on the content-page branch):
   "Copy internal mention" (`[[Page#section|`, no closing brackets; the page
   part reused from `wbReferenceSnippet`) and "Copy URL" (the absolute section
   URL). (c) the "Add section" page action is now `?action=appendsection`
@@ -2297,12 +2297,12 @@ by re-vendoring the matching MW release.
 - **Userspace subpage titles (ADR `docs/decisions/userspace-title.md`)**:
   `User:<name>/<subpage>` renders its H1 as `<subpage> by @<name>`
   (`Hooks::applyUserPageTitle` sets the server title; the `by` message is
-  `embeddablecontent-userpagetitle-by` in the page language;
+  `libresciencetools-userpagetitle-by` in the page language;
   `resources/userpagetitle.js` wraps `@<name>` in a link to
   `User:<name>`). Root user pages and non-view requests keep the real title;
   nested subpages keep the full remainder (`A/B by @User`); the breadcrumb
   is unchanged. Pure split in `Spec/UserPageTitle`, unit-tested; module
-  `ext.embeddableContent.userpagetitle` + `userpagetitle.css`.
+  `ext.libreScienceTools.userpagetitle` + `userpagetitle.css`.
 
 - **October 2026 Add\* UX batch (ADR
   `../docs/decisions/add-ux-batch-2026-10.md`)**: (a) **the append editor
@@ -2361,7 +2361,7 @@ by re-vendoring the matching MW release.
   foreign URLs); `ImageUploadHelper::uploadFromUrl()` resolves the direct URL
   before `originalSvgUrl()`/`UploadFromUrl` (covers JS-off). The
   `resources/uploadmeta.js` mirror (`isFilePage`/`imageInfoTarget`/
-  `resolveBytesUrl`, exposed on `mw.embeddableContent.uploadmeta`) uses the
+  `resolveBytesUrl`, exposed on `mw.libreScienceTools.uploadmeta`) uses the
   same-wiki API, previews `thumbUrl || fileUrl || sourceUrl`, and resolves at
   submit time (cached from Validate; one API call at most). No
   vocabulary/config/DB change; deploy = extension rsync + php-fpm restart.
@@ -2553,7 +2553,7 @@ by re-vendoring the matching MW release.
   reaches any caller. Self-cite prerequisite: a source-class item cited
   directly reads source-level fields from itself
   (`WikibaseCitationSourceClasses` config, defaulted from
-  `EmbeddableContentConfig['sourceClasses']`).
+  `LibreScienceToolsConfig['sourceClasses']`).
 - **Duplicate-footnote merge (fix)**: stock Cite merges only *name*-attributed
   refs — an unnamed `<ref>{{#cite:Q985}}</ref>` used several times on a page
   rendered one footnote per use (the classic Manske page: 5 identical
@@ -2586,7 +2586,7 @@ by re-vendoring the matching MW release.
   (v2.7.1 — verified: a literal author renders NO author), so the family form
   is the rendering-correct one (all five styles). The
   person class id comes from the new `WikibaseCitationPersonClass` config
-  (fallback: `EmbeddableContentConfig['agentClasses']['person']`); an author
+  (fallback: `LibreScienceToolsConfig['agentClasses']['person']`); an author
   item with NO class statements keeps the legacy person-name split (no signal
   to contradict it); string-valued authors keep the legacy split (no class
   information); the single-word string fallback is family-only too (a literal
@@ -2851,7 +2851,7 @@ by re-vendoring the matching MW release.
   otherwise (a shared cache must never store a permission-dependent response).
   A `?rev=` pin is refused with 404 unless the revision belongs to the
   requested page.
-- **In-frame authorship credit (2026-12).** `EmbeddableContent\Media\MediaCredit::frameCredit()`
+- **In-frame authorship credit (2026-12).** `LibreScienceTools\Media\MediaCredit::frameCredit()`
   renders `author(s) (year) — licence` from the sitelinked item; the Animations
   extension injects it as a fixed bottom overlay
   (`AnimationDocument::withFrameCredit`) in the embed (not the full-size tab,
@@ -2888,7 +2888,7 @@ by re-vendoring the matching MW release.
   flavour** — `frame-ancestors` lists the wiki origin only. Embeds are
   capped at the declared native width (`AnimationEmbed::containerStyle`,
   centred) so a wide column no longer stretches a fixed-size document; the
-  iframe's decorative border is gone. The generic EmbeddableContent article
+  iframe's decorative border is gone. The generic LibreScienceTools article
   chrome (Add section, section controls, PDF/HTML/wikitext Download) excludes
   `NS_ANIMATION` (`isClassicArticleTitle` / `wirePrintModule`).
 - No DB/seed/manifest/config-map surface. See `Animations/AGENTS.md`.
@@ -2914,7 +2914,7 @@ by re-vendoring the matching MW release.
   (`packageBaseUrl` pinned locally so `loadPackage` cannot fall back to
   Pyodide's bundled jsDelivr default).
 - The fetch providers must stay **SSRF-allowlisted** (no arbitrary URLs).
-- The XSS suite is mandatory for EmbeddableContent — injections must not
+- The XSS suite is mandatory for LibreScienceTools — injections must not
   survive rendering on any embed surface.
 
 ## Input/Output Expectations
@@ -2983,7 +2983,7 @@ by re-vendoring the matching MW release.
   the `delete` right.
 - **Upload UX**: URL-mode uploads arm a 1 s delayed modal overlay
   (`uploadform.js`); the source toggle clears the deselected source's
-  preview (`mw.embeddableContent.uploadImage.clearPreview/refresh`).
+  preview (`mw.libreScienceTools.uploadImage.clearPreview/refresh`).
 - **GIF**: `$wgMaxAnimatedGifArea = 60 MP` in production and the dev mirror;
   stale static GIF thumbs must be regenerated after the config change.
 - **AddQuotation attribution**: `attributedTo` is optional; the flow errors
@@ -3027,7 +3027,7 @@ by re-vendoring the matching MW release.
 - **Namespace display titles**: a content page in a non-main, non-user
   namespace (`Source:Beloved`, `FOSS:…`) renders its H1 + browser title as
   "Beloved in Source" (`Spec/NamespacePageTitle`; message
-  `embeddablecontent-namespacepagetitle-in` en/fr/eo). `Hooks::applyDisplayTitle`
+  `libresciencetools-namespacepagetitle-in` en/fr/eo). `Hooks::applyDisplayTitle`
   is the ONE article-view guard and calls the existing User-subpage branch
   (`UserPageTitle` + `resources/userpagetitle.js`) or the namespace branch.
 - **AddSource autofill-confirm fix**: `SpecialAddSource::execute()` overrides
@@ -3082,7 +3082,7 @@ by re-vendoring the matching MW release.
   on deploy. See `docs/decisions/content-tables-and-fullscreen.md`.
 - **Content-page layout + click-to-fullscreen (ADR
   `docs/decisions/content-tables-and-fullscreen.md`)**: a new module
-  `ext.embeddableContent.contentlayout` (`resources/contentlayout.js` +
+  `ext.libreScienceTools.contentlayout` (`resources/contentlayout.js` +
   `.css`, loaded on classic article pages by `Hooks::wireContentLayout`)
   wraps each content `table.wikitable` (infoboxes excluded) in
   `.wb-table-block > .wb-table-tools + .wb-table-scroll` so a wide table
@@ -3099,7 +3099,7 @@ by re-vendoring the matching MW release.
 
 - **Classic-page media UX (ADR `docs/decisions/classic-page-media-ux.md`,
   Nov 2026)**:
-  - **Player share** — `ext.embeddableContent.videoshare`
+  - **Player share** — `ext.libreScienceTools.videoshare`
     (`resources/videoshare.js|css`) hides TimedMediaHandler's
     `.vjs-mw-endcard` (video AND audio) and adds a share icon to the
     video.js control bar before the fullscreen toggle (skipped under 200 px).
@@ -3109,7 +3109,7 @@ by re-vendoring the matching MW release.
     (`wireContentLayout`) and `File:` pages (including `?embedplayer=true`).
     No TMH fork. The end card's messages/plugin live in upstream
     `resources/mw-endcard/mw-endcard.js`.
-  - **Image viewer** — `ext.embeddableContent.mediaviewer`
+  - **Image viewer** — `ext.libreScienceTools.mediaviewer`
     (`resources/mediaviewer.js|css`, depends on contentlayout) fullscreens a
     dedicated `.wb-media-viewer` layer: dark Wikipedia-style chrome (file
     name → File: page, close cross, caption/credit), 5-second auto-hiding
@@ -3131,7 +3131,7 @@ by re-vendoring the matching MW release.
     the null anchor alone merged figures from different blocks). Original
     positions are restored from a placeholder comment before every debounced
     resize re-measure.
-  - **Selection interlinking** — `ext.embeddableContent.selectionlinks`
+  - **Selection interlinking** — `ext.libreScienceTools.selectionlinks`
     (`resources/selectionlinks.js|css`) shows a two-button toolbar on a text
     selection (link / share; the copy-wikitext action was dropped — the
     legacy parser output has no DOM→source map). It copies a bare
@@ -3170,7 +3170,7 @@ by re-vendoring the matching MW release.
   sitelinked item (`<leaf> (Animation)`, `instance of animation`) holding the
   authorship facts (author free text/entities, source/source URL, year,
   licence, additional licence information, topic). The layer is in
-  EmbeddableContent: `Flow/AnimationItemWriter`, `Flow/AnimationFlowService`,
+  LibreScienceTools: `Flow/AnimationItemWriter`, `Flow/AnimationFlowService`,
   `Api/ApiAddAnimation` (`action=addanimation` + `-fields`, in the canonical
   field contract), `Spec/SpecialUpdateAnimationInfo` (snapshot diff + blank
   clears), `Media/AnimationCredit` (the credit line and the `action=raw`

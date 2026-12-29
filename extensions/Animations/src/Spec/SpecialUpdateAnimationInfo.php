@@ -4,9 +4,9 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations\Spec;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Fields\EntityCombobox;
-use EmbeddableContent\Spec\StatementSnapshot;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Fields\EntityCombobox;
+use LibreScienceTools\Spec\StatementSnapshot;
 use MediaWiki\Extension\Animations\Flow\AnimationFlowService;
 use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
 use MediaWiki\HTMLForm\HTMLForm;
@@ -27,14 +27,14 @@ use MediaWiki\Title\Title;
  */
 class SpecialUpdateAnimationInfo extends SpecialPage {
 
-	private EmbeddableContentConfig $config;
+	private LibreScienceToolsConfig $config;
 
 	private AnimationFlowService $flow;
 
 	private AnimationItemWriter $writer;
 
 	public function __construct(
-		EmbeddableContentConfig $config,
+		LibreScienceToolsConfig $config,
 		AnimationFlowService $flow,
 		AnimationItemWriter $writer
 	) {
@@ -47,13 +47,13 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 	public function execute( $subPage ) {
 		$this->setHeaders();
 		$this->getOutput()->enableOOUI();
-		$this->getOutput()->addModules( 'ext.embeddableContent.entitysuggest' );
+		$this->getOutput()->addModules( 'ext.libreScienceTools.entitysuggest' );
 
 		$title = $this->resolveTitle( $subPage );
 		if ( $title === null ) {
 			$this->getOutput()->addHTML(
 				\MediaWiki\Html\Html::errorBox(
-					$this->msg( 'embeddablecontent-updateanimationinfo-missing-page' )->escaped()
+					$this->msg( 'libresciencetools-updateanimationinfo-missing-page' )->escaped()
 				)
 			);
 			return;
@@ -68,14 +68,14 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 		$record = $item !== null ? $this->writer->recordForItem( $item ) : [];
 
 		$this->getOutput()->setPageTitle(
-			$this->msg( 'embeddablecontent-updateanimationinfo-title' )->text()
+			$this->msg( 'libresciencetools-updateanimationinfo-title' )->text()
 		);
 		$form = HTMLForm::factory( 'ooui', $this->fields( $record, $item === null, $item ), $this->getContext() );
 		$form->setTitle( $this->getPageTitle( $title->getPrefixedText() ) )
-			->setSubmitTextMsg( 'embeddablecontent-updateanimationinfo-submit' )
+			->setSubmitTextMsg( 'libresciencetools-updateanimationinfo-submit' )
 			->setSubmitCallback( fn ( array $data ) => $this->onSubmit( $data, $title, $itemId ) )
 			->setSubmitID( 'wb-update-animation-info' )
-			->setWrapperLegendMsg( 'embeddablecontent-updateanimationinfo-legend' );
+			->setWrapperLegendMsg( 'libresciencetools-updateanimationinfo-legend' );
 		$form->show();
 	}
 
@@ -106,54 +106,54 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 			'description' => [
 				'type' => 'textarea',
 				'rows' => 3,
-				'label-message' => 'embeddablecontent-updateanimationinfo-description',
+				'label-message' => 'libresciencetools-updateanimationinfo-description',
 				'default' => (string)( $record['description'] ?? '' ),
 			],
 			'author' => [
 				'type' => 'text',
-				'label-message' => 'embeddablecontent-updateanimationinfo-author',
+				'label-message' => 'libresciencetools-updateanimationinfo-author',
 				'maxlength' => 250,
 				'default' => (string)( $record['author'] ?? '' ),
 			],
 			'authorEntity' => EntityCombobox::spec(
-				'embeddablecontent-updateanimationinfo-authorentity',
+				'libresciencetools-updateanimationinfo-authorentity',
 				$agentClasses,
 				true,
 				[ 'default' => (string)( $record['authorEntity'] ?? '' ) ]
 			),
 			'source' => EntityCombobox::spec(
-				'embeddablecontent-updateanimationinfo-source',
+				'libresciencetools-updateanimationinfo-source',
 				$sourceClasses,
 				true,
 				[ 'default' => (string)( $record['source'] ?? '' ) ]
 			),
 			'sourceUrl' => [
 				'type' => 'url',
-				'label-message' => 'embeddablecontent-updateanimationinfo-sourceurl',
+				'label-message' => 'libresciencetools-updateanimationinfo-sourceurl',
 				'maxlength' => 500,
 				'default' => (string)( $record['sourceUrl'] ?? '' ),
 			],
 			'year' => [
 				'type' => 'text',
-				'label-message' => 'embeddablecontent-updateanimationinfo-year',
+				'label-message' => 'libresciencetools-updateanimationinfo-year',
 				'placeholder' => 'YYYY',
 				'maxlength' => 4,
 				'default' => (string)( $record['year'] ?? '' ),
 			],
 			'license' => EntityCombobox::licenseSpec(
-				'embeddablecontent-updateanimationinfo-license',
-				'embeddablecontent-updateanimationinfo-license-help',
+				'libresciencetools-updateanimationinfo-license',
+				'libresciencetools-updateanimationinfo-license-help',
 				$this->config,
 				[ 'default' => (string)( $record['license'] ?? '' ) ]
 			),
 			'licenseInfo' => [
 				'type' => 'text',
-				'label-message' => 'embeddablecontent-updateanimationinfo-licenseinfo',
+				'label-message' => 'libresciencetools-updateanimationinfo-licenseinfo',
 				'maxlength' => 250,
 				'default' => (string)( $record['licenseInfo'] ?? '' ),
 			],
 			'topic' => EntityCombobox::spec(
-				'embeddablecontent-updateanimationinfo-topic',
+				'libresciencetools-updateanimationinfo-topic',
 				[],
 				true,
 				[
@@ -165,7 +165,7 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 		if ( $creating ) {
 			$fields = [ 'createItem' => [
 				'type' => 'check',
-				'label-message' => 'embeddablecontent-updateanimationinfo-create-item',
+				'label-message' => 'libresciencetools-updateanimationinfo-create-item',
 				'default' => true,
 			] ] + $fields;
 		}
@@ -203,7 +203,7 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 	 */
 	public function onSubmit( array $data, Title $title, ?string $itemId ) {
 		if ( $this->getUser()->isAnon() ) {
-			return $this->msg( 'embeddablecontent-updateanimationinfo-anon' )->text();
+			return $this->msg( 'libresciencetools-updateanimationinfo-anon' )->text();
 		}
 		$record = [ 'page' => $title->getPrefixedText() ];
 		foreach ( [
@@ -226,7 +226,7 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 		if ( $itemId !== null ) {
 			$item = $this->writer->loadItem( $itemId );
 			if ( $item === null ) {
-				return $this->msg( 'embeddablecontent-updateanimationinfo-notfound' )->text();
+				return $this->msg( 'libresciencetools-updateanimationinfo-notfound' )->text();
 			}
 			$snapshot = StatementSnapshot::decode(
 				(string)( $data[StatementSnapshot::FIELD] ?? '' )
@@ -248,10 +248,10 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 		// content rule.
 		$error = $this->flow->validate( $record, false, $clearFields );
 		if ( $error !== null ) {
-			return $this->msg( 'embeddablecontent-updateanimationinfo-error' )->text() . ' ' . $error;
+			return $this->msg( 'libresciencetools-updateanimationinfo-error' )->text() . ' ' . $error;
 		}
 
-		$summary = $this->msg( 'embeddablecontent-updateanimationinfo-summary' )
+		$summary = $this->msg( 'libresciencetools-updateanimationinfo-summary' )
 			->inContentLanguage()->text();
 		try {
 			if ( $itemId !== null ) {
@@ -260,7 +260,7 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 				$this->writer->createOrReuse( $title, $record, $summary, $this->getUser() );
 			}
 		} catch ( \Throwable $e ) {
-			return $this->msg( 'embeddablecontent-updateanimationinfo-error' )->text()
+			return $this->msg( 'libresciencetools-updateanimationinfo-error' )->text()
 				. ' ' . $e->getMessage();
 		}
 

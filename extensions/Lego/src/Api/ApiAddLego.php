@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Lego\Api;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\PageEntity\EntityItemWriter;
-use EmbeddableContent\PageEntity\PageEntityFlowService;
-use EmbeddableContent\PageEntity\PageEntityKind;
-use EmbeddableContent\PageEntity\PageEntityRegistry;
-use EmbeddableContent\PropertyIdFactory;
-use EmbeddableContent\Spec\AccessEntries;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\PageEntity\EntityItemWriter;
+use LibreScienceTools\PageEntity\PageEntityFlowService;
+use LibreScienceTools\PageEntity\PageEntityKind;
+use LibreScienceTools\PageEntity\PageEntityRegistry;
+use LibreScienceTools\PropertyIdFactory;
+use LibreScienceTools\Spec\AccessEntries;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Content\WikitextContent;
@@ -26,7 +26,7 @@ use Wikibase\Repo\WikibaseRepo;
  * api.php?action=addlego — create or update a Lego: set page, its LEGO-set
  * item + statements, the Lego:<page>/manual HTML document and the manual
  * access entries (HTML URL + optional PDF access file). Thin domain wrapper
- * over the generic EmbeddableContent page-entity writer/flow.
+ * over the generic LibreScienceTools page-entity writer/flow.
  *
  * @license GPL-2.0-or-later
  */
@@ -35,7 +35,7 @@ class ApiAddLego extends ApiBase {
 	public function __construct(
 		$mainModule,
 		string $moduleName,
-		private readonly EmbeddableContentConfig $config,
+		private readonly LibreScienceToolsConfig $config,
 		private readonly PageEntityRegistry $registry,
 		private readonly EntityItemWriter $writer,
 		private readonly PageEntityFlowService $flow

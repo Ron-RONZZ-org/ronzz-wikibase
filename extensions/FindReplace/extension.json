@@ -56,7 +56,7 @@
 			],
 			"dependencies": [
 				"mediawiki.notification",
-				"ext.embeddableContent.toolbarbutton"
+				"ext.libreScienceTools.toolbarbutton"
 			],
 			"targets": [
 				"desktop"

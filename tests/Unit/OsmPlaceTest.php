@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\OsmPlace;
+use LibreScienceTools\Spec\OsmPlace;
 use PHPUnit\Framework\TestCase;
 
 /**
  * OpenStreetMap place-id validation for the person place fields.
  *
- * @covers \EmbeddableContent\Spec\OsmPlace
+ * @covers \LibreScienceTools\Spec\OsmPlace
  * @license GPL-2.0-or-later
  */
 class OsmPlaceTest extends TestCase {

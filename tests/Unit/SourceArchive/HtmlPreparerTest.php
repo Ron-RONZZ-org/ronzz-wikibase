@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\SourceArchive;
 
-use EmbeddableContent\SourceArchive\HtmlPreparer;
+use LibreScienceTools\SourceArchive\HtmlPreparer;
 use PHPUnit\Framework\TestCase;
 
 /**

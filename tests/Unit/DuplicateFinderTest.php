@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\EntityLabelMatcher;
-use EmbeddableContent\Spec\DuplicateFinder;
+use LibreScienceTools\EntityLabelMatcher;
+use LibreScienceTools\Spec\DuplicateFinder;
 use PHPUnit\Framework\TestCase;
 
 /**

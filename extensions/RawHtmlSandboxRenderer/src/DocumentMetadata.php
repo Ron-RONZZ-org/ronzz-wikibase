@@ -181,7 +181,7 @@ final class DocumentMetadata {
 	/**
 	 * Inject the in-frame authorship line (author(s) (year) — licence) as a
 	 * fixed overlay at the bottom of the document. `$creditHtml` is already
-	 * escaped by EmbeddableContent; the stylesheet is inserted before
+	 * escaped by LibreScienceTools; the stylesheet is inserted before
 	 * `</head>` and the line before `</body>` (a document without those gets
 	 * them appended). Idempotent: a second call is a no-op.
 	 */

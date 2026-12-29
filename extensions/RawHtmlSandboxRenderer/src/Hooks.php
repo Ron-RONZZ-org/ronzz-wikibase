@@ -189,12 +189,12 @@ final class Hooks {
 		) );
 		if ( $info['pageInfoHtml'] !== '' ) {
 			$output->addHTML( $info['pageInfoHtml'] );
-			$output->addModuleStyles( 'ext.embeddableContent.imagecredit' );
+			$output->addModuleStyles( 'ext.libreScienceTools.imagecredit' );
 		}
 		$output->addModuleStyles( [
 			'ext.rawhtmlsandboxrenderer',
 			'ext.animations',
-			'ext.embeddableContent.toolbarbutton',
+			'ext.libreScienceTools.toolbarbutton',
 		] );
 		MediaWikiServices::getInstance()->getHookContainer()->run(
 			'RawHtmlSandboxRendererPageView',

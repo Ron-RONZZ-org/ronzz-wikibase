@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Search\SearchRank;
+use LibreScienceTools\Search\SearchRank;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The entity-search relevance ranking (Plan C): tiered match quality and the
  * fuzzy edit-distance tie-break. Pure PHP — no database.
  *
- * @covers \EmbeddableContent\Search\SearchRank
+ * @covers \LibreScienceTools\Search\SearchRank
  * @license GPL-2.0-or-later
  */
 final class SearchRankTest extends TestCase {

@@ -3,9 +3,9 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Maintenance;
+namespace LibreScienceTools\Maintenance;
 
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\LibreScienceToolsConfig;
 use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
 use MediaWiki\Extension\Animations\Spec\AnimationContent;
 use MediaWiki\Content\WikitextContent;
@@ -41,7 +41,7 @@ use Wikibase\Repo\WikibaseRepo;
  *   --user=NAME save as this user (default: maintenance system user)
  *
  * Usage: sudo -u www-data php maintenance/run.php \
- *            extensions/EmbeddableContent/maintenance/backfillAnimationItems.php --dry-run
+ *            extensions/LibreScienceTools/maintenance/backfillAnimationItems.php --dry-run
  *
  * @license GPL-2.0-or-later
  */
@@ -95,7 +95,7 @@ class BackfillAnimationItems extends Maintenance {
 		],
 	];
 
-	private EmbeddableContentConfig $config;
+	private LibreScienceToolsConfig $config;
 
 	private AnimationItemWriter $writer;
 
@@ -116,7 +116,7 @@ class BackfillAnimationItems extends Maintenance {
 	public function execute() {
 		$this->apply = $this->hasOption( 'apply' );
 		$services = MediaWikiServices::getInstance();
-		$this->config = $services->get( 'EmbeddableContent.Config' );
+		$this->config = $services->get( 'LibreScienceTools.Config' );
 		$this->writer = $services->get( 'Animations.AnimationItemWriter' );
 		$this->termLookup = WikibaseRepo::getMatchingTermsLookupFactory()
 			->getLookupForSource( WikibaseRepo::getLocalEntitySource() );

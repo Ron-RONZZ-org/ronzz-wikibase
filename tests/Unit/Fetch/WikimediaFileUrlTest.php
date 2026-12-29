@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\WikimediaFileUrl;
+use LibreScienceTools\Fetch\WikimediaFileUrl;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Fetch\WikimediaFileUrl
+ * @covers \LibreScienceTools\Fetch\WikimediaFileUrl
  * @license GPL-2.0-or-later
  */
 final class WikimediaFileUrlTest extends TestCase {

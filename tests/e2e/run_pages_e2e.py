@@ -1639,7 +1639,7 @@ def flow_source_law(op, base: str, api: str, resolve) -> tuple[str, str]:
             f"action=embed&preview=1 did not include the law attribution: {preview_html[:400]}")
     _, item_body = page_get(op, base, f"/wiki/Item:{law}")
     if "wbContentPreviewItem" not in item_body \
-            or "ext.embeddableContent.contentpreview" not in item_body:
+            or "ext.libreScienceTools.contentpreview" not in item_body:
         raise FlowError(f"Item:{law} does not wire the content preview")
 
     # Task 2: the classic page's Update URL carries the frompage marker and
@@ -1713,20 +1713,20 @@ def flow_source_law_addmore(op, base: str, api: str, resolve) -> tuple[str, str,
     created1 = (q.get("created") or [""])[0]
     if not re.match(r"^Q[1-9]\d*$", created1):
         raise FlowError(f"Add-more did not carry the created item id (?created=): {url}")
-    if "wbJustAddedItem" not in body or "ext.embeddableContent.addmore" not in body:
+    if "wbJustAddedItem" not in body or "ext.libreScienceTools.addmore" not in body:
         raise FlowError("Add-more return trip did not wire the success popup: " + find_error(body))
     # The popup's primary-button label rides wbJustAddedEditLabel as a message
     # KEY resolved client-side (addmore.js -> mw.msg), so that key MUST be in
     # the addmore module's message bundle — otherwise the button renders the
-    # raw key (the reported "embeddablecontent-update-button" bug).
+    # raw key (the reported "libresciencetools-update-button" bug).
     _, messages = page_get(
         op, base,
-        "/load.php?lang=en&modules=ext.embeddableContent.addmore&only=messages&skin=vector")
-    if '"embeddablecontent-update-button":"Update basic information"' not in messages:
+        "/load.php?lang=en&modules=ext.libreScienceTools.addmore&only=messages&skin=vector")
+    if '"libresciencetools-update-button":"Update basic information"' not in messages:
         raise FlowError(
-            "the addmore module does not declare embeddablecontent-update-button "
+            "the addmore module does not declare libresciencetools-update-button "
             "(the popup would render the raw key)")
-    if '"wbJustAddedEditLabel":"embeddablecontent-update-button"' not in body:
+    if '"wbJustAddedEditLabel":"libresciencetools-update-button"' not in body:
         raise FlowError("Add-more did not wire the wbJustAddedEditLabel key")
     # A legal provision is a source class: the popup offers "Copy internal
     # citation" too (wbJustAddedInternalCitation, resolved server-side).
@@ -1789,7 +1789,7 @@ def flow_source_law_addmore(op, base: str, api: str, resolve) -> tuple[str, str,
     # "Copy embed code" button.
     page_title = f"Source:Article 1 of {legislation_label} (Legislation)"
     _, page_body = page_get(op, base, "/wiki/" + page_title.replace(" ", "_"))
-    if "wbEmbedItem" not in page_body or "ext.embeddableContent.gadget" not in page_body:
+    if "wbEmbedItem" not in page_body or "ext.libreScienceTools.gadget" not in page_body:
         raise FlowError(
             f"{page_title} does not load the embed gadget (Copy embed code): "
             + find_error(page_body))
@@ -2175,7 +2175,7 @@ def flow_update_content_button(op, base: str, qid: str) -> None:
             f"Item:{qid} carries no 'Edit content' URL for UpdateQuotation: "
             f"{find_error(body)}")
     l = re.search(r'"wbUpdateBasicInfoLabel"\s*:\s*"([^"]+)"', body)
-    if not l or l.group(1) != "embeddablecontent-update-content-button":
+    if not l or l.group(1) != "libresciencetools-update-content-button":
         raise FlowError(
             f"Item:{qid} does not carry the 'Edit content' label key "
             f"({l.group(1) if l else None!r})")
@@ -2789,9 +2789,9 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
     # them the server-rendered autofill-confirm banner's [Yes]/[No] buttons
     # (entityconfirm.js) and the URL/multi-language controls are dead.
     for module in ("entityconfirm", "uploadmeta", "languagemulti"):
-        if f"ext.embeddableContent.{module}" not in body:
+        if f"ext.libreScienceTools.{module}" not in body:
             raise FlowError(
-                f"AddSource review page does not load ext.embeddableContent.{module} "
+                f"AddSource review page does not load ext.libreScienceTools.{module} "
                 f"(the shared Add* modules are missing after the execute() override)")
 
     # Review (with the required author) + — when a license is given — the
@@ -3257,7 +3257,7 @@ def flow_source_book_access_download(op, base: str, api: str, label: str,
 def flow_person_manual_form(op, base: str) -> None:
     """AddPerson manual form rendering (regressions):
     - the OpenAlex author-ID field resolves its label (the
-      embeddablecontent-field-openalexAuthor message was missing, so the
+      libresciencetools-field-openalexAuthor message was missing, so the
       field rendered the raw ⧼message-key⧽);
     - the Description field sits BELOW Given name / Family name.
     GET-only (page loads are not login-gated); no entity is created."""
@@ -3386,11 +3386,11 @@ def flow_media_editor_present(op, base: str) -> None:
     # throw `ReferenceError` and render OOUI's "Something went wrong") and
     # the document-level clipboard listener.
     _, js = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.mediaeditor&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.mediaeditor&lang=en&skin=vector&debug=true")
     for needle in [
         "var urlInput = new OO.ui.TextInputWidget",
         "var existingInput = new OO.ui.ComboBoxInputWidget",
-        "mw.embeddableContent.fileselect",
+        "mw.libreScienceTools.fileselect",
         "onPaste",
     ]:
         if needle not in js:
@@ -3575,7 +3575,7 @@ def flow_upload_special_form(op, base: str) -> None:
     # The license help must render as the translated TEXT, never the raw
     # message key — MW 1.46 treats 'help' as raw HTML; the field uses
     # 'help-message' (a bare key string rendered verbatim before the fix).
-    if "embeddablecontent-upload-license-help" in body:
+    if "libresciencetools-upload-license-help" in body:
         raise FlowError("Special:Upload renders the raw license-help message key")
     if "Pick the license of the file" not in body:
         raise FlowError("Special:Upload license help text not rendered "
@@ -3609,17 +3609,17 @@ def flow_upload_special_form(op, base: str) -> None:
     m = re.search(r"<input[^>]*id=\"wpUploadCopyEmbed\"[^>]*>", body)
     if not m or "checked" not in m.group(0):
         raise FlowError("Special:Upload 'Copy internal embed code' checkbox missing or not checked by default")
-    if "embeddablecontent-upload-copyembed" in body:
+    if "libresciencetools-upload-copyembed" in body:
         raise FlowError("Special:Upload renders the raw copy-embed message key")
     m = re.search(r"<button[^>]*id=\"wpUploadAnother\"[^>]*>", body)
     if not m:
         raise FlowError("Special:Upload missing the 'upload another' submit button")
     if 'name="wpUpload"' not in m.group(0) or 'value="another"' not in m.group(0):
         raise FlowError(f"Special:Upload 'upload another' button must carry name=wpUpload value=another: {m.group(0)}")
-    if "ext.embeddableContent.uploadform" not in body:
-        raise FlowError("Special:Upload does not load ext.embeddableContent.uploadform")
-    if "ext.embeddableContent.uploadpaste" not in body:
-        raise FlowError("Special:Upload does not load ext.embeddableContent.uploadpaste "
+    if "ext.libreScienceTools.uploadform" not in body:
+        raise FlowError("Special:Upload does not load ext.libreScienceTools.uploadform")
+    if "ext.libreScienceTools.uploadpaste" not in body:
+        raise FlowError("Special:Upload does not load ext.libreScienceTools.uploadpaste "
                         "(the early clipboard/drag intake)")
 
 
@@ -3670,7 +3670,7 @@ def flow_uploadmeta_module_source(op, base: str) -> None:
     full URL to isWikimediaHost made the blob fallback never fire), the
     2000-char description cap, and the normalizeDestName helper."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.uploadmeta&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.uploadmeta&lang=en&skin=vector&debug=true")
     if "new URL( url ).hostname" not in body:
         raise FlowError("uploadmeta module: submit handler missing the hostname parse "
                         "(Wikimedia 429 blob-fallback fix)")
@@ -3737,13 +3737,13 @@ def flow_imageeditor_module_source(op, base: str) -> None:
     served bundle carries the editor, the container and the telemetry-off
     guard, and that the vendored asset itself is reachable."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.imageeditor&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.imageeditor&lang=en&skin=vector&debug=true")
     for needle in [ "tui.ImageEditor", "wb-imageeditor-container", "toDataURL",
                     "usageStatistics = false" ]:
         if needle not in body:
             raise FlowError(f"imageeditor module: missing {needle}")
     page_get(op, base,
-        "/extensions/EmbeddableContent/resources/tui-image-editor/tui-image-editor.min.js")
+        "/extensions/LibreScienceTools/resources/tui-image-editor/tui-image-editor.min.js")
 
 
 def flow_filepage_module_source(op, base: str) -> None:
@@ -3753,10 +3753,10 @@ def flow_filepage_module_source(op, base: str) -> None:
     toolbar, the `[[File:…]]` snippet, and the wbuploadcopy / wbanother
     hand-off (the copy-on-upload + the upload-another opener reload)."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.filepage&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.filepage&lang=en&skin=vector&debug=true")
     if "ca-wb-file-copyembed" not in body or "ca-wb-file-copylink" not in body:
         raise FlowError("filepage module: copy buttons missing")
-    if "ca-wb-file-open" not in body or "embeddablecontent-file-open-newtab" not in body:
+    if "ca-wb-file-open" not in body or "libresciencetools-file-open-newtab" not in body:
         raise FlowError("filepage module: open-in-new-tab button missing")
     if "wb-file-toolbar" not in body:
         raise FlowError("filepage module: inline toolbar container missing")
@@ -3768,7 +3768,7 @@ def flow_filepage_module_source(op, base: str) -> None:
         raise FlowError("filepage module: upload hand-off params missing")
     if "window.opener.location.href" not in body:
         raise FlowError("filepage module: upload-another opener reload missing")
-    if "embeddablecontent-upload-another-next" not in body:
+    if "libresciencetools-upload-another-next" not in body:
         raise FlowError("filepage module: explicit upload-another link missing")
     # The clipboard write on page load is blocked without a user gesture
     # (Firefox rejects it outright; Chromium needs the tab focused) — the
@@ -3781,10 +3781,10 @@ def flow_clearfields_module_source(op, base: str) -> None:
     """The Update* clear/undo control is JS-side: assert the served module
     carries the ×/↶ classes and the discard warning key."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.clearfields&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.clearfields&lang=en&skin=vector&debug=true")
     for needle in [ "wb-clear-field", "wb-clear-field-undo",
-                    "embeddablecontent-undo-field-warning",
-                    "embeddablecontent-clear-field" ]:
+                    "libresciencetools-undo-field-warning",
+                    "libresciencetools-clear-field" ]:
         if needle not in body:
             raise FlowError(f"clearfields module: missing {needle}")
 
@@ -3795,10 +3795,10 @@ def flow_mediaopen_module_source(op, base: str) -> None:
     moves wikitable credits, and keeps the open links for audio/video/PDF
     only (content images use the viewer's right-click card)."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.mediaopen&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.mediaopen&lang=en&skin=vector&debug=true")
     for needle in ["wbEmbeddedFiles", "wb-media-open", "wb-media-details",
                    "wb-gallery-credits", "wb-table-credit-item", "tableCredit",
-                   "wb-image-credits-toggle", "embeddablecontent-imagecredits-show",
+                   "wb-image-credits-toggle", "libresciencetools-imagecredits-show",
                    "data-wb-media-url", "isImage"]:
         if needle not in body:
             raise FlowError(f"mediaopen module: missing {needle}")
@@ -3811,14 +3811,14 @@ def flow_contentlayout_module_source(op, base: str) -> None:
     the wrapper, the icon fullscreen control, the figure width constraint and
     the tall-figure rule."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.contentlayout&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.contentlayout&lang=en&skin=vector&debug=true")
     for needle in ["wb-table-block", "wb-table-scroll", "wb-fullscreen-btn",
                    "wb-icon-fullscreen", "wb-icon-close", "requestFullscreen",
                    "constrainFigure", "wb-figure-row", "TALL_FIGURE_GAP_PX"]:
         if needle not in body:
             raise FlowError(f"contentlayout module: missing {needle}")
     _, styles = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.contentlayout&only=styles&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.contentlayout&only=styles&lang=en&skin=vector&debug=true")
     for needle in ["wb-table-scroll", "clear: both", "wb-fullscreen-active",
                    "wb-figure-row", "wb-icon-fullscreen"]:
         if needle not in styles:
@@ -3830,10 +3830,10 @@ def flow_mediaviewer_module_source(op, base: str) -> None:
     fullscreen viewer, the right-click attribution card (which must not
     suppress the native context menu) and gallery navigation."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.mediaviewer&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.mediaviewer&lang=en&skin=vector&debug=true")
     for needle in ["wb-media-viewer", "wb-mv-info", "contextmenu", "galleryItems",
                    "requestFullscreen", "#Licensing",
-                   "embeddablecontent-mediaviewer-licensing"]:
+                   "libresciencetools-mediaviewer-licensing"]:
         if needle not in body:
             raise FlowError(f"mediaviewer module: missing {needle}")
     if "on( 'contextmenu', showInfo )" not in body:
@@ -3845,13 +3845,13 @@ def flow_videoshare_module_source(op, base: str) -> None:
     button: assert the served module + style wires the player hook and hides
     the overlay."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.videoshare&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.videoshare&lang=en&skin=vector&debug=true")
     for needle in ["tmh.player.loaded", "wb-video-share-btn", "embedplayer",
                    "wb-icon-share", "openDialog", "wb-videoshare-section"]:
         if needle not in body:
             raise FlowError(f"videoshare module: missing {needle}")
     _, styles = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.videoshare&only=styles&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.videoshare&only=styles&lang=en&skin=vector&debug=true")
     for needle in ["vjs-mw-endcard", "display: none"]:
         if needle not in styles:
             raise FlowError(f"videoshare styles: missing {needle}")
@@ -3862,13 +3862,13 @@ def flow_selectionlinks_module_source(op, base: str) -> None:
     the served module encodes/decodes the #wb-sel= payload, builds the
     toolbar and highlights the arrival text."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.selectionlinks&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.selectionlinks&lang=en&skin=vector&debug=true")
     for needle in ["wb-selection-toolbar", "wb-sel=", "toBase64Url",
                    "fromBase64Url", "wb-sel-highlight", "selectionchange"]:
         if needle not in body:
             raise FlowError(f"selectionlinks module: missing {needle}")
     _, styles = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.selectionlinks&only=styles&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.selectionlinks&only=styles&lang=en&skin=vector&debug=true")
     for needle in ["wb-selection-toolbar", "wb-sel-highlight"]:
         if needle not in styles:
             raise FlowError(f"selectionlinks styles: missing {needle}")
@@ -3880,7 +3880,7 @@ def flow_uploadform_module_source(op, base: str) -> None:
     the upload-another destination tab, inline error recovery and the CSRF
     token refresh) — assert the served module source."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.uploadform&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.uploadform&lang=en&skin=vector&debug=true")
     if "wpUploadFile" not in body or "wpSourceTypeFile" not in body:
         raise FlowError("uploadform module: file-source disable sync missing")
     if "window.confirm" not in body:
@@ -3921,12 +3921,12 @@ def flow_preview_and_sectionreturn_module_source(op, base: str) -> None:
     """The shared content-form live preview and the section-return wiring are
     JS-side; assert the served modules carry the contract."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.contentformpreview&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.contentformpreview&lang=en&skin=vector&debug=true")
     for needle in ("wbContentPreviewKind", "wbgetentities", "attributedTo", "wb-form-preview"):
         if needle not in body:
             raise FlowError(f"contentformpreview module: {needle} missing")
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.sectionreturn&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.sectionreturn&lang=en&skin=vector&debug=true")
     if "wbSectionReturnAnchor" not in body or "mw-editform-cancel" not in body:
         raise FlowError("sectionreturn module: anchor wiring missing")
 
@@ -3938,7 +3938,7 @@ def flow_uploadpaste_module_source(op, base: str) -> None:
     the served module source carries the document-level listener, the
     `items` fallback, the explicit enable and the pre-parse queue."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.uploadpaste&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.uploadpaste&lang=en&skin=vector&debug=true")
     for needle in [
         "document.addEventListener( 'paste'",
         "clipboard.items",
@@ -3952,10 +3952,10 @@ def flow_uploadpaste_module_source(op, base: str) -> None:
     # the delay this module exists to remove.
     import pathlib
     cfg_path = (pathlib.Path(__file__).resolve().parents[2]
-                / "extensions" / "EmbeddableContent" / "extension.json")
+                / "extensions" / "LibreScienceTools" / "extension.json")
     if cfg_path.exists():
         modules = json.loads(cfg_path.read_text(encoding="utf-8"))["ResourceModules"]
-        if "dependencies" in modules.get("ext.embeddableContent.uploadpaste", {}):
+        if "dependencies" in modules.get("ext.libreScienceTools.uploadpaste", {}):
             raise FlowError("uploadpaste module must stay dependency-free")
 
 
@@ -3964,7 +3964,7 @@ def flow_editsessionretry_module_source(op, base: str) -> None:
     source carries the body-class marker, the no-loop hidden field and the
     Save activation."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.editsessionretry&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.editsessionretry&lang=en&skin=vector&debug=true")
     if "wb-edit-token-refreshed" not in body or "wbTokenRetry" not in body:
         raise FlowError("editsessionretry module: token-refresh retry wiring missing")
     if "wpSave" not in body:
@@ -3976,10 +3976,10 @@ def flow_mentioncontext_module_source(op, base: str) -> None:
     served module source carries the contextmenu handler and the
     "Capitalise first letter" menu item."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.mentioncontext&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.mentioncontext&lang=en&skin=vector&debug=true")
     if "contextmenu" not in body:
         raise FlowError("mentioncontext module: contextmenu handler missing")
-    if "embeddablecontent-mention-menu-capitalise" not in body:
+    if "libresciencetools-mention-menu-capitalise" not in body:
         raise FlowError("mentioncontext module: capitalise-first-letter item missing")
 
 
@@ -4005,7 +4005,7 @@ def flow_osmsuggest_module_source(op, base: str) -> None:
     the server-side OsmPlace validation expects. A curl E2E cannot execute
     the search, so assert the shipped source."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.osmsuggest&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.osmsuggest&lang=en&skin=vector&debug=true")
     if "nominatim.openstreetmap.org/search" not in body:
         raise FlowError("osmsuggest module: Nominatim search URL missing")
     if "row.osm_type + '/' + row.osm_id" not in body:
@@ -4032,7 +4032,7 @@ def flow_entityconfirm_module_source(op, base: str) -> None:
     click, so assert the shipped source carries the delegated binding and
     not the old per-node wiring."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.entityconfirm&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.entityconfirm&lang=en&skin=vector&debug=true")
     if "$( document ).on( 'click', '.wb-entity-confirm-yes'" not in body:
         raise FlowError("entityconfirm module: missing the delegated [Yes] binding "
                         "(autoinfuse banner-node orphaning regression)")
@@ -4053,12 +4053,12 @@ def flow_gadget_module_source(op, base: str) -> None:
     """The entity toolbar's "Copy embed code" must offer TWO snippet flavours
     on click — internal (the {{#content:Q42}} wikitext for on-wiki embedding)
     and external (the <iframe> of Special:Embed for third-party pages). The
-    controls live in the shared ext.embeddableContent.entityactions module
+    controls live in the shared ext.libreScienceTools.entityactions module
     (gadget.js delegates to it; the Add* success popup reuses it). A curl E2E
     cannot click; assert the shipped source carries both snippet builders and
     the chooser wiring."""
     _, body = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.entityactions&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.entityactions&lang=en&skin=vector&debug=true")
     if "contentSnippet" not in body or "{{#content:' + entityId + '}}" not in body:
         raise FlowError("entityactions module: internal {{#content:Q42}} snippet builder missing "
                         "(embed flavour chooser regression)")
@@ -4075,7 +4075,7 @@ def flow_addsource_label_preview(op, base: str) -> None:
     manual/review steps of Special:AddSource carry a Title field whose value
     becomes the item label with the class suffix appended at creation. The
     review/manual page must (1) expose the wbLabelSuffix JS config (the
-    English " (Class)" suffix) and load ext.embeddableContent
+    English " (Class)" suffix) and load ext.libreScienceTools
     .addsourcelabelpreview, and (2) the served module must contain the
     idempotent suffix-append logic (mirroring disambiguatedTitle). A curl
     E2E cannot type, so assert the server wiring + shipped source."""
@@ -4084,17 +4084,17 @@ def flow_addsource_label_preview(op, base: str) -> None:
     if "wbLabelSuffix" not in body or '" (Book)"' not in body:
         raise FlowError("AddSource/book manual missing the wbLabelSuffix config "
                         "(label-preview wiring): " + find_error(body))
-    if "ext.embeddableContent.addsourcelabelpreview" not in body:
+    if "ext.libreScienceTools.addsourcelabelpreview" not in body:
         raise FlowError("AddSource/book manual does not load "
-                        "ext.embeddableContent.addsourcelabelpreview: " + find_error(body))
+                        "ext.libreScienceTools.addsourcelabelpreview: " + find_error(body))
     # The class-picker ROOT has no class → no suffix, no module.
     _, root = page_get(op, base, "/wiki/Special:AddSource")
-    if "ext.embeddableContent.addsourcelabelpreview" in root:
+    if "ext.libreScienceTools.addsourcelabelpreview" in root:
         raise FlowError("AddSource class-picker root must NOT load the label-preview "
                         "module (no class selected yet)")
     # Module source: the idempotent suffix logic must be shipped.
     _, src = page_get(op, base,
-        "/load.php?modules=ext.embeddableContent.addsourcelabelpreview&lang=en&skin=vector&debug=true")
+        "/load.php?modules=ext.libreScienceTools.addsourcelabelpreview&lang=en&skin=vector&debug=true")
     if "wbLabelSuffix" not in src:
         raise FlowError("addsource-labelpreview module: wbLabelSuffix config read missing")
     if "endsWith( needle )" not in src:
@@ -4224,8 +4224,8 @@ def flow_upload_special_item(op, base: str, api: str, license_qid: str) -> str:
     # config vars (the buttons + the upload hand-off need them server-side).
     _, file_html = page_get(op, base,
         "/wiki/" + urllib.parse.quote(("File:" + dest + ".png").replace(" ", "_")))
-    if "ext.embeddableContent.filepage" not in file_html:
-        raise FlowError(f"File:{dest}.png does not load ext.embeddableContent.filepage")
+    if "ext.libreScienceTools.filepage" not in file_html:
+        raise FlowError(f"File:{dest}.png does not load ext.libreScienceTools.filepage")
     if '"wbFileName":"' + dest + '.png"' not in file_html:
         raise FlowError(f"File:{dest}.png missing the wbFileName config var")
     m = re.search(r'"wbFileUrl":"([^"]+)"', file_html)
@@ -5234,13 +5234,13 @@ def flow_print_module(op, base: str, api: str) -> None:
                        "token": token, "format": "json"}, post=True)
     try:
         _, body = page_get(op, base, "/wiki/" + urllib.parse.quote(title.replace(" ", "_")))
-        if "ext.embeddableContent.print" not in body:
-            raise FlowError(f"{title} does not load ext.embeddableContent.print")
+        if "ext.libreScienceTools.print" not in body:
+            raise FlowError(f"{title} does not load ext.libreScienceTools.print")
         if f'"wbPrintTitle":"{leaf}"' not in body:
             raise FlowError(f"{title} does not carry wbPrintTitle={leaf!r} "
                             f"(namespace/subpage strip regression)")
-        if "ext.embeddableContent.userpagetitle" not in body:
-            raise FlowError(f"{title} does not load ext.embeddableContent.userpagetitle")
+        if "ext.libreScienceTools.userpagetitle" not in body:
+            raise FlowError(f"{title} does not load ext.libreScienceTools.userpagetitle")
         if f'"title":"{leaf}"' not in body or '"user":"PrintE2E"' not in body:
             raise FlowError(f"{title} does not carry the wbUserPageTitle config")
         if "by @PrintE2E" not in body:
@@ -5610,7 +5610,7 @@ def flow_addmath_preview_wiring(op, base: str) -> None:
     for needle in ("wb-form-preview-box", "wb-form-preview-content"):
         if needle not in body:
             raise FlowError(f"Special:AddMath does not render {needle}: " + find_error(body))
-    if "ext.embeddableContent.contentformpreview" not in body:
+    if "ext.libreScienceTools.contentformpreview" not in body:
         raise FlowError("Special:AddMath does not load the contentformpreview module: " + find_error(body))
     print("[ok] Special:AddMath renders the preview box + contentformpreview module")
 
@@ -5658,7 +5658,7 @@ def flow_add_more(op, base: str, api: str, person_qid: str, source_url: str) -> 
         raise FlowError(f"Add-more did not carry the created item id (?created=): {url}")
     if "wbJustAddedItem" not in body:
         raise FlowError("Add-more return trip did not wire the success popup (wbJustAddedItem)")
-    if "ext.embeddableContent.addmore" not in body:
+    if "ext.libreScienceTools.addmore" not in body:
         raise FlowError("Add-more return trip did not load the addmore module")
     # The popup's "Edit content" URL must carry the addmore state, and the
     # Update form's Cancel must return to the SAME reopened page — the
@@ -6009,7 +6009,7 @@ def flow_source_cite_button(op, base: str, source_page: str, expected_qid: str) 
     """The Source: page "Copy internal citation" button wiring (sourcecite):
     the server resolves the page's sitelinked item and, on Source-namespace
     content pages, sets wbInternalCiteItem + loads
-    ext.embeddableContent.sourcecite (the module renders the toolbar button
+    ext.libreScienceTools.sourcecite (the module renders the toolbar button
     that copies `<ref>{{#cite:Q42}}</ref>`). The button itself is
     JS-rendered; this flow asserts the SERVER-side wiring — the config var
     and the module in the page HTML — on a real created Source: page."""
@@ -6018,8 +6018,8 @@ def flow_source_cite_button(op, base: str, source_page: str, expected_qid: str) 
         raise FlowError(
             f"{source_page} missing the wbInternalCiteItem={expected_qid} config "
             f"(sourcecite wiring): {find_error(body)}")
-    if "ext.embeddableContent.sourcecite" not in body:
-        raise FlowError(f"{source_page} does not load ext.embeddableContent.sourcecite")
+    if "ext.libreScienceTools.sourcecite" not in body:
+        raise FlowError(f"{source_page} does not load ext.libreScienceTools.sourcecite")
     print(f"[ok] Source: page copy-citation wiring on {source_page} -> {expected_qid}")
 
 
@@ -6027,7 +6027,7 @@ def flow_item_source_cite_button(op, base: str, source_qid: str) -> None:
     """The Item: page "Copy internal citation" button wiring (sourcecite on
     source-class ITEMS, not only their Source: classic pages): the Item page
     of a source-class item must carry wbInternalCiteItem + load
-    ext.embeddableContent.sourcecite. A source item WITHOUT a classic page
+    ext.libreScienceTools.sourcecite. A source item WITHOUT a classic page
     (bookExcerpt) must still get the wiring — the item is the only place to
     copy the cite snippet from."""
     _, body = page_get(op, base, "/wiki/Item:" + source_qid)
@@ -6035,8 +6035,8 @@ def flow_item_source_cite_button(op, base: str, source_qid: str) -> None:
         raise FlowError(
             f"Item:{source_qid} missing the wbInternalCiteItem={source_qid} config "
             f"(item-page sourcecite wiring): {find_error(body)}")
-    if "ext.embeddableContent.sourcecite" not in body:
-        raise FlowError(f"Item:{source_qid} does not load ext.embeddableContent.sourcecite")
+    if "ext.libreScienceTools.sourcecite" not in body:
+        raise FlowError(f"Item:{source_qid} does not load ext.libreScienceTools.sourcecite")
     print(f"[ok] Item: page copy-citation wiring on Item:{source_qid}")
 
 
@@ -6053,8 +6053,8 @@ def flow_classic_page_toolbar(op, base: str, page_title: str, qid: str,
     if "wbEmbedItem" not in body or qid not in body:
         raise FlowError(
             f"{page_title}: missing wbEmbedItem={qid} (classic toolbar): {find_error(body)}")
-    if "ext.embeddableContent.gadget" not in body:
-        raise FlowError(f"{page_title}: does not load ext.embeddableContent.gadget")
+    if "ext.libreScienceTools.gadget" not in body:
+        raise FlowError(f"{page_title}: does not load ext.libreScienceTools.gadget")
     m = re.search(r'"wbUpdateBasicInfoUrl"\s*:\s*"([^"]*)"', body)
     update_url = m.group(1) if m else None
     expected = f"Special:{update_special}/{qid}"
@@ -6062,10 +6062,10 @@ def flow_classic_page_toolbar(op, base: str, page_title: str, qid: str,
         raise FlowError(
             f"{page_title}: update-button URL {update_url!r} does not point at "
             f"{expected}: {find_error(body)}")
-    if "ext.embeddableContent.updatebutton" not in body:
-        raise FlowError(f"{page_title}: does not load ext.embeddableContent.updatebutton")
+    if "ext.libreScienceTools.updatebutton" not in body:
+        raise FlowError(f"{page_title}: does not load ext.libreScienceTools.updatebutton")
     if expect_source_cite:
-        if "wbInternalCiteItem" not in body or "ext.embeddableContent.sourcecite" not in body:
+        if "wbInternalCiteItem" not in body or "ext.libreScienceTools.sourcecite" not in body:
             raise FlowError(f"{page_title}: missing the sourcecite wiring (source class)")
     # "Copy internal mention" (all five classic namespaces): wbMentionLink
     # carries the page's prefixed title; the button copies the bare
@@ -6077,7 +6077,7 @@ def flow_classic_page_toolbar(op, base: str, page_title: str, qid: str,
         raise FlowError(
             f"{page_title}: wbMentionLink mismatch ("
             f"{m_link.group(1) if m_link else 'missing'}): {find_error(body)}")
-    if "ext.embeddableContent.mention" not in body:
+    if "ext.libreScienceTools.mention" not in body:
         raise FlowError(f"{page_title}: missing the copy-internal-mention wiring")
     for stale in ( "wbMentionLabel", "wbMentionItalic" ):
         if stale in body:
@@ -6094,7 +6094,7 @@ def flow_item_page_mention(op, base: str, page_title: str, qid: str) -> None:
     title (the readable page the mention links to, never Item:Q…). The
     button itself is JS-rendered (resources/mention.js)."""
     _, body = page_get(op, base, "/wiki/Item:" + qid)
-    if "ext.embeddableContent.mention" not in body:
+    if "ext.libreScienceTools.mention" not in body:
         raise FlowError(
             f"Item:{qid}: missing the copy-internal-mention wiring: {find_error(body)}")
     m_link = re.search(r'"wbMentionLink"\s*:\s*"([^"]*)"', body)
@@ -6119,7 +6119,7 @@ def flow_item_page_no_mention(op, base: str, qid: str) -> None:
     link to, and the old behaviour (a link to Item:Q…) is deliberately out
     of scope."""
     _, body = page_get(op, base, "/wiki/Item:" + qid)
-    if "wbMentionLink" in body or "ext.embeddableContent.mention" in body:
+    if "wbMentionLink" in body or "ext.libreScienceTools.mention" in body:
         raise FlowError(
             f"Item:{qid}: rendered the mention wiring although the item has no "
             f"classic page: {find_error(body)}")

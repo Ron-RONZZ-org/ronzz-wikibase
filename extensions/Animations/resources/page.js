@@ -104,7 +104,7 @@
 
 	/** The shared inline title-bar row (created on first use). */
 	function toolbarRow() {
-		return mw.embeddableContent.toolbar.inlineRow()[ 0 ];
+		return mw.libreScienceTools.toolbar.inlineRow()[ 0 ];
 	}
 
 	function init() {
@@ -122,7 +122,7 @@
 					'animations-opennewtab',
 					openUrl
 				);
-				// Canonical toolbar ranks (ext.embeddableContent.toolbar), so
+				// Canonical toolbar ranks (ext.libreScienceTools.toolbar), so
 				// the shared Copy LLM context button sorts into place.
 				openLink.setAttribute( 'data-wb-order', '30' );
 				row.appendChild( openLink );
@@ -147,7 +147,7 @@
 			}
 			// Re-sort so the shared Copy LLM context button keeps its rank no
 			// matter which module ran first.
-			mw.embeddableContent.toolbar.sort( $( row ) );
+			mw.libreScienceTools.toolbar.sort( $( row ) );
 		} );
 	}
 

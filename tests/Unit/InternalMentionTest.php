@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\InternalMention;
+use LibreScienceTools\Spec\InternalMention;
 use PHPUnit\Framework\TestCase;
 
 /**

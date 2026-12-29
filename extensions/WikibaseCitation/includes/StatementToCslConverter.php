@@ -253,7 +253,7 @@ class StatementToCslConverter {
 		// (" (Book)", " (Website)", " (Scholarly article)") so the item keeps
 		// a unique label. A citation must show the clean title/container — the
 		// suffix is page-title disambiguation, not part of the work. The strip
-		// mirrors `EmbeddableContent\Spec\LabelSanitizer::stripParentheticalSuffix`
+		// mirrors `LibreScienceTools\Spec\LabelSanitizer::stripParentheticalSuffix`
 		// (reimplemented locally to keep the two extensions decoupled; only a
 		// single trailing parenthetical group is dropped, so a legitimate
 		// title like "The Art of War (annotated)" is preserved).

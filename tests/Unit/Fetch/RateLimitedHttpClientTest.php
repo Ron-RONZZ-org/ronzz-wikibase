@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\ProviderException;
-use EmbeddableContent\Fetch\RateLimitedHttpClient;
+use LibreScienceTools\Fetch\ProviderException;
+use LibreScienceTools\Fetch\RateLimitedHttpClient;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Fetch\RateLimitedHttpClient
+ * @covers \LibreScienceTools\Fetch\RateLimitedHttpClient
  * @license GPL-2.0-or-later
  */
 final class RateLimitedHttpClientTest extends TestCase {

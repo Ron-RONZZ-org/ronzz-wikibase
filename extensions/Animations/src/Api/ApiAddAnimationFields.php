@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations\Api;
 
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\LibreScienceToolsConfig;
 use MediaWiki\Extension\Animations\Flow\AnimationFieldMap;
 use MediaWiki\Api\ApiBase;
 
@@ -18,9 +18,9 @@ use MediaWiki\Api\ApiBase;
  */
 class ApiAddAnimationFields extends ApiBase {
 
-	private EmbeddableContentConfig $config;
+	private LibreScienceToolsConfig $config;
 
-	public function __construct( $mainModule, string $moduleName, EmbeddableContentConfig $config ) {
+	public function __construct( $mainModule, string $moduleName, LibreScienceToolsConfig $config ) {
 		parent::__construct( $mainModule, $moduleName );
 		$this->config = $config;
 	}

@@ -4,9 +4,9 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\ProviderException;
-use EmbeddableContent\Fetch\WorkRecord;
-use EmbeddableContent\Fetch\YouTubeProvider;
+use LibreScienceTools\Fetch\ProviderException;
+use LibreScienceTools\Fetch\WorkRecord;
+use LibreScienceTools\Fetch\YouTubeProvider;
 use PHPUnit\Framework\TestCase;
 use Wikimedia\ObjectCache\BagOStuff;
 

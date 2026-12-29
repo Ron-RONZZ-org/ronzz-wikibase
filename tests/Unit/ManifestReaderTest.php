@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Manifest\ManifestException;
-use EmbeddableContent\Manifest\ManifestReader;
+use LibreScienceTools\Manifest\ManifestException;
+use LibreScienceTools\Manifest\ManifestReader;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ManifestReaderTest extends TestCase {
 
-	private const EXT = __DIR__ . '/../../extensions/EmbeddableContent';
+	private const EXT = __DIR__ . '/../../extensions/LibreScienceTools';
 
 	/**
 	 * Labels the seed (D2) resolves by exact en-label match — see

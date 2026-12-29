@@ -24,7 +24,7 @@ from pathlib import Path
 
 UA = "ronzz-wikibase-dataset-e2e/1.0"
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = ROOT / "extensions/EmbeddableContent/contract/dataset-manifest.example.json"
+EXAMPLE = ROOT / "extensions/LibreScienceTools/contract/dataset-manifest.example.json"
 
 
 class E2EError(RuntimeError):

@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\RecordRanker;
-use EmbeddableContent\Fetch\WorkRecord;
+use LibreScienceTools\Fetch\RecordRanker;
+use LibreScienceTools\Fetch\WorkRecord;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Fetch\RecordRanker
+ * @covers \LibreScienceTools\Fetch\RecordRanker
  * @license GPL-2.0-or-later
  */
 final class RecordRankerTest extends TestCase {

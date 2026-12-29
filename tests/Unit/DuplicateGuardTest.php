@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Spec\DuplicateGuard;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Spec\DuplicateGuard;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,7 +37,7 @@ class DuplicateGuardTest extends TestCase {
 	];
 
 	public function testEmitsExternalIdPairsFromRecord(): void {
-		$pairs = DuplicateGuard::pairsFor( new EmbeddableContentConfig( self::CONFIG ), [
+		$pairs = DuplicateGuard::pairsFor( new LibreScienceToolsConfig( self::CONFIG ), [
 			'wikidataId' => 'Q28771536',
 			'orcid' => '0000-0002-1234',
 		] );
@@ -47,7 +47,7 @@ class DuplicateGuardTest extends TestCase {
 	}
 
 	public function testEmitsUrlPairsAcrossKinds(): void {
-		$pairs = DuplicateGuard::pairsFor( new EmbeddableContentConfig( self::CONFIG ), [
+		$pairs = DuplicateGuard::pairsFor( new LibreScienceToolsConfig( self::CONFIG ), [
 			'officialWebsite' => 'https://example.org',
 			'sourceCodeRepository' => 'https://github.com/x/y',
 			'documentationUrl' => 'https://docs.example.org',
@@ -63,7 +63,7 @@ class DuplicateGuardTest extends TestCase {
 	public function testSkipsAbsentConfigKeysAndEmptyValues(): void {
 		// 'pubmed' is not in this config slice → the record's pubmedId field
 		// must produce no pair; the empty orcid is skipped too.
-		$pairs = DuplicateGuard::pairsFor( new EmbeddableContentConfig( self::CONFIG ), [
+		$pairs = DuplicateGuard::pairsFor( new LibreScienceToolsConfig( self::CONFIG ), [
 			'wikidataId' => 'Q1',
 			'pubmedId' => '12345',
 			'orcid' => '',
@@ -73,7 +73,7 @@ class DuplicateGuardTest extends TestCase {
 	}
 
 	public function testTrimsValuesAndRequiresStrings(): void {
-		$pairs = DuplicateGuard::pairsFor( new EmbeddableContentConfig( self::CONFIG ), [
+		$pairs = DuplicateGuard::pairsFor( new LibreScienceToolsConfig( self::CONFIG ), [
 			'wikidataId' => '  Q42  ',
 			'orcid' => 42,
 		] );

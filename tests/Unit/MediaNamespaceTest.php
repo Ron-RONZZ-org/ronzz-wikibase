@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Media\MediaNamespace;
+use LibreScienceTools\Media\MediaNamespace;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pure-PHP tests for the media namespace descriptor.
  *
- * @covers \EmbeddableContent\Media\MediaNamespace
+ * @covers \LibreScienceTools\Media\MediaNamespace
  * @license GPL-2.0-or-later
  */
 final class MediaNamespaceTest extends TestCase {

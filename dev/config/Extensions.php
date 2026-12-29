@@ -40,7 +40,7 @@ wfLoadExtension( 'Scribunto' );
 $wgScribuntoDefaultEngine = 'luastandalone';
 $wgScribuntoEngineConf['luastandalone']['luaPath'] = '/usr/bin/lua';
 
-wfLoadExtension( 'EmbeddableContent' );
+wfLoadExtension( 'LibreScienceTools' );
 wfLoadExtension( 'WikibaseCitation' );
 
 // ---- Vector 2022 (modern layout) + quick day/night toggle ----
@@ -160,7 +160,7 @@ if ( is_dir( '/var/www/html/extensions/Cite' ) ) {
 }
 
 // WikiEditor — the wikitext toolbar shown on the ordinary Edit page AND on
-// the EmbeddableContent "Add section"/"Add section below" append editor
+// the LibreScienceTools "Add section"/"Add section below" append editor
 // (`AppendSectionEditPage` IS core's `EditPage`, whose `wpTextbox1` textarea
 // WikiEditor's own `EditPage::showEditForm:initial` bootstrap attaches to when
 // the user has the `usebetatoolbar` preference). Production loads WikiEditor
@@ -371,7 +371,7 @@ $wgNamespaceAliases['Geogebra_talk'] = NS_GEOGEBRA_TALK;
 
 // ---- Lego namespace (LEGO set pages, build manuals and items) ----
 // A Lego: page is a classic wikitext page (infobox {{Lego}} + prose) whose
-// item is a LEGO set (EmbeddableContent page-entity kind registered by
+// item is a LEGO set (LibreScienceTools page-entity kind registered by
 // extensions/Lego); the HTML build manual lives at Lego:<page>/manual
 // (content model text, rendered by RawHtmlSandboxRenderer). Mirror of the
 // production LocalSettings.php block.
@@ -451,7 +451,7 @@ $wgWBRepoSettings['string-limits']['multilang']['length'] = 2000;
 // replaces Vector 2022's page-title typeahead with wbsearchentities (entity
 // items only), so the on-type dropdown never suggested classic pages.
 // Disabling it restores core opensearch (page titles); the Special:Search
-// "Items" section (EmbeddableContent) still surfaces entity labels.
+// "Items" section (LibreScienceTools) still surfaces entity labels.
 $wgWBRepoSettings['enableEntitySearchUI'] = false;
 
 // ---- Issue #35: source files (books etc.) on the upload allow-list ----
@@ -525,8 +525,8 @@ $wgMaxUploadSize = [
 // cookie is still issued and the MediaWiki-side behaviour is exercised, but
 // the bytes are not gated there. The marker root must be outside the web
 // root (the extension validates it).
-$wgEmbeddableContentMediaAuthSecret = 'ci-dev-media-auth-secret-not-a-real-secret';
-$wgEmbeddableContentMediaMarkerDirectory = '/tmp/wikibase-media-markers';
+$wgLibreScienceToolsMediaAuthSecret = 'ci-dev-media-auth-secret-not-a-real-secret';
+$wgLibreScienceToolsMediaMarkerDirectory = '/tmp/wikibase-media-markers';
 
 // ---- Animated GIF thumbnails ----
 // MediaWiki freezes a GIF thumbnail to its first frame when the total frame

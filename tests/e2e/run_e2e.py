@@ -3,7 +3,7 @@
 
 Runs against a live (dev) instance with D1–D4 deployed and seeded. Three
 surfaces, five citation styles, SPARQL, plus the mandatory XSS suite for
-EmbeddableContent (§9.4): payload injections (<script>, onerror=,
+LibreScienceTools (§9.4): payload injections (<script>, onerror=,
 javascript:) must never survive into rendered fragments.
 
 Usage::
@@ -297,7 +297,7 @@ def check(args: argparse.Namespace) -> int:
             )
 
     def check_specialpages_listing() -> None:
-        # Regression (issue #11): all EmbeddableContent special pages must be
+        # Regression (issue #11): all LibreScienceTools special pages must be
         # listed on Special:SpecialPages under their i18n description, and the
         # non-login-gated ones must render a non-empty page title.
         pages = {
@@ -341,7 +341,7 @@ def check(args: argparse.Namespace) -> int:
         html = body.decode("utf-8", "replace")
         expect(status == 200, f"Special:EntityIndex/Source: HTTP {status}")
         expect('class="mw-allpages-chunk"' in html or
-               "embeddablecontent-entityindex-empty" in html or
+               "libresciencetools-entityindex-empty" in html or
                "This namespace has no pages" in html,
                "Special:EntityIndex/Source: no index list or empty notice")
         expect('name="limit"' in html and 'min="10"' in html and 'max="200"' in html,

@@ -19,7 +19,7 @@
 		if ( !toolbar ) {
 			return;
 		}
-		var row = mw.embeddableContent.toolbar.inlineRow();
+		var row = mw.libreScienceTools.toolbar.inlineRow();
 		while ( toolbar.firstChild ) {
 			row.append( toolbar.firstChild );
 		}
@@ -27,7 +27,7 @@
 		row.find( '.wb-embed-toolbar-btn' ).addClass( 'wb-embed-toolbar-btn--compact' );
 		// Keep the canonical ranks (including the shared Copy LLM context
 		// button) regardless of which module appended first.
-		mw.embeddableContent.toolbar.sort( row );
+		mw.libreScienceTools.toolbar.sort( row );
 	}
 
 	function copied() {

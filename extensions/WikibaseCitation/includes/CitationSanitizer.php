@@ -17,7 +17,7 @@ namespace WikibaseCitation;
  *
  * Pure PHP (no MediaWiki dependencies) so the XSS-critical logic is
  * unit-testable standalone, following the FragmentSanitizer precedent in
- * EmbeddableContent without coupling the two extensions.
+ * LibreScienceTools without coupling the two extensions.
  *
  * @license GPL-2.0-or-later
  */

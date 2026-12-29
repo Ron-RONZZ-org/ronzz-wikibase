@@ -281,8 +281,8 @@ async function main() {
 		await firstKatex.click({ button: 'right' });
 		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
 		const menuLabels = await page.evaluate(() => ({
-			copy: mw.msg('embeddablecontent-mathmenu-copy-tex'),
-			show: mw.msg('embeddablecontent-mathmenu-show-tex')
+			copy: mw.msg('libresciencetools-mathmenu-copy-tex'),
+			show: mw.msg('libresciencetools-mathmenu-show-tex')
 		}));
 		await page.getByRole('menuitem', { name: menuLabels.copy }).click();
 		const copiedTex = await page.evaluate(() => window.__wbClipboard || '');

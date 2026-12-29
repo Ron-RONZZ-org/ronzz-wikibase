@@ -431,10 +431,10 @@ async function main() {
 				}
 				await page.evaluate(async () => {
 					await new Promise((r) => mw.loader.using([
-						'ext.embeddableContent.embed',
-						'ext.embeddableContent.uploadmeta',
-						'ext.embeddableContent.gadget',
-						'ext.embeddableContent.sitelinktab',
+						'ext.libreScienceTools.embed',
+						'ext.libreScienceTools.uploadmeta',
+						'ext.libreScienceTools.gadget',
+						'ext.libreScienceTools.sitelinktab',
 					], r));
 					const host = document.createElement('div');
 					host.id = 'wb-theme-audit-fixture';
@@ -788,7 +788,7 @@ async function main() {
 				console.log('[ok] access dialog help icons sit after the label text');
 			}
 			const internalStatus = await page.evaluate(
-				() => mw.msg('embeddablecontent-access-login-only'));
+				() => mw.msg('libresciencetools-access-login-only'));
 			if (internalStatus !== 'internal') {
 				failures.push(`access status label is ${JSON.stringify(internalStatus)}, expected "internal"`);
 			} else {
@@ -1226,8 +1226,8 @@ async function main() {
 			});
 			await page.waitForTimeout(300);
 			const figureState = await page.evaluate(() => {
-				if (mw.embeddableContent?.contentLayout?.layoutTallFigures) {
-					mw.embeddableContent.contentLayout.layoutTallFigures();
+				if (mw.libreScienceTools?.contentLayout?.layoutTallFigures) {
+					mw.libreScienceTools.contentLayout.layoutTallFigures();
 				}
 				const blocks = [ ...document.querySelectorAll('#mw-content-text .mw-collapsible') ];
 				const figures = blocks.map((b) => b.querySelector('figure')).filter(Boolean);
@@ -2079,7 +2079,7 @@ async function main() {
 		// `checked` does NOT update the RadioSelectInputWidget's value, so the
 		// dialog would still treat the mode as "file" and ignore the paste.
 		const clipboardModeLabel = await page.evaluate(
-			() => mw.msg('embeddablecontent-upload-mode-clipboard'));
+			() => mw.msg('libresciencetools-upload-mode-clipboard'));
 		await page.locator('.oo-ui-dialog .oo-ui-radioOptionWidget',
 			{ hasText: clipboardModeLabel }).first().click();
 		await page.evaluate(() => new Promise((resolve) => {
@@ -2112,7 +2112,7 @@ async function main() {
 				files: f && f.files ? f.files.length : 0,
 				editButton: !!(dlg && dlg.querySelector('.oo-ui-buttonElement-button')
 					&& Array.from(dlg.querySelectorAll('.oo-ui-buttonElement-button'))
-						.some((b) => b.textContent.trim() === mw.msg('embeddablecontent-imageeditor-open'))),
+						.some((b) => b.textContent.trim() === mw.msg('libresciencetools-imageeditor-open'))),
 			};
 		});
 		if (dialogPaste.files !== 1) {
@@ -2124,7 +2124,7 @@ async function main() {
 		}
 		// Close the dialog (its own Cancel control).
 		await page.evaluate(() => {
-			const cancel = mw.msg('embeddablecontent-access-cancel');
+			const cancel = mw.msg('libresciencetools-access-cancel');
 			const buttons = Array.from(document.querySelectorAll(
 				'.oo-ui-windowManager-modal-active .oo-ui-dialog .wb-access-dialog-actions .oo-ui-buttonElement-button'
 			));
@@ -2145,7 +2145,7 @@ async function main() {
 		await page.goto(`${BASE_URL}/wiki/Special:Upload`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 		const formStateAtPaste = await page.evaluate(() => (
 			window.mw && mw.loader && typeof mw.loader.getState === 'function'
-				? mw.loader.getState('ext.embeddableContent.uploadform')
+				? mw.loader.getState('ext.libreScienceTools.uploadform')
 				: 'no-mw'
 		));
 		await page.evaluate(() => new Promise((resolve) => {
@@ -2220,8 +2220,8 @@ async function main() {
 			});
 			try {
 				const resolved = await page.evaluate(async ([filePageUrl, cdnUrl, cached]) => {
-					await new Promise((r) => mw.loader.using('ext.embeddableContent.uploadmeta', r));
-					const api = mw.embeddableContent.uploadmeta;
+					await new Promise((r) => mw.loader.using('ext.libreScienceTools.uploadmeta', r));
+					const api = mw.libreScienceTools.uploadmeta;
 					return {
 						filePage: api.isFilePage(filePageUrl),
 						cdnPage: api.isFilePage(cdnUrl),
@@ -2460,7 +2460,7 @@ async function main() {
 		// top-level window and not an iframe (Special:Upload sets
 		// X-Frame-Options: DENY): a failed upload must not navigate away.
 		const uploadFetchState = await page.evaluate(() => ({
-			submitConverted: typeof mw.embeddableContent?.upload?.submitConverted === 'function',
+			submitConverted: typeof mw.libreScienceTools?.upload?.submitConverted === 'function',
 			target: (document.querySelector('#mw-upload-form') || {}).target || '',
 		}));
 		if (!uploadFetchState.submitConverted) {

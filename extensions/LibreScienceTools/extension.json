@@ -1,0 +1,1848 @@
+{
+	"name": "LibreScienceTools",
+	"version": "0.3.0",
+	"author": [
+		"ronzz.org"
+	],
+	"url": "https://github.com/Ron-RONZZ-org/ronzz-wikibase",
+	"descriptionmsg": "libresciencetools-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.46.0"
+	},
+	"AutoloadNamespaces": {
+		"LibreScienceTools\\": "includes/"
+	},
+	"namespaces": [
+		{
+			"id": 2018,
+			"constant": "NS_DATASET",
+			"name": "Dataset",
+			"content": true,
+			"subpages": true
+		},
+		{
+			"id": 2019,
+			"constant": "NS_DATASET_TALK",
+			"name": "Dataset_talk",
+			"subpages": true
+		}
+	],
+	"JobClasses": {
+		"extractPdfText": "LibreScienceTools\\Jobs\\ExtractPdfTextJob",
+		"datasetApply": "LibreScienceTools\\Jobs\\DatasetApplyJob"
+	},
+	"MessagesDirs": {
+		"LibreScienceTools": [
+			"i18n"
+		]
+	},
+	"ExtensionMessagesFiles": {
+		"LibreScienceToolsMagic": "i18n/LibreScienceTools.i18n.magic.php"
+	},
+	"config": {
+		"LibreScienceToolsConfig": {
+			"value": [],
+			"description": "Instance-specific config map emitted by the seed (issue #6 D2 + issue #7): instanceOf, classes, agentClasses, sourceClasses, payloadProperties, programmingLanguage, describes, implementationOf, note, provenance, externalIds, citationMetadata, formatterUrl, sourceClassByWikidata, agentClassByWikidata, fallbackLanguages, lexers, dataset (classes, properties, reviewStatus, extractionMethod)."
+		},
+		"LibreScienceToolsMediaAuthSecret": {
+			"value": "",
+			"description": "Shared secret used to sign the internal-media cookie (wb_media_auth). Must match the secret in the nginx secure_link_md5 expression. Empty disables the cookie."
+		},
+		"LibreScienceToolsMediaMarkerDirectory": {
+			"value": "",
+			"description": "Directory holding one marker file per internal-use media file (nginx checks it with stat()). Must be outside the web root and the upload directory."
+		},
+		"LibreScienceToolsInternalFileCategory": {
+			"value": "Internal use only files",
+			"description": "Category recorded on File: pages of internal-use files (the human-readable marker)."
+		},
+		"LibreScienceToolsDatasetInternalGroups": {
+			"value": [],
+			"description": "User groups allowed to read internal-tier datasets. Empty means deny-by-default (the future per-tier mechanism)."
+		},
+		"LibreScienceToolsSourceTextTocThreshold": {
+			"value": 10,
+			"description": "Physical page threshold above which the raw source-text endpoint returns the Source's table of contents (with page-range instructions) when no /page/ suffix is requested."
+		},
+		"LibreScienceToolsLLMContextSecret": {
+			"value": "",
+			"description": "Optional dedicated secret for signing LLM-context access tokens; empty falls back to LibreScienceToolsMediaAuthSecret (domain-separated)."
+		},
+		"LibreScienceToolsLLMContextTokenTtl": {
+			"value": 1800,
+			"description": "Lifetime in seconds of an access token minted for an access-gated \"Copy LLM context\" link (default 1800 = 30 minutes)."
+		}
+	},
+	"ServiceWiringFiles": [
+		"includes/ServiceWiring.php"
+	],
+	"SpecialPages": {
+		"UpdateMediaInfo": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateMediaInfo",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.MediaFlowService",
+				"LibreScienceTools.MediaItemWriter",
+				"LibreScienceTools.MediaNamespaceRegistry"
+			]
+		},
+		"Embed": {
+			"class": "LibreScienceTools\\Spec\\SpecialEmbed",
+			"services": [
+				"LibreScienceTools.ContentRenderer"
+			]
+		},
+		"AddQuotation": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddQuotation"
+		},
+		"AddCodeSnippet": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddCodeSnippet"
+		},
+		"AddMath": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddMath"
+		},
+		"AddPerson": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddPerson",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"AddAgent": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddAgent",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"AddSource": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddSource",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"AddCollective": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddCollective",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"AddFictionalCharacter": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddFictionalCharacter",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"AddSoftware": {
+			"class": "LibreScienceTools\\Spec\\SpecialAddSoftware",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdatePerson": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdatePerson",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateAgent": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateAgent",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateSource": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateSource",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateFile": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateFile",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"UpdateCollective": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateCollective",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateSoftware": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateSoftware",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateFictionalCharacter": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateFictionalCharacter",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.ProviderClient"
+			]
+		},
+		"UpdateQuotation": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateQuotation"
+		},
+		"UpdateMath": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateMath"
+		},
+		"UpdateCodeSnippet": {
+			"class": "LibreScienceTools\\Spec\\SpecialUpdateCodeSnippet"
+		},
+		"SourceFile": {
+			"class": "LibreScienceTools\\Spec\\SpecialSourceFile",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"QuotationsOf": {
+			"class": "LibreScienceTools\\Spec\\SpecialQuotationsOf",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"ChildItemsOf": {
+			"class": "LibreScienceTools\\Spec\\SpecialChildItemsOf",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"EntityIndex": {
+			"class": "LibreScienceTools\\Spec\\SpecialEntityIndex"
+		},
+		"SourceText": {
+			"class": "LibreScienceTools\\Spec\\SpecialSourceText"
+		},
+		"Law": {
+			"class": "LibreScienceTools\\Spec\\SpecialLaw"
+		}
+	},
+	"APIModules": {
+		"sourcefiletext": {
+			"class": "LibreScienceTools\\Api\\ApiSourceFileText"
+		},
+		"embed": {
+			"class": "LibreScienceTools\\Api\\ApiEmbed",
+			"services": [
+				"LibreScienceTools.ContentRenderer"
+			]
+		},
+		"entitysearch": {
+			"class": "LibreScienceTools\\Api\\ApiEntitySearch",
+			"services": [
+				"LibreScienceTools.EntityTermSearch"
+			]
+		},
+		"titlesuggest": {
+			"class": "LibreScienceTools\\Api\\ApiTitleSuggest",
+			"services": [
+				"LibreScienceTools.TitleSuggestionSearch"
+			]
+		},
+		"authority-search": {
+			"class": "LibreScienceTools\\Api\\ApiAuthoritySearch",
+			"services": [
+				"LibreScienceTools.AuthoritySearch"
+			]
+		},
+		"authorresolve": {
+			"class": "LibreScienceTools\\Api\\ApiAuthorResolve",
+			"services": [
+				"LibreScienceTools.AuthorResolver"
+			]
+		},
+		"groupmembers": {
+			"class": "LibreScienceTools\\Api\\ApiGroupMembers",
+			"services": [
+				"LibreScienceTools.GroupMembers"
+			]
+		},
+		"uploadmeta": {
+			"class": "LibreScienceTools\\Api\\ApiUploadMeta"
+		},
+		"imagefacts": {
+			"class": "LibreScienceTools\\Api\\ApiImageFacts",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"imagefacts-fields": {
+			"class": "LibreScienceTools\\Api\\ApiImageFactsFields",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"addsource": {
+			"class": "LibreScienceTools\\Api\\ApiAddSource",
+			"services": [
+				"LibreScienceTools.SourceFlowService",
+				"LibreScienceTools.ClassicPageCreator",
+				"LibreScienceTools.Config",
+				"LibreScienceTools.PersonPanelPayload"
+			]
+		},
+		"addsource-fields": {
+			"class": "LibreScienceTools\\Api\\ApiSourceFields",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"addspecialcontent": {
+			"class": "LibreScienceTools\\Api\\ApiAddSpecialContent",
+			"services": [
+				"LibreScienceTools.SpecialContentFlowService",
+				"LibreScienceTools.Config"
+			]
+		},
+		"addspecialcontent-fields": {
+			"class": "LibreScienceTools\\Api\\ApiSpecialContentFields",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"addmediainfo": {
+			"class": "LibreScienceTools\\Api\\ApiAddMediaInfo",
+			"services": [
+				"LibreScienceTools.MediaFlowService",
+				"LibreScienceTools.MediaItemWriter",
+				"LibreScienceTools.Config",
+				"LibreScienceTools.MediaNamespaceRegistry"
+			]
+		},
+		"addmediainfo-fields": {
+			"class": "LibreScienceTools\\Api\\ApiAddMediaInfoFields",
+			"services": [
+				"LibreScienceTools.Config",
+				"LibreScienceTools.MediaNamespaceRegistry"
+			]
+		},
+		"addsemanticentity": {
+			"class": "LibreScienceTools\\Api\\ApiAddSemanticEntity",
+			"services": [
+				"LibreScienceTools.SemanticEntityFlowService",
+				"LibreScienceTools.ClassicPageCreator",
+				"LibreScienceTools.Config",
+				"LibreScienceTools.PersonPanelPayload"
+			]
+		},
+		"addsemanticentity-fields": {
+			"class": "LibreScienceTools\\Api\\ApiSemanticEntityFields",
+			"services": [
+				"LibreScienceTools.Config"
+			]
+		},
+		"libresciencetools-contract": {
+			"class": "LibreScienceTools\\Api\\ApiLibreScienceToolsContract"
+		},
+		"embeddable-contract": {
+			"class": "LibreScienceTools\\Api\\ApiLegacyEmbeddableContract"
+		},
+		"filesearch": {
+			"class": "LibreScienceTools\\Api\\ApiFileSearch"
+		},
+		"accessupload": {
+			"class": "LibreScienceTools\\Api\\ApiAccessUpload"
+		},
+		"imageupload": {
+			"class": "LibreScienceTools\\Api\\ApiImageUpload"
+		},
+		"datasetupsert": {
+			"class": "LibreScienceTools\\Api\\ApiDatasetUpsert"
+		},
+		"datasetquery": {
+			"class": "LibreScienceTools\\Api\\ApiDatasetQuery"
+		},
+		"datasetstatus": {
+			"class": "LibreScienceTools\\Api\\ApiDatasetStatus"
+		},
+		"lawsearch": {
+			"class": "LibreScienceTools\\Api\\ApiLawSearch"
+		},
+		"lawget": {
+			"class": "LibreScienceTools\\Api\\ApiLawGet"
+		},
+		"lawcite": {
+			"class": "LibreScienceTools\\Api\\ApiLawCite"
+		}
+	},
+	"Actions": {
+		"appendsection": "LibreScienceTools\\Action\\AppendSectionAction",
+		"deletesection": "LibreScienceTools\\Action\\DeleteSectionAction"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "LibreScienceTools\\Hooks"
+		},
+		"upload": {
+			"class": "LibreScienceTools\\Upload\\UploadHooks"
+		},
+		"imagecredit": {
+			"class": "LibreScienceTools\\Media\\ImageCredit"
+		},
+		"internalfile": {
+			"class": "LibreScienceTools\\Media\\InternalFileGuard"
+		},
+		"fileopenlink": {
+			"class": "LibreScienceTools\\Media\\FileOpenLink"
+		}
+	},
+	"Hooks": {
+		"MediaWikiServices": "main",
+		"BeforeInitialize": "main",
+		"BeforePageDisplay": "main",
+		"OutputPageBeforeHTML": "main",
+		"SkinPageReadyConfig": "main",
+		"BeforePageRedirect": "main",
+		"SkinTemplateNavigation::Universal": "main",
+		"ParserFirstCallInit": "main",
+		"ParserAfterTidy": "main",
+		"RawPageViewBeforeOutput": "main",
+		"GetPreferences": "main",
+		"SimpleMathJaxResourceModules": "main",
+		"ImageBeforeProduceHTML": [
+			"internalfile",
+			"imagecredit",
+			"fileopenlink"
+		],
+		"ImageOpenShowImageInlineBefore": "main",
+		"ThumbnailBeforeProduceHTML": "main",
+		"UserLogoutComplete": "main",
+		"UploadFormInitDescriptor": "upload",
+		"UploadFormSourceDescriptors": "upload",
+		"UploadForm:BeforeProcessing": "upload",
+		"UploadForm:getInitialPageText": "upload",
+		"UploadVerifyUpload": "upload",
+		"UploadComplete": "upload",
+		"PageSaveComplete": "main",
+		"PageMoveComplete": "main",
+		"PageDeleteComplete": "main",
+		"FileDeleteComplete": "main",
+		"FileUndeleteComplete": "main",
+		"HtmlPageLinkRendererBegin": "main",
+		"EditPage::showEditForm:initial": "main",
+		"SpecialSearchResultsAppend": "main",
+		"WikibaseChangeNotification": "main",
+		"RawHtmlSandboxRendererDocumentInfo": "main",
+		"SetupAfterCache": "main"
+	},
+	"ResourceModules": {
+		"ext.libreScienceTools.embed": {
+			"styles": [
+				"embed.css"
+			],
+			"scripts": [
+				"math.js",
+				"code.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.katex",
+				"ext.libreScienceTools.highlight"
+			]
+		},
+		"ext.libreScienceTools.entitysuggest": {
+			"scripts": [
+				"entitysuggest.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"oojs-ui"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.languagemulti": {
+			"scripts": [
+				"languagemulti.js"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.fileeditbanner": {
+			"scripts": [
+				"fileeditbanner.js"
+			],
+			"dependencies": [
+				"mediawiki.storage"
+			],
+			"messages": [
+				"libresciencetools-file-edit-banner",
+				"libresciencetools-file-edit-banner-update",
+				"libresciencetools-file-edit-banner-dismiss"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sourcearchive": {
+			"scripts": [
+				"sourcearchive.js"
+			],
+			"styles": [
+				"sourcearchive.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sourcetoc": {
+			"styles": [
+				"sourcetoc.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.additionalstatements": {
+			"scripts": [
+				"additionalstatements.js"
+			],
+			"dependencies": [
+				"oojs-ui",
+				"ext.libreScienceTools.entitysuggest"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.authorsearch": {
+			"scripts": [
+				"authorsearch.js",
+				"authorsearch-dialogs.js"
+			],
+			"styles": [
+				"authorsearch.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"mediawiki.util",
+				"oojs-ui",
+				"ext.libreScienceTools.entitysuggest"
+			],
+			"messages": [
+				"libresciencetools-authorsearch-skipped",
+				"libresciencetools-authorsearch-reused",
+				"libresciencetools-authorsearch-updated",
+				"libresciencetools-authorsearch-created",
+				"libresciencetools-authorsearch-created-collective",
+				"libresciencetools-authorsearch-candidates",
+				"libresciencetools-authorsearch-missing",
+				"libresciencetools-authorsearch-collective",
+				"libresciencetools-authorsearch-addindividuals",
+				"libresciencetools-authorsearch-dismiss",
+				"libresciencetools-authorsearch-dialog-title",
+				"libresciencetools-authorsearch-choose",
+				"libresciencetools-authorsearch-use",
+				"libresciencetools-authorsearch-edit",
+				"libresciencetools-authorsearch-create",
+				"libresciencetools-authorsearch-create-collective",
+				"libresciencetools-authorsearch-skip",
+				"libresciencetools-authorsearch-confirm",
+				"libresciencetools-authorsearch-cancel",
+				"libresciencetools-authorsearch-undo",
+				"libresciencetools-authorsearch-unconfirmed",
+				"libresciencetools-authorsearch-blocked",
+				"libresciencetools-authorsearch-rerun",
+				"libresciencetools-authorsearch-collective-class",
+				"libresciencetools-authorsearch-collective-label",
+				"libresciencetools-authorsearch-collective-description",
+				"libresciencetools-authorsearch-collective-website",
+				"libresciencetools-authorsearch-creating",
+				"libresciencetools-authorsearch-create-failed",
+				"libresciencetools-createdialog-loading",
+				"libresciencetools-authorsearch-duplicate",
+				"libresciencetools-authorsearch-use-existing",
+				"libresciencetools-authorsearch-create-anyway",
+				"libresciencetools-authorsearch-collision",
+				"libresciencetools-authorsearch-create-duplicate",
+				"libresciencetools-authorsearch-warnings",
+				"libresciencetools-authorsearch-kind-collective",
+				"libresciencetools-authorsearch-created-immediately",
+				"libresciencetools-authorsearch-update-title",
+				"libresciencetools-authorsearch-update-collective-title",
+				"libresciencetools-authorsearch-create-title",
+				"libresciencetools-authorsearch-create-collective-title",
+				"libresciencetools-authorsearch-keepblank",
+				"libresciencetools-authorsearch-save",
+				"libresciencetools-authorsearch-back",
+				"libresciencetools-authorsearch-empty",
+				"libresciencetools-authorsearch-searching",
+				"libresciencetools-authorsearch-error",
+				"libresciencetools-authorsearch-given",
+				"libresciencetools-authorsearch-family",
+				"libresciencetools-authorsearch-description",
+				"libresciencetools-authorsearch-orcid",
+				"libresciencetools-authorsearch-viaf",
+				"libresciencetools-authorsearch-isni",
+				"libresciencetools-authorsearch-website",
+				"libresciencetools-authorsearch-dateofbirth",
+				"libresciencetools-authorsearch-dateofdeath",
+				"libresciencetools-authorsearch-name-required",
+				"libresciencetools-agent-class-organization"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.parentdialog": {
+			"scripts": [
+				"parentdialog.js"
+			],
+			"styles": [
+				"parentdialog.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"mediawiki.util",
+				"oojs-ui",
+				"ext.libreScienceTools.entitysuggest"
+			],
+			"messages": [
+				"libresciencetools-parentdialog-title",
+				"libresciencetools-parentdialog-close",
+				"libresciencetools-parentdialog-created",
+				"libresciencetools-parentdialog-failed",
+				"libresciencetools-parentdone-title",
+				"libresciencetools-parentdone-message",
+				"libresciencetools-parentdone-link",
+				"libresciencetools-parentdialog-loading"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.attribution": {
+			"scripts": [
+				"attribution.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentformpreview": {
+			"scripts": [
+				"contentformpreview.js"
+			],
+			"styles": [
+				"embed.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.attribution",
+				"ext.libreScienceTools.embed",
+				"ext.libreScienceTools.inlinekatex",
+				"ext.libreScienceTools.katex",
+				"mediawiki.api",
+				"mediawiki.util",
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-add-math-preview",
+				"libresciencetools-add-math-preview-label",
+				"libresciencetools-add-math-preview-label-wikitext"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.gadget": {
+			"scripts": [
+				"gadget.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"ext.libreScienceTools.entityactions",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"targets": [
+				"desktop"
+			]
+		},
+		"ext.libreScienceTools.entityactions": {
+			"scripts": [
+				"entityactions.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"mediawiki.util",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.citationpopup",
+				"oojs-ui",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-gadget-copyembed",
+				"libresciencetools-gadget-copycitation",
+				"libresciencetools-gadget-copied",
+				"libresciencetools-gadget-copyclaim",
+				"libresciencetools-gadget-copyclaim-hint",
+				"libresciencetools-claimpopup-loading",
+				"libresciencetools-claimpopup-empty",
+				"libresciencetools-claimpopup-error",
+				"libresciencetools-gadget-embed-auto",
+				"libresciencetools-gadget-embed-all",
+				"libresciencetools-gadget-embed-option-internal",
+				"libresciencetools-gadget-embed-option-internal-hint",
+				"libresciencetools-gadget-embed-option-external",
+				"libresciencetools-gadget-embed-option-external-hint",
+				"libresciencetools-sourcecite-button",
+				"libresciencetools-sourcecite-hint"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.toolbarbutton": {
+			"styles": [
+				"toolbarbutton.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.toolbar": {
+			"scripts": [
+				"toolbar.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.llmcontext": {
+			"scripts": [
+				"llmcontext.js"
+			],
+			"styles": [
+				"llmcontext.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"oojs-ui",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-contentpage-llmcontext",
+				"libresciencetools-contentpage-llmcontext-hint",
+				"libresciencetools-llmcontext-link",
+				"libresciencetools-llmcontext-fulltext",
+				"libresciencetools-llmcontext-snippet",
+				"libresciencetools-llmcontext-failed",
+				"libresciencetools-llmcontext-forbidden",
+				"libresciencetools-llmcontext-pagerange",
+				"libresciencetools-llmcontext-pagerange-hint",
+				"libresciencetools-llmcontext-page-from",
+				"libresciencetools-llmcontext-page-to",
+				"libresciencetools-llmcontext-sectionrange",
+				"libresciencetools-llmcontext-sectionrange-hint",
+				"libresciencetools-llmcontext-section-from",
+				"libresciencetools-llmcontext-section-to",
+				"libresciencetools-llmcontext-range-max",
+				"libresciencetools-llmcontext-range-hint",
+				"libresciencetools-llmcontext-range-both",
+				"libresciencetools-llmcontext-pagerange-outofrange",
+				"libresciencetools-llmcontext-pagerange-order",
+				"libresciencetools-llmcontext-sectionrange-outofrange",
+				"libresciencetools-llmcontext-sectionrange-order",
+				"libresciencetools-llmcontext-token-hint",
+				"libresciencetools-gadget-copied"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.copyurl": {
+			"scripts": [
+				"copyurl.js"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"libresciencetools-gadget-copied",
+				"libresciencetools-copyurl-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.mathrenderer": {
+			"scripts": [
+				"mathrenderer.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.cookie",
+				"mediawiki.notification",
+				"mediawiki.user",
+				"mediawiki.util",
+				"ext.CookieConsent"
+			],
+			"messages": [
+				"libresciencetools-mathrenderer-name",
+				"libresciencetools-mathrenderer-katex",
+				"libresciencetools-mathrenderer-mathjax",
+				"libresciencetools-mathrenderer-save-failed"
+			],
+			"targets": [
+				"desktop"
+			]
+		},
+		"ext.libreScienceTools.mathmenu": {
+			"scripts": [
+				"mathmenu.js"
+			],
+			"styles": [
+				"mathmenu.css"
+			],
+			"dependencies": [
+				"mediawiki.notification"
+			],
+			"messages": [
+				"libresciencetools-gadget-copied",
+				"libresciencetools-mathmenu-title",
+				"libresciencetools-mathmenu-show-tex",
+				"libresciencetools-mathmenu-copy-tex",
+				"libresciencetools-mathmenu-tex-title",
+				"libresciencetools-mathmenu-close"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentmath": {
+			"scripts": [
+				"contentmath.js"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.katex"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.addmore": {
+			"scripts": [
+				"addmore.js"
+			],
+			"dependencies": [
+				"oojs-ui",
+				"ext.libreScienceTools.contentpreview",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.entityactions"
+			],
+			"messages": [
+				"libresciencetools-update-button",
+				"libresciencetools-update-content-button",
+				"libresciencetools-addmore-title",
+				"libresciencetools-addmore-close"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentpreview": {
+			"scripts": [
+				"contentpreview.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"ext.libreScienceTools.embed",
+				"ext.libreScienceTools.inlinekatex",
+				"ext.libreScienceTools.toolbar"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.inlinekatex": {
+			"scripts": [
+				"inlinekatex.js"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.katex"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sitelinktab": {
+			"scripts": [
+				"sitelinktab.js"
+			],
+			"styles": [
+				"sitelinktab.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"oojs-ui",
+				"mediawiki.util"
+			],
+			"messages": [
+				"libresciencetools-sitelink-tab",
+				"libresciencetools-sitelink-tab-set",
+				"libresciencetools-sitelink-tab-unset",
+				"libresciencetools-sitelink-dialog-title",
+				"libresciencetools-sitelink-placeholder",
+				"libresciencetools-sitelink-link",
+				"libresciencetools-sitelink-cancel",
+				"libresciencetools-sitelink-badid",
+				"libresciencetools-sitelink-error"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.uploadmeta": {
+			"scripts": [
+				"uploadmeta.js"
+			],
+			"styles": [
+				"uploadmeta.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-uploadmeta-validate",
+				"libresciencetools-uploadmeta-validating",
+				"libresciencetools-uploadmeta-failed",
+				"libresciencetools-uploadmeta-warning",
+				"libresciencetools-uploadmeta-browserfetch-failed",
+				"libresciencetools-uploadmeta-bytesize",
+				"libresciencetools-entityconfirm-line",
+				"libresciencetools-entityconfirm-yes",
+				"libresciencetools-entityconfirm-no"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.entityconfirm": {
+			"scripts": [
+				"entityconfirm.js"
+			],
+			"styles": [
+				"uploadmeta.css"
+			],
+			"messages": [
+				"libresciencetools-entityconfirm-line",
+				"libresciencetools-entityconfirm-yes",
+				"libresciencetools-entityconfirm-no"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.fileselect": {
+			"scripts": [
+				"fileselect.js"
+			],
+			"styles": [
+				"uploadmeta.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.util",
+				"oojs-ui"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.osmsuggest": {
+			"scripts": [
+				"osmsuggest.js"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.updatebutton": {
+			"scripts": [
+				"updatebutton.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-update-button",
+				"libresciencetools-update-content-button"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.highlight": {
+			"scripts": [
+				"highlight/umd-shim.js",
+				"highlight/highlight.min.js"
+			],
+			"styles": [
+				"highlight/github.min.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.katex": {
+			"scripts": [
+				"katex/katex.min.js",
+				"katex/contrib/mhchem.min.js"
+			],
+			"styles": [
+				"katex/katex.min.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.mathmenu"
+			]
+		},
+		"ext.libreScienceTools.sourcecite": {
+			"scripts": [
+				"sourcecite.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.entityactions",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.mention": {
+			"scripts": [
+				"mention.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"messages": [
+				"libresciencetools-mention-button",
+				"libresciencetools-mention-hint",
+				"libresciencetools-mention-author-year-button",
+				"libresciencetools-mention-author-year-hint",
+				"libresciencetools-gadget-copied"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.mentioncontext",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.mentioncontext": {
+			"scripts": [
+				"mentioncontext.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"messages": [
+				"libresciencetools-mention-menu-copy",
+				"libresciencetools-mention-menu-capitalise",
+				"libresciencetools-mention-menu-author-year"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.toolbarbutton"
+			]
+		},
+		"ext.libreScienceTools.editsessionretry": {
+			"scripts": [
+				"editsessionretry.js"
+			],
+			"dependencies": [
+				"mediawiki.user",
+				"mediawiki.notification"
+			],
+			"messages": [
+				"libresciencetools-edit-session-retry"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.softwarelicense": {
+			"scripts": [
+				"softwarelicense.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.translations": {
+			"scripts": [
+				"translations.js"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-add-translation-confirm"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.addsourcelabelpreview": {
+			"scripts": [
+				"addsource-labelpreview.js"
+			],
+			"styles": [
+				"addsource-labelpreview.css"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-addsource-label-preview",
+				"libresciencetools-addsource-label-preview-hint"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.filepage": {
+			"scripts": [
+				"filepage.js"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.fileviewer",
+				"mediawiki.api"
+			],
+			"messages": [
+				"libresciencetools-file-copyembed",
+				"libresciencetools-file-copyembed-hint",
+				"libresciencetools-file-copyembed-interactive-hint",
+				"libresciencetools-file-copylink",
+				"libresciencetools-file-copylink-hint",
+				"libresciencetools-file-extractedtext",
+				"libresciencetools-gadget-copied",
+				"libresciencetools-upload-copyembed-notice",
+				"libresciencetools-upload-another-next",
+				"libresciencetools-file-open-newtab",
+				"libresciencetools-file-deleteversions",
+				"libresciencetools-file-deleteversions-hint",
+				"libresciencetools-file-deleteversions-confirm-title",
+				"libresciencetools-file-deleteversions-confirm",
+				"libresciencetools-file-deleteversions-confirm-action",
+				"libresciencetools-file-deleteversions-cancel",
+				"libresciencetools-file-deleteversions-reason",
+				"libresciencetools-file-deleteversions-progress",
+				"libresciencetools-file-deleteversions-done",
+				"libresciencetools-file-deleteversions-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sourcefiletext": {
+			"scripts": [
+				"sourcefiletext.js"
+			],
+			"styles": [
+				"sourcefiletext.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util"
+			],
+			"messages": [
+				"libresciencetools-gadget-copied",
+				"libresciencetools-source-text-copy-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentpagetoolbar": {
+			"scripts": [
+				"contentpagetoolbar.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.citationpopup",
+				"ext.libreScienceTools.mentioncontext",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-contentpage-copymention",
+				"libresciencetools-contentpage-copymention-hint",
+				"libresciencetools-contentpage-copycategory",
+				"libresciencetools-contentpage-copycategory-hint",
+				"libresciencetools-contentpage-copycite-hint",
+				"libresciencetools-contentpage-copyembed-hint",
+				"libresciencetools-gadget-copyembed",
+				"libresciencetools-gadget-copycitation",
+				"libresciencetools-gadget-copied"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sectionactions": {
+			"scripts": [
+				"sectionactions.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"ext.libreScienceTools.mentioncontext",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-section-copymention",
+				"libresciencetools-section-copymention-hint",
+				"libresciencetools-section-copyurl",
+				"libresciencetools-section-copyurl-hint",
+				"libresciencetools-section-addbelow",
+				"libresciencetools-section-addbelow-hint",
+				"libresciencetools-section-delete",
+				"libresciencetools-section-delete-hint",
+				"libresciencetools-gadget-copied"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.sectionreturn": {
+			"scripts": [
+				"sectionreturn.js"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.userpagetitle": {
+			"scripts": [
+				"userpagetitle.js"
+			],
+			"styles": [
+				"userpagetitle.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.namespacepagetitle": {
+			"scripts": [
+				"namespacepagetitle.js"
+			],
+			"styles": [
+				"namespacepagetitle.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.entityindex": {
+			"styles": [
+				"entityindex.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.license": {
+			"scripts": [
+				"license.js"
+			],
+			"messages": [
+				"libresciencetools-download-license-wikitext",
+				"libresciencetools-license-badge-alt",
+				"libresciencetools-license-notice",
+				"libresciencetools-license-pdf-title",
+				"libresciencetools-license-pdf-free",
+				"libresciencetools-license-pdf-share",
+				"libresciencetools-license-pdf-adapt",
+				"libresciencetools-license-pdf-irrevocable",
+				"libresciencetools-license-pdf-terms",
+				"libresciencetools-license-pdf-attribution",
+				"libresciencetools-license-pdf-noncommercial",
+				"libresciencetools-license-pdf-sharealike",
+				"libresciencetools-license-pdf-noadditional"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.print": {
+			"scripts": [
+				"print.js"
+			],
+			"styles": [
+				"gadget.css",
+				"print.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"oojs-ui",
+				"ext.libreScienceTools.toolbar",
+				"ext.libreScienceTools.license",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-print-button",
+				"libresciencetools-print-button-hint",
+				"libresciencetools-print-cover",
+				"libresciencetools-print-cover-help",
+				"libresciencetools-print-go",
+				"libresciencetools-print-by",
+				"libresciencetools-print-archive-cover",
+				"libresciencetools-print-archive-cover-nourl",
+				"and",
+				"comma-separator",
+				"libresciencetools-download-button",
+				"libresciencetools-download-button-hint",
+				"libresciencetools-download-menu-title",
+				"libresciencetools-download-pdf",
+				"libresciencetools-download-html",
+				"libresciencetools-download-wikitext",
+				"libresciencetools-download-error",
+				"libresciencetools-download-empty"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.search": {
+			"styles": [
+				"search.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.searchclient": {
+			"packageFiles": [
+				"searchclient/init.js",
+				"searchclient/searchClient.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.user"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.citationpopup": {
+			"scripts": [
+				"citationpopup.js"
+			],
+			"styles": [
+				"gadget.css"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"mediawiki.notification",
+				"oojs-ui",
+				"ext.libreScienceTools.toolbarbutton"
+			],
+			"messages": [
+				"libresciencetools-gadget-copycitation",
+				"libresciencetools-gadget-citation-style",
+				"libresciencetools-gadget-copied",
+				"libresciencetools-citationpopup-copy",
+				"libresciencetools-citationpopup-loading",
+				"libresciencetools-citationpopup-error"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.uploadpaste": {
+			"scripts": [
+				"uploadpaste.js"
+			],
+			"messages": [
+				"libresciencetools-upload-clipboard-error",
+				"libresciencetools-upload-drop-unsupported"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.uploadform": {
+			"scripts": [
+				"uploadform.js"
+			],
+			"styles": [
+				"uploadform.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.uploadmeta",
+				"mediawiki.api",
+				"mediawiki.notification",
+				"mediawiki.user",
+				"mediawiki.util",
+				"ext.libreScienceTools.uploadimage"
+			],
+			"messages": [
+				"libresciencetools-upload-author",
+				"libresciencetools-upload-author-source",
+				"libresciencetools-upload-license",
+				"libresciencetools-upload-missing-confirm",
+				"libresciencetools-upload-drop-unsupported",
+				"libresciencetools-upload-uploading",
+				"libresciencetools-upload-failed-generic",
+				"libresciencetools-upload-session-refreshed",
+				"libresciencetools-upload-logged-out",
+				"libresciencetools-upload-close-tab",
+				"libresciencetools-upload-url-wait"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.uploadimage": {
+			"scripts": [
+				"uploadimage.js"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"ext.libreScienceTools.mentioncontext"
+			],
+			"messages": [
+				"libresciencetools-upload-resizing",
+				"libresciencetools-upload-clipboard-error",
+				"libresciencetools-imageeditor-open",
+				"libresciencetools-imageeditor-error"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.imageeditor": {
+			"scripts": [
+				"tui-telemetry-off.js",
+				"tui-image-editor/tui-color-picker.min.js",
+				"tui-image-editor/tui-image-editor.min.js",
+				"imageeditor.js"
+			],
+			"styles": [
+				"tui-image-editor/tui-color-picker.min.css",
+				"tui-image-editor/tui-image-editor.min.css",
+				"imageeditor.css"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-imageeditor-open",
+				"libresciencetools-imageeditor-title",
+				"libresciencetools-imageeditor-apply",
+				"libresciencetools-imageeditor-cancel",
+				"libresciencetools-imageeditor-error",
+				"libresciencetools-imageeditor-unsupported"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.imagecredit": {
+			"styles": [
+				"imagecredit.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.internalfile": {
+			"styles": [
+				"internalfile.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.accesseditor": {
+			"scripts": [
+				"accesseditor.js"
+			],
+			"styles": [
+				"accesseditor.css"
+			],
+			"dependencies": [
+				"oojs-ui",
+				"mediawiki.api",
+				"mediawiki.util",
+				"mediawiki.notification",
+				"ext.libreScienceTools.entitysuggest"
+			],
+			"messages": [
+				"libresciencetools-access-add",
+				"libresciencetools-access-dialog-title",
+				"libresciencetools-access-edit-title",
+				"libresciencetools-access-type",
+				"libresciencetools-access-type-url",
+				"libresciencetools-access-type-file",
+				"libresciencetools-access-url",
+				"libresciencetools-access-archive",
+				"libresciencetools-access-file-mode",
+				"libresciencetools-access-file-upload",
+				"libresciencetools-access-file-url",
+				"libresciencetools-access-file",
+				"libresciencetools-access-license",
+				"libresciencetools-access-license-help",
+				"libresciencetools-access-license-none",
+				"libresciencetools-access-language",
+				"libresciencetools-access-language-help",
+				"libresciencetools-access-invalid-language",
+				"libresciencetools-image-license-required",
+				"libresciencetools-access-internal",
+				"libresciencetools-access-public",
+				"libresciencetools-access-login-only",
+				"libresciencetools-access-empty",
+				"libresciencetools-access-edit",
+				"libresciencetools-access-remove",
+				"libresciencetools-access-save",
+				"libresciencetools-access-cancel",
+				"libresciencetools-access-uploading",
+				"libresciencetools-access-upload-failed",
+				"libresciencetools-access-invalid-url",
+				"libresciencetools-access-current-file",
+				"libresciencetools-source-error-access-file-required"
+			]
+		},
+		"ext.libreScienceTools.mediaeditor": {
+			"scripts": [
+				"mediaeditor.js"
+			],
+			"styles": [
+				"accesseditor.css"
+			],
+			"dependencies": [
+				"oojs-ui",
+				"mediawiki.api",
+				"mediawiki.util",
+				"ext.libreScienceTools.entitysuggest",
+				"ext.libreScienceTools.fileselect"
+			],
+			"messages": [
+				"libresciencetools-access-cancel",
+				"libresciencetools-access-file",
+				"libresciencetools-access-file-upload",
+				"libresciencetools-access-file-url",
+				"libresciencetools-access-uploading",
+				"libresciencetools-access-upload-failed",
+				"libresciencetools-access-license",
+				"libresciencetools-access-license-help",
+				"libresciencetools-access-license-none",
+				"libresciencetools-access-remove",
+				"libresciencetools-image-license-required",
+				"libresciencetools-access-edit",
+				"libresciencetools-media-add",
+				"libresciencetools-media-dialog-title",
+				"libresciencetools-media-existing",
+				"libresciencetools-media-author",
+				"libresciencetools-media-author-entity-required",
+				"libresciencetools-media-license-info",
+				"libresciencetools-media-source",
+				"libresciencetools-media-empty",
+				"libresciencetools-media-no-file",
+				"libresciencetools-access-invalid-url",
+				"libresciencetools-upload-mode-clipboard",
+				"libresciencetools-upload-clipboard-hint",
+				"libresciencetools-upload-clipboard-error",
+				"libresciencetools-upload-author-entity-check",
+				"libresciencetools-upload-author-entity",
+				"libresciencetools-upload-author-entity-help",
+				"libresciencetools-imageeditor-open",
+				"libresciencetools-imageeditor-unsupported",
+				"libresciencetools-imageeditor-error"
+			]
+		},
+		"ext.libreScienceTools.imagegallery": {
+			"scripts": [
+				"imagegallery.js"
+			],
+			"styles": [
+				"imagegallery.css"
+			]
+		},
+		"ext.libreScienceTools.clearfields": {
+			"scripts": [
+				"clearfields.js"
+			],
+			"styles": [
+				"clearfields.css"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-clear-field",
+				"libresciencetools-undo-field",
+				"libresciencetools-undo-field-warning"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.fileviewer": {
+			"styles": [
+				"gadget.css",
+				"fileviewer.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.toolbarbutton"
+			]
+		},
+		"ext.libreScienceTools.contentlayout": {
+			"scripts": [
+				"contentlayout.js"
+			],
+			"styles": [
+				"contentlayout.css"
+			],
+			"dependencies": [
+				"mediawiki.util"
+			],
+			"messages": [
+				"libresciencetools-media-fullscreen",
+				"libresciencetools-media-exit-fullscreen",
+				"libresciencetools-media-fullscreen-hint"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.mediaviewer": {
+			"scripts": [
+				"mediaviewer.js"
+			],
+			"styles": [
+				"mediaviewer.css"
+			],
+			"dependencies": [
+				"mediawiki.util",
+				"ext.libreScienceTools.contentlayout"
+			],
+			"messages": [
+				"libresciencetools-media-fullscreen-hint",
+				"libresciencetools-mediaviewer-close",
+				"libresciencetools-mediaviewer-prev",
+				"libresciencetools-mediaviewer-next",
+				"libresciencetools-mediaviewer-attribution",
+				"libresciencetools-mediaviewer-licensing",
+				"libresciencetools-mediaviewer-filepage"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.videoshare": {
+			"scripts": [
+				"videoshare.js"
+			],
+			"styles": [
+				"videoshare.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util",
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-videoshare-hint",
+				"libresciencetools-videoshare-title",
+				"libresciencetools-videoshare-link",
+				"libresciencetools-videoshare-embed",
+				"libresciencetools-videoshare-copy",
+				"libresciencetools-videoshare-share",
+				"libresciencetools-videoshare-close",
+				"libresciencetools-videoshare-copied",
+				"libresciencetools-videoshare-copy-failed"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.selectionlinks": {
+			"scripts": [
+				"selectionlinks.js"
+			],
+			"styles": [
+				"selectionlinks.css"
+			],
+			"dependencies": [
+				"mediawiki.notification",
+				"mediawiki.util"
+			],
+			"messages": [
+				"libresciencetools-selection-link",
+				"libresciencetools-selection-url",
+				"libresciencetools-selection-copy-failed",
+				"libresciencetools-gadget-copied"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.mediaopen": {
+			"scripts": [
+				"mediaopen.js"
+			],
+			"dependencies": [
+				"mediawiki.util",
+				"ext.libreScienceTools.fileviewer",
+				"ext.libreScienceTools.contentlayout"
+			],
+			"messages": [
+				"libresciencetools-file-open-newtab",
+				"libresciencetools-file-details",
+				"libresciencetools-file-details-hint",
+				"libresciencetools-imagecredits-show",
+				"libresciencetools-imagecredits-hide"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.law": {
+			"styles": [
+				"law.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "resources",
+		"remoteExtPath": "LibreScienceTools/resources"
+	},
+	"manifest_version": 2,
+	"ValidSkinNames": {
+		"embedskin": {
+			"class": "LibreScienceTools\\Skin\\EmbedSkin"
+		}
+	}
+}

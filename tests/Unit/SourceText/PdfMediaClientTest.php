@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\SourceText;
 
-use EmbeddableContent\SourceText\PdfMediaClient;
+use LibreScienceTools\SourceText\PdfMediaClient;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\SourceText\PdfMediaClient
+ * @covers \LibreScienceTools\SourceText\PdfMediaClient
  * @license GPL-2.0-or-later
  */
 final class PdfMediaClientTest extends TestCase {

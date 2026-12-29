@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Law\ConstitParser;
+use LibreScienceTools\Law\ConstitParser;
 use PHPUnit\Framework\TestCase;
 
 /**

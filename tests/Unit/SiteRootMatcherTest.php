@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Fetch\SiteRootMatcher;
+use LibreScienceTools\Fetch\SiteRootMatcher;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  * webpage on scifa.univ-lorraine.fr is part of the univ-lorraine.fr
  * site), and the most specific recorded host wins.
  *
- * @covers \EmbeddableContent\Fetch\SiteRootMatcher
+ * @covers \LibreScienceTools\Fetch\SiteRootMatcher
  * @license GPL-2.0-or-later
  */
 class SiteRootMatcherTest extends TestCase {

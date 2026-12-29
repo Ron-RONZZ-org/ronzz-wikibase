@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\EntityClassFilter;
+use LibreScienceTools\EntityClassFilter;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;
@@ -16,7 +16,7 @@ use Wikibase\DataModel\Snak\PropertyValueSnak;
  * Pure unit tests for the shared `instance of` class filter
  * (EntityClassFilter) — parseItemIds + hasAnyClass/hasClass.
  *
- * @covers \EmbeddableContent\EntityClassFilter
+ * @covers \LibreScienceTools\EntityClassFilter
  * @license GPL-2.0-or-later
  */
 final class EntityClassFilterTest extends TestCase {
