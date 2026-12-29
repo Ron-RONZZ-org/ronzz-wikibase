@@ -461,30 +461,22 @@ class Hooks {
 	}
 
 	/**
-	 * Queue one extractPdfText job for a saved PDF File page.
-	 *
-	 * The type is excluded from the default queue ($wgJobTypesExcludedFrom
-	 * DefaultQueue): OCR can take minutes, so a dedicated worker drains it
-	 * (`runJobs.php --type=extractPdfText --maxjobs=1 --maxtime=...`). The
-	 * job's page is the dedup key, so a re-save while a job is pending does
-	 * not stack another.
-	 */
-	/**
 	 * Queue one extractPdfText job for a PDF File title.
 	 *
-	 * Called from the UploadComplete handler for the normal upload paths.
-	 * PageSaveComplete is not a producer: it runs inside the upload's
-	 * deferred atomic update and does not fire for an upload here, and a
-	 * deferred write during the AddSource access-upload form can abort it —
-	 * those files are covered by the enqueuePdfExtractions backfill.
+	 * Called from the UploadComplete handler for every PDF upload path
+	 * (Special:Upload, action=upload, action=accessupload, and the
+	 * AddSource/UpdateSource access-file form POST) and from the Source
+	 * save reconciliation (which adds `source` => the Source item id so the
+	 * worker links the extraction deterministically).
 	 *
 	 * The type is excluded from the default queue ($wgJobTypesExcludedFrom
 	 * DefaultQueue): OCR can take minutes, so a dedicated worker drains it
 	 * (`runJobs.php --type=extractPdfText --maxjobs=1 --maxtime=...`).
 	 *
-	 * @internal Public for the UploadHooks handler.
+	 * @param array<string,mixed> $params extra job params (e.g. `source`)
+	 * @internal Public for the UploadHooks handler and the source flow.
 	 */
-	public static function enqueuePdfExtractionForTitle( Title $title ): void {
+	public static function enqueuePdfExtractionForTitle( Title $title, array $params = [] ): void {
 		if ( $title->getNamespace() !== NS_FILE ) {
 			return;
 		}
@@ -500,7 +492,7 @@ class Hooks {
 			->makeJobQueueGroup()
 			->lazyPush( new JobSpecification(
 				'extractPdfText',
-				[],
+				$params,
 				[ 'removeDuplicates' => true ],
 				$title
 			) );

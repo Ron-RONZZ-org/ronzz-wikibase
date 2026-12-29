@@ -646,22 +646,17 @@ final class UploadHooks {
 	 * the sitelinked image item with the semantic statements.
 	 */
 	public static function onUploadComplete( UploadBase $uploadBase ): void {
-		// Queue the PDF → Markdown extraction for the normal upload paths
-		// (Special:Upload and action=upload). An access file is uploaded inside
-		// the AddSource/UpdateSource FORM POST, where a deferred DB write can
-		// abort the form; the extraction backfill
-		// (maintenance/enqueuePdfExtractions.php) covers those files.
-		$request = RequestContext::getMain()->getRequest();
-		$formTitle = (string)$request->getVal( 'title', '' );
-		$inSourceForm = $request->getVal( 'action' ) === 'accessupload'
-			|| str_starts_with( $formTitle, 'Special:AddSource' )
-			|| str_starts_with( $formTitle, 'Special:UpdateSource' );
-		if ( !$inSourceForm ) {
-			$uploadedTitle = $uploadBase->getTitle();
-			if ( $uploadedTitle !== null ) {
-				\EmbeddableContent\Hooks::enqueuePdfExtractionForTitle( $uploadedTitle );
-			}
+		// Queue the PDF → Markdown extraction for EVERY upload path
+		// (Special:Upload, action=upload, action=accessupload, and the
+		// AddSource/UpdateSource access-file form POST). The helper uses
+		// lazyPush so the job-queue insert runs in the post-send deferred
+		// phase, not inside the upload request's transaction — safe for the
+		// source forms too.
+		$uploadedTitle = $uploadBase->getTitle();
+		if ( $uploadedTitle !== null ) {
+			\EmbeddableContent\Hooks::enqueuePdfExtractionForTitle( $uploadedTitle );
 		}
+		$request = RequestContext::getMain()->getRequest();
 		if ( $request->getVal( 'wpUploadmetaItemize' ) !== '1' ) {
 			self::$wasReupload = null;
 			return;
