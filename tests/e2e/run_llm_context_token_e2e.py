@@ -146,14 +146,18 @@ def fetch_text(op, url: str) -> tuple[int, str, str]:
 
 def access_upload(op, api: str, token: str, label: str, internal: bool,
                   filename: str, content: bytes, ctype: str) -> str:
-    payload = api_upload_multipart(op, api, {
+    # MediaWiki API boolean params are presence-typed: any value counts as
+    # true, so the public case must OMIT the parameter entirely.
+    fields = {
         "action": "accessupload",
         "format": "json",
         "mode": "file",
         "label": label,
-        "internal": "1" if internal else "0",
         "token": token,
-    }, filename, content, ctype)
+    }
+    if internal:
+        fields["internal"] = "1"
+    payload = api_upload_multipart(op, api, fields, filename, content, ctype)
     if "error" in payload:
         raise FlowError(f"action=accessupload failed: {payload!r}")
     file_title = (payload.get("accessupload") or {}).get("fileTitle")
