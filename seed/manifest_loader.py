@@ -114,7 +114,10 @@ def load_preseed(path: str | Path) -> list[dict[str, Any]]:
     Each row names the class (by English label) the item is an instance of;
     the optional `foss` flag (true/false) marks the software-license rows
     that qualify as free/open-source (the FOSS: vs Software: classic-page
-    split on Special:AddSoftware)."""
+    split on Special:AddSoftware); the `open` flag marks the software-license
+    rows that qualify as open licences (they grant the reuse of the work —
+    Creative Commons licences, public domain, and every FOSS licence — and
+    are additionally classified `instance of open licence`)."""
     rows = _read_rows(path)
     result = []
     seen = set()
@@ -134,6 +137,7 @@ def load_preseed(path: str | Path) -> list[dict[str, Any]]:
                 "labels": _terms(row, "label"),
                 "descriptions": _terms(row, "description"),
                 "foss": row.get("foss", "").strip().lower() in {"1", "true", "yes", "y"},
+                "open": row.get("open", "").strip().lower() in {"1", "true", "yes", "y"},
             }
         )
     return result
