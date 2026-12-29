@@ -25,12 +25,20 @@ newest-first, so one poison PDF would starve every older file.
    (`JobQueueDB`, the `job` table) and drained by the existing job runners —
    no Redis, RabbitMQ or sidecar.
 2. **Producer.** `UploadHooks::onUploadComplete` enqueues one
-   `extractPdfText` job for a PDF upload (Special:Upload and
-   `action=upload`). `removeDuplicates` makes a repeat enqueue a no-op.
-   The AddSource/UpdateSource access upload runs inside the form POST and is
-   skipped (a deferred write there can abort the form);
-   `maintenance/enqueuePdfExtractions.php` backfills every PDF missing a
-   companion, including those access files.
+   `extractPdfText` job for EVERY PDF upload path (Special:Upload,
+   `action=upload`, `action=accessupload`, and the AddSource/UpdateSource
+   access-file form POST) via `lazyPush`; `removeDuplicates` makes a repeat
+   enqueue a no-op. The old AddSource/accessupload skip was removed — the
+   2026-11 abort was the `Title::getExtension()` fatal (fixed in `44248a5`),
+   not the deferred job insert. After every Source create/update (form and
+   `action=addsource`), `PdfTextExtractor::reconcileSourceExtractions()`
+   reconciles each PDF access entry with the extraction state: extraction
+   current + qualifier missing → attach the `extracted text` qualifier
+   immediately; extraction missing/stale → enqueue a job carrying
+   `source => Q…`; already correct → nothing. A job carrying `source`
+   still links the qualifier when the companion is already current
+   (idempotent link-only branch, no OCR). `maintenance/
+   enqueuePdfExtractions.php` remains the repair/backfill tool.
 3. **Consumer.** The type is excluded from the default queue
    (`$wgJobTypesExcludedFromDefaultQueue[] = 'extractPdfText'`) because OCR
    can take minutes. A dedicated 10-minute root cron runs
@@ -40,8 +48,11 @@ newest-first, so one poison PDF would starve every older file.
 4. **Failure policy.** The job returns false on an extraction error, so the
    runner releases it for retry (`maxTries` defaults to 3, `job_attempts`
    increments on each claim); after the retries the row is pruned. One
-   unparseable PDF cannot block the queue. A current companion or a non-PDF
-   title acks immediately, so a metadata-only save is cheap.
+   unparseable PDF cannot block the queue. A current companion with no
+   `source` param (or a non-PDF title) acks immediately; a current companion
+   with a `source` param runs the link-only branch so the Source qualifier is
+   attached deterministically (even when the extraction job ran before the
+   Source existed or before WDQS indexed it).
 5. **Ordering** is `timestamp` (oldest first) via `$wgJobTypeConf`.
 6. **Backfill.** `enqueuePdfExtractions.php --scan=N [--dry-run] [--force]`
    enqueues the PDFs that need extraction; it never extracts inline.

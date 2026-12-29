@@ -569,6 +569,24 @@ jobs:
           test "$queued" -ge 1
           attempts=$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText' AND job_attempts > 0;" | num)
           test "$attempts" -eq 0
+          # The AddSource/UpdateSource access-file path (action=accessupload)
+          # must enqueue too — the old source-form skip is gone.
+          access_label="QueueAccessE2E-${GITHUB_RUN_ID:-local}"
+          curl -s -b /tmp/pdfq.cookies -F action=accessupload -F format=json -F "token=$csrf" \
+            -F mode=file -F "label=$access_label" -F internal=0 \
+            -F "file=@/tmp/queue.pdf;type=application/pdf" \
+            "$API_URL" > /tmp/queue-accessupload.json
+          python3 -c 'import json; d=json.load(open("/tmp/queue-accessupload.json")); assert d.get("accessupload",{}).get("fileTitle"), d'
+          access_queued=0
+          for i in $(seq 1 10); do
+            access_queued=$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText' AND job_title='${access_label}.pdf';" | num)
+            if [ "$access_queued" -ge 1 ]; then
+              break
+            fi
+            sleep 1
+          done
+          echo "accessupload extractPdfText jobs: $access_queued"
+          test "$access_queued" -ge 1
           # Drain one job explicitly: no Tika in CI, so the extraction fails and
           # the job is released for retry (attempts=1), not acked.
           out=$($COMPOSE exec -T wikibase php maintenance/run.php runJobs.php \

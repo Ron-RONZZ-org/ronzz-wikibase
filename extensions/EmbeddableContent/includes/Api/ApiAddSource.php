@@ -10,6 +10,7 @@ use EmbeddableContent\Flow\ClassicPageCreator;
 use EmbeddableContent\Flow\ClassicPageSpec;
 use EmbeddableContent\Flow\SourceFlowService;
 use EmbeddableContent\Flow\StatementGuidAssigner;
+use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Spec\AccessEntries;
 use EmbeddableContent\Spec\AuthorNameList;
 use EmbeddableContent\Spec\CollisionFinder;
@@ -302,6 +303,7 @@ class ApiAddSource extends ApiBase {
 					$result['pageTitle'] = $pageTitle;
 				}
 			}
+			PdfTextExtractor::reconcileSourceExtractions( $itemId, $this->config, $user );
 			$result['label'] = $labelWithSuffix ?? $label;
 			if ( $accessResult !== null ) {
 				$result['accessFile'] = $accessResult;
@@ -330,6 +332,11 @@ class ApiAddSource extends ApiBase {
 				$summary ?? 'Update source item',
 				$user,
 				EDIT_UPDATE
+			);
+			PdfTextExtractor::reconcileSourceExtractions(
+				$entity->getId()->getSerialization(),
+				$this->config,
+				$user
 			);
 			$result = [
 				'entityId' => $entity->getId()->getSerialization(),

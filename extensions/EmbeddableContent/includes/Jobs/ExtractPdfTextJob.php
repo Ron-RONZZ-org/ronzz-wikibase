@@ -45,7 +45,38 @@ class ExtractPdfTextJob extends Job {
 			return true;
 		}
 		$force = (bool)( $this->params['force'] ?? false );
+		$rawSource = $this->params['source'] ?? null;
+		$source = is_string( $rawSource ) ? strtoupper( trim( $rawSource ) ) : null;
+		$services = MediaWikiServices::getInstance();
+		$config = $services->get( 'EmbeddableContent.Config' );
 		if ( !$force && !PdfTextExtractor::needsExtraction( $title ) ) {
+			// No OCR needed. A job carrying an explicit source still has a
+			// postcondition to honour: the Source's `has access file`
+			// statement must carry the `extracted text` qualifier. The
+			// extraction that satisfied needsExtraction() may have run
+			// before the Source existed (or before its statement was
+			// indexed), so run the idempotent link-only step.
+			if ( $source === null || $source === '' ) {
+				return true;
+			}
+			$user = User::newSystemUser( User::MAINTENANCE_SCRIPT_USER, [ 'steal' => true ] );
+			if ( !$user instanceof User ) {
+				$this->setLastError( 'No usable maintenance user.' );
+				return false;
+			}
+			if ( !$config instanceof EmbeddableContentConfig ) {
+				$this->setLastError( 'EmbeddableContent config unavailable.' );
+				return false;
+			}
+			$result = PdfTextExtractor::linkCurrentExtraction( $title, $source, $user, $config );
+			if ( $result['status'] === 'error' ) {
+				$this->setLastError( $result['message'] );
+				return false;
+			}
+			if ( $result['status'] === 'skip' ) {
+				wfLogWarning( 'ExtractPdfTextJob: link-only skipped for '
+					. $title->getPrefixedText() . ' → ' . $source . ': ' . $result['message'] );
+			}
 			return true;
 		}
 		$user = User::newSystemUser( User::MAINTENANCE_SCRIPT_USER, [ 'steal' => true ] );
@@ -53,14 +84,11 @@ class ExtractPdfTextJob extends Job {
 			$this->setLastError( 'No usable maintenance user.' );
 			return false;
 		}
-		$services = MediaWikiServices::getInstance();
 		$budget = PdfChunkState::DEFAULT_WORKER_BUDGET;
-		$config = $services->get( 'EmbeddableContent.Config' );
 		if ( $config instanceof EmbeddableContentConfig ) {
 			$budget = $config->pdfChunkWorkerBudget();
 		}
 		$started = microtime( true );
-		$source = $this->params['source'] ?? null;
 		// Large PDFs are extracted in page batches: keep extracting batches
 		// until the budget is used, then enqueue a continuation; a batch
 		// error returns false so the runner retries with the state intact.

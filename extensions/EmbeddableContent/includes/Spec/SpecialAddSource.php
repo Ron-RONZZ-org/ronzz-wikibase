@@ -2267,32 +2267,41 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	protected function afterCreate( string $itemId, array $record ): ?string {
 		$redirect = parent::afterCreate( $itemId, $record );
 
-		if ( $this->currentClassKey !== 'webpage' || empty( $record['archiveText'] ) ) {
-			return $redirect;
-		}
-		$url = trim( (string)( $record['url'] ?? '' ) );
-		$sourceTitle = $this->pageTitleForRecord( $record );
-		if ( $url !== '' && $sourceTitle !== null && $sourceTitle->exists() ) {
-			\EmbeddableContent\SourceArchive\SourceArchive::create(
-				$sourceTitle,
-				$url,
-				$this->getContext(),
-				$this->getUser()
-			);
-		}
-		if ( !empty( $record['accessEntries'] ) ) {
-			try {
-				$item = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $itemId ) );
-				if ( $item instanceof Item ) {
-					$this->archiveAccessEntries( $item, $record );
-				}
-			} catch ( \Throwable $e ) {
-				\MediaWiki\Logger\LoggerFactory::getInstance( 'EmbeddableContent' )->warning(
-					'Access archive step failed for {id}: {error}',
-					[ 'id' => $itemId, 'error' => $e->getMessage() ]
+		if ( $this->currentClassKey === 'webpage' && !empty( $record['archiveText'] ) ) {
+			$url = trim( (string)( $record['url'] ?? '' ) );
+			$sourceTitle = $this->pageTitleForRecord( $record );
+			if ( $url !== '' && $sourceTitle !== null && $sourceTitle->exists() ) {
+				\EmbeddableContent\SourceArchive\SourceArchive::create(
+					$sourceTitle,
+					$url,
+					$this->getContext(),
+					$this->getUser()
 				);
 			}
+			if ( !empty( $record['accessEntries'] ) ) {
+				try {
+					$item = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $itemId ) );
+					if ( $item instanceof Item ) {
+						$this->archiveAccessEntries( $item, $record );
+					}
+				} catch ( \Throwable $e ) {
+					\MediaWiki\Logger\LoggerFactory::getInstance( 'EmbeddableContent' )->warning(
+						'Access archive step failed for {id}: {error}',
+						[ 'id' => $itemId, 'error' => $e->getMessage() ]
+					);
+				}
+			}
 		}
+		// Reconcile the saved source's file access entries with the PDF
+		// extraction state: attach an existing companion's `extracted text`
+		// qualifier now, or enqueue an extraction job carrying this source
+		// id (best-effort; never fails the save). Runs LAST so no later
+		// item save in afterCreate can overwrite the qualifier.
+		\EmbeddableContent\Pdf\PdfTextExtractor::reconcileSourceExtractions(
+			$itemId,
+			$this->config,
+			$this->getUser()
+		);
 		return $redirect;
 	}
 
