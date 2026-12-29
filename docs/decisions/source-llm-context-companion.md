@@ -82,8 +82,12 @@ via pandoc) and media extraction could be added without another URL shape.
    ` — partial extraction` when Tika timed out, as the File route's own page
    text does) — no acquisition route.
 7. **Gate rule**: the companion is internal iff the deriving access entry is
-   not public (`$entry['public']` empty). Open-licence widening is a later
-   PR and is deliberately not implemented here.
+   not public (`$entry['public']` empty). **Amended 2026-12-29 (open-licence
+   gate, `source-media.md` §1)**: the companion is internal iff the deriving
+   access entry is NOT public **AND** neither the work's own `license`
+   statement nor the access-file entry's licence is `instance of open
+   licence` (`Spec\OpenLicence` + `SourceText\OpenLicenceCheck`; the class
+   item is the config `openLicenceClass`, default `Q5265`).
 
 ## Consequences
 
@@ -102,9 +106,9 @@ via pandoc) and media extraction could be added without another URL shape.
   i18n keys, en/fr/eo), then
   `maintenance/buildSourceCompanions.php --dry-run` (default scan) and a real
   run to backfill. No vocabulary, seed or LocalSettings change.
-- Not covered yet: HTML/EPUB → text conversion (pandoc), media extraction,
-  open-licence widening of the internal gate, and an on-wiki UI to regenerate
-  a companion.
+- Not covered yet: an on-wiki UI to regenerate a companion. HTML/EPUB → text
+  conversion (pandoc) landed in `source-text-conversion.md`; open-licence
+  widening of the internal gate and media extraction in `source-media.md`.
 - Tests: `tests/Unit/Spec/SourceCompanionTest.php`,
   `tests/Unit/Spec/SourceTextRouteTest.php`, and the `companion_flow` case in
   `tests/e2e/run_source_raw_e2e.py` (item route full text, `/section/2`,

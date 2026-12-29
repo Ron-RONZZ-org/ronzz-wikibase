@@ -483,6 +483,60 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * Base URL of the standalone PDF media service (outline, figure/table
+	 * extract; host loopback by default — `127.0.0.1:8094`).
+	 */
+	public function pdfMediaUrl(): string {
+		$value = $this->optionalString( 'pdfMediaUrl' );
+		return $value !== null && $value !== ''
+			? $value
+			: \EmbeddableContent\SourceText\PdfMediaClient::DEFAULT_URL;
+	}
+
+	/**
+	 * Bearer token of the PDF media service ('' when the service requires
+	 * none — the header is simply omitted).
+	 */
+	public function pdfMediaToken(): string {
+		return $this->optionalString( 'pdfMediaToken' ) ?? '';
+	}
+
+	/**
+	 * Wall-clock budget of one PDF media enrichment run in seconds (default
+	 * 300). Exceeding it stops the figure/table extraction; the next run
+	 * continues from page 1.
+	 */
+	public function pdfMediaMaxSeconds(): float {
+		$value = $this->raw['pdfMediaMaxSeconds'] ?? null;
+		return is_numeric( $value ) && (float)$value > 0
+			? (float)$value
+			: \EmbeddableContent\SourceText\PdfMediaClient::DEFAULT_MAX_SECONDS;
+	}
+
+	/**
+	 * Cap of extracted figures/tables per PDF companion build (default 250).
+	 */
+	public function pdfMediaMaxFigures(): int {
+		$value = $this->raw['pdfMediaMaxFigures'] ?? null;
+		return is_numeric( $value ) && (int)$value > 0
+			? (int)$value
+			: \EmbeddableContent\SourceText\PdfMediaClient::DEFAULT_MAX_FIGURES;
+	}
+
+	/**
+	 * The open-licence class item id of the instance (`open licence`, the
+	 * class every open licence is `instance of`), default `Q5265`
+	 * (`Spec\OpenLicence::RESOLVED_CLASS_ID`) — the LLM-context companion's
+	 * open-licence gate.
+	 */
+	public function openLicenceClass(): string {
+		$value = $this->optionalString( 'openLicenceClass' );
+		return $value !== null && $value !== ''
+			? $value
+			: \EmbeddableContent\Spec\OpenLicence::RESOLVED_CLASS_ID;
+	}
+
+	/**
 	 * The legal-provision source class id, or null when not configured. The
 	 * law class is a child of `legislation` whose payload is monolingual text
 	 * rendered by `{{#content:}}` alongside quotations — the `{{#content:}}`

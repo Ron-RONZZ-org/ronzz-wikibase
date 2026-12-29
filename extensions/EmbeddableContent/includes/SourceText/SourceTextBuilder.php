@@ -13,6 +13,7 @@ use EmbeddableContent\Spec\SourceTextFormat;
 use EmbeddableContent\Spec\TexSectionMarkers;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
+use MediaWiki\User\User;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\LikeValue;
 use Wikibase\DataModel\Entity\Item;
@@ -34,11 +35,16 @@ use Wikibase\DataModel\Entity\Item;
  * to the next candidate and then the next tier — a single bad file never
  * aborts the run.
  *
- * The returned `internal` flag mirrors the deriving access entry: the
- * companion is gated to logged-in readers exactly when that entry is not
- * public (same rule as the PDF-only builder, no open-licence widening yet).
- * The `provenance` sentence says how the text was made — never which
- * acquisition route the file came through.
+ * The returned `internal` flag is the open-licence gate
+ * (`SourceText\OpenLicenceCheck`): the companion is internal iff the deriving
+ * access entry is NOT public AND neither the work's own `license` statement
+ * nor the access-file entry's licence is an `instance of open licence`. The
+ * `provenance` sentence says how the text was made — never which acquisition
+ * route the file came through.
+ *
+ * A PDF-tier companion is further enriched by `PdfCompanionEnricher` (outline
+ * section markers + rendered figure/table media companions and their tokens)
+ * unless the caller passes `noOutline`/`noMedia` options.
  *
  * MediaWiki-bound (FileRepo / Title / config / PDF extraction).
  *
@@ -69,9 +75,18 @@ final class SourceTextBuilder {
 	 * The Source's canonical companion text and where it came from, or null
 	 * when no file access entry yields any text.
 	 *
-	 * @return array{text:string,internal:bool,provenance:string,tier:int,fileTitle:Title}|null
+	 * Options (diagnostics, all optional): `noMedia` / `noOutline` skip the
+	 * PDF media enrichment phases, `dryRun` counts extracted media without
+	 * writing them, `user` overrides the upload user.
+	 *
+	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
+	 * @return array{text:string,internal:bool,provenance:string,tier:int,fileTitle:Title,mediaCount:int,outlineCount:int}|null
 	 */
-	public static function build( Item $source, EmbeddableContentConfig $config ): ?array {
+	public static function build(
+		Item $source,
+		EmbeddableContentConfig $config,
+		array $options = []
+	): ?array {
 		$remaining = self::candidates( $source, $config );
 		while ( $remaining !== [] ) {
 			$index = SourceTextFormat::choose( array_column( $remaining, 'fileName' ) );
@@ -81,12 +96,35 @@ final class SourceTextBuilder {
 			$candidate = $remaining[$index];
 			$produced = self::fromTier( $candidate['title'], $candidate['tier'], $config );
 			if ( $produced !== null ) {
+				$internal = OpenLicenceCheck::companionInternal(
+					$source,
+					$candidate['entry'],
+					$config
+				);
+				$text = $produced['text'];
+				$mediaCount = 0;
+				$outlineCount = 0;
+				if ( $candidate['tier'] === SourceTextFormat::TIER_PDF ) {
+					$enriched = PdfCompanionEnricher::enrich(
+						$source,
+						$candidate['title'],
+						$text,
+						$internal,
+						$config,
+						$options
+					);
+					$text = $enriched['text'];
+					$mediaCount = $enriched['media'];
+					$outlineCount = $enriched['outline'];
+				}
 				return [
-					'text' => $produced['text'],
-					'internal' => empty( $candidate['entry']['public'] ),
+					'text' => $text,
+					'internal' => $internal,
 					'provenance' => $produced['provenance'],
 					'tier' => $candidate['tier'],
 					'fileTitle' => $candidate['title'],
+					'mediaCount' => $mediaCount,
+					'outlineCount' => $outlineCount,
 				];
 			}
 			// This candidate yielded nothing: fall through to the next best.

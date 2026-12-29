@@ -1024,5 +1024,8 @@
 	"embeddablecontent-llmcontext-pagerange-outofrange": "Entrez des numéros de page valides entre 1 et $1.",
 	"embeddablecontent-llmcontext-pagerange-order": "La fin de la plage de pages doit être égale ou supérieure au début de la plage.",
 	"embeddablecontent-llmcontext-sectionrange-outofrange": "Entrez des numéros de section valides entre 1 et $1.",
-	"embeddablecontent-llmcontext-sectionrange-order": "La fin de la plage de sections doit être égale ou supérieure au début de la plage."
+	"embeddablecontent-llmcontext-sectionrange-order": "La fin de la plage de sections doit être égale ou supérieure au début de la plage.",
+	"embeddablecontent-source-media-upload-summary": "Média du contexte LLM de la source",
+	"embeddablecontent-source-raw-media-invalidid": "L'identifiant de média $1 n'est pas valide.",
+	"embeddablecontent-source-raw-media-notfound": "Aucun média $1 n'existe dans le contexte LLM de cette source."
 }

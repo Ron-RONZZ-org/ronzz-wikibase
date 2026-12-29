@@ -72,4 +72,32 @@ final class SourceTextRouteTest extends TestCase {
 		$this->assertFalse( SourceTextRoute::isItemRoute( 'item' ) );
 		$this->assertFalse( SourceTextRoute::isItemRoute( '' ) );
 	}
+
+	public function testItemMediaRoutesAddressTheManifestAndOneMediaId(): void {
+		$manifest = SourceTextRoute::parseItemMedia( 'item/Q5228/media' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM_MEDIA_MANIFEST, $manifest['kind'] );
+		$this->assertSame( 'Q5228', $manifest['target'] );
+		$this->assertSame( '', $manifest['mediaId'] );
+
+		$slash = SourceTextRoute::parseItemMedia( 'item/Q5228/media/' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM_MEDIA_MANIFEST, $slash['kind'] );
+
+		$file = SourceTextRoute::parseItemMedia( 'item/Q5228/media/fig-3-2' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM_MEDIA_FILE, $file['kind'] );
+		$this->assertSame( 'Q5228', $file['target'] );
+		$this->assertSame( 'fig-3-2', $file['mediaId'] );
+
+		$trailing = SourceTextRoute::parseItemMedia( 'item/Q5228/media/fig-3-2/' );
+		$this->assertSame( 'fig-3-2', $trailing['mediaId'] );
+	}
+
+	public function testNonMediaRoutesAreLeftToTheTextParser(): void {
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228/page/2' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228/section/2' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228/mediax/1' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'File:X.pdf' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( 'item//media/' ) );
+		$this->assertNull( SourceTextRoute::parseItemMedia( '' ) );
+	}
 }

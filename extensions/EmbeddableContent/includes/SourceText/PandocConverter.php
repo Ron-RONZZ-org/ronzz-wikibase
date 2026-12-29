@@ -6,6 +6,7 @@ namespace EmbeddableContent\SourceText;
 
 use EmbeddableContent\EmbeddableContentConfig;
 use EmbeddableContent\Spec\PandocCommand;
+use EmbeddableContent\Spec\SourcePageBreaks;
 use EmbeddableContent\Spec\SourceTextFormat;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
@@ -63,10 +64,44 @@ final class PandocConverter {
 			throw new PandocException( self::unsupportedFormatMessage( $fileTitle, $extension ) );
 		}
 		$binary = $config->pandocBinary();
-		$result = self::runProcess(
-			PandocCommand::build( $binary, $format, $path ),
-			$config->pandocTimeout()
-		);
+		// A JATS/TEI XML article marks page breaks with `<pb>` elements that
+		// pandoc drops; inject literal placeholders before the conversion and
+		// turn them into canonical page markers afterwards (throwing the
+		// throwaway copy away after the run).
+		$tempPath = null;
+		$inputPath = $path;
+		$pageBreaks = false;
+		if ( $format === PandocCommand::INPUT_JATS ) {
+			$raw = file_get_contents( $path );
+			if ( is_string( $raw ) && SourcePageBreaks::hasPageBreaks( $raw ) ) {
+				$tempPath = tempnam( wfTempDir(), 'wbpandoc' );
+				if ( $tempPath !== false
+					&& file_put_contents( $tempPath, SourcePageBreaks::injectPlaceholders( $raw ) ) !== false
+				) {
+					$inputPath = $tempPath;
+					$pageBreaks = true;
+				} else {
+					wfLogWarning(
+						'PandocConverter: could not stage the page-break copy of '
+						. $fileTitle->getPrefixedText() . '; converting the original'
+					);
+					if ( $tempPath !== false ) {
+						@unlink( $tempPath );
+					}
+					$tempPath = null;
+				}
+			}
+		}
+		try {
+			$result = self::runProcess(
+				PandocCommand::build( $binary, $format, $inputPath ),
+				$config->pandocTimeout()
+			);
+		} finally {
+			if ( $tempPath !== null ) {
+				@unlink( $tempPath );
+			}
+		}
 		if ( $result['timedOut'] ) {
 			wfLogWarning( sprintf(
 				'PandocConverter: %s timed out after %ds',
@@ -93,6 +128,9 @@ final class PandocConverter {
 			) );
 		}
 		$markdown = (string)$result['stdout'];
+		if ( $pageBreaks ) {
+			$markdown = SourcePageBreaks::replacePlaceholders( $markdown );
+		}
 		if ( trim( $markdown ) === '' ) {
 			wfLogWarning( sprintf(
 				'PandocConverter: pandoc returned no text for %s',
