@@ -1027,5 +1027,15 @@
 	"embeddablecontent-llmcontext-sectionrange-order": "La fin de la plage de sections doit être égale ou supérieure au début de la plage.",
 	"embeddablecontent-source-media-upload-summary": "Média du contexte LLM de la source",
 	"embeddablecontent-source-raw-media-invalidid": "L'identifiant de média $1 n'est pas valide.",
-	"embeddablecontent-source-raw-media-notfound": "Aucun média $1 n'existe dans le contexte LLM de cette source."
+	"embeddablecontent-source-raw-media-notfound": "Aucun média $1 n'existe dans le contexte LLM de cette source.",
+	"embeddablecontent-llmcontext-token-hint": "Lien d’accès valable $1",
+	"embeddablecontent-llmcontext-header-title": "Contexte LLM — $1",
+	"embeddablecontent-llmcontext-header-media": "Média : $1",
+	"embeddablecontent-llmcontext-header-resource": "Ressource : $1",
+	"embeddablecontent-llmcontext-header-token": "Jeton d’accès : $1=$2",
+	"embeddablecontent-llmcontext-header-validity": "Lien d’accès valable $1 (expire le $2 UTC).",
+	"embeddablecontent-llmcontext-header-validity-noexpiry": "Lien d’accès valable $1.",
+	"embeddablecontent-llmcontext-header-scope": "Ce jeton ne donne accès en lecture qu’à cette ressource.",
+	"embeddablecontent-llmcontext-header-examples": "Exemples :",
+	"embeddablecontent-llmcontext-header-example": "  curl '$1'"
 }

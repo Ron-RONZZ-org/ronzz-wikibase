@@ -91,6 +91,24 @@ final class SourceTextRouteTest extends TestCase {
 		$this->assertSame( 'fig-3-2', $trailing['mediaId'] );
 	}
 
+	public function testFileMediaRouteAddressesTheOriginalFileBytes(): void {
+		$plain = SourceTextRoute::parseFileMedia( 'File:X.jpg/media' );
+		$this->assertSame( SourceTextRoute::KIND_FILE_MEDIA, $plain['kind'] );
+		$this->assertSame( 'File:X.jpg', $plain['target'] );
+
+		$slash = SourceTextRoute::parseFileMedia( 'File:X.jpg/media/' );
+		$this->assertSame( 'File:X.jpg', $slash['target'] );
+
+		$nested = SourceTextRoute::parseFileMedia( 'File:A (Book)/media' );
+		$this->assertSame( 'File:A (Book)', $nested['target'] );
+
+		$this->assertNull( SourceTextRoute::parseFileMedia( 'File:X.jpg' ) );
+		$this->assertNull( SourceTextRoute::parseFileMedia( 'File:X.jpg/page/2' ) );
+		$this->assertNull( SourceTextRoute::parseFileMedia( 'item/Q5228/media' ) );
+		$this->assertNull( SourceTextRoute::parseFileMedia( 'File:/media' ) );
+		$this->assertNull( SourceTextRoute::parseFileMedia( '' ) );
+	}
+
 	public function testNonMediaRoutesAreLeftToTheTextParser(): void {
 		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228' ) );
 		$this->assertNull( SourceTextRoute::parseItemMedia( 'item/Q5228/page/2' ) );

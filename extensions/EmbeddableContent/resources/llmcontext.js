@@ -73,6 +73,31 @@
 		return ok;
 	}
 
+	/**
+	 * The access token minted for an access-gated resource (empty when the
+	 * resource is public). The token is valid for any part of the same
+	 * resource until it expires.
+	 */
+	function tokenValue() {
+		return String( mw.config.get( 'wbLLMContextToken' ) || '' );
+	}
+
+	/** Attach the access token as the wbllmtoken query parameter (keeps any #fragment last). */
+	function withToken( url ) {
+		var token = tokenValue();
+		if ( !token ) {
+			return url;
+		}
+		var hash = '';
+		var i = url.indexOf( '#' );
+		if ( i >= 0 ) {
+			hash = url.slice( i );
+			url = url.slice( 0, i );
+		}
+		return url + ( url.indexOf( '?' ) >= 0 ? '&' : '?' )
+			+ 'wbllmtoken=' + encodeURIComponent( token ) + hash;
+	}
+
 	/** Fetch the LLM-friendly URL body (same-origin session cookies apply). */
 	function fetchText( url ) {
 		return fetch( url, { credentials: 'same-origin' } ).then( function ( response ) {
@@ -147,6 +172,15 @@
 					.text( mw.msg( 'embeddablecontent-llmcontext-range-hint' ) )
 			);
 		}
+		if ( tokenValue() ) {
+			$content.append(
+				$( '<div class="wb-llmcontext-token-hint"></div>' )
+					.text( mw.msg(
+						'embeddablecontent-llmcontext-token-hint',
+						String( mw.config.get( 'wbLLMContextTokenValidity' ) || '' )
+					) )
+			);
+		}
 
 		// Read one range row: { empty: true }, { error: key, arg: max } or
 		// { from: n, to: n }.
@@ -203,13 +237,17 @@
 				return { error: 'embeddablecontent-llmcontext-range-both' };
 			}
 			if ( !page.empty ) {
-				return url + '/page/' + page.from + ( page.to !== page.from ? '-' + page.to : '' );
+				return withToken(
+					url + '/page/' + page.from + ( page.to !== page.from ? '-' + page.to : '' )
+				);
 			}
 			if ( !section.empty ) {
-				return url + '/section/' + section.from
-					+ ( section.to !== section.from ? '-' + section.to : '' );
+				return withToken(
+					url + '/section/' + section.from
+						+ ( section.to !== section.from ? '-' + section.to : '' )
+				);
 			}
-			return url;
+			return withToken( url );
 		}
 
 		options.forEach( function ( option ) {

@@ -12,12 +12,14 @@ namespace EmbeddableContent\Spec;
  *   raw/item/<Qid>[/page/N[-M] | /section/N[-M]]    kind = item
  *   raw/item/<Qid>/media/                           the media manifest (JSON)
  *   raw/item/<Qid>/media/<id>                       one media File's bytes
+ *   raw/File:<name>/media                           the raw bytes of a File
  *
  * The Source-item route addresses the canonical Source-level LLM context
  * (`SourceText\SourceTextResolver`) by item id, so the URL survives a rename
  * of the companion File; the File route keeps addressing one access file
- * directly. The `media/` sub-route serves the Source's media companions
- * (`SourceText\MediaStore`) under the same companion gate.
+ * directly. The `media/` sub-routes serve the Source's media companions
+ * (`SourceText\MediaStore`) and a File page's original bytes under the same
+ * gate as the file.
  *
  * Pure PHP (no MediaWiki runtime) — unit-tested by
  * tests/Unit/Spec/SourceTextRouteTest.php.
@@ -38,11 +40,17 @@ final class SourceTextRoute {
 	/** Addresses one media companion File of a Source item. */
 	public const KIND_ITEM_MEDIA_FILE = 'item-media-file';
 
+	/** Addresses a File page's original bytes (`File:<name>/media`). */
+	public const KIND_FILE_MEDIA = 'file-media';
+
 	/** Subpage prefix of the Source-item route. */
 	private const ITEM_PREFIX = 'item/';
 
 	/** Subpage segment of the media sub-route. */
 	private const MEDIA_SEGMENT = 'media';
+
+	/** `File:<name>/media` (the File page's original bytes). */
+	private const FILE_MEDIA_REGEX = '#^File:(.+)/media/?$#i';
 
 	/**
 	 * @return array{
@@ -112,6 +120,27 @@ final class SourceTextRoute {
 			'kind' => self::KIND_ITEM_MEDIA_FILE,
 			'target' => $qid,
 			'mediaId' => $mediaId,
+		];
+	}
+
+	/**
+	 * Parse the File-page raw media sub-route (`File:<name>/media`), or null
+	 * when the subpage is not one (it is then handled by `parse()`).
+	 *
+	 * @return array{kind:string,target:string}|null
+	 */
+	public static function parseFileMedia( string $rawSubPage ): ?array {
+		$rest = trim( $rawSubPage );
+		if ( preg_match( self::FILE_MEDIA_REGEX, $rest, $m ) !== 1 ) {
+			return null;
+		}
+		$name = trim( (string)$m[1] );
+		if ( $name === '' ) {
+			return null;
+		}
+		return [
+			'kind' => self::KIND_FILE_MEDIA,
+			'target' => 'File:' . $name,
 		];
 	}
 }

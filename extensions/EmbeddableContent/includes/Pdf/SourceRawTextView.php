@@ -38,6 +38,8 @@ final class SourceRawTextView {
 	 * @param string|null $citation APA citation prepended above the header
 	 * @param int|null $sectionFrom requested sequential section (null = no suffix)
 	 * @param int|null $sectionTo requested end section (null = same as $sectionFrom)
+	 * @param string|null $accessBlock token/usage block for a token-authenticated
+	 *   request (placed after the citation, above the page-count header)
 	 * @return array{status:int,body:string}
 	 */
 	public static function build(
@@ -49,7 +51,8 @@ final class SourceRawTextView {
 		callable $message,
 		?string $citation = null,
 		?int $sectionFrom = null,
-		?int $sectionTo = null
+		?int $sectionTo = null,
+		?string $accessBlock = null
 	): array {
 		$pages = PageDelimitedMarkdown::splitPages( $extractedText );
 		$pageCount = count( $pages );
@@ -62,9 +65,14 @@ final class SourceRawTextView {
 		$sections = SourceSectionMarkers::parse( $extractedText );
 		$sectionMax = SourceSectionMarkers::max( $sections );
 		$hasSections = $sectionMax > 0;
-		$prefix = $citation !== null && trim( $citation ) !== ''
-			? trim( $citation ) . "\n\n"
-			: '';
+		$prefixParts = [];
+		if ( $citation !== null && trim( $citation ) !== '' ) {
+			$prefixParts[] = trim( $citation );
+		}
+		if ( $accessBlock !== null && trim( $accessBlock ) !== '' ) {
+			$prefixParts[] = trim( $accessBlock );
+		}
+		$prefix = $prefixParts !== [] ? implode( "\n\n", $prefixParts ) . "\n\n" : '';
 
 		if ( $from !== null && $sectionFrom !== null ) {
 			return [

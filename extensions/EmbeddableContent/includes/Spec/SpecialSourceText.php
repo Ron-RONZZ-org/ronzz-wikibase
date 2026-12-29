@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace EmbeddableContent\Spec;
 
+use EmbeddableContent\LLMContextGate;
 use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Pdf\SourceRawTextView;
@@ -26,8 +27,14 @@ use Wikibase\Repo\WikibaseRepo;
  *            Special:SourceText/raw/item/<Qid>[/page/N[-M] | /section/N[-M]]
  *            Special:SourceText/raw/item/<Qid>/media/   (media manifest, JSON)
  *            Special:SourceText/raw/item/<Qid>/media/<id> (one media File)
+ *            Special:SourceText/raw/File:<name>/media   (a File page's bytes)
  *            (plain text / media bytes, the same access rule as the source
  *            file).
+ *
+ * A valid `wbllmtoken` (see LLMContextGate) authenticates an anonymous fetch
+ * of these raw endpoints for the bound resource for the token's lifetime; the
+ * raw endpoints reached with a valid token also carry the token + usage
+ * instructions at the top of the response.
  *
  * The `item/` route addresses the canonical Source-level LLM context
  * (`SourceText\SourceTextResolver` — today the companion File
@@ -134,6 +141,11 @@ class SpecialSourceText extends SpecialPage {
 			$this->executeRawItemMedia( $mediaRoute );
 			return;
 		}
+		$fileMedia = SourceTextRoute::parseFileMedia( $subPage );
+		if ( $fileMedia !== null ) {
+			$this->executeRawFileMedia( $fileMedia['target'] );
+			return;
+		}
 		$route = SourceTextRoute::parse( $subPage );
 		$parsed = $route['suffix'];
 		if ( $parsed['error'] === 'both' ) {
@@ -205,8 +217,56 @@ class SpecialSourceText extends SpecialPage {
 			// the page-count header so an LLM always receives the reference
 			// first.
 			fn (): ?string => SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() ),
-			fn (): ?string => PdfTextExtractor::tableOfContentsForPdf( $title )
+			fn (): ?string => PdfTextExtractor::tableOfContentsForPdf( $title ),
+			SpecialPage::getTitleFor( 'SourceText', 'raw/File:' . $title->getText() )->getFullURL()
 		);
+	}
+
+	/**
+	 * The File-page raw media sub-route (`raw/File:<name>/media`): the
+	 * original bytes of a File: page's file. The gate is the file's own —
+	 * public files are streamed to anyone with `read`, internal-use files
+	 * require a logged-in session (a valid `wbllmtoken` authenticates the
+	 * request as its owner, see LLMContextGate).
+	 */
+	private function executeRawFileMedia( string $fileParam ): void {
+		$title = Title::newFromText( $fileParam, NS_FILE );
+		if ( $title === null || $title->getNamespace() !== NS_FILE || !$title->exists() ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-sourcefile-invalidfile',
+				$fileParam !== '' ? $fileParam : '?'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( InternalFile::isInternal( $title ) && !$this->getUser()->isRegistered() ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-loginrequired'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( !$this->userCanRead( $title ) ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-forbidden'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$file = MediaWikiServices::getInstance()->getRepoGroup()->getLocalRepo()->findFile( $title );
+		if ( $file === false || !$file->exists() ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-sourcefile-invalidfile',
+				$title->getPrefixedText()
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$path = $file->getLocalRefPath();
+		if ( $path === false || $path === '' || !is_file( $path ) || !is_readable( $path ) ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-sourcefile-invalidfile',
+				$title->getPrefixedText()
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$this->respondRawFile( $path, (string)$file->getMimeType(), $title->getText() );
 	}
 
 	/**
@@ -270,7 +330,8 @@ class SpecialSourceText extends SpecialPage {
 			$parsed,
 			$text,
 			fn (): ?string => SourceCitation::apaForItem( $qid, $this->getLanguage()->getCode() ),
-			fn (): ?string => SourceTextResolver::tableOfContents( $item )
+			fn (): ?string => SourceTextResolver::tableOfContents( $item ),
+			SpecialPage::getTitleFor( 'SourceText', 'raw/item/' . $qid )->getFullURL()
 		);
 	}
 
@@ -375,12 +436,15 @@ class SpecialSourceText extends SpecialPage {
 	 * @param callable():?string $citationProvider called only for a 200 response
 	 * @param callable():?string $tocProvider called only when a large document
 	 *   is requested without a range suffix
+	 * @param string $baseUrl the unsuffixed raw URL of the resource (for the
+	 *   token block's examples when the request was token-authenticated)
 	 */
 	private function composeRaw(
 		array $parsed,
 		string $text,
 		callable $citationProvider,
-		callable $tocProvider
+		callable $tocProvider,
+		string $baseUrl = ''
 	): void {
 		$pages = PageDelimitedMarkdown::splitPages( $text );
 		$threshold = (int)$this->getConfig()->get( 'EmbeddableContentSourceTextTocThreshold' );
@@ -403,6 +467,13 @@ class SpecialSourceText extends SpecialPage {
 		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
 			$toc = $tocProvider();
 		}
+		$suffixes = [];
+		if ( count( $pages ) > 0 ) {
+			$suffixes[] = '/page/1-' . min( 2, count( $pages ) );
+		}
+		if ( $sectionMax > 0 ) {
+			$suffixes[] = '/section/1-' . min( 2, $sectionMax );
+		}
 		$view = SourceRawTextView::build(
 			$text,
 			$isSection ? null : $parsed['from'],
@@ -415,9 +486,45 @@ class SpecialSourceText extends SpecialPage {
 			)->inContentLanguage()->text(),
 			$citationProvider(),
 			$isSection ? $parsed['from'] : null,
-			$isSection ? $parsed['to'] : null
+			$isSection ? $parsed['to'] : null,
+			$this->tokenAccessBlock( $baseUrl, $suffixes )
 		);
 		$this->respondRaw( $view['status'], $view['body'] );
+	}
+
+	/**
+	 * The plain-text token block for a token-authenticated Source raw
+	 * response: the token, its expiry and example range calls. Null when the
+	 * request did not carry a valid token.
+	 *
+	 * @param string[] $suffixes path suffixes appended to the base URL in the
+	 *   examples (e.g. `/page/1-2`)
+	 */
+	private function tokenAccessBlock( string $baseUrl, array $suffixes ): ?string {
+		$auth = LLMContextGate::authorized();
+		if ( $auth === null || $baseUrl === '' ) {
+			return null;
+		}
+		$token = $auth['token'];
+		$examples = [ LLMContextToken::appendToUrl( $baseUrl, $token ) ];
+		foreach ( $suffixes as $suffix ) {
+			$examples[] = LLMContextToken::appendToUrl( $baseUrl . $suffix, $token );
+		}
+		$lines = LLMContextHeader::lines(
+			[
+				'title' => '',
+				'resourceUrl' => $baseUrl,
+				'token' => $token,
+				'expires' => gmdate( 'Y-m-d H:i', $auth['expiry'] ),
+				'validity' => LLMContextGate::validityLabel( $this->getLanguage() ),
+				'examples' => $examples,
+			],
+			fn ( string $key, ...$args ): string => $this->msg(
+				$key,
+				...array_map( 'strval', $args )
+			)->inContentLanguage()->text()
+		);
+		return $lines === [] ? null : implode( "\n", $lines );
 	}
 
 	/** The `read` permission check on the page a raw route serves. */
@@ -457,5 +564,28 @@ class SpecialSourceText extends SpecialPage {
 		$response->header( 'Cache-Control: private, no-store' );
 		$response->header( 'X-Robots-Tag: noindex' );
 		echo $body;
+	}
+
+	/** Stream one local file's original bytes (the File media route). */
+	private function respondRawFile( string $path, string $contentType, string $filename ): void {
+		$output = $this->getOutput();
+		$output->setArticleBodyOnly( true );
+		$output->disable();
+		$response = $this->getRequest()->response();
+		$response->statusHeader( 200 );
+		$response->header(
+			'Content-Type: ' . ( $contentType !== '' ? $contentType : 'application/octet-stream' )
+		);
+		$size = filesize( $path );
+		if ( $size !== false ) {
+			$response->header( 'Content-Length: ' . $size );
+		}
+		$response->header(
+			'Content-Disposition: inline; filename="' . str_replace( '"', '', $filename ) . '"'
+		);
+		$response->header( 'X-Content-Type-Options: nosniff' );
+		$response->header( 'Cache-Control: private, no-store' );
+		$response->header( 'X-Robots-Tag: noindex' );
+		readfile( $path );
 	}
 }

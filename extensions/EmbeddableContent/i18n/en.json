@@ -1060,5 +1060,15 @@
 	"embeddablecontent-llmcontext-sectionrange-order": "Section range end must be equal to or larger than the section range start.",
 	"embeddablecontent-source-media-upload-summary": "Source LLM context media",
 	"embeddablecontent-source-raw-media-invalidid": "The media id $1 is not valid.",
-	"embeddablecontent-source-raw-media-notfound": "No media item $1 exists in this source's LLM context."
+	"embeddablecontent-source-raw-media-notfound": "No media item $1 exists in this source's LLM context.",
+	"embeddablecontent-llmcontext-token-hint": "Access link valid for $1",
+	"embeddablecontent-llmcontext-header-title": "LLM context — $1",
+	"embeddablecontent-llmcontext-header-media": "Media: $1",
+	"embeddablecontent-llmcontext-header-resource": "Resource: $1",
+	"embeddablecontent-llmcontext-header-token": "Access token: $1=$2",
+	"embeddablecontent-llmcontext-header-validity": "Access link valid for $1 (expires $2 UTC).",
+	"embeddablecontent-llmcontext-header-validity-noexpiry": "Access link valid for $1.",
+	"embeddablecontent-llmcontext-header-scope": "This token grants read access to this resource only.",
+	"embeddablecontent-llmcontext-header-examples": "Examples:",
+	"embeddablecontent-llmcontext-header-example": "  curl '$1'"
 }

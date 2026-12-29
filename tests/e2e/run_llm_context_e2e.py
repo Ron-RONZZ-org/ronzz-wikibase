@@ -186,6 +186,11 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
             op, base, page_url(page) + "?action=raw&templates=expand")
         if "text/x-wiki" not in ctype.lower():
             raise FlowError(f"templates=expand content-type is not text/x-wiki: {ctype!r}")
+        if expanded.lstrip().startswith("<!--\nLLM context"):
+            raise FlowError(
+                "a public content page's templates=expand output unexpectedly carries "
+                "the LLM-context header"
+            )
         if f"Intro {template_token}" not in expanded:
             raise FlowError(
                 "templates=expand did not expand the template in prose: "
@@ -225,6 +230,8 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
             raise FlowError("wbLLMContextUrl config var missing from rendered page")
         if not re.search(r'"wbLLMContextToolbar"\s*:\s*"content"', html):
             raise FlowError("content page does not select the inline LLM-context toolbar surface")
+        if '"wbLLMContextToken"' in html:
+            raise FlowError("a public content page unexpectedly exposes wbLLMContextToken")
         print("[ok] content page carries the LLM-context module + wbLLMContextUrl config")
 
         # Template: pages are generalised too (inline title toolbar).
