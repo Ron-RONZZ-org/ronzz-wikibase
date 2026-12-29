@@ -792,6 +792,17 @@ by re-vendoring the matching MW release.
   (label backtracking), never clobbering a real page. A static suppression
   guard keeps the Update* flow's own label-changing save from double-moving.
   No vocabulary/config change.
+- **Move-over keeps the destination item and merges the source item (ADR
+  `docs/decisions/page-move-item-merge.md`)**: a Main-namespace move that
+  replaces an existing page deletes the target first; `ClassicPageMoveSync`
+  (wired in `Hooks::onPageDeleteComplete` / `onPageMoveComplete`) detects the
+  move-over deletion via the `delete_redir`/`delete_redir2` subtype or the
+  localised `delete_and_move_reason` text, skips `OrphanItemDeleter` for the
+  vacated target, and on `PageMoveComplete` keeps the destination item,
+  merges the source item into it (`Spec/ItemMerger`: statements with fresh
+  target GUIDs + missing terms/aliases/other sitelinks; target wins), and
+  deletes the source item. A move with only the source item re-points its
+  sitelink old→new synchronously. No vocabulary/config change; i18n en/fr/eo.
 - **Classic-page "Update basic information" return (ADR
   `docs/decisions/classic-page-update-return.md`)**: the toolbar button on a
   classic per-kind page marks its Update URL `?frompage=1`; the Update form

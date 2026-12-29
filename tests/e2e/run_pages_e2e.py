@@ -4586,6 +4586,111 @@ def _resolve_item(op, api: str, label: str, attempts: int = 20) -> str:
     raise FlowError(f"could not resolve the item for label {label!r}")
 
 
+def flow_move_over_item_merge(op, base: str, api: str, instance_of: str,
+                              class_item: str) -> str:
+    """Moving a Main-namespace page OVER an existing page that has its own
+    item (Special:MovePage delete-and-move): the destination page keeps the
+    destination item (OrphanItemDeleter must NOT delete the vacated target's
+    shell item), the source item's statements are migrated into it, and the
+    source item is deleted. The 2026-12-29 "Fluid mechanics" -> "Fluid" bug.
+    Returns the surviving destination item id (the caller tracks it)."""
+    token = _api_csrf(op, api)
+    ts = int(time.time())
+    target = f"Page-flow E2E move target {ts}"
+    source = f"Page-flow E2E move source {ts}"
+    _create_main_page(op, api, target, f"Move-target fixture {ts}", token)
+    target_qid = _resolve_item(op, api, target)
+    _create_main_page(op, api, source, f"Move-source fixture {ts}", token)
+    source_qid = _resolve_item(op, api, source)
+    if target_qid == source_qid:
+        raise FlowError(f"move-over: source and target share item {source_qid}")
+
+    # The target item is the label + sitelink shell the orphan deleter kills.
+    claims, _ = entity_claims(op, api, target_qid)
+    if claims:
+        raise FlowError(f"move-over: target item {target_qid} is not a bare shell ({claims})")
+
+    claim = {
+        "claims": {
+            instance_of: [{
+                "mainsnak": {
+                    "snaktype": "value",
+                    "property": instance_of,
+                    "datavalue": {
+                        "value": {"entity-type": "item", "numeric-id": int(class_item[1:]), "id": class_item},
+                        "type": "wikibase-entityid",
+                    },
+                },
+                "type": "statement",
+                "rank": "normal",
+            }]
+        }
+    }
+    r = api_call(op, api, {
+        "action": "wbeditentity", "id": source_qid, "data": json.dumps(claim),
+        "token": token, "format": "json", "summary": "Move-over E2E fixture",
+    }, post=True)
+    if "entity" not in r:
+        raise FlowError(f"move-over: could not add a statement to {source_qid}: {r}")
+
+    # Special:MovePage "delete and move": the exact production flow (a plain
+    # delete first would not exercise the move-over target handling).
+    _, move_body = page_get(
+        op, base, "/wiki/Special:MovePage?target=" + urllib.parse.quote(source))
+    move_token = edit_token(move_body)
+    move_url = f"{base.rstrip('/')}/wiki/Special:MovePage?action=submit"
+    url, body = page_post(op, move_url, {
+        "wpOldTitle": source,
+        "wpNewTitleNs": "0",
+        "wpNewTitleMain": target,
+        "wpReason": "Page-flow E2E move-over fixture",
+        "wpDeleteAndMove": "1",
+        "wpMove": "1",
+        "wpEditToken": move_token,
+    })
+    if not page_exists(op, api, target) or page_exists(op, api, source):
+        raise FlowError(
+            f"move-over: move failed (target exists={page_exists(op, api, target)}, "
+            f"source exists={page_exists(op, api, source)}): {url} {find_error(body)}")
+
+    dest = None
+    merged_claims: dict = {}
+    merged_label = ""
+    source_missing = False
+    # PageMoveComplete runs as a deferred update (POSTSEND) — poll briefly for
+    # the merge to land before asserting the final state.
+    for _ in range(20):
+        dest = item_for_page(op, api, target)
+        r = api_call(op, api, {"action": "wbgetentities", "ids": source_qid, "format": "json"})
+        source_missing = "missing" in r.get("entities", {}).get(source_qid, {})
+        merged_claims, merged_label = entity_claims(op, api, target_qid)
+        if dest is not None and dest.get("id") == target_qid and source_missing \
+                and first_value(merged_claims, instance_of) == class_item:
+            break
+        time.sleep(0.5)
+    if dest is None or dest.get("id") != target_qid:
+        raise FlowError(
+            f"move-over: {target} links to {dest and dest.get('id')!r}, expected {target_qid}")
+    if item_for_page(op, api, source) is not None:
+        raise FlowError(f"move-over: source title {source} still has a sitelinked item")
+    if not source_missing:
+        raise FlowError(f"move-over: source item {source_qid} was not deleted after the merge")
+    if first_value(merged_claims, instance_of) != class_item:
+        raise FlowError(
+            f"move-over: statement not migrated to {target_qid} "
+            f"(got {first_value(merged_claims, instance_of)!r}, expected {class_item!r})")
+    if merged_label != target:
+        raise FlowError(
+            f"move-over: target item label changed to {merged_label!r}, expected {target!r}")
+
+    for title in (target, source):
+        if title not in CREATED_CLASSIC_PAGES:
+            CREATED_CLASSIC_PAGES.append(title)
+    print(f"[ok] move-over merge: {target!r} keeps {target_qid}; "
+          f"{source_qid} merged (statement migrated) and deleted")
+    return target_qid
+
+
 def flow_orphan_item_deletion(op, api: str, instance_of: str, class_item: str) -> str:
     """Page-deletion orphan cleanup: a Main page whose auto-created item has
     only the label + sitelink deletes that item; an item with a statement
@@ -6257,6 +6362,11 @@ def main() -> int:
         #     Main page with no content is deleted with the page; an item
         #     carrying a statement survives.
         track(flow_orphan_item_deletion(op, api, instance_of, organization_class))
+
+        # 0f. Move over an existing page: the destination item is kept, the
+        #     source item is merged into it (statements migrated) and
+        #     deleted.
+        track(flow_move_over_item_merge(op, base, api, instance_of, organization_class))
 
         # 1. AddPerson — harvest-on-pick (ORCID/VIAF/ISNI where present)
         person = track(flow_person(op, base, api, args.person))

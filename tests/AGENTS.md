@@ -40,7 +40,10 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   smart-mention `action=parse` checks, page-deletion orphan cleanup,
   exact-label collision warning + reuse (browser) and the API collision
   result + `collisionAction=duplicate`, and source-only AddQuotation
-  author inheritance.
+  author inheritance. The Dec 2026 `flow_move_over_item_merge` moves a Main
+  page over an existing page via `Special:MovePage` delete-and-move and
+  asserts the destination item survives with the source's statement migrated
+  and the source item deleted.
 - **`tests/e2e/run_animations_e2e.py`** — the Animations extension: creates a
   scratch `Animation:` page (its generic `ca-wb-editmetadata` action →
   `Special:UpdateAnimationInfo`), asserts the embed's sandbox/caption/viewport/
