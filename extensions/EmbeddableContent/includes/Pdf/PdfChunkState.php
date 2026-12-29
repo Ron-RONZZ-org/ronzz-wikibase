@@ -71,4 +71,21 @@ final class PdfChunkState {
 			&& (int)( $state['totalPages'] ?? 0 ) === $totalPages
 			&& (int)( $state['nextPage'] ?? 0 ) >= 1;
 	}
+
+	/**
+	 * The cached split-file name for a page range next to the state files:
+	 * `<key>.pages-<from>-<to>.pdf`. `$key` is the per-PDF state key (a sha1
+	 * of title|timestamp|size), so a replaced PDF never reuses a stale chunk.
+	 */
+	public static function chunkCacheName( string $key, int $from, int $to ): string {
+		return $key . '.pages-' . $from . '-' . $to . '.pdf';
+	}
+
+	/**
+	 * The glob matching every cached split file (and a leftover partial
+	 * `.tmp.<pid>` write) of one PDF state key.
+	 */
+	public static function chunkCacheGlob( string $key ): string {
+		return $key . '.pages-*';
+	}
 }

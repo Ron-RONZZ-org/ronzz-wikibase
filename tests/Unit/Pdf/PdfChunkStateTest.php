@@ -42,4 +42,22 @@ final class PdfChunkStateTest extends TestCase {
 		$this->assertFalse( PdfChunkState::isValid( null, 10 ) );
 		$this->assertFalse( PdfChunkState::isValid( [ 'version' => 99 ], 10 ) );
 	}
+
+	public function testChunkCacheNameIsKeyedByTheStateKeyAndPageRange(): void {
+		$key = sha1( 'File:Book.pdf|20261229000000|12345' );
+		$this->assertSame(
+			$key . '.pages-26-50.pdf',
+			PdfChunkState::chunkCacheName( $key, 26, 50 )
+		);
+		$this->assertSame(
+			$key . '.pages-1-25.pdf',
+			PdfChunkState::chunkCacheName( $key, 1, 25 )
+		);
+		// A different key (replaced PDF) never reuses the cached chunk.
+		$this->assertNotSame(
+			PdfChunkState::chunkCacheName( $key, 1, 25 ),
+			PdfChunkState::chunkCacheName( sha1( 'other' ), 1, 25 )
+		);
+		$this->assertSame( $key . '.pages-*', PdfChunkState::chunkCacheGlob( $key ) );
+	}
 }

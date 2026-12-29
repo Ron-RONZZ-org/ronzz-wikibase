@@ -138,7 +138,17 @@ The service contract actually relied on (from `ronzz-pdf-figures-mcp`,
 - New optional config keys in the seed-emitted `$wgEmbeddableContentConfig`
   map (all default safely — **no seed change needed to deploy**):
   `pdfMediaUrl` (`http://127.0.0.1:8094`), `pdfMediaToken` (``),
-  `pdfMediaMaxSeconds` (300), `pdfMediaMaxFigures` (250).
+  `pdfMediaMaxSeconds` (300), `pdfMediaMaxFigures` (250),
+  `pdfMediaPageWindow` (20), `pdfMediaRequestTimeout` (120).
+  **Amendment (2026-12-29)**: the `/v1/extract` page range is bounded to a
+  window per request (`pdfMediaPageWindow`, default 20 pages:
+  `pages=<start>-<min(start + window - 1, totalPages)>`; the service clamps
+  out-of-range page numbers) and each call's timeout is
+  `min(remaining budget, pdfMediaRequestTimeout)` — the media service OCRs
+  whole scanned pages, so the previous unbounded `<next>-<totalPages>` range
+  with `max_items=50` made the wiki client's timeout expire on a 536-page
+  scanned book (Q5206: "…/v1/extract?max_items=50 is unreachable; using the
+  text-only companion").
 
 ### 5. `SourceText\PdfCompanionEnricher` (PDF tier)
 
@@ -153,13 +163,19 @@ is available (options `noMedia`, `noOutline`, `dryRun`, `user`):
    1-based in outline order over the page-bearing entries (entries without a
    page are skipped and consume no number). The text already carrying a
    section marker is left alone.
-2. **Figures/tables → media Files + tokens**: `POST /v1/extract` in page
-   batches (`max_items` = min(50, remaining), `pages=<next_page>-<total>`
-   after the first batch), stopping when `pdfMediaMaxFigures` or
-   `pdfMediaMaxSeconds` is exceeded (`truncated` is reported; the service's
+2. **Figures/tables → media Files + tokens**: `POST /v1/extract` in bounded
+   page windows (`pages=<start>-<min(start + window - 1, totalPages)>`,
+   `window = pdfMediaPageWindow` default 20; `max_items` = min(50,
+   remaining); the call's timeout is `min(remaining budget,
+   pdfMediaRequestTimeout)` default 120 s), looping on the service's
+   `next_page` (a non-advancing `next_page` stops with a warning) and
+   stopping when `pdfMediaMaxFigures` or `pdfMediaMaxSeconds` is exceeded or
+   when there is no `next_page` (`truncated` is reported; the service's
    `next_page` pagination means a later run continues, and the next run
    starts from page 1 — existing tokens are a no-op and media Files are
-   overwritten, so no resume state is persisted). Per item:
+   overwritten, so no resume state is persisted). A failed/timed-out call
+   logs a warning and stops, keeping the partial tokens/media written so
+   far. Per item:
    - id = the service `id` when valid, else `idFromCaption()`, else the
      auto `fig-p<page>-<ord>` / `tab-p<page>-<ord>`, then `uniqueId()`;
    - the PNG is base64-decoded and saved as a media companion File through
@@ -220,18 +236,20 @@ New messages (en/fr/eo): `embeddablecontent-source-media-upload-summary`,
   PDF media service is optional — without it, a companion build logs a
   warning and writes the text-only companion. `pdfMediaUrl` /
   `pdfMediaToken` / `pdfMediaMaxSeconds` / `pdfMediaMaxFigures` /
-  `openLicenceClass` are optional config keys (defaults apply). Then
+  `pdfMediaPageWindow` / `pdfMediaRequestTimeout` / `openLicenceClass` are
+  optional config keys (defaults apply). Then
   `maintenance/buildSourceCompanions.php --dry-run` and a real run.
 - Tests: `tests/Unit/Spec/OpenLicenceTest.php`,
   `tests/Unit/Spec/SourceMediaTest.php`,
   `tests/Unit/Spec/SourcePageMediaTest.php`,
   `tests/Unit/Spec/SourcePageBreaksTest.php`,
-  `tests/Unit/Spec/SourceTextRouteTest.php` (media routes) and
-  `tests/Unit/EmbeddableContentConfigTest.php` (pdf-media + open-licence
-  config). The HTTP client and the MediaWiki-bound glue (`MediaStore`,
-  `OpenLicenceCheck`, `PdfCompanionEnricher`) are not unit-tested — CI has
-  no media service; a standalone host smoke script covers the pure classes
-  and `php -l` the glue.
+  `tests/Unit/Spec/SourceTextRouteTest.php` (media routes),
+  `tests/Unit/SourceText/PdfMediaClientTest.php` (the bounded `pageRange`
+  window) and `tests/Unit/EmbeddableContentConfigTest.php` (pdf-media +
+  open-licence config). The HTTP client and the MediaWiki-bound glue
+  (`MediaStore`, `OpenLicenceCheck`, `PdfCompanionEnricher`) are not
+  unit-tested — CI has no media service; a standalone host smoke script
+  covers the pure classes and `php -l` the glue.
 - Known limitations: an uncaptioned table's auto id uses the `tab` prefix
   and the image token; an outline entry whose page marker is absent from the
   Tika text is skipped; no resume state for a truncated media run; EPUB

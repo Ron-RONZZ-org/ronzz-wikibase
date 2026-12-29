@@ -5,7 +5,9 @@
   `Jobs\ExtractPdfTextJob`, `maintenance/extractPdfText.php`
 - **Decider**: Rongzhou (`ron@ronzz.org`)
 - **Related**: `pdf-text-extraction.md`, `pdf-text-extraction-queue.md`,
-  `source-raw-text-endpoint.md`
+  `source-raw-text-endpoint.md`, `pdf-extraction-budget.md` (bounded runs:
+  deadline propagation, split cache, text-layer fast path, page cap — a
+  later amendment to this decision)
 
 ## Context
 
