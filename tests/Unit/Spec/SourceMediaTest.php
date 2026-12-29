@@ -86,6 +86,7 @@ final class SourceMediaTest extends TestCase {
 		$this->assertSame( 'fig-1-5', SourceMedia::idFromCaption( 'FIGURE 1.5 John B. Watson is known as the father of behaviorism.', 'figure' ) );
 		$this->assertSame( 'fig-1-6', SourceMedia::idFromCaption( 'FIGURE 1.6 (a) B. F. Skinner is famous.', 'figure' ) );
 		$this->assertSame( 'fig-1-2', SourceMedia::idFromCaption( 'Figure 1.2 Space separated caption', 'figure' ) );
+		$this->assertNull( SourceMedia::idFromCaption( 'Table 2 summarizes our results.', 'table' ) );
 		$this->assertSame( 'fig-1', SourceMedia::idFromCaption( 'Scheme 1: Pathway', 'scheme' ) );
 		$this->assertNull( SourceMedia::idFromCaption( '', 'figure' ) );
 		$this->assertNull( SourceMedia::idFromCaption( 'A photo of a bridge', 'figure' ) );

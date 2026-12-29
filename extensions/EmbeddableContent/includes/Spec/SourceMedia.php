@@ -90,9 +90,12 @@ final class SourceMedia {
 	// (space after the number) must keep its decimal part; a required
 	// [.:)] let the number backtrack to "1" and turned both FIGURE 1.5 and
 	// FIGURE 1.6 into "fig-1".
-	private const CAPTION_ID_REGEX = '/^\s*(?<kind>figure|fig\.?|table|scheme|chart|diagram|plate)\s*'
+	// Case-sensitive outside the kind word: the [A-Z] after the space must be
+	// really upper-case, so a sentence mention ("Table 2 summarizes …") is
+	// not a caption.
+	private const CAPTION_ID_REGEX = '/^\s*(?<kind>(?i:figure|fig\.?|table|scheme|chart|diagram|plate))\s*'
 		. '(?<number>[A-Za-z]?\d+(?:\s*[.\-\x{2013}\x{2014}]\s*\d+)*|[IVXLC]+)'
-		. '(?=[\s.:)\]\-\x{2013}\x{2014}]|$)/iu';
+		. '(?=[.:)\]\-\x{2013}\x{2014}]|$|\s+[A-Z0-9(\[\x{201c}"\-\x{2013}\x{2014}])/u';
 
 	/** Whether an id is a valid media id. */
 	public static function isValidId( string $id ): bool {
