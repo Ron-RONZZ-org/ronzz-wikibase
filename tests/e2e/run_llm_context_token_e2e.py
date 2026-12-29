@@ -265,7 +265,8 @@ def flow(op, api: str, base: str, keep: bool) -> None:
             raise FlowError(f"token is not base64url.payload.signature shaped: {llm_token!r}")
         print(f"[ok] internal File: page exposes a token (validity: {validity})")
 
-        raw_base = base + path_and_query(raw_url_cfg)
+        # The config JSON escapes slashes (`\/`); decode before parsing the URL.
+        raw_base = base + path_and_query(raw_url_cfg.replace("\\/", "/"))
 
         # 4. Anonymous raw without a token: header with the non-token Media route.
         status, _, anon_raw = fetch_text(anon, raw_base)
