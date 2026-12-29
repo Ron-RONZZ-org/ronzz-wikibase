@@ -15,6 +15,7 @@ use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Spec\AccessEntries;
 use EmbeddableContent\Spec\SourceSectionMarkers;
 use EmbeddableContent\Search\EntityTermSearch;
+use EmbeddableContent\SourceText\SourceTextResolver;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
 use EmbeddableContent\Spec\MathRendererPreference;
@@ -1542,10 +1543,17 @@ class Hooks {
 	}
 
 	/**
-	 * The raw source-text URL and range maxima for a Source: page whose item
-	 * links an access file with an extracted-text companion, or null when
-	 * none does (the caller falls back to the Source: page wikitext URL).
-	 * The first file entry with extraction wins (statement order).
+	 * The raw source-text URL and range maxima for a Source: page, or null
+	 * when the item has neither a canonical LLM-context companion nor an
+	 * access file with an extracted-text companion (the caller falls back to
+	 * the Source: page wikitext URL).
+	 *
+	 * The canonical Source-level companion wins: the URL is keyed by the
+	 * Source item (`Special:SourceText/raw/item/<Qid>`), so a rename of the
+	 * companion File cannot break the link and the range maxima come from the
+	 * text the Source-level route serves. Otherwise the first PDF file entry
+	 * with an extraction wins (statement order) and the URL keeps the File
+	 * form.
 	 *
 	 * @return array{url:string,pageMax:int,sectionMax:int}|null
 	 */
@@ -1559,6 +1567,20 @@ class Hooks {
 			$entity = WikibaseRepo::getEntityLookup()->getEntity( $itemId );
 			if ( !$entity instanceof Item ) {
 				return null;
+			}
+			$companion = SourceTextResolver::forItem( $entity );
+			if ( $companion !== null ) {
+				$text = $companion['text'];
+				return [
+					'url' => SpecialPage::getTitleFor(
+						'SourceText',
+						'raw/item/' . $itemId->getSerialization()
+					)->getFullURL(),
+					'pageMax' => PageDelimitedMarkdown::pageCount( $text ),
+					'sectionMax' => SourceSectionMarkers::max(
+						SourceSectionMarkers::parse( $text )
+					),
+				];
 			}
 			$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
 			if ( !$config instanceof EmbeddableContentConfig ) {

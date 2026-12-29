@@ -182,6 +182,19 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   outline, section slicing and the `/page/`-`/section/` suffix parser;
   `run_source_raw_e2e.py` checks the `/section/` range and the new
   out-of-range error text.
+- **Source LLM-context companion + Source-level raw route (2026-12)**:
+  `tests/Unit/Spec/SourceCompanionTest.php` (the canonical companion title
+  rule `File:<label> (LLM context).txt`, its sanitization/no-double-suffix
+  cases, `isCompanionTitle`, and the File page prose carrying the provenance
+  verbatim — never an inherited "OCR" claim) and
+  `tests/Unit/Spec/SourceTextRouteTest.php` (`raw/item/<Qid>` vs
+  `raw/File:…` plus the `/page/`-`/section/` suffix hand-off) are the pure
+  unit layer; `run_source_raw_e2e.py`'s `companion_flow` uploads a scratch
+  `File:<label> (LLM context).txt`, asserts the item route's full text,
+  `/section/2`, `/page/2`, the 400 reasons, the unknown-item 404 and the
+  Source: page's `wbLLMContextUrl` + page/section maxima (self-cleaning).
+  The internal-companion login gate is not E2E-covered (the marker is a
+  filesystem write only a maintenance run can produce).
 - **`tests/e2e/run_copyurl_ux_e2e.mjs`** (Playwright, CI) — the page-level
   Copy URL view action sits immediately left of View history, targets the
   canonical page URL and copies it on click (scratch content page + Item:
