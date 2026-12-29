@@ -102,23 +102,58 @@ final class LibreScienceToolsConfigTest extends TestCase {
 		$this->assertSame( 120.0, $config->pandocTimeout() );
 	}
 
+	public function testPdfExtractionSettingsDefaultAndOverride(): void {
+		$default = new LibreScienceToolsConfig( self::BASE );
+		$this->assertSame( 'gs', $default->pdfSplitTool() );
+		$this->assertSame( 0, $default->pdfExtractMaxPages() );
+
+		$configured = new LibreScienceToolsConfig( self::BASE + [
+			'pdfSplitTool' => 'qpdf',
+			'pdfExtractMaxPages' => 500,
+		] );
+		$this->assertSame( 'qpdf', $configured->pdfSplitTool() );
+		$this->assertSame( 500, $configured->pdfExtractMaxPages() );
+	}
+
+	public function testPdfExtractionSettingsIgnoreUnusableValues(): void {
+		$config = new LibreScienceToolsConfig( self::BASE + [
+			'pdfSplitTool' => 'mutool',
+			'pdfExtractMaxPages' => -5,
+		] );
+		$this->assertSame( 'gs', $config->pdfSplitTool() );
+		$this->assertSame( 0, $config->pdfExtractMaxPages() );
+
+		$nonNumeric = new LibreScienceToolsConfig( self::BASE + [
+			'pdfSplitTool' => '',
+			'pdfExtractMaxPages' => 'nope',
+		] );
+		$this->assertSame( 'gs', $nonNumeric->pdfSplitTool() );
+		$this->assertSame( 0, $nonNumeric->pdfExtractMaxPages() );
+	}
+
 	public function testPdfMediaSettingsDefaultAndOverride(): void {
 		$default = new LibreScienceToolsConfig( self::BASE );
 		$this->assertSame( 'http://127.0.0.1:8094', $default->pdfMediaUrl() );
 		$this->assertSame( '', $default->pdfMediaToken() );
 		$this->assertSame( 300.0, $default->pdfMediaMaxSeconds() );
 		$this->assertSame( 250, $default->pdfMediaMaxFigures() );
+		$this->assertSame( 20, $default->pdfMediaPageWindow() );
+		$this->assertSame( 120.0, $default->pdfMediaRequestTimeout() );
 
 		$configured = new LibreScienceToolsConfig( self::BASE + [
 			'pdfMediaUrl' => 'http://pdf-media:8094',
 			'pdfMediaToken' => 'secret-token',
 			'pdfMediaMaxSeconds' => 60,
 			'pdfMediaMaxFigures' => 40,
+			'pdfMediaPageWindow' => 10,
+			'pdfMediaRequestTimeout' => 45,
 		] );
 		$this->assertSame( 'http://pdf-media:8094', $configured->pdfMediaUrl() );
 		$this->assertSame( 'secret-token', $configured->pdfMediaToken() );
 		$this->assertSame( 60.0, $configured->pdfMediaMaxSeconds() );
 		$this->assertSame( 40, $configured->pdfMediaMaxFigures() );
+		$this->assertSame( 10, $configured->pdfMediaPageWindow() );
+		$this->assertSame( 45.0, $configured->pdfMediaRequestTimeout() );
 	}
 
 	public function testPdfMediaSettingsIgnoreUnusableValues(): void {
@@ -126,10 +161,14 @@ final class LibreScienceToolsConfigTest extends TestCase {
 			'pdfMediaUrl' => '',
 			'pdfMediaMaxSeconds' => -1,
 			'pdfMediaMaxFigures' => 'nope',
+			'pdfMediaPageWindow' => 0,
+			'pdfMediaRequestTimeout' => -3,
 		] );
 		$this->assertSame( 'http://127.0.0.1:8094', $config->pdfMediaUrl() );
 		$this->assertSame( 300.0, $config->pdfMediaMaxSeconds() );
 		$this->assertSame( 250, $config->pdfMediaMaxFigures() );
+		$this->assertSame( 20, $config->pdfMediaPageWindow() );
+		$this->assertSame( 120.0, $config->pdfMediaRequestTimeout() );
 	}
 
 	public function testOpenLicenceClassDefaultsToTheResolvedItem(): void {

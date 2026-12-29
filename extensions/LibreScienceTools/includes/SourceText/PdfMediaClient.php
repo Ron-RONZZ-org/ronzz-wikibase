@@ -53,6 +53,15 @@ final class PdfMediaClient {
 	/** Default cap of extracted figures/tables per companion build. */
 	public const DEFAULT_MAX_FIGURES = 250;
 
+	/**
+	 * Default page window per `/v1/extract` request: the service OCRs scanned
+	 * pages, so an unbounded `<next>-<total>` range times out on a large book.
+	 */
+	public const DEFAULT_PAGE_WINDOW = 20;
+
+	/** Default timeout (seconds) of one `/v1/extract` request. */
+	public const DEFAULT_REQUEST_TIMEOUT = 120.0;
+
 	/** The longest stderr excerpt quoted in a log line. */
 	private const BODY_EXCERPT_LENGTH = 300;
 
@@ -152,6 +161,22 @@ final class PdfMediaClient {
 			'next_page' => is_numeric( $nextPage ) && (int)$nextPage >= 1 ? (int)$nextPage : null,
 			'pages' => (int)( $data['pages'] ?? 0 ),
 		];
+	}
+
+	/**
+	 * The `pages` query value for one bounded extraction window:
+	 * `<start>-<min(start + window - 1, totalPages)>` (the service clamps
+	 * out-of-range pages, so `totalPages = 0` — unknown yet — yields
+	 * `<start>-<start + window - 1>`).
+	 */
+	public static function pageRange( int $start, int $window, int $totalPages = 0 ): string {
+		$start = max( 1, $start );
+		$window = max( 1, $window );
+		$end = $start + $window - 1;
+		if ( $totalPages > 0 ) {
+			$end = min( $end, $totalPages );
+		}
+		return $start . '-' . max( $start, $end );
 	}
 
 	/**

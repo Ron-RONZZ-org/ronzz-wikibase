@@ -152,4 +152,132 @@ Second
 		$this->assertSame( "<!-- wb-page:1 -->\nFlat text", $result['markdown'] );
 	}
 
+	public function testNoOcrStrategyUsesThePresetRouteForTheHtmlRequest(): void {
+		$htmlEndpoint = null;
+		$pdfTransport = static function ( string $endpoint ) use ( &$htmlEndpoint ): array {
+			$htmlEndpoint = $endpoint;
+			return [
+				200,
+				'<body><div class="page"><p>First</p></div><div class="page"><p>Second</p></div></body>',
+				'',
+			];
+		};
+		$bodyTransport = static function (): array {
+			return [
+				200,
+				json_encode( [
+					'tk:content' => "WBPAGEMARK1END\nFirst\n\nWBPAGEMARK2END\nSecond",
+				] ),
+				'',
+			];
+		};
+		$client = new TikaClient(
+			'http://tika:9998/tika/json/md',
+			10.0,
+			$pdfTransport,
+			$bodyTransport
+		);
+		$result = $client->extractPaginatedMarkdown( $this->pdf, TikaClient::OCR_NO );
+		$this->assertSame( 'http://tika:9998/tika/preset/no-ocr/html', $htmlEndpoint );
+		$this->assertSame( 2, $result['pageCount'] );
+		$this->assertTrue( $client->supportsNoOcr() );
+		$this->assertNull( $client->noOcrFailure() );
+	}
+
+	public function testPresetEndpointBuildsTikaFourPresetRoutesAndRejectsBadNames(): void {
+		$this->assertSame(
+			'http://127.0.0.1:9998/tika/preset/no-ocr/html',
+			TikaClient::presetEndpoint( 'http://127.0.0.1:9998/tika/json/md', 'no-ocr' )
+		);
+		$this->assertSame(
+			'http://tika:9998/tika/preset/no_ocr.v2/html',
+			TikaClient::presetEndpoint( 'http://tika:9998', 'no_ocr.v2' )
+		);
+		$this->assertNull( TikaClient::presetEndpoint( 'http://tika', '' ) );
+		$this->assertNull( TikaClient::presetEndpoint( 'http://tika', 'bad name' ) );
+		$this->assertNull( TikaClient::presetEndpoint( 'http://tika', '../etc' ) );
+		// Tika reserves the `config` path prefix.
+		$this->assertNull( TikaClient::presetEndpoint( 'http://tika', 'config-anything' ) );
+	}
+
+	public function testHasTextLayerThresholdIsPerPageNonWhitespaceCharacters(): void {
+		$chars = TikaClient::MIN_TEXT_CHARS_PER_PAGE;
+		$this->assertTrue(
+			TikaClient::hasTextLayer( str_repeat( 'a', $chars ), 1 )
+		);
+		$this->assertFalse(
+			TikaClient::hasTextLayer( str_repeat( 'a', $chars - 1 ), 1 )
+		);
+		$this->assertFalse(
+			TikaClient::hasTextLayer( str_repeat( 'a', $chars * 2 - 1 ), 2 )
+		);
+		// Whitespace and the wb-page comments are not text-layer content.
+		$this->assertFalse(
+			TikaClient::hasTextLayer( "<!-- wb-page:1 -->\n" . str_repeat( "a \n", $chars - 1 ), 1 )
+		);
+		$this->assertTrue(
+			TikaClient::hasTextLayer(
+				"<!-- wb-page:1 -->\n" . str_repeat( 'a', $chars )
+				. "\n\n<!-- wb-page:2 -->\n" . str_repeat( 'b', $chars ),
+				2
+			)
+		);
+		$this->assertFalse( TikaClient::hasTextLayer( str_repeat( 'a', $chars ), 0 ) );
+	}
+
+	public function testFailedNoOcrRequestIsRememberedAndTheClientFallsBackToAuto(): void {
+		$endpoints = [];
+		$pdfTransport = static function ( string $endpoint ) use ( &$endpoints ): array {
+			$endpoints[] = $endpoint;
+			if ( str_contains( $endpoint, '/preset/' ) ) {
+				return [ 404, 'Unknown preset', '' ];
+			}
+			return [ 200, '<div class="page"><p>Text</p></div>', '' ];
+		};
+		$bodyTransport = static function (): array {
+			return [ 200, json_encode( [ 'tk:content' => "WBPAGEMARK1END\nText" ] ), '' ];
+		};
+		$client = new TikaClient( 'http://tika:9998', 10.0, $pdfTransport, $bodyTransport );
+		try {
+			$client->extractPaginatedMarkdown( $this->pdf, TikaClient::OCR_NO );
+			$this->fail( 'a failed no-OCR request must throw' );
+		} catch ( TikaException $e ) {
+			$this->assertStringContainsString( '404', $e->getMessage() );
+		}
+		$this->assertFalse( $client->supportsNoOcr() );
+		$this->assertSame( 'HTTP 404', $client->noOcrFailure() );
+		// The OCR-auto path still uses the regular HTML endpoint.
+		$result = $client->extractPaginatedMarkdown( $this->pdf, TikaClient::OCR_AUTO );
+		$this->assertSame( 'http://tika:9998/tika/html', $endpoints[ count( $endpoints ) - 1 ] );
+		$this->assertSame( 1, $result['pageCount'] );
+	}
+
+	public function testPerRequestTimeoutShortensButNeverLengthensTheConfiguredTimeout(): void {
+		$timeouts = [];
+		$pdfTransport = static function (
+			string $endpoint,
+			string $path,
+			float $timeout
+		) use ( &$timeouts ): array {
+			$timeouts[] = $timeout;
+			return [ 200, '<div class="page"><p>Text</p></div>', '' ];
+		};
+		$bodyTransport = static function (
+			string $endpoint,
+			string $body,
+			string $contentType,
+			float $timeout
+		) use ( &$timeouts ): array {
+			$timeouts[] = $timeout;
+			return [ 200, json_encode( [ 'tk:content' => "WBPAGEMARK1END\nText" ] ), '' ];
+		};
+		$client = new TikaClient( 'http://tika', 10.0, $pdfTransport, $bodyTransport );
+		$this->assertSame( 10.0, $client->timeout() );
+		$client->extractPaginatedMarkdown( $this->pdf, TikaClient::OCR_AUTO, 3.0 );
+		$this->assertSame( [ 3.0, 3.0 ], $timeouts );
+		$timeouts = [];
+		$client->extractPaginatedMarkdown( $this->pdf, TikaClient::OCR_AUTO, 99.0 );
+		$this->assertSame( [ 10.0, 10.0 ], $timeouts );
+	}
+
 }
