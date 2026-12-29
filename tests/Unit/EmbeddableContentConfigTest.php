@@ -79,4 +79,26 @@ final class EmbeddableContentConfigTest extends TestCase {
 			$config->sourceClassSearchClasses()
 		);
 	}
+
+	public function testPandocSettingsDefaultAndOverride(): void {
+		$default = new EmbeddableContentConfig( self::BASE );
+		$this->assertSame( '/usr/bin/pandoc', $default->pandocBinary() );
+		$this->assertSame( 120.0, $default->pandocTimeout() );
+
+		$configured = new EmbeddableContentConfig( self::BASE + [
+			'pandocBinary' => '/opt/pandoc/bin/pandoc',
+			'pandocTimeout' => 30,
+		] );
+		$this->assertSame( '/opt/pandoc/bin/pandoc', $configured->pandocBinary() );
+		$this->assertSame( 30.0, $configured->pandocTimeout() );
+	}
+
+	public function testPandocSettingsIgnoreUnusableValues(): void {
+		$config = new EmbeddableContentConfig( self::BASE + [
+			'pandocBinary' => '',
+			'pandocTimeout' => -5,
+		] );
+		$this->assertSame( '/usr/bin/pandoc', $config->pandocBinary() );
+		$this->assertSame( 120.0, $config->pandocTimeout() );
+	}
 }

@@ -18,10 +18,13 @@ use Wikibase\DataModel\Entity\Item;
  *
  * Today there is exactly ONE form: the Source-level companion File
  * (`Spec\SourceCompanion` → `CompanionStore`), written by
- * `maintenance/buildSourceCompanions.php` from the access file's Tika
- * extraction. Converters for other formats (HTML/EPUB → text) and media
- * extraction are later PRs and add alternatives HERE, keeping the same return
- * shape so the route, the toolbar and the tests do not change.
+ * `maintenance/buildSourceCompanions.php` through
+ * `SourceText\SourceTextBuilder` — from the Source's best text source in
+ * `Spec\SourceTextFormat` tier order (native `.md`/`.txt`/`.tex`, pandoc-
+ * converted HTML/EPUB/JATS, or the access file's Tika PDF extraction).
+ * Future sources (media extraction, a live conversion without a companion)
+ * add alternatives HERE, keeping the same return shape so the route, the
+ * toolbar and the tests do not change.
  *
  * MediaWiki-bound (FileRepo / InternalFile / config).
  *

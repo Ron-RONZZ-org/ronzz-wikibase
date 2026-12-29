@@ -71,6 +71,12 @@ deployed, how to operate it, and why it is designed the way it is.
   canonical Source-level LLM-context companion `File:<Source label> (LLM
   context).txt`, the `Special:SourceText/raw/item/<Qid>` route shared with the
   File route, and `maintenance/buildSourceCompanions.php`),
+  `source-text-conversion.md` (the companion's text conversion pipeline:
+  `Spec\SourceTextFormat` tier order native → convertible → PDF,
+  `Spec\PandocCommand`/`SourceText\PandocConverter` pandoc argv + JATS sniff,
+  `Spec\TexSectionMarkers` `% wb-section:` comments,
+  `SourceSectionMarkers::insertFromMarkdownHeadings`, and
+  `SourceText\SourceTextBuilder` falling through tiers),
   `pdf-chunked-extraction.md` (Ghostscript page batches
   + resumable state for large PDFs above Tika's 5-minute cap),
   `source-table-of-contents.md` (the Source `table of contents` string
