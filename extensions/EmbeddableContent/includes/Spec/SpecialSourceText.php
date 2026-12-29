@@ -258,8 +258,8 @@ class SpecialSourceText extends SpecialPage {
 			)->inContentLanguage()->text() );
 			return;
 		}
-		$path = $file->getPath();
-		if ( !is_string( $path ) || $path === '' || !is_file( $path ) ) {
+		$path = $file->getLocalRefPath();
+		if ( $path === false || $path === '' || !is_file( $path ) || !is_readable( $path ) ) {
 			$this->respondRaw( 404, $this->msg(
 				'embeddablecontent-sourcefile-invalidfile',
 				$title->getPrefixedText()
