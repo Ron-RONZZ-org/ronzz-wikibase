@@ -1024,5 +1024,8 @@
 	"embeddablecontent-llmcontext-pagerange-outofrange": "Enigu validajn paĝnumerojn inter 1 kaj $1.",
 	"embeddablecontent-llmcontext-pagerange-order": "La fino de la paĝintervalo devas esti egala aŭ pli granda ol la komenco de la paĝintervalo.",
 	"embeddablecontent-llmcontext-sectionrange-outofrange": "Enigu validajn sekcinumerojn inter 1 kaj $1.",
-	"embeddablecontent-llmcontext-sectionrange-order": "La fino de la sekcintervalo devas esti egala aŭ pli granda ol la komenco de la sekcintervalo."
+	"embeddablecontent-llmcontext-sectionrange-order": "La fino de la sekcintervalo devas esti egala aŭ pli granda ol la komenco de la sekcintervalo.",
+	"embeddablecontent-source-media-upload-summary": "Amaskomunikilo de la LLM-kunteksto de la fonto",
+	"embeddablecontent-source-raw-media-invalidid": "La amaskomunikila identigilo $1 ne estas valida.",
+	"embeddablecontent-source-raw-media-notfound": "Neniu amaskomunikilo $1 ekzistas en la LLM-kunteksto de ĉi tiu fonto."
 }

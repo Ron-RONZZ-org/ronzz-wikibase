@@ -1057,5 +1057,8 @@
 	"embeddablecontent-llmcontext-pagerange-outofrange": "Enter valid page numbers between 1 and $1.",
 	"embeddablecontent-llmcontext-pagerange-order": "Page range end must be equal to or larger than the page range start.",
 	"embeddablecontent-llmcontext-sectionrange-outofrange": "Enter valid section numbers between 1 and $1.",
-	"embeddablecontent-llmcontext-sectionrange-order": "Section range end must be equal to or larger than the section range start."
+	"embeddablecontent-llmcontext-sectionrange-order": "Section range end must be equal to or larger than the section range start.",
+	"embeddablecontent-source-media-upload-summary": "Source LLM context media",
+	"embeddablecontent-source-raw-media-invalidid": "The media id $1 is not valid.",
+	"embeddablecontent-source-raw-media-notfound": "No media item $1 exists in this source's LLM context."
 }

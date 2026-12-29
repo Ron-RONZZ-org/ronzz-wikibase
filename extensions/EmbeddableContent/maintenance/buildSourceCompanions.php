@@ -35,8 +35,15 @@ require_once "$IP/maintenance/Maintenance.php";
  * One companion per Source item: the first candidate (statement order) of
  * the best tier wins (`SourceText\SourceTextBuilder`). A candidate that
  * fails to read or convert is logged and the next tier is tried — a single
- * bad file never aborts the run. The companion is marked internal-use
- * exactly when the deriving access entry is NOT public.
+ * bad file never aborts the run. The companion is internal-use iff the
+ * deriving access entry is NOT public AND neither the work's licence nor the
+ * access-file entry's licence is an `instance of open licence`
+ * (`SourceText\OpenLicenceCheck` — the open-licence gate).
+ *
+ * A PDF-tier companion is enriched by the pdf-media service
+ * (`SourceText\PdfCompanionEnricher`): outline section markers and rendered
+ * figure/table media companions + tokens. An unreachable service only logs a
+ * warning and the text-only companion is written.
  *
  * Manual:
  *   --source=Q42    one Source item
@@ -45,6 +52,8 @@ require_once "$IP/maintenance/Maintenance.php";
  *                   through the WDQS `has access file` reverse lookup — re-run
  *                   with a larger N to backfill the rest of the instance
  *   --dry-run       print what would be written, no uploads
+ *   --no-media      skip the PDF figure/table media enrichment (diagnostics)
+ *   --no-outline    skip the PDF outline section markers (diagnostics)
  *
  * A Source item with no English label has no companion (the naming rule is
  * the item's English label) — the script reports it and moves on.
@@ -60,6 +69,8 @@ class BuildSourceCompanions extends Maintenance {
 		$this->addOption( 'source', 'A single Source item id (Q…)', false, true );
 		$this->addOption( 'scan', 'File pages per tier to inspect in the scan (default 200)', false, true );
 		$this->addOption( 'dry-run', 'Print what would be written, no uploads' );
+		$this->addOption( 'no-media', 'Skip the PDF figure/table media enrichment' );
+		$this->addOption( 'no-outline', 'Skip the PDF outline section markers' );
 	}
 
 	public function execute() {
@@ -72,6 +83,12 @@ class BuildSourceCompanions extends Maintenance {
 			$this->fatalError( 'The EmbeddableContent config service is unavailable.' );
 		}
 		$dryRun = (bool)$this->hasOption( 'dry-run' );
+		$options = [
+			'dryRun' => $dryRun,
+			'noMedia' => (bool)$this->hasOption( 'no-media' ),
+			'noOutline' => (bool)$this->hasOption( 'no-outline' ),
+			'user' => $user,
+		];
 		$source = strtoupper( trim( (string)( $this->getOption( 'source' ) ?? '' ) ) );
 		if ( $source !== '' ) {
 			if ( preg_match( '/^Q[1-9]\d*$/', $source ) !== 1 ) {
@@ -95,7 +112,7 @@ class BuildSourceCompanions extends Maintenance {
 				$failed++;
 				continue;
 			}
-			$built = SourceTextBuilder::build( $item, $config );
+			$built = SourceTextBuilder::build( $item, $config, $options );
 			if ( $built === null ) {
 				$this->output( "{$sourceId}: no convertible or extracted text source\n" );
 				$failed++;
@@ -106,13 +123,15 @@ class BuildSourceCompanions extends Maintenance {
 			$companionTitle = CompanionStore::titleForItem( $item );
 			if ( $dryRun ) {
 				$this->output( sprintf(
-					"would write %s for %s (%d chars, tier %d from %s, %s, %s)\n",
+					"would write %s for %s (%d chars, tier %d from %s, %s, %d media, %d outline sections, %s)\n",
 					$companionTitle !== null ? $companionTitle->getPrefixedText() : '(no English label)',
 					$sourceId,
 					strlen( $text ),
 					$built['tier'],
 					$built['fileTitle']->getPrefixedText(),
 					$built['internal'] ? 'internal' : 'public',
+					$built['mediaCount'],
+					$built['outlineCount'],
 					$provenance
 				) );
 				continue;
@@ -136,13 +155,15 @@ class BuildSourceCompanions extends Maintenance {
 				continue;
 			}
 			$this->output( sprintf(
-				"wrote %s for %s (%d chars, tier %d from %s, %s, %s)\n",
+				"wrote %s for %s (%d chars, tier %d from %s, %s, %d media, %d outline sections, %s)\n",
 				$writtenTitle,
 				$sourceId,
 				strlen( $text ),
 				$built['tier'],
 				$built['fileTitle']->getPrefixedText(),
 				$built['internal'] ? 'internal' : 'public',
+				$built['mediaCount'],
+				$built['outlineCount'],
 				$provenance
 			) );
 			$written++;

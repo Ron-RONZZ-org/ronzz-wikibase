@@ -217,6 +217,22 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   `SourceText\SourceTextBuilder`) is not unit-tested; `php -l` plus a
   standalone smoke script on the host cover it, and the real conversion was
   smoked against pandoc 3.1.3 (HTML → Markdown + markers).
+- **Source LLM-context media + open-licence gate (2026-12)**:
+  `tests/Unit/Spec/OpenLicenceTest.php` (the label/resolved-id rule + the
+  companion gate truth table), `tests/Unit/Spec/SourceMediaTest.php`
+  (deterministic titles, id validation, caption→id, auto ids, unique ids,
+  content types, manifest page-text round trip + JSON keys),
+  `tests/Unit/Spec/SourcePageMediaTest.php` (outline markers at page-block
+  starts, token insertion with/without the caption found, unknown-page
+  append, idempotency), `tests/Unit/Spec/SourcePageBreaksTest.php`
+  (JATS/TEI `<pb>` → placeholders → canonical page markers, round trip
+  through `PageDelimitedMarkdown`), the media-route cases in
+  `tests/Unit/Spec/SourceTextRouteTest.php`, and the PDF-media +
+  open-licence config cases in `tests/Unit/EmbeddableContentConfigTest.php`.
+  The HTTP client (`SourceText\PdfMediaClient`), `MediaStore`,
+  `OpenLicenceCheck` and `PdfCompanionEnricher` are MediaWiki/service-bound
+  and not unit-tested (CI has no media service); `php -l` + the host smoke
+  script cover the pure classes.
 - **`tests/e2e/run_copyurl_ux_e2e.mjs`** (Playwright, CI) — the page-level
   Copy URL view action sits immediately left of View history, targets the
   canonical page URL and copies it on click (scratch content page + Item:

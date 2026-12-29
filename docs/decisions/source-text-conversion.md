@@ -84,10 +84,12 @@ text file and a PDF got the PDF's lossy extraction.
    tries the best tier first, and falls through candidate by candidate and
    tier by tier when a file is unreadable, empty or fails to convert — a
    single bad file never aborts a run. It returns
-   `{text, internal, provenance, tier, fileTitle}`, where `internal` is
-   `empty($entry['public'])` of the **deriving** entry (the same gate rule as
-   PR #324 — no open-licence widening yet) and `provenance` states how the
-   text was made, never which acquisition route the file came through:
+   `{text, internal, provenance, tier, fileTitle, mediaCount, outlineCount}`,
+   where `internal` is the open-licence gate of `source-media.md` §1
+   (internal iff the deriving entry is not public AND neither the work's nor
+   the entry's licence is an open licence; `SourceText\OpenLicenceCheck`) and
+   `provenance` states how the text was made, never which acquisition route
+   the file came through:
 
    | source | provenance |
    |---|---|
@@ -129,11 +131,12 @@ text file and a PDF got the PDF's lossy extraction.
 - Deploy: extension rsync; then
   `maintenance/buildSourceCompanions.php --dry-run` and a real run. No
   vocabulary, seed, i18n or LocalSettings change.
-- Not covered yet: page-marker inference from JATS/TEI `<pb>` and EPUB
-  page-list (a converted companion has no `wb-page:` markers, so a `/page/`
-  range does not apply), media/figure extraction from the converted
-  documents, open-licence widening of the internal gate, and an on-wiki
-  button to regenerate a companion.
+- Page markers: JATS `<pb>` elements now become canonical
+  `<!-- wb-page:N -->` markers via the pure `Spec\SourcePageBreaks` pre/post
+  pass around pandoc (`source-media.md` §6). Still deferred: EPUB page-list /
+  pagebreak-span markers, media extraction from converted documents, and an
+  on-wiki button to regenerate a companion. Open-licence widening of the
+  internal gate and PDF media extraction landed in `source-media.md`.
 - Tests: `tests/Unit/Spec/SourceTextFormatTest.php`,
   `tests/Unit/Spec/PandocCommandTest.php`,
   `tests/Unit/Spec/TexSectionMarkersTest.php`, the

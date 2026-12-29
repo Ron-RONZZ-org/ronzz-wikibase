@@ -77,6 +77,13 @@ deployed, how to operate it, and why it is designed the way it is.
   `Spec\TexSectionMarkers` `% wb-section:` comments,
   `SourceSectionMarkers::insertFromMarkdownHeadings`, and
   `SourceText\SourceTextBuilder` falling through tiers),
+  `source-media.md` (the LLM-context media companions
+  `File:<label> media <id>.<ext>`, `Spec\SourceMedia`/`Spec\SourcePageMedia`
+  pure rules, `SourceText\MediaStore`, the
+  `Special:SourceText/raw/item/<Qid>/media/[/<id>]` routes, the PDF media
+  service client + `SourceText\PdfCompanionEnricher` outline/figures
+  integration, `Spec\SourcePageBreaks` JATS `<pb>` page markers, and the
+  open-licence gate `Spec\OpenLicence`/`SourceText\OpenLicenceCheck`),
   `pdf-chunked-extraction.md` (Ghostscript page batches
   + resumable state for large PDFs above Tika's 5-minute cap),
   `source-table-of-contents.md` (the Source `table of contents` string

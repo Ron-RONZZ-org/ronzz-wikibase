@@ -101,4 +101,43 @@ final class EmbeddableContentConfigTest extends TestCase {
 		$this->assertSame( '/usr/bin/pandoc', $config->pandocBinary() );
 		$this->assertSame( 120.0, $config->pandocTimeout() );
 	}
+
+	public function testPdfMediaSettingsDefaultAndOverride(): void {
+		$default = new EmbeddableContentConfig( self::BASE );
+		$this->assertSame( 'http://127.0.0.1:8094', $default->pdfMediaUrl() );
+		$this->assertSame( '', $default->pdfMediaToken() );
+		$this->assertSame( 300.0, $default->pdfMediaMaxSeconds() );
+		$this->assertSame( 250, $default->pdfMediaMaxFigures() );
+
+		$configured = new EmbeddableContentConfig( self::BASE + [
+			'pdfMediaUrl' => 'http://pdf-media:8094',
+			'pdfMediaToken' => 'secret-token',
+			'pdfMediaMaxSeconds' => 60,
+			'pdfMediaMaxFigures' => 40,
+		] );
+		$this->assertSame( 'http://pdf-media:8094', $configured->pdfMediaUrl() );
+		$this->assertSame( 'secret-token', $configured->pdfMediaToken() );
+		$this->assertSame( 60.0, $configured->pdfMediaMaxSeconds() );
+		$this->assertSame( 40, $configured->pdfMediaMaxFigures() );
+	}
+
+	public function testPdfMediaSettingsIgnoreUnusableValues(): void {
+		$config = new EmbeddableContentConfig( self::BASE + [
+			'pdfMediaUrl' => '',
+			'pdfMediaMaxSeconds' => -1,
+			'pdfMediaMaxFigures' => 'nope',
+		] );
+		$this->assertSame( 'http://127.0.0.1:8094', $config->pdfMediaUrl() );
+		$this->assertSame( 300.0, $config->pdfMediaMaxSeconds() );
+		$this->assertSame( 250, $config->pdfMediaMaxFigures() );
+	}
+
+	public function testOpenLicenceClassDefaultsToTheResolvedItem(): void {
+		$default = new EmbeddableContentConfig( self::BASE );
+		$this->assertSame( 'Q5265', $default->openLicenceClass() );
+		$configured = new EmbeddableContentConfig( self::BASE + [
+			'openLicenceClass' => 'Q900',
+		] );
+		$this->assertSame( 'Q900', $configured->openLicenceClass() );
+	}
 }

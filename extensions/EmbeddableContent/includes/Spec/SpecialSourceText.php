@@ -7,6 +7,7 @@ namespace EmbeddableContent\Spec;
 use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Pdf\SourceRawTextView;
+use EmbeddableContent\SourceText\MediaStore;
 use EmbeddableContent\SourceText\SourceTextResolver;
 use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
@@ -23,7 +24,10 @@ use Wikibase\Repo\WikibaseRepo;
  * HTML view: Special:SourceText?file=File:X.pdf (or /File:X.pdf).
  * Raw text:  Special:SourceText/raw/File:X.pdf[/page/N | /page/N-M]
  *            Special:SourceText/raw/item/<Qid>[/page/N[-M] | /section/N[-M]]
- *            (plain text, the same access rule as the source file).
+ *            Special:SourceText/raw/item/<Qid>/media/   (media manifest, JSON)
+ *            Special:SourceText/raw/item/<Qid>/media/<id> (one media File)
+ *            (plain text / media bytes, the same access rule as the source
+ *            file).
  *
  * The `item/` route addresses the canonical Source-level LLM context
  * (`SourceText\SourceTextResolver` — today the companion File
@@ -125,6 +129,11 @@ class SpecialSourceText extends SpecialPage {
 	 * recorded table of contents with page-range instructions.
 	 */
 	private function executeRaw( string $subPage ): void {
+		$mediaRoute = SourceTextRoute::parseItemMedia( $subPage );
+		if ( $mediaRoute !== null ) {
+			$this->executeRawItemMedia( $mediaRoute );
+			return;
+		}
 		$route = SourceTextRoute::parse( $subPage );
 		$parsed = $route['suffix'];
 		if ( $parsed['error'] === 'both' ) {
@@ -266,6 +275,98 @@ class SpecialSourceText extends SpecialPage {
 	}
 
 	/**
+	 * The Source-item media sub-route: the media manifest (JSON) or one media
+	 * companion File's bytes. The gate is the companion's own — an internal
+	 * companion requires a logged-in session (403 plain text) plus the `read`
+	 * permission check on the companion page — and an invalid id is a 400,
+	 * an unknown one a 404.
+	 *
+	 * @param array{kind:string,target:string,mediaId:string} $route
+	 */
+	private function executeRawItemMedia( array $route ): void {
+		$qid = strtoupper( trim( $route['target'] ) );
+		if ( preg_match( '/^Q[1-9]\d*$/', $qid ) !== 1 ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-invaliditem',
+				$route['target'] !== '' ? $route['target'] : '?'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		try {
+			$item = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $qid ) );
+		} catch ( \Throwable $e ) {
+			$item = null;
+		}
+		if ( !$item instanceof Item ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-invaliditem',
+				$qid
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$resolved = SourceTextResolver::forItem( $item );
+		if ( $resolved === null ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-nocompanion',
+				$qid
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( $resolved['internal'] && !$this->getUser()->isRegistered() ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-loginrequired'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( !$this->userCanRead( $resolved['title'] ) ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-forbidden'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( $route['kind'] === SourceTextRoute::KIND_ITEM_MEDIA_MANIFEST ) {
+			$this->respondRawJson( 200, SourceMedia::manifestJson( MediaStore::manifest( $item ) ) );
+			return;
+		}
+		$mediaId = $route['mediaId'];
+		if ( !SourceMedia::isValidId( $mediaId ) ) {
+			$this->respondRaw( 400, $this->msg(
+				'embeddablecontent-source-raw-media-invalidid',
+				$mediaId
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$entry = MediaStore::findMedia( $item, $mediaId );
+		if ( $entry === null ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-media-notfound',
+				$mediaId
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( !$this->userCanRead( $entry['title'] ) ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-forbidden'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$media = MediaStore::read( $item, $mediaId, $entry['extension'] );
+		if ( $media === null ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-media-notfound',
+				$mediaId
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$this->respondRawBytes(
+			200,
+			$media['bytes'],
+			SourceMedia::contentTypeForExtension( $entry['extension'] ),
+			$mediaId . '.' . $entry['extension']
+		);
+	}
+
+	/**
 	 * Compose and send the raw response for one resolved canonical text and
 	 * its parsed range suffix. Shared by both raw routes so the citation,
 	 * headers, page/section ranges and 400 reasons cannot drift apart.
@@ -326,15 +427,35 @@ class SpecialSourceText extends SpecialPage {
 	}
 
 	private function respondRaw( int $status, string $text ): void {
+		$this->respondRawBytes( $status, $text, 'text/plain; charset=utf-8' );
+	}
+
+	/** A JSON raw response (the media manifest). */
+	private function respondRawJson( int $status, string $json ): void {
+		$this->respondRawBytes( $status, $json, 'application/json; charset=utf-8' );
+	}
+
+	/** Send one raw response body with its content type and no cache. */
+	private function respondRawBytes(
+		int $status,
+		string $body,
+		string $contentType,
+		string $filename = ''
+	): void {
 		$output = $this->getOutput();
 		$output->setArticleBodyOnly( true );
 		$output->disable();
 		$response = $this->getRequest()->response();
 		$response->statusHeader( $status );
-		$response->header( 'Content-Type: text/plain; charset=utf-8' );
+		$response->header( 'Content-Type: ' . $contentType );
+		if ( $filename !== '' ) {
+			$response->header(
+				'Content-Disposition: inline; filename="' . str_replace( '"', '', $filename ) . '"'
+			);
+		}
 		$response->header( 'X-Content-Type-Options: nosniff' );
 		$response->header( 'Cache-Control: private, no-store' );
 		$response->header( 'X-Robots-Tag: noindex' );
-		echo $text;
+		echo $body;
 	}
 }
