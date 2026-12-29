@@ -74,6 +74,25 @@ final class MediaStore {
 		if ( $title === null ) {
 			return null;
 		}
+		// Unchanged bytes are a no-op: MediaWiki refuses an upload that is an
+		// exact duplicate of the current version, and a failed write used to
+		// drop the media token from the rebuilt companion on every re-run.
+		$existingFile = MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title );
+		if ( $existingFile !== false && $existingFile->exists() ) {
+			$existingPath = $existingFile->getLocalRefPath();
+			if ( $existingPath !== false && is_file( $existingPath )
+				&& file_get_contents( $existingPath ) === $bytes
+			) {
+				try {
+					InternalFile::setInternal( $title, $internal, $user );
+				} catch ( \Throwable $e ) {
+					throw new \RuntimeException(
+						'The internal-use marker could not be updated: ' . $e->getMessage()
+					);
+				}
+				return $title->getPrefixedText();
+			}
+		}
 		$itemId = $source->getId() !== null ? $source->getId()->getSerialization() : '';
 		$contentType = trim( (string)( $meta['contentType'] ?? '' ) );
 		if ( $contentType === '' ) {
