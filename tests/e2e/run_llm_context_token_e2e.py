@@ -197,21 +197,25 @@ def with_query_param(url: str, name: str, value: str) -> str:
 def flow(op, api: str, base: str, keep: bool) -> None:
     stamp = int(time.time())
     token = csrf_token(op, api)
-    public_title = access_upload(
-        op, api, token, f"LLM Context Token E2E Public {stamp}", False,
-        f"LLM-Context-Token-E2E-Public-{stamp}.png", PNG_RED, "image/png"
-    )
-    internal_title = access_upload(
-        op, api, token, f"LLM Context Token E2E Internal {stamp}", True,
-        f"LLM-Context-Token-E2E-Internal-{stamp}.png", PNG_RED, "image/png"
-    )
-    other_title = access_upload(
-        op, api, token, f"LLM Context Token E2E Other {stamp}", True,
-        f"LLM-Context-Token-E2E-Other-{stamp}.png", PNG_RED, "image/png"
-    )
     anon = make_opener(base)
-    files = [public_title, internal_title, other_title]
+    files: list[str] = []
     try:
+        public_title = access_upload(
+            op, api, token, f"LLM Context Token E2E Public {stamp}", False,
+            f"LLM-Context-Token-E2E-Public-{stamp}.png", PNG_RED, "image/png"
+        )
+        files.append(public_title)
+        internal_title = access_upload(
+            op, api, token, f"LLM Context Token E2E Internal {stamp}", True,
+            f"LLM-Context-Token-E2E-Internal-{stamp}.png", PNG_RED, "image/png"
+        )
+        files.append(internal_title)
+        other_title = access_upload(
+            op, api, token, f"LLM Context Token E2E Other {stamp}", True,
+            f"LLM-Context-Token-E2E-Other-{stamp}.png", PNG_RED, "image/png"
+        )
+        files.append(other_title)
+
         def file_page(title: str) -> str:
             return "/wiki/File:" + urllib.parse.quote(title.replace(" ", "_"))
 
