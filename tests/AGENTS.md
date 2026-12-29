@@ -205,9 +205,12 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   `tests/Unit/Spec/TexSectionMarkersTest.php` (`% wb-section:` comments
   before every sectioning level, `\label` anchor on the same or the next
   non-empty line, markup-stripped titles with math kept, idempotency) and
-  the `insertFromMarkdownHeadings` cases in
-  `tests/Unit/Spec/SourceSectionMarkersTest.php` (sequential markers,
-  fenced code blocks skipped, already-marked text untouched, slug fallback);
+  the `insertFromMarkdownHeadings` cases and the TeX line-comment marker
+  cases in `tests/Unit/Spec/SourceSectionMarkersTest.php` (sequential
+  markers, fenced code blocks skipped, already-marked text untouched, slug
+  fallback; TeX `% wb-section:` markers parsed, outlined and sliced, a
+  round trip through `TexSectionMarkers::injectComments`, both forms mixed,
+  a mid-line `% wb-section:` not a marker);
   `tests/Unit/EmbeddableContentConfigTest.php` covers the
   `pandocBinary`/`pandocTimeout` defaults and overrides. No pandoc binary is
   needed in CI — the process glue (`SourceText\PandocConverter`,

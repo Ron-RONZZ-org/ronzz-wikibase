@@ -113,11 +113,14 @@ text file and a PDF got the PDF's lossy extraction.
   derived from the document's headings, so the existing `/section/N[-M]`
   route, outline and toolbar range maxima work without any change to
   `Special:SourceText`, `SourceTextResolver` or `Hooks`.
-- A `.tex` companion is TeX source with `% wb-section:` comments: those are
-  TeX comments, **not** the HTML-comment markers `SourceSectionMarkers::parse`
-  recognises, so `/section/` ranges do not apply to a TeX companion yet
-  (either the parser learns the TeX comment form, or TeX is converted with
-  pandoc, in a follow-up).
+- A `.tex` companion is TeX source with `% wb-section:` comments. Those
+  comments ARE section markers: `SourceSectionMarkers::parse()` (and
+  `hasMarkers()`) recognise the TeX line-comment form beside the HTML
+  comment — `% wb-section:<anchor> (<n>) <title>` at the start of a line
+  (leading whitespace allowed, title to the end of the line). A TeX companion
+  therefore has the same numbered outline and `/section/N[-M]` slices as a
+  Markdown one, and the marker line is kept in the slice as before. The two
+  forms may be mixed in one text; a `% wb-section:` mid-line is not a marker.
 - New optional config keys `pandocBinary` and `pandocTimeout` in the
   seed-emitted `$wgEmbeddableContentConfig` map; both default safely, so no
   seed change is required to deploy. The host must have pandoc installed
@@ -129,13 +132,12 @@ text file and a PDF got the PDF's lossy extraction.
 - Not covered yet: page-marker inference from JATS/TEI `<pb>` and EPUB
   page-list (a converted companion has no `wb-page:` markers, so a `/page/`
   range does not apply), media/figure extraction from the converted
-  documents, open-licence widening of the internal gate, an on-wiki button
-  to regenerate a companion, and the TeX section-marker recognition in
-  `SourceSectionMarkers::parse` noted above.
+  documents, open-licence widening of the internal gate, and an on-wiki
+  button to regenerate a companion.
 - Tests: `tests/Unit/Spec/SourceTextFormatTest.php`,
   `tests/Unit/Spec/PandocCommandTest.php`,
   `tests/Unit/Spec/TexSectionMarkersTest.php`, the
-  `insertFromMarkdownHeadings` cases in
-  `tests/Unit/Spec/SourceSectionMarkersTest.php`, and the pandoc settings
+  `insertFromMarkdownHeadings` and TeX-marker parsing/slicing/outline cases
+  in `tests/Unit/Spec/SourceSectionMarkersTest.php`, and the pandoc settings
   cases in `tests/Unit/EmbeddableContentConfigTest.php`. No pandoc binary is
   needed in CI: only the pure argv/format classes are unit-tested.

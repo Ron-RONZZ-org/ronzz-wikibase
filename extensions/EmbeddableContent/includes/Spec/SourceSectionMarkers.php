@@ -7,9 +7,18 @@ namespace EmbeddableContent\Spec;
 /**
  * Section markers in canonical source text.
  *
- * A section marker is an HTML comment line that opens a section:
+ * A section marker opens a section and comes in two equivalent forms:
  *
  *   <!-- wb-section:3-2 (6) The determinant of a 2 x 2 matrix -->
+ *   % wb-section:sec-determinant (6) The determinant of a 2 x 2 matrix
+ *
+ * The HTML comment is the canonical form for Markdown companions; the TeX
+ * line comment is the same marker in a native `.tex` companion
+ * (`Spec\TexSectionMarkers`), where a `%` comment keeps the source
+ * compilable. Both are parsed identically — a TeX companion therefore has
+ * the same numbered outline and `/section/N[-M]` ranges as a Markdown one.
+ * A TeX marker line may carry leading whitespace before its `%`; the marker
+ * line itself is kept in slices.
  *
  * - anchor: source id or slug (traceability only)
  * - (n): sequential 1-based section number in document order
@@ -23,11 +32,23 @@ namespace EmbeddableContent\Spec;
  */
 final class SourceSectionMarkers {
 
-	/** Matches a canonical section marker anywhere in the text. */
-	public const MARKER_REGEX = '/<!-- wb-section:(\S+) \((\d+)\) ?(.*?) -->/';
+	/**
+	 * Matches a canonical section marker in either form anywhere in the text:
+	 * an HTML comment (`<!-- wb-section:<anchor> (<n>) <title> -->`), or a
+	 * TeX line comment (`% wb-section:<anchor> (<n>) <title>`) at the start
+	 * of a line (leading whitespace allowed; the title runs to the end of
+	 * the line).
+	 */
+	public const MARKER_REGEX = '/'
+		. '<!-- wb-section:(?<htmlAnchor>\S+) \((?<htmlNumber>\d+)\) ?(?<htmlTitle>.*?) -->'
+		. '|'
+		. '^[ \t]*%[ \t]*wb-section:(?<texAnchor>\S+) \((?<texNumber>\d+)\) ?(?<texTitle>.*?)[ \t]*$'
+		. '/m';
 
 	/**
-	 * The canonical marker line for one section (sanitised title).
+	 * The canonical marker line for one section (sanitised title), in its
+	 * HTML-comment form. `Spec\TexSectionMarkers` writes the TeX `%`-comment
+	 * form of the same marker for a native `.tex` companion.
 	 */
 	public static function marker( string $anchor, int $number, string $title ): string {
 		return '<!-- wb-section:' . self::sanitizeAnchor( $anchor ) . ' (' . $number . ') '
@@ -124,28 +145,37 @@ final class SourceSectionMarkers {
 	}
 
 	/**
-	 * Parse every section marker in document order.
+	 * Parse every section marker in document order — either form (HTML
+	 * comment or TeX line comment), both yielding the same row shape.
 	 *
 	 * @return array<int,array{anchor:string,n:int,title:string,offset:int,start:int}>
 	 */
 	public static function parse( string $text ): array {
-		$count = preg_match_all( self::MARKER_REGEX, $text, $matches, PREG_OFFSET_CAPTURE );
+		$count = preg_match_all(
+			self::MARKER_REGEX,
+			$text,
+			$matches,
+			PREG_OFFSET_CAPTURE | PREG_SET_ORDER
+		);
 		if ( !is_int( $count ) || $count === 0 ) {
 			return [];
 		}
 		$sections = [];
-		for ( $i = 0; $i < $count; $i++ ) {
-			$number = (int)$matches[2][$i][0];
+		foreach ( $matches as $match ) {
+			$isTex = (string)( $match['texAnchor'][0] ?? '' ) !== '';
+			$anchor = (string)( $isTex ? $match['texAnchor'][0] : $match['htmlAnchor'][0] );
+			$number = (int)( $isTex ? $match['texNumber'][0] : $match['htmlNumber'][0] );
+			$title = (string)( $isTex ? $match['texTitle'][0] : $match['htmlTitle'][0] );
 			if ( $number < 1 ) {
 				continue;
 			}
-			$offset = (int)$matches[0][$i][1];
+			$offset = (int)$match[0][1];
 			$sections[] = [
-				'anchor' => (string)$matches[1][$i][0],
+				'anchor' => $anchor,
 				'n' => $number,
-				'title' => trim( (string)$matches[3][$i][0] ),
+				'title' => trim( $title ),
 				'offset' => $offset,
-				'start' => $offset + strlen( (string)$matches[0][$i][0] ),
+				'start' => $offset + strlen( (string)$match[0][0] ),
 			];
 		}
 		return $sections;
