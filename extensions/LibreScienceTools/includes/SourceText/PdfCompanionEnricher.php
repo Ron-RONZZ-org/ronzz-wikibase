@@ -286,23 +286,19 @@ final class PdfCompanionEnricher {
 					'title' => $writtenTitle,
 				];
 			}
-			$nextPage = $batch['next_page'];
-			if ( $nextPage === null || $nextPage <= 0 ) {
+			// The service's next_page is null once the requested window is
+			// fully scanned; nextWindowStart advances by one window in that
+			// case and returns null only when the document is finished.
+			$nextStart = PdfMediaClient::nextWindowStart(
+				$windowStart,
+				$window,
+				$batch['next_page'],
+				$totalPages
+			);
+			if ( $nextStart === null ) {
 				break;
 			}
-			if ( $totalPages > 0 && $nextPage > $totalPages ) {
-				break;
-			}
-			if ( $nextPage <= $windowStart ) {
-				wfLogWarning( sprintf(
-					'PdfCompanionEnricher: media service did not advance past page %d (next_page=%d); stopping',
-					$windowStart,
-					$nextPage
-				) );
-				$truncated = true;
-				break;
-			}
-			$windowStart = $nextPage;
+			$windowStart = $nextStart;
 		}
 		return [
 			'text' => $current,
