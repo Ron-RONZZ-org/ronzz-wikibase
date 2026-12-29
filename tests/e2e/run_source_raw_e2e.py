@@ -16,7 +16,11 @@ two canonical page markers, then verifies:
 2. `/page/2` returns only page 2, `/page/1-2` returns both pages;
 3. an out-of-range page returns a 400 plain-text error;
 4. an anonymous reader can fetch a public file's raw text;
-5. cleanup: the scratch files are deleted (self-cleaning).
+5. the Source-item route `/raw/item/<Qid>` serves the canonical Source-level
+   companion (`File:<label> (LLM context).txt`) with the same headers, the
+   `/page/` and `/section/` suffixes and the same 400 reasons, and the
+   Source: page's LLM-context URL points at it;
+6. cleanup: the scratch files/items are deleted (self-cleaning).
 
 License: GPL-2.0-or-later
 """
@@ -382,6 +386,117 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
             delete_file(op, api, cleanup_token, companion_title)
 
 
+def companion_flow(op, api: str, base: str, keep: bool) -> None:
+    """The Source-item route (`/raw/item/<Qid>`) over the canonical companion.
+
+    Uploads `File:<label> (LLM context).txt` for a scratch Source item and
+    verifies the Source-level route serves it, the section/page suffixes and
+    error reasons work, and the Source: page's LLM context points at it.
+    """
+    stamp = int(time.time())
+    label = f"Source companion E2E {stamp}"
+    companion_title = f"File:{label} (LLM context).txt"
+    companion = (
+        "<!-- wb-page:1 -->\n"
+        "<!-- wb-section:intro (1) Introduction -->\n"
+        "ALPHA-SECTION-ONE text.\n\n"
+        "<!-- wb-page:2 -->\n"
+        "<!-- wb-section:body (2) Body -->\n"
+        "BETA-SECTION-TWO text.\n"
+    )
+
+    token = csrf_token(op, api)
+    source_item = None
+    page_title = f"Source:{label}"
+    try:
+        api_upload(op, api, token, f"{label} (LLM context).txt", companion.encode(), "text/plain")
+        # The page must exist before wbsetsitelink (the API validates the
+        # sitelink target page); the second edit after the sitelink purges
+        # the page's parser cache so the item's wiring is what renders.
+        edit_page(op, api, token, page_title, f"{label}.",
+                  "Source companion E2E scratch page")
+        source_item = wb_create_item(op, api, token, label)
+        wb_setsitelink(op, api, token, source_item, page_title)
+        edit_page(op, api, token, page_title, f"{label}.",
+                  "Source companion E2E scratch page (sitelinked)")
+        item_base = f"{base}/wiki/Special:SourceText/raw/item/{source_item}"
+
+        status, ctype, body = fetch(op, item_base)
+        if status != 200:
+            raise FlowError(f"item route returned {status}: {body[:400]!r}")
+        if "text/plain" not in ctype.lower():
+            raise FlowError(f"item route content-type is not text/plain: {ctype!r}")
+        if "This document has 2 pages." not in body:
+            raise FlowError(f"item route lacks the page-count header: {body[:400]!r}")
+        if "ALPHA-SECTION-ONE" not in body or "BETA-SECTION-TWO" not in body:
+            raise FlowError(f"item route did not return the companion text: {body[:500]!r}")
+        if "Sections: 2" not in body:
+            raise FlowError(f"item route lacks the section outline: {body[:500]!r}")
+        print("[ok] /raw/item/<Qid> serves the canonical companion text + outline")
+
+        status, _, section = fetch(op, item_base + "/section/2")
+        if status != 200:
+            raise FlowError(f"item /section/2 returned {status}: {section[:300]!r}")
+        if "BETA-SECTION-TWO" not in section or "ALPHA-SECTION-ONE" in section:
+            raise FlowError(f"item /section/2 did not isolate section 2: {section[:400]!r}")
+        print("[ok] /raw/item/<Qid>/section/2 returns only section 2")
+
+        status, _, page_two = fetch(op, item_base + "/page/2")
+        if status != 200 or "BETA-SECTION-TWO" not in page_two or "ALPHA-SECTION-ONE" in page_two:
+            raise FlowError(f"item /page/2 did not isolate page 2: {status} {page_two[:400]!r}")
+        print("[ok] /raw/item/<Qid>/page/2 returns only page 2")
+
+        status, _, bad_page = fetch(op, item_base + "/page/9")
+        if status != 400 or "Enter valid page numbers between 1 and 2." not in bad_page:
+            raise FlowError(f"item out-of-range page: {status} {bad_page[:300]!r}")
+        status, _, bad_section = fetch(op, item_base + "/section/9")
+        if status != 400 or "Enter valid section numbers between 1 and 2." not in bad_section:
+            raise FlowError(f"item out-of-range section: {status} {bad_section[:300]!r}")
+        status, _, both = fetch(op, item_base + "/page/1/section/2")
+        if status != 400:
+            raise FlowError(f"item both-ranges returned {status}: {both[:200]!r}")
+        print("[ok] /raw/item/<Qid> returns the same 400 reasons as the file route")
+
+        status, _, missing = fetch(op, f"{base}/wiki/Special:SourceText/raw/item/Q999999999")
+        if status != 404:
+            raise FlowError(f"unknown item returned {status}: {missing[:200]!r}")
+        print("[ok] /raw/item/<unknown> returns a plain-text 404")
+
+        # The Source: page's LLM context now points at the item route, and the
+        # range maxima come from the companion text.
+        status, _, html = fetch(
+            op, f"{base}/wiki/{urllib.parse.quote(page_title.replace(' ', '_'))}"
+        )
+        if status != 200:
+            raise FlowError(f"Source page returned {status}: {html[:300]!r}")
+        url_match = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', html)
+        if not url_match or f"/Special:SourceText/raw/item/{source_item}" not in url_match.group(1):
+            raise FlowError(
+                "Source page LLM-context URL is not the item route: "
+                f"{url_match and url_match.group(1)!r}"
+            )
+        if '"wbLLMContextPageRangeMax":2' not in html:
+            raise FlowError("Source page lacks the companion page maximum: 2")
+        if '"wbLLMContextSectionRangeMax":2' not in html:
+            raise FlowError("Source page lacks the companion section maximum: 2")
+        print("[ok] Source page LLM context points at the item route with companion maxima")
+    finally:
+        if keep:
+            print(f"[keep] leaving {companion_title} and {page_title}")
+        else:
+            cleanup_token = csrf_token(op, api)
+            try:
+                api_call(op, api, {
+                    "action": "delete", "title": page_title, "token": cleanup_token,
+                    "reason": "Source companion E2E cleanup", "format": "json",
+                }, post=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[warn] cleanup of {page_title} failed: {exc}")
+            if source_item:
+                delete_item(op, api, cleanup_token, source_item)
+            delete_file(op, api, cleanup_token, companion_title)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base-url", required=True)
@@ -395,6 +510,7 @@ def main() -> int:
     op = make_opener(args.base_url)
     login(op, args.api_url, args.user, password)
     raw_flow(op, args.api_url, args.base_url, args.keep)
+    companion_flow(op, args.api_url, args.base_url, args.keep)
     print("Source raw-text E2E: all checks passed")
     return 0
 

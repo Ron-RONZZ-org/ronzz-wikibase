@@ -7,10 +7,14 @@ namespace EmbeddableContent\Spec;
 use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Pdf\SourceRawTextView;
+use EmbeddableContent\SourceText\SourceTextResolver;
 use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
+use Wikibase\DataModel\Entity\Item;
+use Wikibase\DataModel\Entity\ItemId;
+use Wikibase\Repo\WikibaseRepo;
 
 /**
  * Special:SourceText — the human-readable view of a PDF's Markdown
@@ -18,13 +22,21 @@ use MediaWiki\Title\Title;
  *
  * HTML view: Special:SourceText?file=File:X.pdf (or /File:X.pdf).
  * Raw text:  Special:SourceText/raw/File:X.pdf[/page/N | /page/N-M]
+ *            Special:SourceText/raw/item/<Qid>[/page/N[-M] | /section/N[-M]]
  *            (plain text, the same access rule as the source file).
  *
- * Both forms share the access rule: public PDFs are readable by anyone;
- * internal-use PDFs require a logged-in session. For a large document
- * (more than `EmbeddableContentSourceTextTocThreshold` physical pages) the
- * raw endpoint with no page suffix returns the Source's recorded table of
- * contents instead of the full text.
+ * The `item/` route addresses the canonical Source-level LLM context
+ * (`SourceText\SourceTextResolver` — today the companion File
+ * `File:<Source label> (LLM context).txt`), so the LLM-context URL is keyed
+ * by the Source item and survives a rename of the companion file. Both raw
+ * routes share one response composition (`composeRaw`) — the same citation,
+ * page/section suffixes, headers and 400 reasons.
+ *
+ * Both forms share the access rule: public files are readable by anyone;
+ * internal-use files (and their companions) require a logged-in session. For
+ * a large document (more than `EmbeddableContentSourceTextTocThreshold`
+ * physical pages) the raw endpoint with no page suffix returns the Source's
+ * recorded table of contents instead of the full text.
  *
  * @license GPL-2.0-or-later
  */
@@ -105,20 +117,35 @@ class SpecialSourceText extends SpecialPage {
 	}
 
 	/**
-	 * Raw text response: `Special:SourceText/raw/File:X.pdf[/page/N[-M]]`.
+	 * Raw text response:
+	 * `Special:SourceText/raw/File:X.pdf[/page/N[-M] | /section/N[-M]]`
+	 * and `Special:SourceText/raw/item/<Qid>[/page/N[-M] | /section/N[-M]]`.
 	 * Plain text (Markdown), no HTML chrome; the same access gate as the
-	 * access file; large files without a page suffix return the Source's
+	 * access file; large files without a range suffix return the Source's
 	 * recorded table of contents with page-range instructions.
 	 */
 	private function executeRaw( string $subPage ): void {
-		$parsed = SourceTextSuffix::parse( $subPage );
+		$route = SourceTextRoute::parse( $subPage );
+		$parsed = $route['suffix'];
 		if ( $parsed['error'] === 'both' ) {
 			$this->respondRaw( 400, $this->msg(
 				'embeddablecontent-source-raw-bothranges'
 			)->inContentLanguage()->text() );
 			return;
 		}
-		$fileParam = trim( $parsed['file'] );
+		if ( $route['kind'] === SourceTextRoute::KIND_ITEM ) {
+			$this->executeRawItem( $route['target'], $parsed );
+			return;
+		}
+		$this->executeRawFile( $route['target'], $parsed );
+	}
+
+	/**
+	 * The File route: one access PDF's Tika extraction.
+	 *
+	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
+	 */
+	private function executeRawFile( string $fileParam, array $parsed ): void {
 		$title = Title::newFromText( $fileParam, NS_FILE );
 		if ( $title === null || $title->getNamespace() !== NS_FILE || !$title->exists() ) {
 			$this->respondRaw( 404, $this->msg(
@@ -133,8 +160,7 @@ class SpecialSourceText extends SpecialPage {
 			)->inContentLanguage()->text() );
 			return;
 		}
-		$permissionManager = MediaWikiServices::getInstance()->getPermissionManager();
-		if ( !$permissionManager->userCan( 'read', $this->getUser(), $title ) ) {
+		if ( !$this->userCanRead( $title ) ) {
 			$this->respondRaw( 403, $this->msg(
 				'embeddablecontent-source-raw-forbidden'
 			)->inContentLanguage()->text() );
@@ -155,19 +181,112 @@ class SpecialSourceText extends SpecialPage {
 			)->inContentLanguage()->text() );
 			return;
 		}
-		$pages = PageDelimitedMarkdown::splitPages( $extracted['text'] );
-		if ( count( $pages ) === 0 ) {
+		$text = (string)$extracted['text'];
+		if ( PageDelimitedMarkdown::pageCount( $text ) === 0 ) {
 			$this->respondRaw( 404, $this->msg(
 				'embeddablecontent-source-raw-missing',
 				$title->getPrefixedText()
 			)->inContentLanguage()->text() );
 			return;
 		}
+		$this->composeRaw(
+			$parsed,
+			$text,
+			// The APA citation of the Source item linking the PDF sits above
+			// the page-count header so an LLM always receives the reference
+			// first.
+			fn (): ?string => SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() ),
+			fn (): ?string => PdfTextExtractor::tableOfContentsForPdf( $title )
+		);
+	}
+
+	/**
+	 * The Source-item route: the canonical Source-level LLM context
+	 * (`SourceText\SourceTextResolver`). The companion file's own gate
+	 * applies — an internal companion requires a logged-in session, and the
+	 * `read` permission is checked on the companion page.
+	 *
+	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
+	 */
+	private function executeRawItem( string $itemParam, array $parsed ): void {
+		$qid = strtoupper( trim( $itemParam ) );
+		if ( preg_match( '/^Q[1-9]\d*$/', $qid ) !== 1 ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-invaliditem',
+				$itemParam !== '' ? $itemParam : '?'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		try {
+			$item = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $qid ) );
+		} catch ( \Throwable $e ) {
+			$item = null;
+		}
+		if ( !$item instanceof Item ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-invaliditem',
+				$qid
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$resolved = SourceTextResolver::forItem( $item );
+		if ( $resolved === null ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-nocompanion',
+				$qid
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( $resolved['internal'] && !$this->getUser()->isRegistered() ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-loginrequired'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		if ( !$this->userCanRead( $resolved['title'] ) ) {
+			$this->respondRaw( 403, $this->msg(
+				'embeddablecontent-source-raw-forbidden'
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$text = $resolved['text'];
+		if ( PageDelimitedMarkdown::pageCount( $text ) === 0 ) {
+			$this->respondRaw( 404, $this->msg(
+				'embeddablecontent-source-raw-nocompanion',
+				$qid
+			)->inContentLanguage()->text() );
+			return;
+		}
+		$this->composeRaw(
+			$parsed,
+			$text,
+			fn (): ?string => SourceCitation::apaForItem( $qid, $this->getLanguage()->getCode() ),
+			fn (): ?string => SourceTextResolver::tableOfContents( $item )
+		);
+	}
+
+	/**
+	 * Compose and send the raw response for one resolved canonical text and
+	 * its parsed range suffix. Shared by both raw routes so the citation,
+	 * headers, page/section ranges and 400 reasons cannot drift apart.
+	 *
+	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
+	 * @param callable():?string $citationProvider called only for a 200 response
+	 * @param callable():?string $tocProvider called only when a large document
+	 *   is requested without a range suffix
+	 */
+	private function composeRaw(
+		array $parsed,
+		string $text,
+		callable $citationProvider,
+		callable $tocProvider
+	): void {
+		$pages = PageDelimitedMarkdown::splitPages( $text );
 		$threshold = (int)$this->getConfig()->get( 'EmbeddableContentSourceTextTocThreshold' );
 		if ( $threshold <= 0 ) {
 			$threshold = 10;
 		}
-		$sections = SourceSectionMarkers::parse( $extracted['text'] );
+		$sections = SourceSectionMarkers::parse( $text );
 		$sectionMax = SourceSectionMarkers::max( $sections );
 		if ( $parsed['error'] === 'number' ) {
 			$last = $parsed['failedKind'] === 'section' ? $sectionMax : count( $pages );
@@ -181,13 +300,10 @@ class SpecialSourceText extends SpecialPage {
 		$isSection = $parsed['kind'] === 'section';
 		$toc = null;
 		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
-			$toc = PdfTextExtractor::tableOfContentsForPdf( $title );
+			$toc = $tocProvider();
 		}
-		// The APA citation of the Source item linking the PDF sits above the
-		// page-count header so an LLM always receives the reference first.
-		$citation = SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() );
 		$view = SourceRawTextView::build(
-			$extracted['text'],
+			$text,
 			$isSection ? null : $parsed['from'],
 			$isSection ? null : $parsed['to'],
 			$toc,
@@ -196,11 +312,17 @@ class SpecialSourceText extends SpecialPage {
 				$key,
 				...array_map( 'strval', $args )
 			)->inContentLanguage()->text(),
-			$citation,
+			$citationProvider(),
 			$isSection ? $parsed['from'] : null,
 			$isSection ? $parsed['to'] : null
 		);
 		$this->respondRaw( $view['status'], $view['body'] );
+	}
+
+	/** The `read` permission check on the page a raw route serves. */
+	private function userCanRead( Title $title ): bool {
+		$permissionManager = MediaWikiServices::getInstance()->getPermissionManager();
+		return $permissionManager->userCan( 'read', $this->getUser(), $title );
 	}
 
 	private function respondRaw( int $status, string $text ): void {

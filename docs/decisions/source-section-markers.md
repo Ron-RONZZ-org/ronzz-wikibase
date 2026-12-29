@@ -51,7 +51,9 @@ ambiguous against `/section/<n>-<m>`.
 ## Consequences
 
 - The raw endpoint keeps the existing File-keyed URL; the Source item level
-  route and the converters that emit the markers are a follow-up.
+  route and the converters that emit the markers are a follow-up — the
+  Source-level route landed in `source-llm-context-companion.md`
+  (`Special:SourceText/raw/item/<Qid>`); the converters are still open.
 - Old page-range error messages (`Invalid page range: …`, `Page N is outside
   this document …`) were replaced by the reason-specific texts; the e2e
   assertion follows.

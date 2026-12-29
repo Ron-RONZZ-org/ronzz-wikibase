@@ -1,0 +1,75 @@
+<?php
+
+declare( strict_types = 1 );
+
+namespace EmbeddableContent\Tests\Unit\Spec;
+
+use EmbeddableContent\Spec\SourceTextRoute;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * @covers \EmbeddableContent\Spec\SourceTextRoute
+ * @license GPL-2.0-or-later
+ */
+final class SourceTextRouteTest extends TestCase {
+
+	public function testFileRouteKeepsItsTargetAndSuffix(): void {
+		$plain = SourceTextRoute::parse( 'File:X.pdf' );
+		$this->assertSame( SourceTextRoute::KIND_FILE, $plain['kind'] );
+		$this->assertSame( 'File:X.pdf', $plain['target'] );
+		$this->assertNull( $plain['suffix']['kind'] );
+		$this->assertNull( $plain['suffix']['error'] );
+
+		$ranged = SourceTextRoute::parse( 'File:X.pdf/page/3-5' );
+		$this->assertSame( SourceTextRoute::KIND_FILE, $ranged['kind'] );
+		$this->assertSame( 'File:X.pdf', $ranged['target'] );
+		$this->assertSame( 'page', $ranged['suffix']['kind'] );
+		$this->assertSame( 3, $ranged['suffix']['from'] );
+		$this->assertSame( 5, $ranged['suffix']['to'] );
+	}
+
+	public function testItemRouteAddressesTheItemIdAndKeepsTheRangeSuffix(): void {
+		$plain = SourceTextRoute::parse( 'item/Q5228' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM, $plain['kind'] );
+		$this->assertSame( 'Q5228', $plain['target'] );
+		$this->assertNull( $plain['suffix']['kind'] );
+		$this->assertNull( $plain['suffix']['error'] );
+
+		$page = SourceTextRoute::parse( 'item/Q5228/page/2' );
+		$this->assertSame( 'Q5228', $page['target'] );
+		$this->assertSame( 'page', $page['suffix']['kind'] );
+		$this->assertSame( 2, $page['suffix']['from'] );
+
+		$section = SourceTextRoute::parse( 'item/Q5228/section/3-4' );
+		$this->assertSame( 'Q5228', $section['target'] );
+		$this->assertSame( 'section', $section['suffix']['kind'] );
+		$this->assertSame( 3, $section['suffix']['from'] );
+		$this->assertSame( 4, $section['suffix']['to'] );
+	}
+
+	public function testItemRouteSurfacesTheSuffixErrors(): void {
+		$both = SourceTextRoute::parse( 'item/Q5228/page/2/section/3' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM, $both['kind'] );
+		$this->assertSame( 'Q5228', $both['target'] );
+		$this->assertSame( 'both', $both['suffix']['error'] );
+
+		$number = SourceTextRoute::parse( 'item/Q5228/section/abc' );
+		$this->assertSame( 'Q5228', $number['target'] );
+		$this->assertSame( 'number', $number['suffix']['error'] );
+		$this->assertSame( 'section', $number['suffix']['failedKind'] );
+	}
+
+	public function testItemRouteWithAnEmptyTargetKeepsTheEmptyTargetForTheCaller(): void {
+		$empty = SourceTextRoute::parse( 'item/' );
+		$this->assertSame( SourceTextRoute::KIND_ITEM, $empty['kind'] );
+		$this->assertSame( '', $empty['target'] );
+	}
+
+	public function testIsItemRouteOnlyMatchesTheItemPrefix(): void {
+		$this->assertTrue( SourceTextRoute::isItemRoute( 'item/Q5228' ) );
+		$this->assertTrue( SourceTextRoute::isItemRoute( 'ITEM/Q5228/page/2' ) );
+		$this->assertFalse( SourceTextRoute::isItemRoute( 'File:X.pdf' ) );
+		$this->assertFalse( SourceTextRoute::isItemRoute( 'item' ) );
+		$this->assertFalse( SourceTextRoute::isItemRoute( '' ) );
+	}
+}
