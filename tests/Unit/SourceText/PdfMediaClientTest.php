@@ -30,4 +30,17 @@ final class PdfMediaClientTest extends TestCase {
 		// A start past the known total still yields a valid, non-inverted range.
 		$this->assertSame( '12-12', PdfMediaClient::pageRange( 12, 5, 10 ) );
 	}
+
+	public function testNextWindowStartAdvancesWhenTheServiceReturnsNull(): void {
+		// next_page advances inside the requested window.
+		$this->assertSame( 15, PdfMediaClient::nextWindowStart( 1, 20, 15, 100 ) );
+		// null next_page with pages remaining still advances by one window.
+		$this->assertSame( 21, PdfMediaClient::nextWindowStart( 1, 20, null, 100 ) );
+		// the last window ends the document.
+		$this->assertNull( PdfMediaClient::nextWindowStart( 81, 20, null, 100 ) );
+		// next_page past the total is ignored, the window still advances.
+		$this->assertSame( 21, PdfMediaClient::nextWindowStart( 1, 20, 120, 100 ) );
+		// an unknown total with no next_page stops (cannot know there is more).
+		$this->assertNull( PdfMediaClient::nextWindowStart( 1, 20, null, 0 ) );
+	}
 }

@@ -180,6 +180,31 @@ final class PdfMediaClient {
 	}
 
 	/**
+	 * Next window start after a bounded /v1/extract batch. The service's
+	 * next_page only advances INSIDE the requested range (it is null when the
+	 * range was fully scanned), so a null next_page with pages remaining still
+	 * advances by one window; null means the document is finished.
+	 */
+	public static function nextWindowStart(
+		int $windowStart,
+		int $window,
+		?int $nextPage,
+		int $totalPages
+	): ?int {
+		$window = max( 1, $window );
+		if ( $nextPage !== null && $nextPage > $windowStart
+			&& ( $totalPages <= 0 || $nextPage <= $totalPages )
+		) {
+			return $nextPage;
+		}
+		if ( $totalPages <= 0 ) {
+			return null;
+		}
+		$next = $windowStart + $window;
+		return $next <= $totalPages ? $next : null;
+	}
+
+	/**
 	 * One HTTP request; null (logged) on any transport or status failure.
 	 *
 	 * @return array{status:int,body:string}|null
