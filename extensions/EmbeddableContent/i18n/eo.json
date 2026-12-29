@@ -1027,5 +1027,15 @@
 	"embeddablecontent-llmcontext-sectionrange-order": "La fino de la sekcintervalo devas esti egala aŭ pli granda ol la komenco de la sekcintervalo.",
 	"embeddablecontent-source-media-upload-summary": "Amaskomunikilo de la LLM-kunteksto de la fonto",
 	"embeddablecontent-source-raw-media-invalidid": "La amaskomunikila identigilo $1 ne estas valida.",
-	"embeddablecontent-source-raw-media-notfound": "Neniu amaskomunikilo $1 ekzistas en la LLM-kunteksto de ĉi tiu fonto."
+	"embeddablecontent-source-raw-media-notfound": "Neniu amaskomunikilo $1 ekzistas en la LLM-kunteksto de ĉi tiu fonto.",
+	"embeddablecontent-llmcontext-token-hint": "Alira ligilo valida dum $1",
+	"embeddablecontent-llmcontext-header-title": "LLM-kunteksto — $1",
+	"embeddablecontent-llmcontext-header-media": "Amaskomunikilo: $1",
+	"embeddablecontent-llmcontext-header-resource": "Rimedo: $1",
+	"embeddablecontent-llmcontext-header-token": "Alira ĵetono: $1=$2",
+	"embeddablecontent-llmcontext-header-validity": "Alira ligilo valida dum $1 (findiĝas $2 UTC).",
+	"embeddablecontent-llmcontext-header-validity-noexpiry": "Alira ligilo valida dum $1.",
+	"embeddablecontent-llmcontext-header-scope": "Ĉi tiu ĵetono donas legrajton nur al ĉi tiu rimedo.",
+	"embeddablecontent-llmcontext-header-examples": "Ekzemploj:",
+	"embeddablecontent-llmcontext-header-example": "  curl '$1'"
 }

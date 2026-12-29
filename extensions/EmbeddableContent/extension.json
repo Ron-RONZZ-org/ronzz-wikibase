@@ -65,6 +65,14 @@
 		"EmbeddableContentSourceTextTocThreshold": {
 			"value": 10,
 			"description": "Physical page threshold above which the raw source-text endpoint returns the Source's table of contents (with page-range instructions) when no /page/ suffix is requested."
+		},
+		"EmbeddableContentLLMContextSecret": {
+			"value": "",
+			"description": "Optional dedicated secret for signing LLM-context access tokens; empty falls back to EmbeddableContentMediaAuthSecret (domain-separated)."
+		},
+		"EmbeddableContentLLMContextTokenTtl": {
+			"value": 1800,
+			"description": "Lifetime in seconds of an access token minted for an access-gated \"Copy LLM context\" link (default 1800 = 30 minutes)."
 		}
 	},
 	"ServiceWiringFiles": [
@@ -390,6 +398,7 @@
 	},
 	"Hooks": {
 		"MediaWikiServices": "main",
+		"BeforeInitialize": "main",
 		"BeforePageDisplay": "main",
 		"OutputPageBeforeHTML": "main",
 		"SkinPageReadyConfig": "main",
@@ -775,6 +784,7 @@
 				"embeddablecontent-llmcontext-pagerange-order",
 				"embeddablecontent-llmcontext-sectionrange-outofrange",
 				"embeddablecontent-llmcontext-sectionrange-order",
+				"embeddablecontent-llmcontext-token-hint",
 				"embeddablecontent-gadget-copied"
 			],
 			"targets": [

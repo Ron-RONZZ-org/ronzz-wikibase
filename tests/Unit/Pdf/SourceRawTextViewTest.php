@@ -77,6 +77,27 @@ final class SourceRawTextViewTest extends TestCase {
 	}
 
 	/** @return array{status:int,body:string} */
+	private function buildWithAccessBlock(
+		?string $accessBlock,
+		?int $from = null,
+		?int $to = null,
+		?string $citation = null
+	): array {
+		return SourceRawTextView::build(
+			self::TEXT,
+			$from,
+			$to,
+			null,
+			10,
+			$this->messages(),
+			$citation,
+			null,
+			null,
+			$accessBlock
+		);
+	}
+
+	/** @return array{status:int,body:string} */
 	private function buildSections(
 		?int $from,
 		?int $to,
@@ -84,6 +105,29 @@ final class SourceRawTextViewTest extends TestCase {
 		?string $toc = null
 	): array {
 		return $this->build( null, null, $toc, $threshold, null, $from, $to, self::SECTIONED );
+	}
+
+	public function testAccessBlockSitsAfterTheCitationAndBeforeTheHeader(): void {
+		$result = $this->buildWithAccessBlock(
+			"TOKEN-LINE\nEXAMPLE-LINE",
+			null,
+			null,
+			'CITATION'
+		);
+		$this->assertSame( 200, $result['status'] );
+		$this->assertStringStartsWith(
+			"CITATION\n\nTOKEN-LINE\nEXAMPLE-LINE\n\nPAGES:3\n",
+			$result['body']
+		);
+
+		$ranged = $this->buildWithAccessBlock( 'TOKEN-LINE', 2, null );
+		$this->assertStringStartsWith(
+			"TOKEN-LINE\n\nPAGES:3\nPHYSICAL\nSHOWING:2-2\n\n",
+			$ranged['body']
+		);
+
+		$without = $this->buildWithAccessBlock( null );
+		$this->assertStringStartsWith( "PAGES:3\n", $without['body'] );
 	}
 
 	public function testSmallDocumentWithoutSuffixReturnsFullTextAndPhysicalWarning(): void {

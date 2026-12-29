@@ -13,6 +13,8 @@ use EmbeddableContent\Media\MediaUrl;
 use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Spec\AccessEntries;
+use EmbeddableContent\Spec\LLMContextHeader;
+use EmbeddableContent\Spec\LLMContextToken;
 use EmbeddableContent\Spec\SourceSectionMarkers;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\SourceText\SourceTextResolver;
@@ -897,6 +899,16 @@ class Hooks {
 		$out->addModules( 'ext.embeddableContent.sectionreturn' );
 	}
 
+	/**
+	 * BeforeInitialize: delegate a token-authenticated LLM-context raw fetch
+	 * to the token owner (see LLMContextGate). Runs before the core read
+	 * check in ActionEntryPoint::performRequest(), so Lockdown-gated raw
+	 * URLs work for a valid token.
+	 */
+	public static function onBeforeInitialize( $title, $unused, $output, $user, $request, $wiki ): void {
+		LLMContextGate::onBeforeInitialize( $title, $unused, $output, $user, $request, $wiki );
+	}
+
 	public static function onBeforePageDisplay( OutputPage $out, $skin ): void {
 		$title = $out->getTitle();
 		if ( $title === null ) {
@@ -1520,6 +1532,33 @@ class Hooks {
 		} else {
 			$surface = 'content';
 		}
+		// Access-gated LLM context: mint a short-lived, resource-scoped token
+		// when the viewer is a registered user with access (Lockdown-gated
+		// page, internal-use File: page, or a Source raw target whose
+		// companion/access file is internal-use).
+		$resource = null;
+		$needsToken = false;
+		if ( $sourceRaw && $sourceInfo !== null ) {
+			$resource = $sourceInfo['resource'] ?? null;
+			$needsToken = !empty( $sourceInfo['internal'] );
+		} elseif ( $isEntityPage ) {
+			// Item:/Property: use Special:EntityData/<id>.json, which is not
+			// an allow-listed token endpoint.
+		} else {
+			$resource = LLMContextToken::pageResource( $title->getPrefixedText() );
+			$needsToken = self::isReadRestrictedForAnon( $title )
+				|| ( $namespace === NS_FILE && InternalFile::isInternal( $title ) );
+		}
+		if ( $needsToken && $resource !== null ) {
+			$token = LLMContextGate::mint( $resource, $out->getUser() );
+			if ( $token !== null ) {
+				$out->addJsConfigVars( 'wbLLMContextToken', $token );
+				$out->addJsConfigVars(
+					'wbLLMContextTokenValidity',
+					LLMContextGate::validityLabel( $out->getLanguage() )
+				);
+			}
+		}
 		$out->addJsConfigVars( 'wbLLMContextUrl', $url );
 		$out->addJsConfigVars( 'wbLLMContextToolbar', $surface );
 		if ( $sourceRaw && $sourceInfo !== null ) {
@@ -1555,7 +1594,7 @@ class Hooks {
 	 * with an extraction wins (statement order) and the URL keeps the File
 	 * form.
 	 *
-	 * @return array{url:string,pageMax:int,sectionMax:int}|null
+	 * @return array{url:string,pageMax:int,sectionMax:int,internal:bool,resource:string}|null
 	 */
 	private static function sourceRawTextInfo( Title $title ): ?array {
 		try {
@@ -1580,6 +1619,8 @@ class Hooks {
 					'sectionMax' => SourceSectionMarkers::max(
 						SourceSectionMarkers::parse( $text )
 					),
+					'internal' => !empty( $companion['internal'] ),
+					'resource' => LLMContextToken::itemResource( $itemId->getSerialization() ),
 				];
 			}
 			$config = MediaWikiServices::getInstance()->get( 'EmbeddableContent.Config' );
@@ -1603,7 +1644,13 @@ class Hooks {
 					'SourceText',
 					'raw/File:' . $fileTitle->getText()
 				)->getFullURL();
-				$info = [ 'url' => $url, 'pageMax' => 0, 'sectionMax' => 0 ];
+				$info = [
+					'url' => $url,
+					'pageMax' => 0,
+					'sectionMax' => 0,
+					'internal' => InternalFile::isInternal( $fileTitle ),
+					'resource' => LLMContextToken::pageResource( $fileTitle->getPrefixedText() ),
+				];
 				$extracted = PdfTextExtractor::read( $fileTitle );
 				if ( $extracted !== null ) {
 					$text = (string)$extracted['text'];
@@ -1618,6 +1665,90 @@ class Hooks {
 			wfLogWarning( 'LLM context: source raw-text URL resolution failed: ' . $e->getMessage() );
 		}
 		return null;
+	}
+
+	/** Whether anonymous readers cannot read the page (Lockdown-gated). */
+	private static function isReadRestrictedForAnon( Title $title ): bool {
+		try {
+			$services = MediaWikiServices::getInstance();
+			$anon = $services->getUserFactory()->newAnonymous();
+			return !$services->getPermissionManager()->userCan( 'read', $anon, $title );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * The HTML-comment header prepended to an `action=raw&templates=expand`
+	 * LLM context response: the token + usage instructions when the request
+	 * is token-authenticated, and the raw media link on File: pages.
+	 */
+	private static function llmContextRawHeader( Title $title ): string {
+		$auth = LLMContextGate::authorized();
+		$isFile = $title->getNamespace() === NS_FILE;
+		if ( $auth === null && !$isFile ) {
+			return '';
+		}
+		$language = \MediaWiki\Context\RequestContext::getMain()->getLanguage();
+		$token = $auth['token'] ?? '';
+		$context = [
+			'title' => $title->getPrefixedText(),
+			'resourceUrl' => $title->getFullURL(),
+			'token' => $token,
+			'expires' => $auth !== null ? gmdate( 'Y-m-d H:i', $auth['expiry'] ) : '',
+			'validity' => $auth !== null ? LLMContextGate::validityLabel( $language ) : '',
+			'mediaUrl' => '',
+			'examples' => [],
+		];
+		if ( $isFile ) {
+			$context['mediaUrl'] = self::fileMediaUrl( $title, $token !== '' ? $token : null );
+		}
+		if ( $auth !== null ) {
+			$rawUrl = $title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] );
+			$examples = [];
+			if ( $isFile && $context['mediaUrl'] !== '' ) {
+				$examples[] = $context['mediaUrl'];
+			}
+			$examples[] = LLMContextToken::appendToUrl( $rawUrl, $token );
+			$examples[] = LLMContextToken::appendToUrl( $rawUrl . '&section=1', $token );
+			$context['examples'] = $examples;
+		}
+		return LLMContextHeader::rawComment(
+			$context,
+			static function ( string $key, ...$args ): string {
+				return wfMessage( $key, ...array_map( 'strval', $args ) )
+					->inContentLanguage()->text();
+			}
+		);
+	}
+
+	/**
+	 * The link to a File: page's raw media content: the canonical original
+	 * file URL for a public file; for an internal-use file the token-gated
+	 * `Special:SourceText/raw/File:<name>/media` route (carrying the token
+	 * when one is in play).
+	 */
+	private static function fileMediaUrl( Title $title, ?string $token ): string {
+		if ( InternalFile::isInternal( $title ) ) {
+			$url = SpecialPage::getTitleFor(
+				'SourceText',
+				'raw/File:' . $title->getText() . '/media'
+			)->getFullURL();
+			if ( $token !== null && $token !== '' ) {
+				$url = LLMContextToken::appendToUrl( $url, $token );
+			}
+			return $url;
+		}
+		try {
+			$file = MediaWikiServices::getInstance()->getRepoGroup()->getLocalRepo()
+				->findFile( $title );
+			if ( $file === false || !$file->exists() ) {
+				return '';
+			}
+			return MediaUrl::version( $file, $file->getFullUrl() );
+		} catch ( \Throwable $e ) {
+			return '';
+		}
 	}
 
 	/**
@@ -2303,6 +2434,13 @@ class Hooks {
 				if ( $citation !== null ) {
 					$text = $citation . "\n\n" . $text;
 				}
+			}
+			// LLM context header: the token + usage instructions on a
+			// token-authenticated request, and the raw media link on File:
+			// pages (access-gated for internal-use files).
+			$header = self::llmContextRawHeader( $title );
+			if ( $header !== '' ) {
+				$text = $header . $text;
 			}
 		}
 		$namespace = $title !== null ? self::mediaNamespaceFor( $title ) : null;

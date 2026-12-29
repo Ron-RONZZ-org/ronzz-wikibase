@@ -57,3 +57,10 @@
 	font-size: 0.85em;
 	color: var( --color-subtle, #54595d );
 }
+
+.wb-llmcontext-token-hint {
+	padding: 0.4em 0.75em;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
+	font-size: 0.85em;
+	color: var( --color-subtle, #54595d );
+}
