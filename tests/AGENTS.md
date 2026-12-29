@@ -238,8 +238,11 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   append, idempotency), `tests/Unit/Spec/SourcePageBreaksTest.php`
   (JATS/TEI `<pb>` → placeholders → canonical page markers, round trip
   through `PageDelimitedMarkdown`), the media-route cases in
-  `tests/Unit/Spec/SourceTextRouteTest.php`, and the PDF-media +
-  open-licence config cases in `tests/Unit/EmbeddableContentConfigTest.php`.
+  `tests/Unit/Spec/SourceTextRouteTest.php`, the bounded `/v1/extract`
+  page-window helper in `tests/Unit/SourceText/PdfMediaClientTest.php`
+  (`pageRange`), and the PDF-media +
+  open-licence config cases in `tests/Unit/EmbeddableContentConfigTest.php`
+  (`pdfMediaPageWindow` 20, `pdfMediaRequestTimeout` 120 s).
   The HTTP client (`SourceText\PdfMediaClient`), `MediaStore`,
   `OpenLicenceCheck` and `PdfCompanionEnricher` are MediaWiki/service-bound
   and not unit-tested (CI has no media service); `php -l` + the host smoke

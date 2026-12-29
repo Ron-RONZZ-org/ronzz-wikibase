@@ -156,6 +156,13 @@ is safe to delete; a missing state restarts from page 1.
 Existing keys (`pdfChunkPages` 25, `pdfChunkTimeout` 180 s,
 `pdfChunkWorkerBudget` 240 s, `pdfGsBinary` `gs`) are unchanged.
 
+A sibling bounded-request fix lives in the media enricher (ADR
+`source-media.md` §4/§5): `PdfCompanionEnricher::extractMedia()` now
+requests a bounded page window per `/v1/extract` call
+(`pdfMediaPageWindow` default 20, `min(start + window - 1, totalPages)`)
+with a per-request timeout `min(remaining budget, pdfMediaRequestTimeout
+default 120 s)`.
+
 ## Deploy
 
 - Extension rsync + php-fpm restart + object cache purge (no i18n change).

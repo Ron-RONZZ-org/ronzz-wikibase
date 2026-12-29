@@ -547,6 +547,29 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * Pages per bounded `/v1/extract` request window (default 20). The media
+	 * service OCRs scanned pages, so an unbounded `<next>-<totalPages>` range
+	 * times out on a large book.
+	 */
+	public function pdfMediaPageWindow(): int {
+		$value = $this->raw['pdfMediaPageWindow'] ?? null;
+		return is_numeric( $value ) && (int)$value > 0
+			? (int)$value
+			: \EmbeddableContent\SourceText\PdfMediaClient::DEFAULT_PAGE_WINDOW;
+	}
+
+	/**
+	 * Per-request timeout in seconds of one `/v1/extract` call (default
+	 * 120); the effective timeout is min(remaining budget, this).
+	 */
+	public function pdfMediaRequestTimeout(): float {
+		$value = $this->raw['pdfMediaRequestTimeout'] ?? null;
+		return is_numeric( $value ) && (float)$value > 0
+			? (float)$value
+			: \EmbeddableContent\SourceText\PdfMediaClient::DEFAULT_REQUEST_TIMEOUT;
+	}
+
+	/**
 	 * The open-licence class item id of the instance (`open licence`, the
 	 * class every open licence is `instance of`), default `Q5265`
 	 * (`Spec\OpenLicence::RESOLVED_CLASS_ID`) — the LLM-context companion's

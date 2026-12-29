@@ -20,19 +20,25 @@ use Wikibase\DataModel\Entity\Item;
  *      page gets `<!-- wb-section:<slug> (<n>) <title> -->` at the start of
  *      its page block (the canonical marker form, so `/section/N[-M]` and
  *      the toolbar range maxima work afterwards).
- *   b. **Figures/tables → tokens + media Files**: `POST /v1/extract` in page
- *      batches, saving each rendered PNG as a media companion File
- *      (`MediaStore`) and inserting `![<caption or "Figure on p. N">](media/<id>)`
- *      in the owning page block (at the caption when found there, else at
- *      the top of the block).
+ *   b. **Figures/tables → tokens + media Files**: `POST /v1/extract` in
+ *      bounded page windows (`pdfMediaPageWindow`, default 20 pages:
+ *      `pages=<start>-<min(start + window - 1, totalPages)>`) with a
+ *      per-request timeout of `min(remaining budget, pdfMediaRequestTimeout
+ *      (default 120 s))`, looping on the service's `next_page`, saving each
+ *      rendered PNG as a media companion File (`MediaStore`) and inserting
+ *      `![<caption or "Figure on p. N">](media/<id>)` in the owning page
+ *      block (at the caption when found there, else at the top of the
+ *      block).
  *
  * The budget is `pdfMediaMaxSeconds` (wall clock) and `pdfMediaMaxFigures`
  * (count); when either is exceeded the run stops and reports `truncated`,
  * and the next run continues from page 1 (already-present tokens are a
  * no-op, media Files are overwritten) — no resume state is persisted.
  *
- * An unreachable service logs a WARNING per call and returns the text
- * unchanged, so the builder falls back to the text-only companion.
+ * An unreachable service (or a failed/timed-out window: the service OCRs
+ * whole scanned pages) logs a WARNING and stops, keeping the partial
+ * tokens/media written so far; the builder falls back to (or keeps) the
+ * text-only companion.
  *
  * MediaWiki-bound (FileRepo / Title / config / HTTP).
  *
@@ -45,6 +51,9 @@ final class PdfCompanionEnricher {
 
 	/** The service's default /v1/extract max_items (it clamps above its ceiling). */
 	private const BATCH_MAX_ITEMS = 50;
+
+	/** Hard ceiling on /v1/extract calls per run (stops a stuck next_page). */
+	private const MAX_BATCHES = 200;
 
 	/**
 	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
@@ -143,13 +152,15 @@ final class PdfCompanionEnricher {
 		$seenIds = [];
 		$ordinals = [];
 		$entries = [];
-		$pagesParam = null;
+		$window = max( 1, $config->pdfMediaPageWindow() );
+		$requestTimeoutCap = max( 1.0, $config->pdfMediaRequestTimeout() );
+		$windowStart = 1;
 		$totalPages = 0;
 		$truncated = false;
 		$guard = 0;
 		while ( true ) {
 			$guard++;
-			if ( $guard > 200 ) {
+			if ( $guard > self::MAX_BATCHES ) {
 				wfLogWarning( 'PdfCompanionEnricher: batching did not terminate; stopping' );
 				$truncated = true;
 				break;
@@ -165,14 +176,29 @@ final class PdfCompanionEnricher {
 				$truncated = true;
 				break;
 			}
+			if ( $totalPages > 0 && $windowStart > $totalPages ) {
+				break;
+			}
+			// A bounded page window per request: the service OCRs whole
+			// scanned pages, so an unbounded `<next>-<totalPages>` range
+			// times out on a large book.
+			$pagesParam = PdfMediaClient::pageRange( $windowStart, $window, $totalPages );
+			$requestTimeout = min( $remainingSeconds, $requestTimeoutCap );
 			$batch = $client->extract(
 				$pdfBytes,
 				$pagesParam,
 				min( self::BATCH_MAX_ITEMS, $remaining ),
-				$remainingSeconds
+				$requestTimeout
 			);
 			if ( $batch === null ) {
-				// Unreachable or failed service: keep the text-only companion.
+				// Failed or timed-out call: keep the partial tokens/media
+				// written so far and stop (the text-only companion stands).
+				wfLogWarning( sprintf(
+					'PdfCompanionEnricher: media extraction for pages %s failed;'
+					. ' keeping %d media written so far',
+					$pagesParam,
+					$written
+				) );
 				$truncated = $truncated || $written > 0;
 				break;
 			}
@@ -267,7 +293,16 @@ final class PdfCompanionEnricher {
 			if ( $totalPages > 0 && $nextPage > $totalPages ) {
 				break;
 			}
-			$pagesParam = $nextPage . '-' . max( $nextPage, $totalPages );
+			if ( $nextPage <= $windowStart ) {
+				wfLogWarning( sprintf(
+					'PdfCompanionEnricher: media service did not advance past page %d (next_page=%d); stopping',
+					$windowStart,
+					$nextPage
+				) );
+				$truncated = true;
+				break;
+			}
+			$windowStart = $nextPage;
 		}
 		return [
 			'text' => $current,
