@@ -223,14 +223,30 @@ final class InternalFile {
 		if ( $file === null ) {
 			return false;
 		}
-		$categories = $title->getParentCategories();
-		$category = 'Category:' . self::categoryName();
-		if ( !array_key_exists( $category, $categories ) ) {
+		if ( !self::hasCategory( $title->getParentCategories(), self::categoryName() ) ) {
 			return false;
 		}
 		$path = self::markerRoot() . '/' . self::markerRelPath( $file->getRel() );
 		self::ensureDirectory( dirname( $path ) );
 		return file_put_contents( $path, "1\n" ) !== false;
+	}
+
+	/**
+	 * Whether a `Title::getParentCategories()` map contains the internal-use
+	 * category. MediaWiki 1.46 returns the map keys with underscores
+	 * (`Category:Internal_use_only_files`), not the spaced prefixed text the
+	 * old exact-key comparison expected — which made syncOne() always fail.
+	 *
+	 * @param array<string,mixed> $parentCategories
+	 */
+	public static function hasCategory( array $parentCategories, string $categoryName ): bool {
+		$wanted = mb_strtolower( str_replace( '_', ' ', 'Category:' . trim( $categoryName ) ) );
+		foreach ( array_keys( $parentCategories ) as $key ) {
+			if ( mb_strtolower( str_replace( '_', ' ', (string)$key ) ) === $wanted ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** @return \MediaWiki\FileRepo\File\File|null */
