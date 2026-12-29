@@ -48,9 +48,12 @@ before the upload.
 5. **Config** (optional `$wgEmbeddableContentConfig` keys, code defaults):
    `pdfChunkPages` (25), `pdfChunkTimeout` (180 s), `pdfChunkWorkerBudget`
    (240 s), `pdfGsBinary` (`gs`).
-6. **Backfill for AddSource uploads** remains `enqueuePdfExtractions.php`
-   (the form upload path does not enqueue, to keep the form POST safe); run
-   it after a deploy to pick up Q5206 and the previously failed PDFs.
+6. **AddSource/UpdateSource uploads now enqueue normally**:
+   `UploadHooks::onUploadComplete` no longer skips accessupload / source
+   form POSTs, and `PdfTextExtractor::reconcileSourceExtractions()` enqueues
+   with `source` => the Source item id (or attaches an existing companion's
+   qualifier immediately). `enqueuePdfExtractions.php --scan=N` stays the
+   repair/backfill tool for pre-queue files.
 
 ## Consequences
 
@@ -61,4 +64,7 @@ before the upload.
   the host (it is: `/usr/bin/gs` 10.02.1). CI without `gs` keeps the old
   one-shot path, so the integration queue tests are unchanged.
 - Unit tests: `PdfPageSplitterTest`, `PdfChunkStateTest`,
-  `PageDelimitedMarkdownTest` (`offsetMarkers`).
+  `PageDelimitedMarkdownTest` (`offsetMarkers`), `AccessEntriesTest`
+  (update statement reconciliation keeps unchanged statements and preserves
+  the server-managed `extracted text` qualifier for same-file metadata
+  changes, drops it for a changed file).

@@ -578,6 +578,10 @@ final class PdfTextExtractor {
 				if ( !$source instanceof Item ) {
 					continue;
 				}
+				if ( AccessEntries::extractedTextQualifier( $source, $config, $pdfItem ) === $extractedItemId ) {
+					$linked++;
+					continue;
+				}
 				if ( !AccessEntries::attachExtractedText( $source, $config, $pdfItem, $extractedItemId ) ) {
 					continue;
 				}
@@ -588,6 +592,138 @@ final class PdfTextExtractor {
 			}
 		}
 		return $linked > 0 ? null : 'no Source statement accepted the extracted-text qualifier';
+	}
+
+	/**
+	 * Link an ALREADY-CURRENT extraction to one Source item without
+	 * re-running OCR (the job's link-only branch). Idempotent: a qualifier
+	 * already pointing at the companion item is a no-op.
+	 *
+	 * @return array{status:string,message:string,chars:int,partial:bool}
+	 */
+	public static function linkCurrentExtraction(
+		Title $pdfTitle,
+		string $sourceItemId,
+		User $user,
+		EmbeddableContentConfig $config
+	): array {
+		$sourceItemId = strtoupper( trim( $sourceItemId ) );
+		if ( preg_match( '/^Q[1-9]\d*$/', $sourceItemId ) !== 1 ) {
+			return self::result( 'skip', 'invalid source item id' );
+		}
+		if ( self::needsExtraction( $pdfTitle ) ) {
+			return self::result( 'error', 'the companion extraction is not current' );
+		}
+		$mdTitle = self::extractedTitle( $pdfTitle );
+		if ( $mdTitle === null ) {
+			return self::result( 'error', 'could not derive the companion file title' );
+		}
+		$extractedItemId = self::ensureFileItem( $config, $mdTitle, $pdfTitle, $user );
+		if ( $extractedItemId === null ) {
+			return self::result( 'error', 'companion File item could not be created' );
+		}
+		$pdfItemId = WikibaseRepo::getStore()->newSiteLinkStore()
+			->getItemIdForLink( 'wikibase', $pdfTitle->getPrefixedText() );
+		if ( $pdfItemId === null ) {
+			return self::result( 'skip', 'the PDF has no sitelinked access-file item' );
+		}
+		$pdfItem = $pdfItemId->getSerialization();
+		try {
+			$source = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $sourceItemId ) );
+		} catch ( \Throwable $e ) {
+			return self::result( 'skip', 'the Source item could not be loaded' );
+		}
+		if ( !$source instanceof Item ) {
+			return self::result( 'skip', 'the Source item no longer exists' );
+		}
+		if ( AccessEntries::extractedTextQualifier( $source, $config, $pdfItem ) === $extractedItemId ) {
+			return self::result( 'ok', 'the source already links the extracted text' );
+		}
+		if ( !AccessEntries::attachExtractedText( $source, $config, $pdfItem, $extractedItemId ) ) {
+			return self::result( 'skip', 'the Source no longer links this access file' );
+		}
+		WikibaseRepo::getEntityStore()->saveEntity(
+			$source,
+			wfMessage( 'embeddablecontent-pdftext-link-summary' )->inContentLanguage()->text(),
+			$user,
+			EDIT_UPDATE
+		);
+		return self::result( 'ok', 'linked the extracted text to the source' );
+	}
+
+	/**
+	 * Reconcile a just-saved Source item's file access entries with the
+	 * extraction state (called after Source create/update from the form and
+	 * the API). For each PDF entry:
+	 *  - extraction missing/stale → enqueue an extractPdfText job carrying
+	 *    the explicit `source` item id (deterministic link, no WDQS wait);
+	 *  - extraction current but its qualifier missing/mismatched → attach it
+	 *    immediately (one entity save, no OCR);
+	 *  - already correct → nothing.
+	 * Best-effort: a failure is logged and never fails the Source save.
+	 */
+	public static function reconcileSourceExtractions(
+		string $sourceItemId,
+		EmbeddableContentConfig $config,
+		User $user
+	): void {
+		$sourceItemId = strtoupper( trim( $sourceItemId ) );
+		if ( preg_match( '/^Q[1-9]\d*$/', $sourceItemId ) !== 1 ) {
+			return;
+		}
+		try {
+			$source = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $sourceItemId ) );
+			if ( !$source instanceof Item ) {
+				return;
+			}
+			$changed = false;
+			foreach ( AccessEntries::fromItem( $source, $config ) as $entry ) {
+				if ( ( $entry['type'] ?? '' ) !== AccessEntries::TYPE_FILE ) {
+					continue;
+				}
+				$title = AccessEntries::fileTitle( (string)( $entry['fileTitle'] ?? '' ) );
+				if ( $title === null || !self::isPdf( $title ) ) {
+					continue;
+				}
+				if ( self::needsExtraction( $title ) ) {
+					\EmbeddableContent\Hooks::enqueuePdfExtractionForTitle(
+						$title,
+						[ 'source' => $sourceItemId ]
+					);
+					continue;
+				}
+				$fileId = trim( (string)( $entry['fileId'] ?? '' ) );
+				if ( preg_match( '/^Q[1-9]\d*$/', $fileId ) !== 1 ) {
+					continue;
+				}
+				$mdTitle = self::extractedTitle( $title );
+				if ( $mdTitle === null ) {
+					continue;
+				}
+				$companionId = self::ensureFileItem( $config, $mdTitle, $title, $user );
+				if ( $companionId === null ) {
+					continue;
+				}
+				if ( ( $entry['extractedText'] ?? '' ) === $companionId ) {
+					continue;
+				}
+				if ( !AccessEntries::attachExtractedText( $source, $config, $fileId, $companionId ) ) {
+					continue;
+				}
+				$changed = true;
+			}
+			if ( $changed ) {
+				WikibaseRepo::getEntityStore()->saveEntity(
+					$source,
+					wfMessage( 'embeddablecontent-pdftext-link-summary' )->inContentLanguage()->text(),
+					$user,
+					EDIT_UPDATE
+				);
+			}
+		} catch ( \Throwable $e ) {
+			wfLogWarning( 'PdfTextExtractor: source extraction reconciliation failed for '
+				. $sourceItemId . ': ' . $e->getMessage() );
+		}
 	}
 
 	/**

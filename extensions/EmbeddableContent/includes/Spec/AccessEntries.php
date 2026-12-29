@@ -224,88 +224,351 @@ final class AccessEntries {
 	 * managed access statements on update).
 	 *
 	 * @param list<array<string,string>> $entries
+	 * @param array<string,string> $preservedExtractedText server-managed
+	 *   `extracted text` qualifier map: access-file item id => extracted-text
+	 *   item id (used by applyUpdateStatements for changed-but-same-file
+	 *   entries; callers on create pass nothing)
 	 */
 	public static function addStatements(
 		Item $item,
 		array $entries,
 		EmbeddableContentConfig $config,
-		?GuidGenerator $guidGenerator = null
+		?GuidGenerator $guidGenerator = null,
+		array $preservedExtractedText = []
 	): void {
+		foreach ( $entries as $entry ) {
+			$fileId = trim( (string)( $entry['fileId'] ?? '' ) );
+			$preserved = (string)( $preservedExtractedText[$fileId] ?? '' );
+			$statement = self::buildStatement( $entry, $item, $config, $guidGenerator, $preserved );
+			if ( $statement !== null ) {
+				$item->getStatements()->addStatement( $statement );
+			}
+		}
+	}
+
+	/**
+	 * Build one access statement from a normalized entry, optionally carrying
+	 * a preserved server-managed `extracted text` qualifier (semantic file
+	 * entries only).
+	 *
+	 * @param array<string,string> $entry
+	 */
+	private static function buildStatement(
+		array $entry,
+		Item $item,
+		EmbeddableContentConfig $config,
+		?GuidGenerator $guidGenerator,
+		string $preservedExtractedText = ''
+	): ?Statement {
 		$props = $config->sourcePropertyIds();
 		$statusProp = $props['accessStatus'] ?? null;
 		$archiveProp = $props['archivedText'] ?? null;
 		$licenseProp = $props['license'] ?? null;
 		$languageProp = $props['language'] ?? null;
 		$hasAccessFileProp = $props['hasAccessFile'] ?? null;
-		foreach ( $entries as $entry ) {
-			$isFile = $entry['type'] === self::TYPE_FILE;
-			$fileId = trim( (string)( $entry['fileId'] ?? '' ) );
-			$semantic = $isFile
-				&& $hasAccessFileProp !== null
-				&& preg_match( '/^Q[1-9]\d*$/', $fileId ) === 1;
-			$mainProp = $entry['type'] === self::TYPE_URL
-				? ( $props['accessUrl'] ?? null )
-				: ( $semantic ? $hasAccessFileProp : ( $props['file'] ?? null ) );
-			if ( $mainProp === null ) {
+		$extractedProp = $props['extractedText'] ?? null;
+		$isFile = $entry['type'] === self::TYPE_FILE;
+		$fileId = trim( (string)( $entry['fileId'] ?? '' ) );
+		$semantic = $isFile
+			&& $hasAccessFileProp !== null
+			&& preg_match( '/^Q[1-9]\d*$/', $fileId ) === 1;
+		$mainProp = $entry['type'] === self::TYPE_URL
+			? ( $props['accessUrl'] ?? null )
+			: ( $semantic ? $hasAccessFileProp : ( $props['file'] ?? null ) );
+		if ( $mainProp === null ) {
+			return null;
+		}
+		if ( $semantic ) {
+			$value = new EntityIdValue( new ItemId( $fileId ) );
+		} else {
+			$url = $entry['type'] === self::TYPE_URL
+				? (string)$entry['url']
+				: self::fileUrl( (string)$entry['fileTitle'] );
+			if ( $url === null ) {
+				return null;
+			}
+			$value = new StringValue( $url );
+		}
+		$guid = $guidGenerator !== null && $item->getId() !== null
+			? $guidGenerator->newGuid( $item->getId() )
+			: null;
+		$statement = new Statement(
+			new PropertyValueSnak( PropertyIdFactory::create( $mainProp ), $value ),
+			null,
+			null,
+			$guid
+		);
+		$qualifiers = new SnakList();
+		if ( $statusProp !== null ) {
+			$qualifiers->addSnak( new PropertyValueSnak(
+				PropertyIdFactory::create( $statusProp ),
+				new StringValue( !empty( $entry['public'] ) ? self::STATUS_PUBLIC : self::STATUS_LOGIN )
+			) );
+		}
+		$language = trim( (string)( $entry['language'] ?? '' ) );
+		if ( $languageProp !== null && $language !== '' ) {
+			$qualifiers->addSnak( new PropertyValueSnak(
+				PropertyIdFactory::create( $languageProp ),
+				new StringValue( $language )
+			) );
+		}
+		if ( $isFile && !$semantic
+			&& !empty( $entry['public'] )
+			&& $licenseProp !== null
+			&& preg_match( '/^Q[1-9]\d*$/', (string)( $entry['license'] ?? '' ) ) === 1
+		) {
+			$qualifiers->addSnak( new PropertyValueSnak(
+				PropertyIdFactory::create( $licenseProp ),
+				new EntityIdValue( new ItemId( (string)$entry['license'] ) )
+			) );
+		}
+		if ( $entry['type'] === self::TYPE_URL
+			&& $archiveProp !== null
+			&& !empty( $entry['archivedTitle'] )
+		) {
+			$qualifiers->addSnak( new PropertyValueSnak(
+				PropertyIdFactory::create( $archiveProp ),
+				new StringValue( (string)$entry['archivedTitle'] )
+			) );
+		}
+		if ( $semantic
+			&& $extractedProp !== null
+			&& preg_match( '/^Q[1-9]\d*$/', $preservedExtractedText ) === 1
+		) {
+			$qualifiers->addSnak( new PropertyValueSnak(
+				PropertyIdFactory::create( $extractedProp ),
+				new EntityIdValue( new ItemId( $preservedExtractedText ) )
+			) );
+		}
+		$statement->setQualifiers( $qualifiers );
+		return $statement;
+	}
+
+	/**
+	 * Reconcile the item's access statements against a submitted entry list
+	 * on update:
+	 *  - an entry whose client-editable content is unchanged keeps its
+	 *    existing Statement object (GUID, references and server-managed
+	 *    qualifiers intact);
+	 *  - a changed entry with the SAME file identity (access-file item id /
+	 *    legacy file URL) is rebuilt and carries the old statement's
+	 *    server-managed `extracted text` qualifier;
+	 *  - a new entry, or one pointing at a DIFFERENT file, gets a fresh
+	 *    statement without the qualifier (the extraction reconciliation
+	 *    attaches/enqueues for the new PDF);
+	 *  - entries absent from the list stay removed.
+	 *
+	 * @param Statement[] $oldStatements access statements captured BEFORE
+	 *   the caller removed them (statements of non-access properties are
+	 *   ignored)
+	 * @param list<array<string,string>> $entries normalized entries
+	 */
+	public static function applyUpdateStatements(
+		Item $item,
+		array $entries,
+		EmbeddableContentConfig $config,
+		array $oldStatements,
+		?GuidGenerator $guidGenerator = null
+	): void {
+		$props = $config->sourcePropertyIds();
+		$extractedProp = $props['extractedText'] ?? null;
+		$old = [];
+		foreach ( $oldStatements as $statement ) {
+			if ( !$statement instanceof Statement ) {
 				continue;
 			}
-			$value = null;
-			if ( $semantic ) {
-				$value = new EntityIdValue( new ItemId( $fileId ) );
-			} else {
-				$url = $entry['type'] === self::TYPE_URL
-					? (string)$entry['url']
-					: self::fileUrl( (string)$entry['fileTitle'] );
-				if ( $url === null ) {
+			$described = self::describeStatement( $statement, $config );
+			if ( $described === null ) {
+				continue;
+			}
+			$old[] = [
+				'statement' => $statement,
+				'identity' => $described['identity'],
+				'signature' => $described['signature'],
+				'extractedText' => $extractedProp !== null
+					? self::qualifierEntityId( $statement, $extractedProp )
+					: '',
+				'used' => false,
+			];
+		}
+		foreach ( $entries as $entry ) {
+			$describedEntry = self::describeEntry( $entry, $config );
+			if ( $describedEntry === null ) {
+				continue;
+			}
+			$match = null;
+			$sameIdentity = null;
+			foreach ( $old as $index => $candidate ) {
+				if ( $candidate['used'] || $candidate['identity'] !== $describedEntry['identity'] ) {
 					continue;
 				}
-				$value = new StringValue( $url );
+				if ( $candidate['signature'] === $describedEntry['signature'] ) {
+					$match = $index;
+					break;
+				}
+				if ( $sameIdentity === null ) {
+					$sameIdentity = $index;
+				}
 			}
-			$guid = $guidGenerator !== null && $item->getId() !== null
-				? $guidGenerator->newGuid( $item->getId() )
-				: null;
-			$statement = new Statement(
-				new PropertyValueSnak( PropertyIdFactory::create( $mainProp ), $value ),
-				null,
-				null,
-				$guid
-			);
-			$qualifiers = new SnakList();
-			if ( $statusProp !== null ) {
-				$qualifiers->addSnak( new PropertyValueSnak(
-					PropertyIdFactory::create( $statusProp ),
-					new StringValue( !empty( $entry['public'] ) ? self::STATUS_PUBLIC : self::STATUS_LOGIN )
-				) );
+			if ( $match !== null ) {
+				$old[$match]['used'] = true;
+				$item->getStatements()->addStatement( $old[$match]['statement'] );
+				continue;
 			}
-			$language = trim( (string)( $entry['language'] ?? '' ) );
-			if ( $languageProp !== null && $language !== '' ) {
-				$qualifiers->addSnak( new PropertyValueSnak(
-					PropertyIdFactory::create( $languageProp ),
-					new StringValue( $language )
-				) );
+			$preserved = '';
+			if ( $sameIdentity !== null ) {
+				$old[$sameIdentity]['used'] = true;
+				$preserved = (string)$old[$sameIdentity]['extractedText'];
 			}
-			if ( $isFile && !$semantic
-				&& !empty( $entry['public'] )
-				&& $licenseProp !== null
-				&& preg_match( '/^Q[1-9]\d*$/', (string)( $entry['license'] ?? '' ) ) === 1
-			) {
-				$qualifiers->addSnak( new PropertyValueSnak(
-					PropertyIdFactory::create( $licenseProp ),
-					new EntityIdValue( new ItemId( (string)$entry['license'] ) )
-				) );
+			$statement = self::buildStatement( $entry, $item, $config, $guidGenerator, $preserved );
+			if ( $statement !== null ) {
+				$item->getStatements()->addStatement( $statement );
 			}
-			if ( $entry['type'] === self::TYPE_URL
-				&& $archiveProp !== null
-				&& !empty( $entry['archivedTitle'] )
-			) {
-				$qualifiers->addSnak( new PropertyValueSnak(
-					PropertyIdFactory::create( $archiveProp ),
-					new StringValue( (string)$entry['archivedTitle'] )
-				) );
-			}
-			$statement->setQualifiers( $qualifiers );
-			$item->getStatements()->addStatement( $statement );
 		}
+	}
+
+	/**
+	 * Describe a submitted entry for update reconciliation.
+	 *
+	 * @param array<string,string> $entry
+	 * @return array{identity:string,signature:string}|null
+	 */
+	private static function describeEntry( array $entry, EmbeddableContentConfig $config ): ?array {
+		$props = $config->sourcePropertyIds();
+		if ( ( $entry['type'] ?? '' ) === self::TYPE_URL ) {
+			$url = trim( (string)( $entry['url'] ?? '' ) );
+			if ( $url === '' ) {
+				return null;
+			}
+			return [
+				'identity' => 'url|' . $url,
+				'signature' => self::signature( [
+					'public' => !empty( $entry['public'] ) ? '1' : '',
+					'language' => trim( (string)( $entry['language'] ?? '' ) ),
+					'archivedTitle' => trim( (string)( $entry['archivedTitle'] ?? '' ) ),
+				] ),
+			];
+		}
+		$fileId = trim( (string)( $entry['fileId'] ?? '' ) );
+		$hasAccessFile = $props['hasAccessFile'] ?? null;
+		$semantic = $hasAccessFile !== null && preg_match( '/^Q[1-9]\d*$/', $fileId ) === 1;
+		if ( $semantic ) {
+			return [
+				'identity' => 'file-id|' . $fileId,
+				'signature' => self::signature( [
+					'public' => !empty( $entry['public'] ) ? '1' : '',
+					'language' => trim( (string)( $entry['language'] ?? '' ) ),
+				] ),
+			];
+		}
+		$url = self::fileUrl( (string)( $entry['fileTitle'] ?? '' ) );
+		if ( $url === null ) {
+			return null;
+		}
+		return [
+			'identity' => 'file-url|' . $url,
+			'signature' => self::signature( [
+				'public' => !empty( $entry['public'] ) ? '1' : '',
+				'language' => trim( (string)( $entry['language'] ?? '' ) ),
+				'license' => !empty( $entry['public'] )
+					? trim( (string)( $entry['license'] ?? '' ) )
+					: '',
+			] ),
+		];
+	}
+
+	/**
+	 * Describe a stored access statement in the same identity/signature
+	 * vocabulary as describeEntry (the server-managed `extracted text`
+	 * qualifier is deliberately excluded from the signature).
+	 *
+	 * @return array{identity:string,signature:string}|null
+	 */
+	private static function describeStatement( Statement $statement, EmbeddableContentConfig $config ): ?array {
+		$props = $config->sourcePropertyIds();
+		$propertyId = $statement->getPropertyId()->getSerialization();
+		$public = self::isPublic( $statement, $props['accessStatus'] ?? null ) ? '1' : '';
+		$language = self::qualifierString( $statement, $props['language'] ?? null );
+		$accessUrlProp = $props['accessUrl'] ?? null;
+		$hasAccessFileProp = $props['hasAccessFile'] ?? null;
+		$fileProp = $props['file'] ?? null;
+		if ( $accessUrlProp !== null && $propertyId === $accessUrlProp ) {
+			$url = self::stringValue( $statement );
+			if ( $url === '' ) {
+				return null;
+			}
+			return [
+				'identity' => 'url|' . $url,
+				'signature' => self::signature( [
+					'public' => $public,
+					'language' => $language,
+					'archivedTitle' => self::qualifierString( $statement, $props['archivedText'] ?? null ),
+				] ),
+			];
+		}
+		if ( $hasAccessFileProp !== null && $propertyId === $hasAccessFileProp ) {
+			$fileId = self::entityIdValue( $statement );
+			if ( $fileId === '' ) {
+				return null;
+			}
+			return [
+				'identity' => 'file-id|' . $fileId,
+				'signature' => self::signature( [
+					'public' => $public,
+					'language' => $language,
+				] ),
+			];
+		}
+		if ( $fileProp !== null && $propertyId === $fileProp ) {
+			$url = self::stringValue( $statement );
+			if ( $url === '' ) {
+				return null;
+			}
+			return [
+				'identity' => 'file-url|' . $url,
+				'signature' => self::signature( [
+					'public' => $public,
+					'language' => $language,
+					'license' => $public === '1'
+						? self::qualifierEntityId( $statement, $props['license'] ?? null )
+						: '',
+				] ),
+			];
+		}
+		return null;
+	}
+
+	/**
+	 * @param array<string,string> $fields
+	 */
+	private static function signature( array $fields ): string {
+		ksort( $fields );
+		return (string)json_encode( $fields );
+	}
+
+	/**
+	 * The `extracted text` qualifier value on the item's `has access file`
+	 * statement pointing at `$accessFileItemId` ('' when absent).
+	 */
+	public static function extractedTextQualifier(
+		Item $item,
+		EmbeddableContentConfig $config,
+		string $accessFileItemId
+	): string {
+		$props = $config->sourcePropertyIds();
+		$hasProp = $props['hasAccessFile'] ?? null;
+		$extractedProp = $props['extractedText'] ?? null;
+		if ( $hasProp === null || $extractedProp === null
+			|| preg_match( '/^Q[1-9]\d*$/', $accessFileItemId ) !== 1
+		) {
+			return '';
+		}
+		foreach ( self::statements( $item, $hasProp ) as $statement ) {
+			if ( self::entityIdValue( $statement ) === $accessFileItemId ) {
+				return self::qualifierEntityId( $statement, $extractedProp );
+			}
+		}
+		return '';
 	}
 
 	/**

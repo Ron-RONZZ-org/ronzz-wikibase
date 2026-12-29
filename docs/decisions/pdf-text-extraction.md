@@ -39,8 +39,9 @@ Tesseract already runs for Open WebUI (`owui-tika`, `latest-full`, OCR
    **Read extracted text** / **Open in a new tab**; `{{#source-access:}}`
    renders a `text` link next to the PDF (from the qualifier).
 6. **Extraction runs on a dedicated job queue** (ADR
-   `pdf-text-extraction-queue.md`): a PDF upload (`UploadComplete`:
-   Special:Upload and `action=upload`) enqueues one `extractPdfText` job
+   `pdf-text-extraction-queue.md`): every PDF upload (`UploadComplete`:
+   Special:Upload, `action=upload`, `action=accessupload`, AddSource/
+   UpdateSource access files) enqueues one `extractPdfText` job
    (`removeDuplicates`); the type is excluded from the
    default queue and a 10-minute worker runs
    `runJobs.php --type=extractPdfText --maxjobs=1 --maxtime=480`. A failed
@@ -48,7 +49,11 @@ Tesseract already runs for Open WebUI (`owui-tika`, `latest-full`, OCR
    `maintenance/extractPdfText.php` remains the manual/backfill tool
    (`--file`, `--scan`/`--limit`, `--all`/`--force`, `--dry-run`,
    `--source`), and `maintenance/enqueuePdfExtractions.php` backfills PDFs
-   that predate the queue.
+   that predate the queue. Source create/update reconciles the
+   `extracted text` qualifier (attach immediately when the companion is
+   current, else enqueue with the explicit source id); UpdateSource keeps
+   unchanged access statements and preserves the qualifier across
+   same-file metadata edits.
 7. **MCP:** a new `get-file-text` tool calls `action=sourcefiletext` and
    returns the Markdown + metadata; `get-file-content` remains the
    file-bytes/local-extraction tool and points to `get-file-text` for the

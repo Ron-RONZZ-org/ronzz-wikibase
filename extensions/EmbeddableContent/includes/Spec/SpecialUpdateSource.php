@@ -62,18 +62,28 @@ class SpecialUpdateSource extends SpecialAddSource {
 	/**
 	 * The multi-access statements are not simple property=>value specs (they
 	 * carry qualifiers), so the trait calls this after the generic managed
-	 * replacement.
+	 * replacement. Reconciles against the removed statements: unchanged
+	 * entries keep their statement object (GUID + qualifiers, including the
+	 * server-managed `extracted text` qualifier), a metadata-changed entry
+	 * on the same file preserves that qualifier, and a different file gets
+	 * a fresh statement.
 	 *
 	 * @param array<string,mixed> $record
+	 * @param \Wikibase\DataModel\Statement\Statement[] $removedStatements
 	 */
-	protected function addExtraUpdateStatements( \Wikibase\DataModel\Entity\Item $item, array $record ): void {
+	protected function addExtraUpdateStatements(
+		\Wikibase\DataModel\Entity\Item $item,
+		array $record,
+		array $removedStatements = []
+	): void {
 		if ( !array_key_exists( 'accessEntries', $record ) ) {
 			return;
 		}
-		\EmbeddableContent\Spec\AccessEntries::addStatements(
+		\EmbeddableContent\Spec\AccessEntries::applyUpdateStatements(
 			$item,
 			\EmbeddableContent\Spec\AccessEntries::normalize( $record['accessEntries'] ),
 			$this->config,
+			$removedStatements,
 			new \Wikibase\DataModel\Services\Statement\GuidGenerator()
 		);
 	}
@@ -132,6 +142,25 @@ class SpecialUpdateSource extends SpecialAddSource {
 			? \EmbeddableContent\Spec\PageTitle::fromLabel( $label, NS_SOURCE )
 			: null;
 		$this->archiveAccessEntries( $item, $record, $sourceTitle );
+	}
+
+	/**
+	 * Reconcile the updated item's file access entries with the PDF
+	 * extraction state after the whole update (rename/heal/purge) finished:
+	 * attach an existing companion's `extracted text` qualifier or enqueue
+	 * extraction carrying this source id. Best-effort.
+	 *
+	 * @param array<string,mixed> $record
+	 */
+	protected function afterUpdateComplete( \Wikibase\DataModel\Entity\Item $item, array $record ): void {
+		$itemId = $item->getId();
+		if ( $itemId !== null ) {
+			\EmbeddableContent\Pdf\PdfTextExtractor::reconcileSourceExtractions(
+				$itemId->getSerialization(),
+				$this->config,
+				$this->getUser()
+			);
+		}
 	}
 
 	/**

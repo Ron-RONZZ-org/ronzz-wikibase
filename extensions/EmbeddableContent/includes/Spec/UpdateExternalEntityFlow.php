@@ -403,9 +403,14 @@ trait UpdateExternalEntityFlow {
 		$propertiesToRemove = array_values( array_unique(
 			array_merge( array_keys( $specs ), $clear )
 		) );
+		// Keep the removed statement objects: the multi-access editor
+		// reconciles against them so unchanged entries (and server-managed
+		// qualifiers such as `extracted text`) survive the update.
+		$removedStatements = [];
 		foreach ( $propertiesToRemove as $propertyId ) {
 			// StatementList has no removeStatement() — remove by guid.
 			foreach ( $item->getStatements()->getByPropertyId( new NumericPropertyId( $propertyId ) ) as $statement ) {
+				$removedStatements[] = $statement;
 				$guid = $statement->getGuid();
 				if ( $guid !== null ) {
 					$item->getStatements()->removeStatementsWithGuid( $guid );
@@ -437,7 +442,7 @@ trait UpdateExternalEntityFlow {
 		// Extra statements owned by a kind-specific editor (the multi-access
 		// entries on UpdateSource). Runs after the managed-property
 		// replacement so the new statements are not removed again.
-		$this->addExtraUpdateStatements( $item, $record );
+		$this->addExtraUpdateStatements( $item, $record, $removedStatements );
 
 		// Additional statements: diff the cloner against the item's
 		// non-managed supported statements (unchanged rows keep their
@@ -502,6 +507,11 @@ trait UpdateExternalEntityFlow {
 		// job-queue interval — the "access NA" report after an UpdateSource
 		// save).
 		$this->purgeClassicPage( $item );
+		// Final hook: everything above (statement replacement, entity save,
+		// classic-page rename/heal/purge) has finished, so an override can
+		// safely reconcile derived state (e.g. the PDF extraction qualifier)
+		// without an intervening stale-object save overwriting it.
+		$this->afterUpdateComplete( $item, $record );
 		// The update was launched from the item's classic page: return
 		// there. The page may have been RENAMED above, so read the CURRENT
 		// sitelink (never a user-supplied title — no open-redirect surface).
@@ -567,8 +577,11 @@ trait UpdateExternalEntityFlow {
 	 * multi-access statements here.
 	 *
 	 * @param array<string,mixed> $record
+	 * @param Statement[] $removedStatements statements removed by the
+	 *   managed-property replacement above (so the kind editor can keep or
+	 *   carry over server-managed qualifiers)
 	 */
-	protected function addExtraUpdateStatements( Item $item, array $record ): void {
+	protected function addExtraUpdateStatements( Item $item, array $record, array $removedStatements = [] ): void {
 	}
 
 	/**
@@ -584,6 +597,16 @@ trait UpdateExternalEntityFlow {
 	 *   (birth/death) BEFORE the update
 	 */
 	protected function afterUpdate( Item $item, array $record, array $oldParents, array $oldOsmPlaces ): void {
+	}
+
+	/**
+	 * Final post-update hook, run after the entity save AND the classic-page
+	 * rename/heal/purge. The default no-ops; Special:UpdateSource reconciles
+	 * the PDF extraction qualifiers here.
+	 *
+	 * @param array<string,mixed> $record
+	 */
+	protected function afterUpdateComplete( Item $item, array $record ): void {
 	}
 
 	/**
