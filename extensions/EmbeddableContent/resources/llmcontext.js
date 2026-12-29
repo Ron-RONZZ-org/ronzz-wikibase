@@ -93,58 +93,123 @@
 		var $content = $( '<div class="wb-llmcontext-menu"></div>' );
 
 		// Source: pages with an extracted access file: optional page-range
-		// fields build the /page/N or /page/N-M suffix on the raw endpoint.
-		var rangeEnabled = !!mw.config.get( 'wbLLMContextPageRange' );
-		var fromInput = null;
-		var toInput = null;
-		if ( rangeEnabled ) {
-			fromInput = new OO.ui.TextInputWidget( {
+		// and section-range fields build one /page/N[-M] or /section/N[-M]
+		// suffix on the raw endpoint (one range per URL).
+		function addRangeRow( kind, labelKey, hintKey, max ) {
+			var enabled = !!mw.config.get(
+				kind === 'page' ? 'wbLLMContextPageRange' : 'wbLLMContextSectionRange'
+			);
+			if ( !enabled ) {
+				return null;
+			}
+			var prefix = kind === 'page' ? 'page' : 'section';
+			var containerClass = kind === 'page' ? 'wb-llmcontext-pagerange' : 'wb-llmcontext-sectionrange';
+			var fromInput = new OO.ui.TextInputWidget( {
 				type: 'number',
-				placeholder: mw.msg( 'embeddablecontent-llmcontext-page-from' ),
-				classes: [ 'wb-llmcontext-page-from' ]
+				placeholder: mw.msg( 'embeddablecontent-llmcontext-' + prefix + '-from' ),
+				classes: [ 'wb-llmcontext-' + prefix + '-from' ]
 			} );
-			toInput = new OO.ui.TextInputWidget( {
+			var toInput = new OO.ui.TextInputWidget( {
 				type: 'number',
-				placeholder: mw.msg( 'embeddablecontent-llmcontext-page-to' ),
-				classes: [ 'wb-llmcontext-page-to' ]
+				placeholder: mw.msg( 'embeddablecontent-llmcontext-' + prefix + '-to' ),
+				classes: [ 'wb-llmcontext-' + prefix + '-to' ]
 			} );
-			var $range = $( '<div class="wb-llmcontext-pagerange"></div>' );
-			var $label = $( '<span class="wb-llmcontext-pagerange-label"></span>' )
-				.text( mw.msg( 'embeddablecontent-llmcontext-pagerange' ) )
-				.attr( 'title', mw.msg( 'embeddablecontent-llmcontext-pagerange-hint' ) );
-			$range.append(
+			var label = mw.msg( labelKey );
+			if ( max > 0 ) {
+				label += ' ' + mw.msg( 'embeddablecontent-llmcontext-range-max', String( max ) );
+			}
+			var $label = $( '<span class="wb-llmcontext-range-label"></span>' )
+				.text( label )
+				.attr( 'title', mw.msg( hintKey ) );
+			var $range = $( '<div class="' + containerClass + '"></div>' ).append(
 				$label,
 				fromInput.$element,
-				$( '<span class="wb-llmcontext-pagerange-sep">–</span>' ),
+				$( '<span class="wb-llmcontext-range-sep">–</span>' ),
 				toInput.$element
 			);
 			$content.append( $range );
+			return { from: fromInput, to: toInput, max: max };
 		}
 
-		function targetUrl() {
-			if ( !rangeEnabled ) {
-				return url;
+		var pageMax = parseInt( mw.config.get( 'wbLLMContextPageRangeMax' ), 10 ) || 0;
+		var sectionMax = parseInt( mw.config.get( 'wbLLMContextSectionRangeMax' ), 10 ) || 0;
+		var pageRow = addRangeRow(
+			'page', 'embeddablecontent-llmcontext-pagerange',
+			'embeddablecontent-llmcontext-pagerange-hint', pageMax
+		);
+		var sectionRow = addRangeRow(
+			'section', 'embeddablecontent-llmcontext-sectionrange',
+			'embeddablecontent-llmcontext-sectionrange-hint', sectionMax
+		);
+		if ( pageRow || sectionRow ) {
+			$content.append(
+				$( '<div class="wb-llmcontext-range-hint"></div>' )
+					.text( mw.msg( 'embeddablecontent-llmcontext-range-hint' ) )
+			);
+		}
+
+		// Read one range row: { empty: true }, { error: key, arg: max } or
+		// { from: n, to: n }.
+		function readRange( row, orderKey, outOfRangeKey ) {
+			if ( !row ) {
+				return { empty: true };
 			}
-			var fromRaw = String( fromInput.getValue() || '' ).trim();
-			var toRaw = String( toInput.getValue() || '' ).trim();
+			var fromRaw = String( row.from.getValue() || '' ).trim();
+			var toRaw = String( row.to.getValue() || '' ).trim();
 			if ( fromRaw === '' && toRaw === '' ) {
-				return url;
+				return { empty: true };
 			}
 			if ( !/^\d+$/.test( fromRaw ) ) {
-				return null;
+				return { error: outOfRangeKey, arg: row.max };
 			}
 			var from = parseInt( fromRaw, 10 );
 			var to = from;
 			if ( toRaw !== '' ) {
 				if ( !/^\d+$/.test( toRaw ) ) {
-					return null;
+					return { error: outOfRangeKey, arg: row.max };
 				}
 				to = parseInt( toRaw, 10 );
 			}
-			if ( from < 1 || to < from ) {
-				return null;
+			if ( row.max > 0 && ( from < 1 || from > row.max || to > row.max ) ) {
+				return { error: outOfRangeKey, arg: row.max };
 			}
-			return url + '/page/' + from + ( to !== from ? '-' + to : '' );
+			if ( from < 1 ) {
+				return { error: outOfRangeKey, arg: row.max };
+			}
+			if ( to < from ) {
+				return { error: orderKey };
+			}
+			return { from: from, to: to };
+		}
+
+		function targetUrl() {
+			var page = readRange(
+				pageRow,
+				'embeddablecontent-llmcontext-pagerange-order',
+				'embeddablecontent-llmcontext-pagerange-outofrange'
+			);
+			var section = readRange(
+				sectionRow,
+				'embeddablecontent-llmcontext-sectionrange-order',
+				'embeddablecontent-llmcontext-sectionrange-outofrange'
+			);
+			if ( page.error ) {
+				return page;
+			}
+			if ( section.error ) {
+				return section;
+			}
+			if ( !page.empty && !section.empty ) {
+				return { error: 'embeddablecontent-llmcontext-range-both' };
+			}
+			if ( !page.empty ) {
+				return url + '/page/' + page.from + ( page.to !== page.from ? '-' + page.to : '' );
+			}
+			if ( !section.empty ) {
+				return url + '/section/' + section.from
+					+ ( section.to !== section.from ? '-' + section.to : '' );
+			}
+			return url;
 		}
 
 		options.forEach( function ( option ) {
@@ -156,9 +221,11 @@
 			button.$element.attr( 'data-llmcontext-option', option.key );
 			button.on( 'click', function () {
 				var target = targetUrl();
-				if ( target === null ) {
+				if ( target && target.error ) {
 					mw.notify(
-						mw.msg( 'embeddablecontent-llmcontext-pagerange-invalid' ),
+						target.arg !== undefined
+							? mw.msg( target.error, String( target.arg ) )
+							: mw.msg( target.error ),
 						{ type: 'error' }
 					);
 					return;

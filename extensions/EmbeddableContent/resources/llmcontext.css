@@ -28,7 +28,8 @@
 	opacity: 0.75;
 }
 
-.wb-llmcontext-pagerange {
+.wb-llmcontext-pagerange,
+.wb-llmcontext-sectionrange {
 	display: flex;
 	align-items: center;
 	gap: 0.35em;
@@ -37,15 +38,22 @@
 	font-size: 0.9em;
 }
 
-.wb-llmcontext-pagerange-label {
+.wb-llmcontext-range-label {
 	margin-right: auto;
 	color: var( --color-subtle, #54595d );
 }
 
-.wb-llmcontext-pagerange .oo-ui-textInputWidget {
+.wb-llmcontext-pagerange .oo-ui-textInputWidget,
+.wb-llmcontext-sectionrange .oo-ui-textInputWidget {
 	width: 4.5em;
 }
 
-.wb-llmcontext-pagerange-sep {
+.wb-llmcontext-range-sep {
+	color: var( --color-subtle, #54595d );
+}
+
+.wb-llmcontext-range-hint {
+	padding: 0.3em 0.75em;
+	font-size: 0.85em;
 	color: var( --color-subtle, #54595d );
 }

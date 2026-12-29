@@ -111,7 +111,13 @@ class SpecialSourceText extends SpecialPage {
 	 * recorded table of contents with page-range instructions.
 	 */
 	private function executeRaw( string $subPage ): void {
-		$parsed = PageDelimitedMarkdown::parseFileParam( $subPage );
+		$parsed = SourceTextSuffix::parse( $subPage );
+		if ( $parsed['error'] === 'both' ) {
+			$this->respondRaw( 400, $this->msg(
+				'embeddablecontent-source-raw-bothranges'
+			)->inContentLanguage()->text() );
+			return;
+		}
 		$fileParam = trim( $parsed['file'] );
 		$title = Title::newFromText( $fileParam, NS_FILE );
 		if ( $title === null || $title->getNamespace() !== NS_FILE || !$title->exists() ) {
@@ -161,6 +167,18 @@ class SpecialSourceText extends SpecialPage {
 		if ( $threshold <= 0 ) {
 			$threshold = 10;
 		}
+		$sections = SourceSectionMarkers::parse( $extracted['text'] );
+		$sectionMax = SourceSectionMarkers::max( $sections );
+		if ( $parsed['error'] === 'number' ) {
+			$last = $parsed['failedKind'] === 'section' ? $sectionMax : count( $pages );
+			$key = $parsed['failedKind'] === 'section'
+				? 'embeddablecontent-source-raw-sectionrange-outofrange'
+				: 'embeddablecontent-source-raw-pagerange-outofrange';
+			$this->respondRaw( 400, $this->msg( $key, (string)$last )
+				->inContentLanguage()->text() );
+			return;
+		}
+		$isSection = $parsed['kind'] === 'section';
 		$toc = null;
 		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
 			$toc = PdfTextExtractor::tableOfContentsForPdf( $title );
@@ -170,15 +188,17 @@ class SpecialSourceText extends SpecialPage {
 		$citation = SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() );
 		$view = SourceRawTextView::build(
 			$extracted['text'],
-			$parsed['from'],
-			$parsed['to'],
+			$isSection ? null : $parsed['from'],
+			$isSection ? null : $parsed['to'],
 			$toc,
 			$threshold,
 			fn ( string $key, ...$args ): string => $this->msg(
 				$key,
 				...array_map( 'strval', $args )
 			)->inContentLanguage()->text(),
-			$citation
+			$citation,
+			$isSection ? $parsed['from'] : null,
+			$isSection ? $parsed['to'] : null
 		);
 		$this->respondRaw( $view['status'], $view['body'] );
 	}

@@ -177,6 +177,11 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   menu labels, "Link only" URL, "Full text" fetched body, "Prompt snippet"
   Reference line; generalised to an Item: page (EntityData JSON) and an
   uploaded File: page (inline title toolbar).
+- **Source section ranges (2026-12)**: `tests/Unit/Spec/SourceSectionMarkersTest.php`
+  and `tests/Unit/Spec/SourceTextSuffixTest.php` cover the marker grammar,
+  outline, section slicing and the `/page/`-`/section/` suffix parser;
+  `run_source_raw_e2e.py` checks the `/section/` range and the new
+  out-of-range error text.
 - **`tests/e2e/run_copyurl_ux_e2e.mjs`** (Playwright, CI) — the page-level
   Copy URL view action sits immediately left of View history, targets the
   canonical page URL and copies it on click (scratch content page + Item:
