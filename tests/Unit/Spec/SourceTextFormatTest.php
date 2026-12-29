@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SourceTextFormat;
+use LibreScienceTools\Spec\SourceTextFormat;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SourceTextFormat
+ * @covers \LibreScienceTools\Spec\SourceTextFormat
  * @license GPL-2.0-or-later
  */
 final class SourceTextFormatTest extends TestCase {

@@ -274,8 +274,8 @@ final class Hooks {
 			],
 			wfMessage( 'geogebra-caption-fullsize' )->text()
 		);
-		if ( class_exists( '\\EmbeddableContent\\Media\\MediaCredit' ) ) {
-			$creditHtml = \EmbeddableContent\Media\MediaCredit::creditHtml( $title, $parser );
+		if ( class_exists( '\\LibreScienceTools\\Media\\MediaCredit' ) ) {
+			$creditHtml = \LibreScienceTools\Media\MediaCredit::creditHtml( $title, $parser );
 			if ( $creditHtml !== '' ) {
 				$caption .= ' ' . $creditHtml;
 			}
@@ -418,8 +418,8 @@ final class Hooks {
 		);
 
 		$credit = '';
-		if ( class_exists( '\\EmbeddableContent\\Media\\MediaCredit' ) ) {
-			$creditHtml = \EmbeddableContent\Media\MediaCredit::creditHtml( $title );
+		if ( class_exists( '\\LibreScienceTools\\Media\\MediaCredit' ) ) {
+			$creditHtml = \LibreScienceTools\Media\MediaCredit::creditHtml( $title );
 			if ( $creditHtml !== '' ) {
 				$credit = Html::rawElement( 'p', [ 'class' => 'geogebra-credit-line' ], $creditHtml );
 			}
@@ -558,12 +558,12 @@ final class Hooks {
 
 
 	/** Register the GeoGebra entity kind for the generic page-entity lifecycle/credit. */
-	public static function onEmbeddableContentRegisterPageEntityKinds( $registry ): void {
+	public static function onLibreScienceToolsRegisterPageEntityKinds( $registry ): void {
 		$services = MediaWikiServices::getInstance();
-		if ( !$services->hasService( 'EmbeddableContent.Config' ) ) {
+		if ( !$services->hasService( 'LibreScienceTools.Config' ) ) {
 			return;
 		}
-		$config = $services->get( 'EmbeddableContent.Config' );
+		$config = $services->get( 'LibreScienceTools.Config' );
 		$nsId = defined( 'NS_GEOGEBRA' ) ? (int)NS_GEOGEBRA : 2022;
 		$provenance = $config->provenancePropertyIds();
 		$imageProps = $config->imagePropertyIds();
@@ -581,7 +581,7 @@ final class Hooks {
 			'topic' => [ 'property' => $config->topicPropertyId(), 'type' => 'items' ],
 		];
 		$classId = $config->geogebraClasses()['geogebraWorksheet'] ?? ( $config->mediaClasses()['geogebra'] ?? '' );
-		$registry->add( new \EmbeddableContent\PageEntity\PageEntityKind(
+		$registry->add( new \LibreScienceTools\PageEntity\PageEntityKind(
 			'geogebra',
 			$classId,
 			static fn ( Title $title ): bool => $title->getNamespace() === $nsId,
@@ -598,19 +598,19 @@ final class Hooks {
 	}
 
 	/** Register the GeoGebra media namespace descriptor (Special:UpdateMediaInfo). */
-	public static function onEmbeddableContentRegisterMediaNamespaces( $registry, $config ): void {
+	public static function onLibreScienceToolsRegisterMediaNamespaces( $registry, $config ): void {
 		$nsId = defined( 'NS_GEOGEBRA' ) ? (int)NS_GEOGEBRA : 2022;
 		$classId = $config->geogebraClasses()['geogebraWorksheet'] ?? ( $config->mediaClasses()['geogebra'] ?? null );
-		$registry->add( new \EmbeddableContent\Media\MediaNamespace(
+		$registry->add( new \LibreScienceTools\Media\MediaNamespace(
 			'geogebra',
 			$nsId,
 			'GeoGebra',
 			$classId,
 			' (GeoGebra)',
 			'GeoGebra:',
-			\EmbeddableContent\Media\MediaNamespace::CONTENT_COMMANDS,
-			\EmbeddableContent\Media\MediaNamespace::DESCRIPTION_NONE,
-			\EmbeddableContent\Media\MediaNamespace::RAW_COMMENT_NONE
+			\LibreScienceTools\Media\MediaNamespace::CONTENT_COMMANDS,
+			\LibreScienceTools\Media\MediaNamespace::DESCRIPTION_NONE,
+			\LibreScienceTools\Media\MediaNamespace::RAW_COMMENT_NONE
 		) );
 	}
 

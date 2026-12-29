@@ -86,9 +86,9 @@ async function login(page) {
 async function waitForPanel(page, buttonId) {
 	await page.waitForSelector('#' + buttonId, { timeout: 30000 });
 	await page.waitForFunction(
-		() => mw.embeddableContent
-			&& mw.embeddableContent.authorsearch
-			&& mw.embeddableContent.authorsearch.state,
+		() => mw.libreScienceTools
+			&& mw.libreScienceTools.authorsearch
+			&& mw.libreScienceTools.authorsearch.state,
 		{ timeout: 30000 }
 	);
 }

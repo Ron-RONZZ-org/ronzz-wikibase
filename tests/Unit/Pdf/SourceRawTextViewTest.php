@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\SourceRawTextView;
+use LibreScienceTools\Pdf\SourceRawTextView;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\SourceRawTextView
+ * @covers \LibreScienceTools\Pdf\SourceRawTextView
  * @license GPL-2.0-or-later
  */
 final class SourceRawTextViewTest extends TestCase {
@@ -27,21 +27,21 @@ final class SourceRawTextViewTest extends TestCase {
 	/** @return callable(string, mixed...):string */
 	private function messages(): callable {
 		$messages = [
-			'embeddablecontent-source-raw-header-pages' => 'PAGES:$1',
-			'embeddablecontent-source-raw-header-physical' => 'PHYSICAL',
-			'embeddablecontent-source-raw-header-instruction' => 'INSTRUCTION',
-			'embeddablecontent-source-raw-toc' => 'TOC:',
-			'embeddablecontent-source-raw-showing' => 'SHOWING:$1-$2',
-			'embeddablecontent-source-raw-pagerange-outofrange' => 'PAGEOUT:$1',
-			'embeddablecontent-source-raw-pagerange-order' => 'PAGEORDER',
-			'embeddablecontent-source-raw-sectionrange-outofrange' => 'SECOUT:$1',
-			'embeddablecontent-source-raw-sectionrange-order' => 'SECORDER',
-			'embeddablecontent-source-raw-bothranges' => 'BOTH',
-			'embeddablecontent-source-raw-header-sections' => 'SECTIONS:$1',
-			'embeddablecontent-source-raw-sections-instruction' => 'SECINSTR',
-			'embeddablecontent-source-raw-section-line' => '($1) $2',
-			'embeddablecontent-source-raw-showing-sections' => 'SHOWSEC:$1-$2/$3',
-			'embeddablecontent-source-raw-missing' => 'MISSING:$1',
+			'libresciencetools-source-raw-header-pages' => 'PAGES:$1',
+			'libresciencetools-source-raw-header-physical' => 'PHYSICAL',
+			'libresciencetools-source-raw-header-instruction' => 'INSTRUCTION',
+			'libresciencetools-source-raw-toc' => 'TOC:',
+			'libresciencetools-source-raw-showing' => 'SHOWING:$1-$2',
+			'libresciencetools-source-raw-pagerange-outofrange' => 'PAGEOUT:$1',
+			'libresciencetools-source-raw-pagerange-order' => 'PAGEORDER',
+			'libresciencetools-source-raw-sectionrange-outofrange' => 'SECOUT:$1',
+			'libresciencetools-source-raw-sectionrange-order' => 'SECORDER',
+			'libresciencetools-source-raw-bothranges' => 'BOTH',
+			'libresciencetools-source-raw-header-sections' => 'SECTIONS:$1',
+			'libresciencetools-source-raw-sections-instruction' => 'SECINSTR',
+			'libresciencetools-source-raw-section-line' => '($1) $2',
+			'libresciencetools-source-raw-showing-sections' => 'SHOWSEC:$1-$2/$3',
+			'libresciencetools-source-raw-missing' => 'MISSING:$1',
 		];
 		return static function ( string $key, ...$args ) use ( $messages ): string {
 			$text = $messages[$key] ?? $key;

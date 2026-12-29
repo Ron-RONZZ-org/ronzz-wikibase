@@ -3,7 +3,7 @@
 /**
  * Pure helpers for the SimpleMathJax / dual-renderer integration.
  *
- * The dual-track math renderer (EmbeddableContent) needs two page-level flags
+ * The dual-track math renderer (LibreScienceTools) needs two page-level flags
  * computed from the parsed wikitext:
  *  - whether the page actually contains math (so a renderer module is loaded
  *    only on pages that need one — no more page-wide MathJax on every page);

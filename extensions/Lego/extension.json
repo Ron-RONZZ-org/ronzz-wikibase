@@ -11,7 +11,7 @@
 		"MediaWiki\\Extension\\Lego\\": "src/"
 	},
 	"Hooks": {
-		"EmbeddableContentRegisterPageEntityKinds": "main",
+		"LibreScienceToolsRegisterPageEntityKinds": "main",
 		"RawHtmlSandboxRendererRegisterRules": "main"
 	},
 	"HookHandlers": {
@@ -23,15 +23,15 @@
 		"addlego": {
 			"class": "MediaWiki\\Extension\\Lego\\Api\\ApiAddLego",
 			"services": [
-				"EmbeddableContent.Config",
-				"EmbeddableContent.PageEntityRegistry",
-				"EmbeddableContent.EntityItemWriter",
-				"EmbeddableContent.PageEntityFlowService"
+				"LibreScienceTools.Config",
+				"LibreScienceTools.PageEntityRegistry",
+				"LibreScienceTools.EntityItemWriter",
+				"LibreScienceTools.PageEntityFlowService"
 			]
 		},
 		"addlego-fields": {
 			"class": "MediaWiki\\Extension\\Lego\\Api\\ApiAddLegoFields",
-			"services": [ "EmbeddableContent.Config" ]
+			"services": [ "LibreScienceTools.Config" ]
 		}
 	},
 	"MessagesDirs": { "Lego": [ "i18n" ] },

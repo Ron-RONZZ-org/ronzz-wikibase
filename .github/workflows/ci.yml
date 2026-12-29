@@ -76,9 +76,9 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: |
           docker run --rm -v "$PWD":/app -w /app ronzz-wikibase-test \
-            php -l extensions/EmbeddableContent/includes/Jobs/ExtractPdfTextJob.php
+            php -l extensions/LibreScienceTools/includes/Jobs/ExtractPdfTextJob.php
           docker run --rm -v "$PWD":/app -w /app ronzz-wikibase-test \
-            php -l extensions/EmbeddableContent/maintenance/enqueuePdfExtractions.php
+            php -l extensions/LibreScienceTools/maintenance/enqueuePdfExtractions.php
 
       - name: PHPUnit (52 unit tests)
         if: steps.changes.outputs.code == 'true'
@@ -318,7 +318,7 @@ jobs:
         run: |
           for type in property class language; do
             $COMPOSE exec -T wikibase php maintenance/run.php \
-              /var/www/html/extensions/EmbeddableContent/maintenance/importVocabulary.php --type="$type" || exit 1
+              /var/www/html/extensions/LibreScienceTools/maintenance/importVocabulary.php --type="$type" || exit 1
           done
 
       # Issue #24: the citation maps (CSL field => property, class => CSL
@@ -435,13 +435,13 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: |
           $COMPOSE exec -T -u root wikibase php maintenance/run.php \
-            /var/www/html/extensions/EmbeddableContent/maintenance/installDatasetSchema.php
+            /var/www/html/extensions/LibreScienceTools/maintenance/installDatasetSchema.php
 
       - name: Install the law-corpus schema (wb_law_*)
         if: steps.changes.outputs.code == 'true'
         run: |
           $COMPOSE exec -T -u root wikibase php maintenance/run.php \
-            /var/www/html/extensions/EmbeddableContent/maintenance/installLawSchema.php
+            /var/www/html/extensions/LibreScienceTools/maintenance/installLawSchema.php
 
       - name: Install the MoveCategory schema (movecategory_*)
         if: steps.changes.outputs.code == 'true'

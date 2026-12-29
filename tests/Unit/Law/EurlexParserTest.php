@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Law\EurlexParser;
+use LibreScienceTools\Law\EurlexParser;
 use PHPUnit\Framework\TestCase;
 
 /**

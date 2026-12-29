@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations;
 
-use EmbeddableContent\PageEntity\HtmlMeta;
-use EmbeddableContent\PageEntity\PageEntityKind;
-use EmbeddableContent\PageEntity\PageEntityRegistry;
-use EmbeddableContent\Media\MediaNamespace;
-use EmbeddableContent\Media\MediaNamespaceRegistry;
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\PageEntity\HtmlMeta;
+use LibreScienceTools\PageEntity\PageEntityKind;
+use LibreScienceTools\PageEntity\PageEntityRegistry;
+use LibreScienceTools\Media\MediaNamespace;
+use LibreScienceTools\Media\MediaNamespaceRegistry;
+use LibreScienceTools\LibreScienceToolsConfig;
 use MediaWiki\Config\Config;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Html\Html;
@@ -28,7 +28,7 @@ use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentRuleRegistry;
  * Animation extension: {{#animation:}} embed, namespace descriptor hooks and
  * the animation page toolbar. Document serving/rendering lives in
  * RawHtmlSandboxRenderer; semantic item lifecycle/credit lives in
- * EmbeddableContent (descriptor-driven).
+ * LibreScienceTools (descriptor-driven).
  *
  * @license GPL-2.0-or-later
  */
@@ -50,13 +50,13 @@ final class Hooks {
 	}
 
 	/** Register the Animation entity kind + media namespace descriptor. */
-	public function onEmbeddableContentRegisterPageEntityKinds( PageEntityRegistry $registry ): void {
+	public function onLibreScienceToolsRegisterPageEntityKinds( PageEntityRegistry $registry ): void {
 		$services = MediaWikiServices::getInstance();
-		if ( !$services->hasService( 'EmbeddableContent.Config' ) ) {
+		if ( !$services->hasService( 'LibreScienceTools.Config' ) ) {
 			return;
 		}
-		$config = $services->get( 'EmbeddableContent.Config' );
-		if ( !$config instanceof EmbeddableContentConfig ) {
+		$config = $services->get( 'LibreScienceTools.Config' );
+		if ( !$config instanceof LibreScienceToolsConfig ) {
 			return;
 		}
 		$provenance = $config->provenancePropertyIds();
@@ -101,7 +101,7 @@ final class Hooks {
 		) );
 	}
 
-	public function onEmbeddableContentRegisterMediaNamespaces( MediaNamespaceRegistry $registry, EmbeddableContentConfig $config ): void {
+	public function onLibreScienceToolsRegisterMediaNamespaces( MediaNamespaceRegistry $registry, LibreScienceToolsConfig $config ): void {
 		$nsId = defined( 'NS_ANIMATION' ) ? (int)NS_ANIMATION : 2020;
 		$classId = $config->animationClasses()['animation'] ?? ( $config->mediaClasses()['animation'] ?? null );
 		$registry->add( new MediaNamespace(

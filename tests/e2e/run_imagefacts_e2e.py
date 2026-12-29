@@ -372,7 +372,7 @@ def main() -> int:
             raise FlowError(
                 f"File: Edit metadata href {meta_href!r} does not target Special:UpdateFile")
         if "wbUpdateBasicInfoUrl" in file_page \
-                or "ext.embeddableContent.updatebutton" in file_page:
+                or "ext.libreScienceTools.updatebutton" in file_page:
             raise FlowError(
                 "File: page still wires the retired Update metadata toolbar button")
 

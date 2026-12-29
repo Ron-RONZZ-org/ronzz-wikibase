@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Store\DatasetManifestValidator;
+use LibreScienceTools\Store\DatasetManifestValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 class DatasetManifestValidatorTest extends TestCase {
 
-	private const EXAMPLE = __DIR__ . '/../../extensions/EmbeddableContent/contract/dataset-manifest.example.json';
+	private const EXAMPLE = __DIR__ . '/../../extensions/LibreScienceTools/contract/dataset-manifest.example.json';
 
 	public function testGoldenExampleValidates(): void {
 		$report = ( new DatasetManifestValidator() )->validate( $this->example(), true );

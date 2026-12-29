@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\FileLabelSuffix;
+use LibreScienceTools\Spec\FileLabelSuffix;
 use PHPUnit\Framework\TestCase;
 
 /**

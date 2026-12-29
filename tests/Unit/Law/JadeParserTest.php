@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Law\JadeParser;
+use LibreScienceTools\Law\JadeParser;
 use PHPUnit\Framework\TestCase;
 
 /**

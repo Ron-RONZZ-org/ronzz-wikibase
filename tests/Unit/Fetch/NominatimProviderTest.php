@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\NominatimProvider;
+use LibreScienceTools\Fetch\NominatimProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * search result becomes the node|way|relation/<id> prefill behind the
  * fetch-match-confirm banner.
  *
- * @covers \EmbeddableContent\Fetch\NominatimProvider
+ * @covers \LibreScienceTools\Fetch\NominatimProvider
  * @license GPL-2.0-or-later
  */
 class NominatimProviderTest extends TestCase {
@@ -72,7 +72,7 @@ class NominatimProviderTest extends TestCase {
 	public function testProviderExceptionPropagatesForCallerHandling(): void {
 		$http = new FakeHttpClient();
 		$http->onError( 'nominatim.openstreetmap.org/search', 'boom' );
-		$this->expectException( \EmbeddableContent\Fetch\ProviderException::class );
+		$this->expectException( \LibreScienceTools\Fetch\ProviderException::class );
 		$this->provider( $http )->topMatchForLabel( 'Cambridge' );
 	}
 }

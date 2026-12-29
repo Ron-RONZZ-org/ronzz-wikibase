@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Content;
 
-use EmbeddableContent\Content\PayloadCodec;
+use LibreScienceTools\Content\PayloadCodec;
 use PHPUnit\Framework\TestCase;
 
 /**

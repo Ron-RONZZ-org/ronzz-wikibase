@@ -13,7 +13,7 @@ self-verification (the production safety net).
 `--only=`):
 
 1. Reads the D1 vocabulary manifests
-   (`extensions/EmbeddableContent/manifests/`): properties, classes, and the
+   (`extensions/LibreScienceTools/manifests/`): properties, classes, and the
    Pygments-derived language items.
 2. Creates the entities via the Wikibase API (`wbcreateproperty` /
    `wbcreateitem` / `wbeditentity`), skipping labels that already exist
@@ -23,7 +23,7 @@ self-verification (the production safety net).
 4. Creates the dogfood entities: one quotation, one code snippet, one math
    item, one person (Ada Lovelace), one book.
 5. Emits the LocalSettings fragment (`seed/generated/ronzz-wikibase.config.php`)
-   — `$wgEmbeddableContentConfig` (the D3/D4 config map) plus the Wikibase
+   — `$wgLibreScienceToolsConfig` (the D3/D4 config map) plus the Wikibase
    settings (`string-limits` 50 KB, `wellKnownReferencePropertyIds`,
    `sandboxEntityIds`, data-rights URLs).
 6. Generates the seed report (wikitext) and optionally publishes it as a
@@ -46,7 +46,7 @@ self-verification (the production safety net).
 ## Input/Output Expectations
 
 - **Input**: manifests dir (default
-  `extensions/EmbeddableContent/manifests/`), API/base/SPARQL URLs (defaults
+  `extensions/LibreScienceTools/manifests/`), API/base/SPARQL URLs (defaults
   point at production `https://librescience.org`), `--user`/`--password`.
 - **Output**: seeded entities, `--config-out` fragment (PHP), `--ids-out`
   (JSON id map for E2E), `--report-out` (wikitext), optional published

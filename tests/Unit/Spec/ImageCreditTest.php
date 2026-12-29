@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\ImageCredit;
+use LibreScienceTools\Spec\ImageCredit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\ImageCredit
+ * @covers \LibreScienceTools\Spec\ImageCredit
  * @license GPL-2.0-or-later
  */
 class ImageCreditTest extends TestCase {

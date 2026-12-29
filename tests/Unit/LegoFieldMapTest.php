@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Flow\FieldContract;
-use EmbeddableContent\Flow\SemanticEntityFieldMap;
+use LibreScienceTools\Flow\FieldContract;
+use LibreScienceTools\Flow\SemanticEntityFieldMap;
 use MediaWiki\Extension\Lego\LegoFieldMap;
 use PHPUnit\Framework\TestCase;
 

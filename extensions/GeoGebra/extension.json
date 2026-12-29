@@ -34,8 +34,8 @@
 		"ArticleViewHeader": "main",
 		"MovePageIsValidMove": "main",
 		"EditPageGetPreviewContent": "main",
-		"EmbeddableContentRegisterPageEntityKinds": "main",
-		"EmbeddableContentRegisterMediaNamespaces": "main"
+		"LibreScienceToolsRegisterPageEntityKinds": "main",
+		"LibreScienceToolsRegisterMediaNamespaces": "main"
 	},
 	"ResourceModules": {
 		"ext.geogebra.styles": {
@@ -43,8 +43,8 @@
 				"resources/ext.geogebra.css"
 			],
 			"dependencies": [
-				"ext.embeddableContent.toolbarbutton",
-				"ext.embeddableContent.toolbar"
+				"ext.libreScienceTools.toolbarbutton",
+				"ext.libreScienceTools.toolbar"
 			]
 		},
 		"ext.geogebra.page": {
@@ -56,8 +56,8 @@
 			],
 			"dependencies": [
 				"mediawiki.notification",
-				"ext.embeddableContent.toolbarbutton",
-				"ext.embeddableContent.toolbar"
+				"ext.libreScienceTools.toolbarbutton",
+				"ext.libreScienceTools.toolbar"
 			],
 			"messages": [
 				"geogebra-page-copied",

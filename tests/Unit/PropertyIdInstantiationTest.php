@@ -30,7 +30,7 @@ use SplFileInfo;
 final class PropertyIdInstantiationTest extends TestCase {
 
 	/** The one file allowed to hold the concrete-vs-interface fallback. */
-	private const FACTORY_FILE = 'extensions/EmbeddableContent/includes/PropertyIdFactory.php';
+	private const FACTORY_FILE = 'extensions/LibreScienceTools/includes/PropertyIdFactory.php';
 
 	/** Vendored upstream extensions — never audited. */
 	private const VENDORED_EXTENSIONS = [ 'Diagrams', 'DPLforum', 'InputBox', 'SimpleMathJax', 'CookieConsent' ];

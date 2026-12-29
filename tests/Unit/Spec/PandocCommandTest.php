@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\PandocCommand;
+use LibreScienceTools\Spec\PandocCommand;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\PandocCommand
+ * @covers \LibreScienceTools\Spec\PandocCommand
  * @license GPL-2.0-or-later
  */
 final class PandocCommandTest extends TestCase {

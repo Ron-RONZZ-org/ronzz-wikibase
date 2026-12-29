@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Content\FragmentSanitizer;
-use EmbeddableContent\Content\MathRenderer;
+use LibreScienceTools\Content\FragmentSanitizer;
+use LibreScienceTools\Content\MathRenderer;
 use PHPUnit\Framework\TestCase;
 
 /**

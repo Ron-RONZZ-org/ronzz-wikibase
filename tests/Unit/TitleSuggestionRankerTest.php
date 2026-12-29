@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Search\TitleSuggestionRanker;
+use LibreScienceTools\Search\TitleSuggestionRanker;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pure title-suggestion ranking (CONTAINS matches, exact > prefix >
  * contains, earlier position / shorter title tie-breaks). No database.
  *
- * @covers \EmbeddableContent\Search\TitleSuggestionRanker
+ * @covers \LibreScienceTools\Search\TitleSuggestionRanker
  * @license GPL-2.0-or-later
  */
 final class TitleSuggestionRankerTest extends TestCase {

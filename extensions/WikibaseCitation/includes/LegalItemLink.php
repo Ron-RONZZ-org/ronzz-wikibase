@@ -5,7 +5,7 @@ declare( strict_types = 1 );
 namespace WikibaseCitation;
 
 use DataValues\StringValue;
-use EmbeddableContent\PropertyIdFactory;
+use LibreScienceTools\PropertyIdFactory;
 use MediaWiki\SpecialPage\SpecialPage;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;

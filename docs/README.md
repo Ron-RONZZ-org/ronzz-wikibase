@@ -15,7 +15,7 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
 
 ## What stays public (this repo)
 
-- Extension code: EmbeddableContent, WikibaseCitation, LanguageBar (+ the
+- Extension code: LibreScienceTools, WikibaseCitation, LanguageBar (+ the
   shared entity model);
   **DPLforum** (third-party forum, vendored at `extensions/DPLforum/`) +
   **InputBox** (third-party thread-creation field, `extensions/InputBox/`) —

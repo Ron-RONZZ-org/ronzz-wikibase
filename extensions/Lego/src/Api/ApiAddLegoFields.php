@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Lego\Api;
 
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\LibreScienceToolsConfig;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Extension\Lego\LegoFieldMap;
 
@@ -14,7 +14,7 @@ class ApiAddLegoFields extends ApiBase {
 	public function __construct(
 		$mainModule,
 		string $moduleName,
-		private readonly EmbeddableContentConfig $config
+		private readonly LibreScienceToolsConfig $config
 	) {
 		parent::__construct( $mainModule, $moduleName );
 	}

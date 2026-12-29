@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Media\FileEntity;
+use LibreScienceTools\Media\FileEntity;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 

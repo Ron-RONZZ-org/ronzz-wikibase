@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\OpenLicence;
+use LibreScienceTools\Spec\OpenLicence;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\OpenLicence
+ * @covers \LibreScienceTools\Spec\OpenLicence
  * @license GPL-2.0-or-later
  */
 final class OpenLicenceTest extends TestCase {

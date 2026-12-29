@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\LLMContextHeader;
+use LibreScienceTools\Spec\LLMContextHeader;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\LLMContextHeader
+ * @covers \LibreScienceTools\Spec\LLMContextHeader
  * @license GPL-2.0-or-later
  */
 final class LLMContextHeaderTest extends TestCase {
@@ -17,15 +17,15 @@ final class LLMContextHeaderTest extends TestCase {
 	private function messages(): callable {
 		return static function ( string $key, ...$args ): string {
 			$map = [
-				'embeddablecontent-llmcontext-header-title' => 'TITLE:$1',
-				'embeddablecontent-llmcontext-header-media' => 'MEDIA:$1',
-				'embeddablecontent-llmcontext-header-resource' => 'RESOURCE:$1',
-				'embeddablecontent-llmcontext-header-token' => 'TOKEN:$1=$2',
-				'embeddablecontent-llmcontext-header-validity' => 'VALID:$1:$2',
-				'embeddablecontent-llmcontext-header-validity-noexpiry' => 'VALID:$1',
-				'embeddablecontent-llmcontext-header-scope' => 'SCOPE',
-				'embeddablecontent-llmcontext-header-examples' => 'EXAMPLES',
-				'embeddablecontent-llmcontext-header-example' => 'CURL:$1',
+				'libresciencetools-llmcontext-header-title' => 'TITLE:$1',
+				'libresciencetools-llmcontext-header-media' => 'MEDIA:$1',
+				'libresciencetools-llmcontext-header-resource' => 'RESOURCE:$1',
+				'libresciencetools-llmcontext-header-token' => 'TOKEN:$1=$2',
+				'libresciencetools-llmcontext-header-validity' => 'VALID:$1:$2',
+				'libresciencetools-llmcontext-header-validity-noexpiry' => 'VALID:$1',
+				'libresciencetools-llmcontext-header-scope' => 'SCOPE',
+				'libresciencetools-llmcontext-header-examples' => 'EXAMPLES',
+				'libresciencetools-llmcontext-header-example' => 'CURL:$1',
 			];
 			$text = $map[$key] ?? $key;
 			foreach ( $args as $i => $arg ) {

@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\AuthorYearMention;
+use LibreScienceTools\Spec\AuthorYearMention;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  * family-list rule: one family on its own, two or three hyphenated, four
  * or more shortened to the first family + "et al.".
  *
- * @covers \EmbeddableContent\Spec\AuthorYearMention::formatFamilies
+ * @covers \LibreScienceTools\Spec\AuthorYearMention::formatFamilies
  * @license GPL-2.0-or-later
  */
 class AuthorYearMentionFormatTest extends TestCase {

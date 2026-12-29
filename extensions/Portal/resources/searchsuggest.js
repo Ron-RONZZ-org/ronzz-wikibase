@@ -1,7 +1,7 @@
 /**
  * Typing suggestions for the Portal search form (home page + Special:Browse).
  *
- * Calls EmbeddableContent's `action=titlesuggest` (CONTAINS over classic page
+ * Calls LibreScienceTools's `action=titlesuggest` (CONTAINS over classic page
  * titles, ranked exact > prefix > contains) and renders a simple accessible
  * listbox under the search input. Keyboard: ArrowUp/ArrowDown move, Enter
  * opens the highlighted suggestion, Escape closes.

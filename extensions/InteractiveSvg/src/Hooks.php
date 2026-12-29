@@ -83,8 +83,8 @@ final class Hooks {
 		);
 
 		$rawUrl = $file->getFullUrl();
-		if ( class_exists( '\\EmbeddableContent\\Media\\MediaUrl' ) ) {
-			$rawUrl = \EmbeddableContent\Media\MediaUrl::version( $file, $rawUrl );
+		if ( class_exists( '\\LibreScienceTools\\Media\\MediaUrl' ) ) {
+			$rawUrl = \LibreScienceTools\Media\MediaUrl::version( $file, $rawUrl );
 		}
 
 		$captionHtml = '';
@@ -108,8 +108,8 @@ final class Hooks {
 		);
 
 		$creditHtml = '';
-		if ( class_exists( '\\EmbeddableContent\\Media\\ImageCredit' ) ) {
-			$creditLine = \EmbeddableContent\Media\ImageCredit::creditLineFor( $title, $parser );
+		if ( class_exists( '\\LibreScienceTools\\Media\\ImageCredit' ) ) {
+			$creditLine = \LibreScienceTools\Media\ImageCredit::creditLineFor( $title, $parser );
 			if ( $creditLine !== '' ) {
 				$creditHtml = Html::rawElement( 'span', [ 'class' => 'isvg-credit' ], $creditLine );
 			}

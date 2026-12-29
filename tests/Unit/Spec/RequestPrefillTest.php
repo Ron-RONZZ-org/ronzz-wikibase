@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\RequestPrefill;
+use LibreScienceTools\Spec\RequestPrefill;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -72,12 +72,12 @@ final class RequestPrefillTest extends TestCase {
 		$fields = [
 			'parent' => [
 				'type' => 'combobox',
-				'label-message' => 'embeddablecontent-source-field-parent',
+				'label-message' => 'libresciencetools-source-field-parent',
 				'required' => true,
 			],
 		];
 		$result = RequestPrefill::apply( $fields, [ 'parent' => 'Q2048' ] );
-		$this->assertSame( 'embeddablecontent-source-field-parent', $result['parent']['label-message'] );
+		$this->assertSame( 'libresciencetools-source-field-parent', $result['parent']['label-message'] );
 		$this->assertTrue( $result['parent']['required'] );
 		$this->assertSame( 'Q2048', $result['parent']['default'] );
 	}

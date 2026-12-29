@@ -22,7 +22,7 @@ import manifest_loader  # noqa: E402
 from seed_instance import SeedOrchestrator  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-MANIFESTS = REPO_ROOT / "extensions" / "EmbeddableContent" / "manifests"
+MANIFESTS = REPO_ROOT / "extensions" / "LibreScienceTools" / "manifests"
 
 # Labels the seed (D2) resolves by exact en-label match (see seed_instance.py's
 # find() calls and the CONTENT_TYPE map, and config_builder.py for the content
@@ -254,7 +254,7 @@ class ConfigBuilderTest(unittest.TestCase):
             lexer_ids={"python": "Q10", "cpp": "Q11"},
             fallback_languages=["fr", "en", "eo"],
         )
-        self.assertIn("$wgEmbeddableContentConfig = [", snippet)
+        self.assertIn("$wgLibreScienceToolsConfig = [", snippet)
         self.assertIn("'instanceOf' => 'P31'", snippet)
         self.assertIn("'quotation' => 'Q1'", snippet)
         self.assertIn("'python' => 'Q10'", snippet)
@@ -569,12 +569,12 @@ class ConfigBuilderTest(unittest.TestCase):
         (absent file -> '', no key line -> '', key -> the value)."""
         out = Path(__file__).parent / "out" / "prev-config.php"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text("<?php\n$wgEmbeddableContentConfig = [ 'youtubeApiKey' => 'AIzaOLD' ];\n", encoding="utf-8")
+        out.write_text("<?php\n$wgLibreScienceToolsConfig = [ 'youtubeApiKey' => 'AIzaOLD' ];\n", encoding="utf-8")
         args = types.SimpleNamespace(config_out=str(out), dry_run=True, api_url="http://example.invalid/api.php",
                                      user=None, password=None, timeout=5, lang=None, manifests_dir=str(MANIFESTS))
         orch = SeedOrchestrator(args)
         self.assertEqual(orch.existing_youtube_key(Path(out)), "AIzaOLD")
-        out.write_text("<?php\n$wgEmbeddableContentConfig = [];\n", encoding="utf-8")
+        out.write_text("<?php\n$wgLibreScienceToolsConfig = [];\n", encoding="utf-8")
         self.assertEqual(orch.existing_youtube_key(Path(out)), "")
         self.assertEqual(orch.existing_youtube_key(Path(__file__).parent / "out" / "does-not-exist.php"), "")
 

@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Flow\FieldContract;
-use EmbeddableContent\Flow\MediaFieldMap;
-use EmbeddableContent\Flow\SemanticEntityFieldMap;
-use EmbeddableContent\Flow\SourceFieldMap;
-use EmbeddableContent\Flow\SpecialContentFieldMap;
+use LibreScienceTools\Flow\FieldContract;
+use LibreScienceTools\Flow\MediaFieldMap;
+use LibreScienceTools\Flow\SemanticEntityFieldMap;
+use LibreScienceTools\Flow\SourceFieldMap;
+use LibreScienceTools\Flow\SpecialContentFieldMap;
 use MediaWiki\Extension\Lego\LegoFieldMap;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FieldContractTest extends TestCase {
 
-	private const CONTRACT_PATH = __DIR__ . '/../../extensions/EmbeddableContent/contract/field-contract.json';
+	private const CONTRACT_PATH = __DIR__ . '/../../extensions/LibreScienceTools/contract/field-contract.json';
 
 	/** Hook ids the MCP implements (the closed vocabulary of the meta-schema). */
 	private const HOOK_IDS = [ 'resolve-item-label', 'upload-access-file' ];

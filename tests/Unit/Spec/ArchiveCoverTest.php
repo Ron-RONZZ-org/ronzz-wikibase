@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\ArchiveCover;
+use LibreScienceTools\Spec\ArchiveCover;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\ArchiveCover
+ * @covers \LibreScienceTools\Spec\ArchiveCover
  * @license GPL-2.0-or-later
  */
 class ArchiveCoverTest extends TestCase {

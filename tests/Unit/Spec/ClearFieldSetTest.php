@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\ClearFieldSet;
+use LibreScienceTools\Spec\ClearFieldSet;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\ClearFieldSet
+ * @covers \LibreScienceTools\Spec\ClearFieldSet
  * @license GPL-2.0-or-later
  */
 final class ClearFieldSetTest extends TestCase {

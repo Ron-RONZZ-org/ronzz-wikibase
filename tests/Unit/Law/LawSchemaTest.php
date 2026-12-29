@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Spec\LawSchema;
-use EmbeddableContent\Spec\LawSqlSchema;
+use LibreScienceTools\Spec\LawSchema;
+use LibreScienceTools\Spec\LawSqlSchema;
 use PHPUnit\Framework\TestCase;
 
 /**

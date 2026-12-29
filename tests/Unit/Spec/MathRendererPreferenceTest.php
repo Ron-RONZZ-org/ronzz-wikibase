@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\MathRendererPreference;
+use LibreScienceTools\Spec\MathRendererPreference;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\MathRendererPreference
+ * @covers \LibreScienceTools\Spec\MathRendererPreference
  * @license GPL-2.0-or-later
  */
 final class MathRendererPreferenceTest extends TestCase {

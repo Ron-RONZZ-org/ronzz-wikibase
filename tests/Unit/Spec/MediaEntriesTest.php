@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\MediaEntries;
+use LibreScienceTools\Spec\MediaEntries;
 use PHPUnit\Framework\TestCase;
 
 /** Normalization of the multi-image record (pure). */

@@ -327,7 +327,7 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
         status, _, html = fetch(op, f"{base}/wiki/{urllib.parse.quote(page_title.replace(' ', '_'))}")
         if status != 200:
             raise FlowError(f"Source page returned {status}: {html[:300]!r}")
-        if "ext.embeddableContent.llmcontext" not in html:
+        if "ext.libreScienceTools.llmcontext" not in html:
             raise FlowError("Source page does not load the LLM-context module")
         url_match = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', html)
         if not url_match or "/Special:SourceText/raw/File:" not in url_match.group(1):

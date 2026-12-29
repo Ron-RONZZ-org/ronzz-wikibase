@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\CrossrefProvider;
-use EmbeddableContent\Fetch\WorkRecord;
+use LibreScienceTools\Fetch\CrossrefProvider;
+use LibreScienceTools\Fetch\WorkRecord;
 use PHPUnit\Framework\TestCase;
 
 /**

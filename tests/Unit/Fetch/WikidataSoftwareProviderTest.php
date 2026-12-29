@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\SoftwareRecord;
-use EmbeddableContent\Fetch\WikidataSoftwareProvider;
+use LibreScienceTools\Fetch\SoftwareRecord;
+use LibreScienceTools\Fetch\WikidataSoftwareProvider;
 use PHPUnit\Framework\TestCase;
 
 /**

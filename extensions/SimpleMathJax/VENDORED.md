@@ -333,8 +333,8 @@ per-page, not per-reader).
 - `onOutputPageParserOutput` runs per request (including parser-cache hits),
   skips pages without math and the configured disabled namespaces/pages,
   then asks the `SimpleMathJaxResourceModules` hook which module(s) to load
-  (default `['ext.SimpleMathJax']` when no handler responds; EmbeddableContent
-  returns `['ext.embeddableContent.contentmath']` for KaTeX pages);
+  (default `['ext.SimpleMathJax']` when no handler responds; LibreScienceTools
+  returns `['ext.libreScienceTools.contentmath']` for KaTeX pages);
 - `exportClientConfig()` exports the existing `wgSmj*` vars whenever a
   renderer module is loaded (the contentmath renderer reads the configured
   delimiters too).

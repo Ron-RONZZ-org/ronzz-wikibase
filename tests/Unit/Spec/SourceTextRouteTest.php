@@ -2,13 +2,13 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SourceTextRoute;
+use LibreScienceTools\Spec\SourceTextRoute;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SourceTextRoute
+ * @covers \LibreScienceTools\Spec\SourceTextRoute
  * @license GPL-2.0-or-later
  */
 final class SourceTextRouteTest extends TestCase {

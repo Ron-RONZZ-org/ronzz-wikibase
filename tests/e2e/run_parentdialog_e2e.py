@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only E2E for the parent-creation dialog (EmbeddableContent).
+"""Read-only E2E for the parent-creation dialog (LibreScienceTools).
 
 Checks that:
   * the child-source manual form renders the always-visible "Create it now"

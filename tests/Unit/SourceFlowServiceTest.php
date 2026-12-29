@@ -7,9 +7,9 @@ namespace Tests\Unit;
 use DataValues\MonolingualTextValue;
 use DataValues\StringValue;
 use DataValues\TimeValue;
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\SourceFieldMap;
-use EmbeddableContent\Flow\SourceFlowService;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Flow\SourceFieldMap;
+use LibreScienceTools\Flow\SourceFlowService;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityId;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -62,8 +62,8 @@ class SourceFlowServiceTest extends TestCase {
 		'agentClasses' => [ 'person' => 'Q6', 'organization' => 'Q7' ],
 	];
 
-	private function makeConfig(): EmbeddableContentConfig {
-		return new EmbeddableContentConfig( self::CONFIG );
+	private function makeConfig(): LibreScienceToolsConfig {
+		return new LibreScienceToolsConfig( self::CONFIG );
 	}
 
 	private function makeLookup(): EntityLookup {
@@ -116,11 +116,11 @@ class SourceFlowServiceTest extends TestCase {
 			'legislation' => 'Legislation', 'bill' => 'Bill',
 		];
 		$message = static function ( string $key, array $params ) use ( $classLabels ): string {
-			if ( str_starts_with( $key, 'embeddablecontent-source-class-' ) ) {
-				$formKey = substr( $key, strlen( 'embeddablecontent-source-class-' ) );
+			if ( str_starts_with( $key, 'libresciencetools-source-class-' ) ) {
+				$formKey = substr( $key, strlen( 'libresciencetools-source-class-' ) );
 				return $classLabels[$formKey] ?? $key;
 			}
-			if ( $key === 'embeddablecontent-source-bookexcerpt-desc' ) {
+			if ( $key === 'libresciencetools-source-bookexcerpt-desc' ) {
 				return implode( ' ', $params );
 			}
 			if ( str_ends_with( $key, '-desc-pages' ) || str_ends_with( $key, '-desc-volume' ) ) {
@@ -230,7 +230,7 @@ class SourceFlowServiceTest extends TestCase {
 		$this->assertSame( "Chapter 1 .... 1\\nChapter 2 .... 15", $specs['P71']->getValue() );
 		$this->assertSame(
 			"Chapter 1 .... 1\nChapter 2 .... 15",
-			\EmbeddableContent\Content\PayloadCodec::decode( $specs['P71']->getValue() )
+			\LibreScienceTools\Content\PayloadCodec::decode( $specs['P71']->getValue() )
 		);
 
 		// Not exposed for short/structured classes.

@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SameOrigin;
+use LibreScienceTools\Spec\SameOrigin;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SameOrigin
+ * @covers \LibreScienceTools\Spec\SameOrigin
  * @license GPL-2.0-or-later
  */
 class SameOriginTest extends TestCase {

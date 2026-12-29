@@ -4,9 +4,9 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\OpenAlexProvider;
-use EmbeddableContent\Fetch\PersonRecord;
-use EmbeddableContent\Fetch\WorkRecord;
+use LibreScienceTools\Fetch\OpenAlexProvider;
+use LibreScienceTools\Fetch\PersonRecord;
+use LibreScienceTools\Fetch\WorkRecord;
 use PHPUnit\Framework\TestCase;
 
 /**

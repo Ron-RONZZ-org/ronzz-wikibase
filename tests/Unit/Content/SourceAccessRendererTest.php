@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Content;
 
-use EmbeddableContent\Content\SourceAccessRenderer;
+use LibreScienceTools\Content\SourceAccessRenderer;
 use PHPUnit\Framework\TestCase;
 
 /**

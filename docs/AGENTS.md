@@ -106,7 +106,9 @@ deployed, how to operate it, and why it is designed the way it is.
   and `page-move-item-merge.md` (a Main-namespace move over an existing page
   keeps the destination item, merges the source item's statements/terms/
   sitelinks into it and deletes the source item; the move-over deletion no
-  longer orphan-deletes the target's item).
+  longer orphan-deletes the target's item), and `extension-rename.md` (the
+  EmbeddableContent extension renamed to LibreScienceTools, with the
+  transitional config and contract-action aliases).
 
 ## Constraints and Invariants
 

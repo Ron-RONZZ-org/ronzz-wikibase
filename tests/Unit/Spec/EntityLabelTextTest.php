@@ -2,15 +2,15 @@
 
 declare( strict_types = 1 );
 
-namespace EmbeddableContent\Tests\Unit\Spec;
+namespace LibreScienceTools\Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\EntityLabelText;
+use LibreScienceTools\Spec\EntityLabelText;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
 
 /**
- * @covers \EmbeddableContent\Spec\EntityLabelText
+ * @covers \LibreScienceTools\Spec\EntityLabelText
  * @license GPL-2.0-or-later
  */
 class EntityLabelTextTest extends TestCase {

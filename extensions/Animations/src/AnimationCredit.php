@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations;
 
-use EmbeddableContent\PageEntity\EntityCredit;
+use LibreScienceTools\PageEntity\EntityCredit;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Title\Title;
 
-/** Animation credit facade over the generic EmbeddableContent EntityCredit. */
+/** Animation credit facade over the generic LibreScienceTools EntityCredit. */
 final class AnimationCredit {
 
 	public static function creditHtml( Title $title, ?Parser $parser = null ): string {

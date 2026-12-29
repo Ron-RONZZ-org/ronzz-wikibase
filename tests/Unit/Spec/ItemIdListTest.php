@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\ItemIdList;
+use LibreScienceTools\Spec\ItemIdList;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\ParserFunctions\StatementRow;
+use LibreScienceTools\ParserFunctions\StatementRow;
 use PHPUnit\Framework\TestCase;
 
 /**

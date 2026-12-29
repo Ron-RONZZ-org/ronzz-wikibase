@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\GroupLabel;
+use LibreScienceTools\Spec\GroupLabel;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Auto-label building for a group of humans: member names joined with
  * commas, with "et al." replacing the tail when the label limit is reached.
  *
- * @covers \EmbeddableContent\Spec\GroupLabel
+ * @covers \LibreScienceTools\Spec\GroupLabel
  * @license GPL-2.0-or-later
  */
 class GroupLabelTest extends TestCase {

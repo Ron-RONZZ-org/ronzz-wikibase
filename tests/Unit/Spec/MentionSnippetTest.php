@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\MentionSnippet;
+use LibreScienceTools\Spec\MentionSnippet;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\MentionSnippet
+ * @covers \LibreScienceTools\Spec\MentionSnippet
  * @license GPL-2.0-or-later
  */
 class MentionSnippetTest extends TestCase {

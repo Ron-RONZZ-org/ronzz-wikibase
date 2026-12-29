@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Upload;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Upload\ImageFactsRecord;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Upload\ImageFactsRecord;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\Item;
@@ -21,12 +21,12 @@ if ( !class_exists( \Wikibase\DataModel\Entity\NumericPropertyId::class ) ) {
 }
 
 /**
- * @covers \EmbeddableContent\Upload\ImageFactsRecord
+ * @covers \LibreScienceTools\Upload\ImageFactsRecord
  * @license GPL-2.0-or-later
  */
 final class ImageFactsRecordTest extends TestCase {
 
-	private function config( bool $withDescribes = true ): EmbeddableContentConfig {
+	private function config( bool $withDescribes = true ): LibreScienceToolsConfig {
 		$data = [
 			'instanceOf' => 'P1',
 			'classes' => [ 'quotation' => 'Q2', 'code' => 'Q3', 'math' => 'Q4' ],
@@ -50,7 +50,7 @@ final class ImageFactsRecordTest extends TestCase {
 		if ( $withDescribes ) {
 			$data['describes'] = 'P921';
 		}
-		return new EmbeddableContentConfig( $data );
+		return new LibreScienceToolsConfig( $data );
 	}
 
 	private function itemWithDescribes( string ...$ids ): Item {

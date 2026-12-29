@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Content\ContentWikitext;
+use LibreScienceTools\Content\ContentWikitext;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  * display `$$…$$` span, code as a stock SyntaxHighlight tag, quotations as
  * their own wikitext.
  *
- * @covers \EmbeddableContent\Content\ContentWikitext
+ * @covers \LibreScienceTools\Content\ContentWikitext
  * @license GPL-2.0-or-later
  */
 final class ContentWikitextTest extends TestCase {

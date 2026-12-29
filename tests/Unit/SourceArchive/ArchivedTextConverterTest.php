@@ -4,9 +4,9 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\SourceArchive;
 
-use EmbeddableContent\SourceArchive\ArchivedTextConverter;
-use EmbeddableContent\SourceArchive\ArchivedTextException;
-use EmbeddableContent\SourceArchive\HtmlPreparer;
+use LibreScienceTools\SourceArchive\ArchivedTextConverter;
+use LibreScienceTools\SourceArchive\ArchivedTextException;
+use LibreScienceTools\SourceArchive\HtmlPreparer;
 use PHPUnit\Framework\TestCase;
 
 /**

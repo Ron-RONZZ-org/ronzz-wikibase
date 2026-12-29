@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\AuthorNameMatcher;
+use LibreScienceTools\Spec\AuthorNameMatcher;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Author-name → person-label scoring for the AddSource author resolver.
  *
- * @covers \EmbeddableContent\Spec\AuthorNameMatcher
+ * @covers \LibreScienceTools\Spec\AuthorNameMatcher
  * @license GPL-2.0-or-later
  */
 class AuthorNameMatcherTest extends TestCase {

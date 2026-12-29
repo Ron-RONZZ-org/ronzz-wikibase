@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\RedirectTarget;
+use LibreScienceTools\Spec\RedirectTarget;
 use PHPUnit\Framework\TestCase;
 
 /**

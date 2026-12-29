@@ -5,7 +5,7 @@ The renderer's canonical contract is the Pygments lexer name: this tool dumps
 the installed lexers (``pygmentize -L lexers``), keeps a curated default subset
 of well-known languages, and writes the human-review manifest
 
-    extensions/EmbeddableContent/manifests/languages.csv
+    extensions/LibreScienceTools/manifests/languages.csv
 
 which the seed (D2) later imports as language *items* (each ``instance of`` the
 ``programming language`` class). See the repo issue #6, §2.
@@ -41,7 +41,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT = REPO_ROOT / "extensions" / "EmbeddableContent" / "manifests" / "languages.csv"
+DEFAULT_OUT = REPO_ROOT / "extensions" / "LibreScienceTools" / "manifests" / "languages.csv"
 
 # Canonical Pygments 2.x lexer names (first alias of each line in `pygmentize -L
 # lexers`). This is the reviewer's starting subset — trim it to taste.

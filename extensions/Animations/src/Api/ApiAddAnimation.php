@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\Animations\Api;
 
-use EmbeddableContent\EmbeddableContentConfig;
+use LibreScienceTools\LibreScienceToolsConfig;
 use MediaWiki\Extension\Animations\Flow\AnimationFieldMap;
 use MediaWiki\Extension\Animations\Flow\AnimationFlowService;
 use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
@@ -35,14 +35,14 @@ class ApiAddAnimation extends ApiBase {
 
 	private AnimationItemWriter $writer;
 
-	private EmbeddableContentConfig $config;
+	private LibreScienceToolsConfig $config;
 
 	public function __construct(
 		$mainModule,
 		string $moduleName,
 		AnimationFlowService $flow,
 		AnimationItemWriter $writer,
-		EmbeddableContentConfig $config
+		LibreScienceToolsConfig $config
 	) {
 		parent::__construct( $mainModule, $moduleName );
 		$this->flow = $flow;

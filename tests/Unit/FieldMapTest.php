@@ -4,10 +4,10 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\SemanticEntityFieldMap;
-use EmbeddableContent\Flow\SourceFieldMap;
-use EmbeddableContent\Flow\SpecialContentFieldMap;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Flow\SemanticEntityFieldMap;
+use LibreScienceTools\Flow\SourceFieldMap;
+use LibreScienceTools\Flow\SpecialContentFieldMap;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -265,7 +265,7 @@ class FieldMapTest extends TestCase {
 			$configKey = SpecialContentFieldMap::formKey( $kind );
 			$this->assertContains(
 				$configKey,
-				EmbeddableContentConfig::KINDS,
+				LibreScienceToolsConfig::KINDS,
 				"kind $kind resolves to config key '$configKey' the config does not know"
 			);
 		}

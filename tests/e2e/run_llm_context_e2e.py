@@ -2,7 +2,7 @@
 """E2E for the LLM context URL + "Copy LLM context" toolbar wiring.
 
 The LLM-friendly URL is the core `?action=raw&templates=expand` endpoint,
-extended (EmbeddableContent RawPageViewBeforeOutput hook + NestedRefExpansion)
+extended (LibreScienceTools RawPageViewBeforeOutput hook + NestedRefExpansion)
 to recursively preprocess `<ref>` bodies so citations (`{{#cite:Q…}}`) expand
 too. This suite verifies:
 
@@ -13,7 +13,7 @@ too. This suite verifies:
    - leaves `<pre>` / `<nowiki>` content byte-identical,
    - keeps the `text/x-wiki` content type;
 3. a scratch content page's rendered HTML loads the
-   `ext.embeddableContent.llmcontext` module and carries `wbLLMContextUrl`;
+   `ext.libreScienceTools.llmcontext` module and carries `wbLLMContextUrl`;
 4. cleanup: scratch pages (and auto-created items) are deleted (self-cleaning).
 
 Usage::
@@ -222,8 +222,8 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
               "code/nowiki untouched")
 
         _, html = raw_get(op, base, page_url(page))
-        if "ext.embeddableContent.llmcontext" not in html:
-            raise FlowError("content page does not load ext.embeddableContent.llmcontext")
+        if "ext.libreScienceTools.llmcontext" not in html:
+            raise FlowError("content page does not load ext.libreScienceTools.llmcontext")
         if "wbLLMContextUrl" not in html or "templates=expand" not in html:
             raise FlowError("content page lacks the wbLLMContextUrl config var")
         if not re.search(r'"wbLLMContextUrl"\s*:', html):
@@ -236,8 +236,8 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
 
         # Template: pages are generalised too (inline title toolbar).
         _, template_html = raw_get(op, base, page_url(template))
-        if "ext.embeddableContent.llmcontext" not in template_html:
-            raise FlowError("Template: page does not load ext.embeddableContent.llmcontext")
+        if "ext.libreScienceTools.llmcontext" not in template_html:
+            raise FlowError("Template: page does not load ext.libreScienceTools.llmcontext")
         tm = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', template_html)
         if not tm or "templates=expand" not in tm.group(1):
             raise FlowError("Template: page lacks the action=raw LLM-context URL")
@@ -256,8 +256,8 @@ Intro {{{{Template:LLM Context E2E {stamp}}}}}
         if not item_id:
             raise FlowError(f"wbeditentity did not create the scratch item: {created!r}")
         _, item_html = raw_get(op, base, page_url(f"Item:{item_id}"))
-        if "ext.embeddableContent.llmcontext" not in item_html:
-            raise FlowError("Item: page does not load ext.embeddableContent.llmcontext")
+        if "ext.libreScienceTools.llmcontext" not in item_html:
+            raise FlowError("Item: page does not load ext.libreScienceTools.llmcontext")
         im = re.search(r'"wbLLMContextUrl"\s*:\s*"([^"]*)"', item_html)
         if not im or f"Special:EntityData/{item_id}.json" not in im.group(1):
             raise FlowError(

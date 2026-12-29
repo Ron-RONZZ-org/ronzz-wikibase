@@ -33,36 +33,36 @@ return [
 
 	'WikibaseCitation.StatementToCslConverter' => static function ( MediaWikiServices $services ): StatementToCslConverter {
 		$config = $services->getMainConfig();
-		$embeddable = $config->get( 'EmbeddableContentConfig' );
+		$embeddable = $config->get( 'LibreScienceToolsConfig' );
 		$instanceOf = $config->get( 'WikibaseCitationInstanceOf' );
 		if ( !is_string( $instanceOf ) || $instanceOf === '' ) {
-			// Fall back to the EmbeddableContent config map when present.
-			$embeddable = $config->get( 'EmbeddableContentConfig' );
+			// Fall back to the LibreScienceTools config map when present.
+			$embeddable = $config->get( 'LibreScienceToolsConfig' );
 			$instanceOf = is_array( $embeddable ) ? ( $embeddable['instanceOf'] ?? null ) : null;
 		}
 		$sourceClasses = $config->get( 'WikibaseCitationSourceClasses' );
 		if ( !is_array( $sourceClasses ) || $sourceClasses === [] ) {
-			// Fall back to the EmbeddableContent source-class map values.
-			$embeddable = $config->get( 'EmbeddableContentConfig' );
+			// Fall back to the LibreScienceTools source-class map values.
+			$embeddable = $config->get( 'LibreScienceToolsConfig' );
 			$sourceClasses = is_array( $embeddable ) && isset( $embeddable['sourceClasses'] )
 				? array_values( (array)$embeddable['sourceClasses'] )
 				: [];
 		}
 		$partOf = $config->get( 'WikibaseCitationPartOf' );
 		if ( !is_string( $partOf ) || $partOf === '' ) {
-			// Fall back to the EmbeddableContent sourceProperties map.
-			$embeddable = $config->get( 'EmbeddableContentConfig' );
+			// Fall back to the LibreScienceTools sourceProperties map.
+			$embeddable = $config->get( 'LibreScienceToolsConfig' );
 			$partOf = is_array( $embeddable ) && isset( $embeddable['sourceProperties']['partOf'] )
 				? $embeddable['sourceProperties']['partOf']
 				: null;
 		}
 		$personClass = $config->get( 'WikibaseCitationPersonClass' );
 		if ( !is_string( $personClass ) || $personClass === '' ) {
-			// Fall back to the EmbeddableContent agentClasses map: the
+			// Fall back to the LibreScienceTools agentClasses map: the
 			// person class id tells the converter a collective author item
 			// (Wikimedia Foundation) from a person, so it can render a CSL
 			// literal name instead of "Foundation, W.".
-			$embeddable = $config->get( 'EmbeddableContentConfig' );
+			$embeddable = $config->get( 'LibreScienceToolsConfig' );
 			$personClass = is_array( $embeddable ) && isset( $embeddable['agentClasses']['person'] )
 				? $embeddable['agentClasses']['person']
 				: null;
@@ -128,7 +128,7 @@ return [
 	},
 
 	'WikibaseCitation.LegalItemLink' => static function ( MediaWikiServices $services ): LegalItemLink {
-		$embeddable = $services->getMainConfig()->get( 'EmbeddableContentConfig' );
+		$embeddable = $services->getMainConfig()->get( 'LibreScienceToolsConfig' );
 		$classes = is_array( $embeddable ) ? ( $embeddable['sourceClasses'] ?? [] ) : [];
 		$props = is_array( $embeddable ) ? ( $embeddable['sourceProperties'] ?? [] ) : [];
 		$legislation = array_values( array_filter( [

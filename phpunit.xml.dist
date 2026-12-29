@@ -12,7 +12,7 @@
 	</testsuites>
 	<source>
 		<include>
-			<directory>extensions/EmbeddableContent/includes</directory>
+			<directory>extensions/LibreScienceTools/includes</directory>
 			<directory>extensions/WikibaseCitation/includes</directory>
 			<directory>extensions/LanguageBar/includes</directory>
 			<directory>extensions/CodeBlockSpaces/includes</directory>

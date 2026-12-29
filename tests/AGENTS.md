@@ -10,7 +10,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
 ## Purpose and Expected Behavior
 
 - **`tests/Unit/`** — pure-PHP logic tests: renderers and the
-  FragmentSanitizer (EmbeddableContent), manifest readers, citation
+  FragmentSanitizer (LibreScienceTools), manifest readers, citation
   converters/serializers (CitationFormatter, BibtexSerializer,
   RisSerializer, StatementToCslConverter, CitationMapReader), plus the
   `Fetch/` provider layer.
@@ -87,7 +87,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   is verified by `tests/e2e/run_geogebra_ux_e2e.mjs` (Playwright,
   manual/production like the math UX suite).
 - **`tests/e2e/run_section_actions_e2e.py`** — the classic-page section
-  actions (EmbeddableContent): GETs the rendered `?action=appendsection` /
+  actions (LibreScienceTools): GETs the rendered `?action=appendsection` /
   `?action=deletesection` forms, parses their fields (CSRF token, timestamps,
   texts) and POSTs them back like a browser — asserting the append editor is
   core's built-in edit surface (form id `editform`, `wpTextbox1`, Summary,
@@ -111,7 +111,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   page lists the items; **self-cleaning**. Needs the `movecategory_*` schema
   installed (`maintenance/installSchema.php` in ci.yml).
 - **`tests/e2e/run_search_e2e.py`** — `Special:Search`'s **Items** section
-  (EmbeddableContent): creates a scratch item whose label does not start
+  (LibreScienceTools): creates a scratch item whose label does not start
   with the search term, searches a mid-label fragment, and asserts the item
   link + `wb-search-items` markup render (the entity-label gap core
   SearchMySQL cannot cover); **self-cleaning**.
@@ -170,7 +170,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
 - **`tests/e2e/run_llm_context_e2e.py`** — LLM context URL: `action=raw`
   unchanged vs `action=raw&templates=expand` (templates + recursive
   `<ref>`/`{{#cite:}}` expansion, `<pre>`/`<nowiki>` untouched), rendered page
-  carries `wbLLMContextUrl` + `wbLLMContextToolbar` + `ext.embeddableContent.llmcontext`,
+  carries `wbLLMContextUrl` + `wbLLMContextToolbar` + `ext.libreScienceTools.llmcontext`,
   Template: pages carry the same config, and an Item: page points at
   `Special:EntityData/<id>.json`; self-cleaning.
   **`run_llm_context_ux_e2e.mjs`** (Playwright) — Copy LLM context dropdown:
@@ -211,7 +211,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   fallback; TeX `% wb-section:` markers parsed, outlined and sliced, a
   round trip through `TexSectionMarkers::injectComments`, both forms mixed,
   a mid-line `% wb-section:` not a marker);
-  `tests/Unit/EmbeddableContentConfigTest.php` covers the
+  `tests/Unit/LibreScienceToolsConfigTest.php` covers the
   `pandocBinary`/`pandocTimeout` defaults and overrides. No pandoc binary is
   needed in CI — the process glue (`SourceText\PandocConverter`,
   `SourceText\SourceTextBuilder`) is not unit-tested; `php -l` plus a
@@ -228,7 +228,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   (JATS/TEI `<pb>` → placeholders → canonical page markers, round trip
   through `PageDelimitedMarkdown`), the media-route cases in
   `tests/Unit/Spec/SourceTextRouteTest.php`, and the PDF-media +
-  open-licence config cases in `tests/Unit/EmbeddableContentConfigTest.php`.
+  open-licence config cases in `tests/Unit/LibreScienceToolsConfigTest.php`.
   The HTTP client (`SourceText\PdfMediaClient`), `MediaStore`,
   `OpenLicenceCheck` and `PdfCompanionEnricher` are MediaWiki/service-bound
   and not unit-tested (CI has no media service); `php -l` + the host smoke
@@ -315,7 +315,7 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   (fetch providers) only at system boundaries.
 - **Do not test directly via backend API alone** — verify the user-facing
   surfaces (embed pages, `Special:` pages, rendered output).
-- **The XSS suite is mandatory for EmbeddableContent** — injections must not
+- **The XSS suite is mandatory for LibreScienceTools** — injections must not
   survive rendering on any embed surface.
 - E2E suites run against a seeded instance and need IDs (dogfood entities,
   `instance of`, quotation class) — fed from `seed/generated/ids.json` in CI.

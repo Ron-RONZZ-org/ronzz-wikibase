@@ -13,8 +13,8 @@ return [
 	},
 	'Animations.AnimationItemWriter' => static function ( MediaWikiServices $services ): AnimationItemWriter {
 		return new AnimationItemWriter(
-			$services->get( 'EmbeddableContent.Config' ),
-			$services->get( 'EmbeddableContent.MediaNamespaceRegistry' )
+			$services->get( 'LibreScienceTools.Config' ),
+			$services->get( 'LibreScienceTools.MediaNamespaceRegistry' )
 		);
 	},
 ];

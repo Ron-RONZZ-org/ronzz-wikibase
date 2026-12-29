@@ -13,7 +13,7 @@ Library of Congress) machine-readable list:
 which carries the 639-2/B code, the 639-2/T code, the 639-1 code, the
 English name and the French name per language (``|``-separated, UTF-8 BOM,
 CRLF). The generated CSV is committed
-(``extensions/EmbeddableContent/data/iso639.csv``) — the extension reads it
+(``extensions/LibreScienceTools/data/iso639.csv``) — the extension reads it
 at runtime; this tool only (re)generates it for review.
 
 Usage::
@@ -39,7 +39,7 @@ from pathlib import Path
 SOURCE_URL = "https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt"
 DEFAULT_OUT = (
     Path(__file__).resolve().parent.parent
-    / "extensions" / "EmbeddableContent" / "data" / "iso639.csv"
+    / "extensions" / "LibreScienceTools" / "data" / "iso639.csv"
 )
 
 

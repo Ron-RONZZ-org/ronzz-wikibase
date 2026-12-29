@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Content;
 
-use EmbeddableContent\Content\ContentWikitext;
-use EmbeddableContent\Content\ProvenanceWikitext;
+use LibreScienceTools\Content\ContentWikitext;
+use LibreScienceTools\Content\ProvenanceWikitext;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityId;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -17,7 +17,7 @@ use Wikibase\DataModel\SiteLink;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 
 /**
- * @covers \EmbeddableContent\Content\ProvenanceWikitext
+ * @covers \LibreScienceTools\Content\ProvenanceWikitext
  * @license GPL-2.0-or-later
  */
 class ProvenanceWikitextTest extends TestCase {

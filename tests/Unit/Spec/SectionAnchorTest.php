@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SectionAnchor;
+use LibreScienceTools\Spec\SectionAnchor;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\SectionAnchor
+ * @covers \LibreScienceTools\Spec\SectionAnchor
  * @license GPL-2.0-or-later
  */
 class SectionAnchorTest extends TestCase {

@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\PageDelimitedMarkdown;
+use LibreScienceTools\Pdf\PageDelimitedMarkdown;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\PageDelimitedMarkdown
+ * @covers \LibreScienceTools\Pdf\PageDelimitedMarkdown
  * @license GPL-2.0-or-later
  */
 final class PageDelimitedMarkdownTest extends TestCase {

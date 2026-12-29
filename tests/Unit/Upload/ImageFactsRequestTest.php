@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Upload;
 
-use EmbeddableContent\Upload\ImageFactsRequest;
+use LibreScienceTools\Upload\ImageFactsRequest;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pure request-shape helpers for action=imagefacts.
  *
- * @covers \EmbeddableContent\Upload\ImageFactsRequest
+ * @covers \LibreScienceTools\Upload\ImageFactsRequest
  * @license GPL-2.0-or-later
  */
 final class ImageFactsRequestTest extends TestCase {

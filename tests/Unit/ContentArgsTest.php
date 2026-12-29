@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\ParserFunctions\ContentArgs;
+use LibreScienceTools\ParserFunctions\ContentArgs;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\OpenLibraryProvider;
-use EmbeddableContent\Fetch\WorkRecord;
+use LibreScienceTools\Fetch\OpenLibraryProvider;
+use LibreScienceTools\Fetch\WorkRecord;
 use PHPUnit\Framework\TestCase;
 
 /**

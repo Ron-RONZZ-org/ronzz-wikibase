@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\ContentSourceRefs;
+use LibreScienceTools\Spec\ContentSourceRefs;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\ContentSourceRefs
+ * @covers \LibreScienceTools\Spec\ContentSourceRefs
  * @license GPL-2.0-or-later
  */
 class ContentSourceRefsTest extends TestCase {

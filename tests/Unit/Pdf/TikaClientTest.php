@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Pdf;
 
-use EmbeddableContent\Pdf\TikaClient;
-use EmbeddableContent\Pdf\TikaException;
+use LibreScienceTools\Pdf\TikaClient;
+use LibreScienceTools\Pdf\TikaException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Pdf\TikaClient
+ * @covers \LibreScienceTools\Pdf\TikaClient
  * @license GPL-2.0-or-later
  */
 final class TikaClientTest extends TestCase {

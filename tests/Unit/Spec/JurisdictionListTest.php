@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\JurisdictionList;
+use LibreScienceTools\Spec\JurisdictionList;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * classes): id-list splitting, the JSON label map (with the legacy
  * plain-string fallback) and the rendered links.
  *
- * @covers \EmbeddableContent\Spec\JurisdictionList
+ * @covers \LibreScienceTools\Spec\JurisdictionList
  * @license GPL-2.0-or-later
  */
 final class JurisdictionListTest extends TestCase {

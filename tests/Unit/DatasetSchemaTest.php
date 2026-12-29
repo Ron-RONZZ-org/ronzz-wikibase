@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\Spec\DatasetSchema;
+use LibreScienceTools\Spec\DatasetSchema;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
  */
 class DatasetSchemaTest extends TestCase {
 
-	private const CONTRACT = __DIR__ . '/../../extensions/EmbeddableContent/contract';
-	private const SQL = __DIR__ . '/../../extensions/EmbeddableContent/sql/dataset-schema.sql';
+	private const CONTRACT = __DIR__ . '/../../extensions/LibreScienceTools/contract';
+	private const SQL = __DIR__ . '/../../extensions/LibreScienceTools/sql/dataset-schema.sql';
 
 	public function testCommittedManifestSchemaIsCurrent(): void {
 		$this->assertCommitted( 'dataset-manifest.schema.json', DatasetSchema::manifestSchemaJson() );

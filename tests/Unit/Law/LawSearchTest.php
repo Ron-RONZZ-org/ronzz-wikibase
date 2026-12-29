@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Law;
 
-use EmbeddableContent\Store\LawStore;
+use LibreScienceTools\Store\LawStore;
 use PHPUnit\Framework\TestCase;
 
 /**

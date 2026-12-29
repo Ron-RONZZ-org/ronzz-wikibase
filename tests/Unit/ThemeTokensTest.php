@@ -28,20 +28,20 @@ final class ThemeTokensTest extends TestCase {
 
 	/** CSS files whose colours must come from theme tokens. */
 	private const AUDITED_FILES = [
-		'extensions/EmbeddableContent/resources/embed.css',
-		'extensions/EmbeddableContent/resources/gadget.css',
-		'extensions/EmbeddableContent/resources/uploadmeta.css',
-		'extensions/EmbeddableContent/resources/uploadform.css',
-		'extensions/EmbeddableContent/resources/sitelinktab.css',
-		'extensions/EmbeddableContent/resources/addsource-labelpreview.css',
-		'extensions/EmbeddableContent/resources/authorsearch.css',
-		'extensions/EmbeddableContent/resources/parentdialog.css',
-		'extensions/EmbeddableContent/resources/userpagetitle.css',
-		'extensions/EmbeddableContent/resources/namespacepagetitle.css',
-		'extensions/EmbeddableContent/resources/imagecredit.css',
-		'extensions/EmbeddableContent/resources/contentlayout.css',
-		'extensions/EmbeddableContent/resources/imageeditor.css',
-		'extensions/EmbeddableContent/resources/mathmenu.css',
+		'extensions/LibreScienceTools/resources/embed.css',
+		'extensions/LibreScienceTools/resources/gadget.css',
+		'extensions/LibreScienceTools/resources/uploadmeta.css',
+		'extensions/LibreScienceTools/resources/uploadform.css',
+		'extensions/LibreScienceTools/resources/sitelinktab.css',
+		'extensions/LibreScienceTools/resources/addsource-labelpreview.css',
+		'extensions/LibreScienceTools/resources/authorsearch.css',
+		'extensions/LibreScienceTools/resources/parentdialog.css',
+		'extensions/LibreScienceTools/resources/userpagetitle.css',
+		'extensions/LibreScienceTools/resources/namespacepagetitle.css',
+		'extensions/LibreScienceTools/resources/imagecredit.css',
+		'extensions/LibreScienceTools/resources/contentlayout.css',
+		'extensions/LibreScienceTools/resources/imageeditor.css',
+		'extensions/LibreScienceTools/resources/mathmenu.css',
 		'extensions/CSVTable/resources/ext.csvTable.css',
 		'extensions/InteractiveSvg/resources/interactiveSvg.css',
 		'extensions/GeoGebra/resources/ext.geogebra.css',
@@ -97,7 +97,7 @@ final class ThemeTokensTest extends TestCase {
 
 	public function testAutofillConfirmTextUsesTheBaseToken(): void {
 		$css = file_get_contents(
-			__DIR__ . '/../../extensions/EmbeddableContent/resources/uploadmeta.css'
+			__DIR__ . '/../../extensions/LibreScienceTools/resources/uploadmeta.css'
 		);
 		$this->assertIsString( $css );
 		$this->assertMatchesRegularExpression(

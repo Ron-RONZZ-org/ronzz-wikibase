@@ -4,8 +4,8 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\HttpClientInterface;
-use EmbeddableContent\Fetch\ProviderException;
+use LibreScienceTools\Fetch\HttpClientInterface;
+use LibreScienceTools\Fetch\ProviderException;
 
 /**
  * Canned-response HTTP client for the fetch layer tests. Routes are matched

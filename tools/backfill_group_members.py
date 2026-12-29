@@ -30,7 +30,7 @@ Usage::
         --user SeedBot --password-file seed/.seedbot.pass \
         [--apply] [--verify]
 
-Requires the deployed EmbeddableContent ``action=authorresolve`` and the new
+Requires the deployed LibreScienceTools ``action=authorresolve`` and the new
 ``has member`` property (discovered through
 ``action=addsemanticentity-fields`` unless --has-member-property is given).
 

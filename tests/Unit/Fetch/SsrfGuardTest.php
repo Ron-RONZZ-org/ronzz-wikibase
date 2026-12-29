@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\SsrfGuard;
+use LibreScienceTools\Fetch\SsrfGuard;
 use PHPUnit\Framework\TestCase;
 
 /**

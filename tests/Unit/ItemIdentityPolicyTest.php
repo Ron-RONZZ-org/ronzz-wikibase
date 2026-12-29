@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\ItemIdentityPolicy;
+use LibreScienceTools\ItemIdentityPolicy;
 use PHPUnit\Framework\TestCase;
 
 /**

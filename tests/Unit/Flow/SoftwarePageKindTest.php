@@ -4,12 +4,12 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Flow;
 
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\SoftwarePageKind;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Flow\SoftwarePageKind;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Flow\SoftwarePageKind
+ * @covers \LibreScienceTools\Flow\SoftwarePageKind
  * @license GPL-2.0-or-later
  */
 final class SoftwarePageKindTest extends TestCase {
@@ -23,8 +23,8 @@ final class SoftwarePageKindTest extends TestCase {
 		'provenance' => [ 'attributedTo' => 'P6', 'sourceUrl' => 'P7', 'date' => 'P8' ],
 	];
 
-	private function config( bool $withFossLicenseClass ): EmbeddableContentConfig {
-		return new EmbeddableContentConfig(
+	private function config( bool $withFossLicenseClass ): LibreScienceToolsConfig {
+		return new LibreScienceToolsConfig(
 			self::BASE + ( $withFossLicenseClass
 				? [ 'fossLicenseClasses' => [ 'fossLicense' => 'Q99' ] ]
 				: [] )

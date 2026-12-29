@@ -5,11 +5,11 @@ declare( strict_types = 1 );
 namespace Tests\Unit\Spec;
 
 use DataValues\StringValue;
-use EmbeddableContent\Spec\StatementSnapshot;
+use LibreScienceTools\Spec\StatementSnapshot;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\Item;
 use Wikibase\DataModel\Entity\ItemId;
-use EmbeddableContent\PropertyIdFactory;
+use LibreScienceTools\PropertyIdFactory;
 use Wikibase\DataModel\Snak\PropertyValueSnak;
 use Wikibase\DataModel\Statement\Statement;
 
@@ -17,7 +17,7 @@ use Wikibase\DataModel\Statement\Statement;
  * Unit tests for the Update* form-open statement snapshot
  * (Spec\StatementSnapshot).
  *
- * @covers \EmbeddableContent\Spec\StatementSnapshot
+ * @covers \LibreScienceTools\Spec\StatementSnapshot
  * @license GPL-2.0-or-later
  */
 final class StatementSnapshotTest extends TestCase {

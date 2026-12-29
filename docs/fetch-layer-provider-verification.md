@@ -1,7 +1,7 @@
 # Fetch layer — provider verification notes
 
 Status of the external providers used by the entity-creation fetch layer
-(`extensions/EmbeddableContent/includes/Fetch/`). Verified live **Aug 16 2026**
+(`extensions/LibreScienceTools/includes/Fetch/`). Verified live **Aug 16 2026**
 against the public services; anything marked *assumed* must be re-checked
 before the parent issue (#7) integration. Unit tests use canned fixtures only
 (no live network).

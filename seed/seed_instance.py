@@ -36,7 +36,7 @@ import wikibase_api
 from wikibase_api import WikibaseApi, WikibaseApiError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MANIFESTS = REPO_ROOT / "extensions" / "EmbeddableContent" / "manifests"
+DEFAULT_MANIFESTS = REPO_ROOT / "extensions" / "LibreScienceTools" / "manifests"
 DEFAULT_CONFIG_OUT = REPO_ROOT / "seed" / "generated" / "ronzz-wikibase.config.php"
 DEFAULT_REPORT_OUT = REPO_ROOT / "seed" / "generated" / "seed-report.wiki"
 DEFAULT_IDS_OUT = REPO_ROOT / "seed" / "generated" / "ids.json"

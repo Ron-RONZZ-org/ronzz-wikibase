@@ -45,7 +45,7 @@ same licence as this wiki) keep their markup untouched.
 - **The namespace is closed (2026-12).** `MovePageIsValidMove`
   (`Hooks::onMovePageIsValidMove`) rejects any move into or out of
   `Animation:`; a rename within the namespace is handled by
-  EmbeddableContent's `PageMoveComplete` sync, which keeps the sitelinked
+  LibreScienceTools's `PageMoveComplete` sync, which keeps the sitelinked
   item on the page (see `docs/decisions/animation-entities.md`).
 - `Special:AnimationFrame/<page>` (`SpecialAnimationFrame`) serves the page
   text as its own document with the isolation headers
@@ -63,15 +63,15 @@ same licence as this wiki) keep their markup untouched.
   "Copy internal embed code" (`{{#animation:Page}}`) and "Download source"
   (the raw document through `action=raw`, named by
   `AnimationDocument::downloadName`). It is standalone (no
-  EmbeddableContent ResourceLoader dependency) and uses the same theme
-  tokens/button shape. EmbeddableContent prepends the generated provenance
+  LibreScienceTools ResourceLoader dependency) and uses the same theme
+  tokens/button shape. LibreScienceTools prepends the generated provenance
   comment to that raw output (see below).
-- **The semantic item and credits (2026-12)** live in EmbeddableContent:
-  `EmbeddableContent\Media\AnimationCredit` renders the
+- **The semantic item and credits (2026-12)** live in LibreScienceTools:
+  `LibreScienceTools\Media\AnimationCredit` renders the
   `author · licence · source` line into the embed caption and the page view
   (guarded by `class_exists`, so this extension still works alone), and the
   missing-authorship banner + "Edit metadata" action are added by
-  EmbeddableContent's hooks. The `Animation:` page's item (`<leaf> (Animation)`,
+  LibreScienceTools's hooks. The `Animation:` page's item (`<leaf> (Animation)`,
   `instance of animation`) is created on first save; see
   `docs/decisions/animation-entities.md`.
 - **The in-frame authorship line (2026-12)** is injected by

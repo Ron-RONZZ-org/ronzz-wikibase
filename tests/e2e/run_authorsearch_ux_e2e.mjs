@@ -159,9 +159,9 @@ async function main() {
 		// The panel is wired after ResourceLoader loads the module; clicking
 		// the server-rendered button before that is a no-op.
 		await page.waitForFunction(
-			() => mw.embeddableContent
-				&& mw.embeddableContent.authorsearch
-				&& mw.embeddableContent.authorsearch.state,
+			() => mw.libreScienceTools
+				&& mw.libreScienceTools.authorsearch
+				&& mw.libreScienceTools.authorsearch.state,
 			{ timeout: 30000 }
 		);
 

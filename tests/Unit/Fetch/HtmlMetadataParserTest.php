@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Fetch;
 
-use EmbeddableContent\Fetch\HtmlMetadataParser;
+use LibreScienceTools\Fetch\HtmlMetadataParser;
 use PHPUnit\Framework\TestCase;
 
 /**

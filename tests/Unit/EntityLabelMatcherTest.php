@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit;
 
-use EmbeddableContent\EntityLabelMatcher;
+use LibreScienceTools\EntityLabelMatcher;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * entity lookup in findBestMatch are MW-bound and covered by the dev-stack /
  * CI page-flow E2E, per the repo's testing conventions).
  *
- * @covers \EmbeddableContent\EntityLabelMatcher
+ * @covers \LibreScienceTools\EntityLabelMatcher
  * @license GPL-2.0-or-later
  */
 final class EntityLabelMatcherTest extends TestCase {

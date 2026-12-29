@@ -6,8 +6,8 @@ namespace Tests\Unit;
 
 use DataValues\StringValue;
 use DataValues\TimeValue;
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\SemanticEntityFlowService;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Flow\SemanticEntityFlowService;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityId;
 use Wikibase\DataModel\Entity\EntityIdValue;
@@ -69,7 +69,7 @@ class SemanticEntityFlowServiceTest extends TestCase {
 			}
 		};
 		return new SemanticEntityFlowService(
-			new EmbeddableContentConfig( self::CONFIG ),
+			new LibreScienceToolsConfig( self::CONFIG ),
 			$lookup,
 			static fn ( string $key, array $params ) => $key
 		);

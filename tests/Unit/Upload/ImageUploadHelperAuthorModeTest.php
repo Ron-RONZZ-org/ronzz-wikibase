@@ -4,7 +4,7 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Upload;
 
-use EmbeddableContent\Upload\ImageUploadHelper;
+use LibreScienceTools\Upload\ImageUploadHelper;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -7,8 +7,8 @@ namespace Tests\Unit;
 use DataValues\MonolingualTextValue;
 use DataValues\StringValue;
 use DataValues\TimeValue;
-use EmbeddableContent\EmbeddableContentConfig;
-use EmbeddableContent\Flow\SpecialContentFlowService;
+use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Flow\SpecialContentFlowService;
 use PHPUnit\Framework\TestCase;
 use Wikibase\DataModel\Entity\EntityIdValue;
 use Wikibase\DataModel\Entity\ItemId;
@@ -37,7 +37,7 @@ class SpecialContentFlowServiceTest extends TestCase {
 
 	private function makeService(): SpecialContentFlowService {
 		return new SpecialContentFlowService(
-			new EmbeddableContentConfig( self::CONFIG ),
+			new LibreScienceToolsConfig( self::CONFIG ),
 			static fn ( string $key, array $params ) => $key
 		);
 	}
@@ -260,7 +260,7 @@ class SpecialContentFlowServiceTest extends TestCase {
 		);
 
 		$markers = $item->getStatements()->getByPropertyId(
-			\EmbeddableContent\PropertyIdFactory::create( 'P34' )
+			\LibreScienceTools\PropertyIdFactory::create( 'P34' )
 		);
 		$this->assertCount( 0, $markers );
 	}
@@ -308,7 +308,7 @@ class SpecialContentFlowServiceTest extends TestCase {
 		$service->applyUpdate( 'math', $item, [ 'content' => 'E=mc^3' ], [ 'P31' ] );
 
 		$notes = $item->getStatements()->getByPropertyId(
-			\EmbeddableContent\PropertyIdFactory::create( 'P31' )
+			\LibreScienceTools\PropertyIdFactory::create( 'P31' )
 		);
 		$this->assertCount( 0, $notes );
 	}
@@ -533,7 +533,7 @@ class SpecialContentFlowServiceTest extends TestCase {
 	private function itemSourceIds( \Wikibase\DataModel\Entity\Item $item ): array {
 		$ids = [];
 		foreach ( $item->getStatements()->getByPropertyId(
-			\EmbeddableContent\PropertyIdFactory::create( 'P28' )
+			\LibreScienceTools\PropertyIdFactory::create( 'P28' )
 		) as $statement ) {
 			$value = $statement->getMainSnak()->getDataValue();
 			if ( $value instanceof EntityIdValue ) {

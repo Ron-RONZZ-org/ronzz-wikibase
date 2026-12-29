@@ -11,7 +11,7 @@ for CI (16 GB runners) or machines with RAM to spare (~2.5 GiB total).
 The WBS image requires a configuration volume at `/config` (host dir
 `dev/config/`). On first boot it generates `InstanceSettings.php` +
 `LocalSettings.php` there; the generated `LocalSettings.php` loads
-`dev/config/Extensions.php`, which enables our extensions (EmbeddableContent,
+`dev/config/Extensions.php`, which enables our extensions (LibreScienceTools,
 WikibaseCitation, vendored DPLforum, vendored Diagrams, ThemeToggle,
 Animations, Portal, InteractiveSvg) and —
 once the seed has emitted it — the seed config map
@@ -88,11 +88,11 @@ tools/install-pyodide.sh
 
 # 1. D1 importers (vocabulary via maintenance scripts)
 docker compose -f dev/docker-compose.ci.yml exec -T wikibase \
-  php maintenance/run.php extensions/EmbeddableContent/maintenance/importVocabulary.php --type=property
+  php maintenance/run.php extensions/LibreScienceTools/maintenance/importVocabulary.php --type=property
 docker compose -f dev/docker-compose.ci.yml exec -T wikibase \
-  php maintenance/run.php extensions/EmbeddableContent/maintenance/importVocabulary.php --type=class
+  php maintenance/run.php extensions/LibreScienceTools/maintenance/importVocabulary.php --type=class
 docker compose -f dev/docker-compose.ci.yml exec -T wikibase \
-  php maintenance/run.php extensions/EmbeddableContent/maintenance/importVocabulary.php --type=language
+  php maintenance/run.php extensions/LibreScienceTools/maintenance/importVocabulary.php --type=language
 
 # 1b. D1 citation maps (issue #24: {{#cite}}/{{#citations:}} read them at
 #     request time — without them citations render title-only):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E2E for the Special:Search "Items" section (EmbeddableContent).
+"""E2E for the Special:Search "Items" section (LibreScienceTools).
 
 Core SearchMySQL indexes page TEXT; Item: pages carry no text, so an item
 label can never appear in the normal results. `Hooks::onSpecialSearchResultsAppend`

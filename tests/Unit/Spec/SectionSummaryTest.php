@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SectionSummary;
+use LibreScienceTools\Spec\SectionSummary;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for the auto-inferred section-edit summary
  * (Spec\SectionSummary).
  *
- * @covers \EmbeddableContent\Spec\SectionSummary
+ * @covers \LibreScienceTools\Spec\SectionSummary
  * @license GPL-2.0-or-later
  */
 final class SectionSummaryTest extends TestCase {

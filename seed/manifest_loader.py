@@ -1,4 +1,4 @@
-"""Loads the vocabulary manifests shipped with the EmbeddableContent extension.
+"""Loads the vocabulary manifests shipped with the LibreScienceTools extension.
 
 Mirrors the column contract of the PHP ``ManifestReader`` (D1): per-language
 ``label.<lang>`` / ``description.<lang>`` columns, plus ``datatype``,

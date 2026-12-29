@@ -4,13 +4,13 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\SourcePageSkeleton;
+use LibreScienceTools\Spec\SourcePageSkeleton;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for the shared Source: page body (SourcePageSkeleton).
  *
- * @covers \EmbeddableContent\Spec\SourcePageSkeleton
+ * @covers \LibreScienceTools\Spec\SourcePageSkeleton
  * @license GPL-2.0-or-later
  */
 final class SourcePageSkeletonTest extends TestCase {
@@ -49,7 +49,7 @@ final class SourcePageSkeletonTest extends TestCase {
 			$this->message()
 		);
 		$this->assertStringContainsString(
-			"''embeddablecontent-content-from-wikipedia''\n\nText.",
+			"''libresciencetools-content-from-wikipedia''\n\nText.",
 			$html
 		);
 	}

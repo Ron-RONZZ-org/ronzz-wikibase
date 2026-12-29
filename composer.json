@@ -1,6 +1,6 @@
 {
   "name": "ron-ronzz-org/ronzz-wikibase",
-  "description": "Wikibase customization for librescience.org — EmbeddableContent and WikibaseCitation extensions, seed tooling, instance documentation",
+  "description": "Wikibase customization for librescience.org — LibreScienceTools and WikibaseCitation extensions, seed tooling, instance documentation",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "require-dev": {
@@ -14,7 +14,7 @@
   },
   "autoload": {
     "psr-4": {
-      "EmbeddableContent\\": "extensions/EmbeddableContent/includes/",
+      "LibreScienceTools\\": "extensions/LibreScienceTools/includes/",
       "WikibaseCitation\\": "extensions/WikibaseCitation/includes/",
       "LanguageBar\\": "extensions/LanguageBar/includes/",
       "CodeBlockSpaces\\": "extensions/CodeBlockSpaces/includes/",

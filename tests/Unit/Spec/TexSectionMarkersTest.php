@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\TexSectionMarkers;
+use LibreScienceTools\Spec\TexSectionMarkers;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\TexSectionMarkers
+ * @covers \LibreScienceTools\Spec\TexSectionMarkers
  * @license GPL-2.0-or-later
  */
 final class TexSectionMarkersTest extends TestCase {

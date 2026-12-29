@@ -4,14 +4,14 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\AppendSectionText;
+use LibreScienceTools\Spec\AppendSectionText;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for the "Add section" append assembly (the text contract of
  * AppendSectionAction).
  *
- * @covers \EmbeddableContent\Spec\AppendSectionText
+ * @covers \LibreScienceTools\Spec\AppendSectionText
  * @license GPL-2.0-or-later
  */
 final class AppendSectionTextTest extends TestCase {

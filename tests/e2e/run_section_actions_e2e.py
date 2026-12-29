@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E2E for the classic-page section actions (EmbeddableContent).
+"""E2E for the classic-page section actions (LibreScienceTools).
 
 Exercises the two custom page actions against a live instance, as a logged-in
 editor, as a browser would: GET the rendered form, parse its hidden fields
@@ -343,18 +343,18 @@ def scope_expansion_flow(op, api: str, base: str, keep: bool) -> None:
         html = page_get(op, base, rendered_path(help_title))
         if "wbReferenceSnippet" not in html:
             raise FlowError("section controls did not load on a Help: (non-content) page")
-        if "ext.embeddableContent.sectionactions" not in html:
+        if "ext.libreScienceTools.sectionactions" not in html:
             raise FlowError("the section-actions module was not queued on a Help: page")
         if "action=appendsection" not in html:
             raise FlowError("the 'Add section' page action is missing on a Help: page")
-        if "ext.embeddableContent.contentpagetoolbar" not in html or "wbCitePage" not in html:
+        if "ext.libreScienceTools.contentpagetoolbar" not in html or "wbCitePage" not in html:
             raise FlowError("the page-level mention/citation toolbar was not queued on a Help: page")
 
         create_page(op, api, user_title, "Lead.\n\n== Beta ==\n\nB.")
         user_html = page_get(op, base, rendered_path(user_title))
-        if "ext.embeddableContent.sectionactions" not in user_html:
+        if "ext.libreScienceTools.sectionactions" not in user_html:
             raise FlowError("the section-actions module was not queued on a User: page")
-        if "ext.embeddableContent.contentpagetoolbar" not in user_html or "wbCitePage" not in user_html:
+        if "ext.libreScienceTools.contentpagetoolbar" not in user_html or "wbCitePage" not in user_html:
             raise FlowError("the page-level mention/citation toolbar was not queued on a User: page")
         snippet = js_config_string(user_html, "wbReferenceSnippet")
         if snippet != f"[[{user_title}]]":
@@ -441,7 +441,7 @@ def category_tag_flow(op, api: str, base: str, keep: bool) -> None:
     try:
         create_page(op, api, title, "Scratch category.")
         html = page_get(op, base, rendered_path(title))
-        if "ext.embeddableContent.contentpagetoolbar" not in html:
+        if "ext.libreScienceTools.contentpagetoolbar" not in html:
             raise FlowError("the page-level toolbar was not queued on a Category: page")
         mention = js_config_string(html, "wbReferenceSnippet")
         expected_mention = f"[[:{title}]]"

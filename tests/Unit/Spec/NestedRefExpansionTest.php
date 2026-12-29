@@ -4,11 +4,11 @@ declare( strict_types = 1 );
 
 namespace Tests\Unit\Spec;
 
-use EmbeddableContent\Spec\NestedRefExpansion;
+use LibreScienceTools\Spec\NestedRefExpansion;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \EmbeddableContent\Spec\NestedRefExpansion
+ * @covers \LibreScienceTools\Spec\NestedRefExpansion
  * @license GPL-2.0-or-later
  */
 final class NestedRefExpansionTest extends TestCase {
