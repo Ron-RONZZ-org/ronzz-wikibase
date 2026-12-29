@@ -22,7 +22,14 @@ ambiguous against `/section/<n>-<m>`.
    `<n>` is the sequential 1-based section number in document order, `<title>`
    is the single-line heading text (`--` sanitised). Parsed by the pure-PHP
    `Spec\SourceSectionMarkers` (`parse`, `outline`, `slice`, `max`, `hasMarkers`,
-   `marker`, `sanitizeTitle`, `sanitizeAnchor`).
+   `marker`, `sanitizeTitle`, `sanitizeAnchor`). The **TeX line-comment form**
+   `% wb-section:<anchor> (<n>) <title>` (written by `Spec\TexSectionMarkers`
+   for a native `.tex` companion, where a `%` comment keeps the source
+   compilable) is the same marker: `parse()`/`hasMarkers()` accept it when it
+   starts a line (leading whitespace allowed, title to the end of the line),
+   the marker line stays in slices, and the two forms may be mixed in one
+   text — so a `.tex` companion has the same outline and `/section/` ranges
+   as a Markdown one (added with `source-text-conversion.md`).
 2. **Routes**: `/section/<n>` and `/section/<n>-<m>` only (no anchor route;
    the number is the address). `Spec\SourceTextSuffix` parses the subpage
    parameter into the file plus one optional range suffix and reports `both`

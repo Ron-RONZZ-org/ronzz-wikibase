@@ -460,6 +460,29 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * Pandoc binary used to convert a Source's convertible text (HTML, EPUB,
+	 * JATS XML) to the canonical Markdown companion (default
+	 * `/usr/bin/pandoc`).
+	 */
+	public function pandocBinary(): string {
+		$value = $this->optionalString( 'pandocBinary' );
+		return $value !== null && $value !== ''
+			? $value
+			: \EmbeddableContent\SourceText\PandocConverter::DEFAULT_BINARY;
+	}
+
+	/**
+	 * Per-file pandoc conversion timeout in seconds (default 120). A
+	 * conversion that exceeds it is terminated and the candidate skipped.
+	 */
+	public function pandocTimeout(): float {
+		$value = $this->raw['pandocTimeout'] ?? null;
+		return is_numeric( $value ) && (float)$value > 0
+			? (float)$value
+			: \EmbeddableContent\SourceText\PandocConverter::DEFAULT_TIMEOUT;
+	}
+
+	/**
 	 * The legal-provision source class id, or null when not configured. The
 	 * law class is a child of `legislation` whose payload is monolingual text
 	 * rendered by `{{#content:}}` alongside quotations — the `{{#content:}}`
