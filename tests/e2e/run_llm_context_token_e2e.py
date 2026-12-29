@@ -329,7 +329,10 @@ def flow(op, api: str, base: str, keep: bool) -> None:
         print("[ok] tokenized raw media fetch returns the original bytes")
 
         # 7. Tampered token and a token for another resource are rejected.
-        tampered = llm_token[:-1] + ("A" if llm_token[-1] != "A" else "B")
+        # Flip the FIRST payload character: the last base64url character of the
+        # signature carries padding bits, so changing it can decode to the
+        # same signature bytes and stay valid.
+        tampered = ("A" if llm_token[0] != "A" else "B") + llm_token[1:]
         status, _, tampered_body = fetch_text(
             anon, with_query_param(base + media_path, "wbllmtoken", tampered)
         )

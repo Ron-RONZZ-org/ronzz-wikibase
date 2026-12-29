@@ -40,6 +40,29 @@ final class InternalFileTest extends TestCase {
 		);
 	}
 
+	public function testHasCategoryAcceptsUnderscoreKeysFromGetParentCategories(): void {
+		// MediaWiki 1.46's Title::getParentCategories() returns the category
+		// keys with underscores; syncOne() used to compare the spaced form and
+		// silently rebuilt nothing.
+		$this->assertTrue( InternalFile::hasCategory(
+			[ 'Category:Internal_use_only_files' => '' ],
+			'Internal use only files'
+		) );
+		$this->assertTrue( InternalFile::hasCategory(
+			[ 'Category:Internal use only files' => 'x' ],
+			'Internal use only files'
+		) );
+		$this->assertTrue( InternalFile::hasCategory(
+			[ 'Category:Other' => '', 'Category:Internal_use_only_files' => 1 ],
+			' Internal use only files '
+		) );
+		$this->assertFalse( InternalFile::hasCategory(
+			[ 'Category:Other' => '' ],
+			'Internal use only files'
+		) );
+		$this->assertFalse( InternalFile::hasCategory( [], 'Internal use only files' ) );
+	}
+
 	public function testMarkerRootMustBeOutsideTheWebRoot(): void {
 		$this->assertTrue( InternalFile::isSafeMarkerRoot(
 			'/var/www/wikibase-media-markers',
