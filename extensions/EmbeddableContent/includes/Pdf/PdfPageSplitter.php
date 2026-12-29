@@ -13,11 +13,26 @@ namespace EmbeddableContent\Pdf;
  * 422). Splitting a big PDF into page batches lets each batch complete well
  * inside the cap (and lets a failed batch be split further into halves).
  *
+ * The optional `qpdf` backend (`pdfSplitTool = 'qpdf'`) copies the requested
+ * page objects without a Ghostscript re-encode (`qpdf --empty --pages
+ * <input> <from>-<to> -- <output>`), which is much faster on a large scan.
+ * Ghostscript stays the default and the fallback: page counting always uses
+ * Ghostscript, and a failed qpdf split retries with Ghostscript.
+ *
  * @license GPL-2.0-or-later
  */
 final class PdfPageSplitter {
 
 	public const DEFAULT_BINARY = 'gs';
+	public const DEFAULT_QPDF_BINARY = 'qpdf';
+
+	/** Split via Ghostscript `-sDEVICE=pdfwrite` (default and fallback). */
+	public const TOOL_GS = 'gs';
+
+	/** Split via `qpdf` object copy (no re-encode; optional fast path). */
+	public const TOOL_QPDF = 'qpdf';
+
+	public const TOOLS = [ self::TOOL_GS, self::TOOL_QPDF ];
 
 	/**
 	 * @var callable(array<int,string>):array{code:int,stdout:string,stderr:string}
@@ -26,12 +41,31 @@ final class PdfPageSplitter {
 
 	private string $binary;
 
+	private string $tool;
+
+	private string $qpdfBinary;
+
 	public function __construct(
 		string $binary = self::DEFAULT_BINARY,
-		?callable $runner = null
+		?callable $runner = null,
+		string $tool = self::TOOL_GS,
+		string $qpdfBinary = self::DEFAULT_QPDF_BINARY
 	) {
 		$this->binary = $binary !== '' ? $binary : self::DEFAULT_BINARY;
 		$this->runner = $runner ?? [ self::class, 'runProcess' ];
+		$this->tool = self::normalizeTool( $tool );
+		$this->qpdfBinary = $qpdfBinary !== '' ? $qpdfBinary : self::DEFAULT_QPDF_BINARY;
+	}
+
+	/** The configured split tool; an unknown value falls back to Ghostscript. */
+	public static function normalizeTool( string $tool ): string {
+		$normalized = strtolower( trim( $tool ) );
+		return in_array( $normalized, self::TOOLS, true ) ? $normalized : self::TOOL_GS;
+	}
+
+	/** The active split tool (`gs` or `qpdf`). */
+	public function tool(): string {
+		return $this->tool;
 	}
 
 	/**
@@ -58,7 +92,8 @@ final class PdfPageSplitter {
 
 	/**
 	 * Split `$from`–`$to` (1-based, inclusive) of `$pdfPath` into
-	 * `$outputPath`. True on success.
+	 * `$outputPath`. True on success. A failed qpdf split retries with
+	 * Ghostscript.
 	 */
 	public function split( string $pdfPath, int $from, int $to, string $outputPath ): bool {
 		if ( $from < 1 || $to < $from || $outputPath === '' ) {
@@ -67,15 +102,74 @@ final class PdfPageSplitter {
 		if ( is_file( $outputPath ) ) {
 			@unlink( $outputPath );
 		}
-		$result = ( $this->runner )( [
-			$this->binary,
+		if ( $this->tool === self::TOOL_QPDF ) {
+			$result = ( $this->runner )(
+				self::qpdfSplitArgs( $this->qpdfBinary, $pdfPath, $from, $to, $outputPath )
+			);
+			if ( self::splitSucceeded( $result, $outputPath ) ) {
+				return true;
+			}
+			if ( is_file( $outputPath ) ) {
+				@unlink( $outputPath );
+			}
+		}
+		$result = ( $this->runner )(
+			self::gsSplitArgs( $this->binary, $pdfPath, $from, $to, $outputPath )
+		);
+		return self::splitSucceeded( $result, $outputPath );
+	}
+
+	/**
+	 * Ghostscript `pdfwrite` page-range argv.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function gsSplitArgs(
+		string $binary,
+		string $pdfPath,
+		int $from,
+		int $to,
+		string $outputPath
+	): array {
+		return [
+			$binary,
 			'-q', '-dNOPAUSE', '-dBATCH',
 			'-sDEVICE=pdfwrite',
 			'-dFirstPage=' . $from,
 			'-dLastPage=' . $to,
 			'-sOutputFile=' . $outputPath,
 			$pdfPath,
-		] );
+		];
+	}
+
+	/**
+	 * qpdf object-copy page-range argv:
+	 * `qpdf --empty --pages <input> <from>-<to> -- <output>`.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function qpdfSplitArgs(
+		string $binary,
+		string $pdfPath,
+		int $from,
+		int $to,
+		string $outputPath
+	): array {
+		return [
+			$binary,
+			'--empty',
+			'--pages',
+			$pdfPath,
+			$from . '-' . $to,
+			'--',
+			$outputPath,
+		];
+	}
+
+	/**
+	 * @param array{code:int,stdout:string,stderr:string} $result
+	 */
+	private static function splitSucceeded( array $result, string $outputPath ): bool {
 		return $result['code'] === 0
 			&& is_file( $outputPath )
 			&& filesize( $outputPath ) > 0;

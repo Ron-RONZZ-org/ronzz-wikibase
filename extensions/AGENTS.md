@@ -1836,6 +1836,30 @@ by re-vendoring the matching MW release.
   split recursively. Small PDFs / no `gs` keep the one-shot path. Q5206 and
   other pre-existing large PDFs need `enqueuePdfExtractions.php --scan=500`
   after deploy.
+- **Bounded PDF extraction: deadline, split cache, text-layer fast path, page
+  cap (ADR `docs/decisions/pdf-extraction-budget.md`, 2026-12-29)**: the
+  chunked path is bounded by a wall-clock deadline — pure
+  `Pdf\ExtractionBudget` (30 s minimum split window, timeout clamping) is
+  threaded through `PdfTextExtractor::extract( …, ?float $deadline )` →
+  `extractChunked()` → `extractRange()` and `ExtractPdfTextJob` passes
+  `microtime(true) + pdfChunkWorkerBudget`; deadline expiry throws the
+  internal `Pdf\ExtractionBudgetException`, caught as `status: progress`
+  with the state untouched (never `error`), and halving only recurses when
+  ≥ 30 s remain. Split chunks are cached next to the state files
+  (`PdfChunkState::chunkCacheName` `<key>.pages-<from>-<to>.pdf`, cleaned by
+  `cleanupChunkState()` and on state reset). `pdfSplitTool` (`gs` default /
+  `qpdf` object copy via `qpdf --empty --pages`, gs fallback + page count;
+  pure `qpdfSplitArgs`/`gsSplitArgs`). `TikaClient::extractPaginatedMarkdown`
+  takes an OCR strategy (`OCR_AUTO`/`OCR_NO`): the no-OCR pass uses Tika 4's
+  named preset route `/tika/preset/<no-ocr>/html` (the `X-Tika-PDFOcrStrategy`
+  header is silently ignored by Tika 4.2.0 — verified on the host), keeps the
+  result only when `TikaClient::hasTextLayer` sees ≥ 120 non-whitespace
+  chars/page, else re-extracts with OCR auto; a missing preset (404) is
+  remembered per client and degraded to OCR auto (warned once per batch).
+  `pdfExtractMaxPages` (default 0 = unlimited) makes `extract()` return
+  `skip` "too large for automatic extraction (N pages > limit)" (forced /
+  in-progress runs continue). No seed change; a killed worker leaves the job
+  claimed (operator clears the row).
 - **PDF → Markdown extraction (ADR `docs/decisions/pdf-text-extraction.md`)**:
   Apache Tika 4 (host loopback `127.0.0.1:9998`, OCR `AUTO`) extracts every
   access-file PDF to a deterministic `<name>.extracted.txt` companion File

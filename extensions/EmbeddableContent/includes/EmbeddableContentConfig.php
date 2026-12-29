@@ -460,6 +460,29 @@ class EmbeddableContentConfig {
 	}
 
 	/**
+	 * PDF page-range splitter backend: `gs` (Ghostscript, default and
+	 * fallback) or `qpdf` (object copy, no re-encode — faster on a large
+	 * scan). An unknown value falls back to `gs`.
+	 */
+	public function pdfSplitTool(): string {
+		$value = $this->optionalString( 'pdfSplitTool' );
+		return $value !== null
+			? \EmbeddableContent\Pdf\PdfPageSplitter::normalizeTool( $value )
+			: \EmbeddableContent\Pdf\PdfPageSplitter::TOOL_GS;
+	}
+
+	/**
+	 * Automatic-extraction page cap (default 0 = unlimited). When > 0 and a
+	 * PDF's physical page count exceeds it, an automatic extraction is
+	 * skipped (`status: skip`, "too large for automatic extraction"); a
+	 * forced extraction (`--force` / a job with `force`) still attempts it.
+	 */
+	public function pdfExtractMaxPages(): int {
+		$value = $this->raw['pdfExtractMaxPages'] ?? null;
+		return is_numeric( $value ) && (int)$value > 0 ? (int)$value : 0;
+	}
+
+	/**
 	 * Pandoc binary used to convert a Source's convertible text (HTML, EPUB,
 	 * JATS XML) to the canonical Markdown companion (default
 	 * `/usr/bin/pandoc`).

@@ -102,6 +102,35 @@ final class EmbeddableContentConfigTest extends TestCase {
 		$this->assertSame( 120.0, $config->pandocTimeout() );
 	}
 
+	public function testPdfExtractionSettingsDefaultAndOverride(): void {
+		$default = new EmbeddableContentConfig( self::BASE );
+		$this->assertSame( 'gs', $default->pdfSplitTool() );
+		$this->assertSame( 0, $default->pdfExtractMaxPages() );
+
+		$configured = new EmbeddableContentConfig( self::BASE + [
+			'pdfSplitTool' => 'qpdf',
+			'pdfExtractMaxPages' => 500,
+		] );
+		$this->assertSame( 'qpdf', $configured->pdfSplitTool() );
+		$this->assertSame( 500, $configured->pdfExtractMaxPages() );
+	}
+
+	public function testPdfExtractionSettingsIgnoreUnusableValues(): void {
+		$config = new EmbeddableContentConfig( self::BASE + [
+			'pdfSplitTool' => 'mutool',
+			'pdfExtractMaxPages' => -5,
+		] );
+		$this->assertSame( 'gs', $config->pdfSplitTool() );
+		$this->assertSame( 0, $config->pdfExtractMaxPages() );
+
+		$nonNumeric = new EmbeddableContentConfig( self::BASE + [
+			'pdfSplitTool' => '',
+			'pdfExtractMaxPages' => 'nope',
+		] );
+		$this->assertSame( 'gs', $nonNumeric->pdfSplitTool() );
+		$this->assertSame( 0, $nonNumeric->pdfExtractMaxPages() );
+	}
+
 	public function testPdfMediaSettingsDefaultAndOverride(): void {
 		$default = new EmbeddableContentConfig( self::BASE );
 		$this->assertSame( 'http://127.0.0.1:8094', $default->pdfMediaUrl() );

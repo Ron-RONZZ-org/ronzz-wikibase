@@ -27,6 +27,14 @@ use MediaWiki\User\User;
  * instead of dropping it; after the retries the row is pruned, so one
  * unparseable PDF cannot block the queue.
  *
+ * One run is bounded by `pdfChunkWorkerBudget` (default 240 s, under the
+ * worker's outer timeout): the deadline is passed to the extractor, which
+ * returns `status: progress` with the chunk state intact when it runs out,
+ * so the job acks and the continuation job (or the next cron) resumes. A
+ * worker killed mid-job leaves the job claimed in the `job` table — the job
+ * queue is then empty until an operator clears the row (see
+ * docs/decisions/pdf-extraction-budget.md).
+ *
  * @license GPL-2.0-or-later
  */
 class ExtractPdfTextJob extends Job {
@@ -89,11 +97,15 @@ class ExtractPdfTextJob extends Job {
 			$budget = $config->pdfChunkWorkerBudget();
 		}
 		$started = microtime( true );
+		$deadline = $started + $budget;
 		// Large PDFs are extracted in page batches: keep extracting batches
 		// until the budget is used, then enqueue a continuation; a batch
 		// error returns false so the runner retries with the state intact.
+		// The wall-clock deadline is passed into every call so the chunked
+		// extractor stops (status: progress, state intact) before the outer
+		// worker timeout can kill PHP mid-job.
 		do {
-			$result = PdfTextExtractor::extract( $title, $user, $source, $force );
+			$result = PdfTextExtractor::extract( $title, $user, $source, $force, $deadline );
 			if ( $result['status'] === 'error' ) {
 				$this->setLastError( $result['message'] );
 				return false;
@@ -102,7 +114,7 @@ class ExtractPdfTextJob extends Job {
 				return true;
 			}
 			$force = false;
-			if ( microtime( true ) - $started >= $budget ) {
+			if ( microtime( true ) >= $deadline ) {
 				break;
 			}
 		} while ( true );

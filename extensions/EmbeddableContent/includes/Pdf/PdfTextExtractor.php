@@ -121,13 +121,23 @@ final class PdfTextExtractor {
 	 * links the companion and returns `ok`. The job runner loops batches
 	 * within its time budget and enqueues a continuation.
 	 *
+	 * `$deadline` is an optional wall-clock deadline (`microtime( true )`
+	 * based): the chunked path checks it before every split, after every
+	 * Tika call and before recursing into halves, clamps each Tika request
+	 * to the remaining budget, and on expiry returns `status: progress`
+	 * with the state unchanged (never `error`) so the next run resumes.
+	 *
+	 * A PDF above `pdfExtractMaxPages` (when > 0) is skipped as too large
+	 * for automatic extraction; `$force` still attempts it.
+	 *
 	 * @return array{status:string,message:string,chars:int,partial:bool,page?:int,total?:int}
 	 */
 	public static function extract(
 		Title $pdfTitle,
 		User $user,
 		?string $sourceItemId = null,
-		bool $force = false
+		bool $force = false,
+		?float $deadline = null
 	): array {
 		if ( !self::isPdf( $pdfTitle ) ) {
 			return self::result( 'skip', 'not a PDF File page' );
@@ -148,14 +158,78 @@ final class PdfTextExtractor {
 			return self::result( 'error', 'extension config unavailable' );
 		}
 
-		$splitter = new PdfPageSplitter( $config->pdfGsBinary() );
+		$splitter = new PdfPageSplitter(
+			$config->pdfGsBinary(), null, $config->pdfSplitTool()
+		);
 		$totalPages = $splitter->pageCount( $path );
+		if ( $totalPages !== null ) {
+			$tooLarge = self::exceedsAutoExtractionLimit(
+				$pdfTitle, $pdfFile, $path, $totalPages, $config->pdfExtractMaxPages(), $force
+			);
+			if ( $tooLarge !== null ) {
+				wfLogWarning( 'PdfTextExtractor: ' . $pdfTitle->getPrefixedText() . ': ' . $tooLarge );
+				return self::result( 'skip', $tooLarge );
+			}
+		}
 		if ( $totalPages === null || $totalPages <= $config->pdfChunkPages() ) {
-			return self::extractOneShot( $pdfTitle, $user, $sourceItemId, $config, $path );
+			return self::extractOneShot( $pdfTitle, $user, $sourceItemId, $config, $path, $deadline );
 		}
 		return self::extractChunked(
-			$pdfTitle, $user, $sourceItemId, $force, $pdfFile, $path, $config, $splitter, $totalPages
+			$pdfTitle, $user, $sourceItemId, $force, $pdfFile, $path, $config, $splitter, $totalPages,
+			$deadline
 		);
+	}
+
+	/**
+	 * The "too large for automatic extraction" message when the PDF exceeds
+	 * the `pdfExtractMaxPages` limit, or null when extraction may run. A
+	 * forced extraction that already started (chunk state advanced past page
+	 * 1) is allowed to finish across job runs.
+	 */
+	private static function exceedsAutoExtractionLimit(
+		Title $pdfTitle,
+		\MediaWiki\FileRepo\File\File $pdfFile,
+		string $path,
+		int $totalPages,
+		int $maxPages,
+		bool $force
+	): ?string {
+		if ( $maxPages <= 0 || $totalPages <= $maxPages || $force ) {
+			return null;
+		}
+		if ( self::extractionInProgress( $pdfTitle, $pdfFile, $path, $totalPages ) ) {
+			return null;
+		}
+		return "too large for automatic extraction ({$totalPages} pages > limit)";
+	}
+
+	/** The per-PDF chunk state key (identifier, timestamp and size). */
+	private static function stateKey(
+		Title $pdfTitle,
+		\MediaWiki\FileRepo\File\File $pdfFile,
+		string $path
+	): string {
+		return sha1(
+			$pdfTitle->getPrefixedText() . '|' . $pdfFile->getTimestamp()
+			. '|' . (int)@filesize( $path )
+		);
+	}
+
+	/** Whether a valid chunk state for this PDF has batches left. */
+	private static function extractionInProgress(
+		Title $pdfTitle,
+		\MediaWiki\FileRepo\File\File $pdfFile,
+		string $path,
+		int $totalPages
+	): bool {
+		$jsonPath = self::chunkStateDir() . '/' . self::stateKey( $pdfTitle, $pdfFile, $path ) . '.json';
+		if ( !is_file( $jsonPath ) ) {
+			return false;
+		}
+		$raw = file_get_contents( $jsonPath );
+		$state = is_string( $raw ) ? json_decode( $raw, true ) : null;
+		return PdfChunkState::isValid( $state, $totalPages )
+			&& (int)$state['nextPage'] > 1;
 	}
 
 	/**
@@ -166,11 +240,17 @@ final class PdfTextExtractor {
 		User $user,
 		?string $sourceItemId,
 		EmbeddableContentConfig $config,
-		string $path
+		string $path,
+		?float $deadline = null
 	): array {
 		try {
 			$tika = new TikaClient( $config->pdfTikaEndpoint(), $config->pdfTikaTimeout() );
-			$extracted = $tika->extractPaginatedMarkdown( $path );
+			// The single request may not outlive the remaining worker budget.
+			$extracted = $tika->extractPaginatedMarkdown(
+				$path,
+				TikaClient::OCR_AUTO,
+				ExtractionBudget::clampTimeout( $tika->timeout(), $deadline )
+			);
 		} catch ( TikaException $e ) {
 			return self::result( 'error', $e->getMessage() );
 		}
@@ -226,16 +306,14 @@ final class PdfTextExtractor {
 		string $path,
 		EmbeddableContentConfig $config,
 		PdfPageSplitter $splitter,
-		int $totalPages
+		int $totalPages,
+		?float $deadline = null
 	): array {
 		$stateDir = self::chunkStateDir();
 		if ( !is_dir( $stateDir ) && !@mkdir( $stateDir, 0700, true ) && !is_dir( $stateDir ) ) {
 			return self::result( 'error', 'could not create the extraction state directory' );
 		}
-		$key = sha1(
-			$pdfTitle->getPrefixedText() . '|' . $pdfFile->getTimestamp()
-			. '|' . (int)@filesize( $path )
-		);
+		$key = self::stateKey( $pdfTitle, $pdfFile, $path );
 		$jsonPath = $stateDir . '/' . $key . '.json';
 		$mdPath = $stateDir . '/' . $key . '.md';
 		$lockPath = $stateDir . '/' . $key . '.lock';
@@ -258,24 +336,44 @@ final class PdfTextExtractor {
 				if ( file_put_contents( $mdPath, '' ) === false ) {
 					return self::result( 'error', 'could not initialize the extraction state' );
 				}
+				// A reset/forced state starts from page 1: drop cached splits.
+				self::cleanupSplitCache( $stateDir, $key );
 				self::writeChunkState( $jsonPath, $state );
 			}
 			$range = PdfChunkState::nextRange( $state );
 			$batchMessage = '';
 			if ( $range !== null ) {
 				[ $from, $to ] = [ $range['from'], $range['to'] ];
+				$tika = new TikaClient( $config->pdfTikaEndpoint(), $config->pdfChunkTimeout() );
 				try {
 					$batch = self::extractRange(
 						$splitter,
-						new TikaClient( $config->pdfTikaEndpoint(), $config->pdfChunkTimeout() ),
+						$tika,
 						$path,
 						$from,
-						$to
+						$to,
+						$stateDir,
+						$key,
+						$deadline
+					);
+				} catch ( ExtractionBudgetException $e ) {
+					// Out of budget: leave the state untouched so the next
+					// run retries this batch. Never an error — the job acks
+					// and the continuation (or next cron) resumes.
+					return self::progressResult(
+						$state, $totalPages, "budget reached: " . $e->getMessage()
 					);
 				} catch ( \Throwable $e ) {
 					return self::result(
 						'error',
 						"pages {$from}-{$to}: " . $e->getMessage()
+					);
+				}
+				if ( $tika->noOcrFailure() !== null ) {
+					wfLogWarning(
+						'PdfTextExtractor: no-OCR preset unavailable for '
+						. $pdfTitle->getPrefixedText() . ' (' . $tika->noOcrFailure()
+						. '); using OCR-auto extraction'
 					);
 				}
 				$chunk = PageDelimitedMarkdown::offsetMarkers(
@@ -295,26 +393,22 @@ final class PdfTextExtractor {
 				$batchMessage = "pages {$from}-{$to} of {$totalPages}";
 			}
 			if ( !PdfChunkState::isComplete( $state ) ) {
-				$range = PdfChunkState::nextRange( $state );
-				return [
-					'status' => 'progress',
-					'message' => $batchMessage !== '' ? "extracted {$batchMessage}" : 'extraction in progress',
-					'chars' => 0,
-					'partial' => (bool)$state['partial'],
-					'page' => (int)$state['nextPage'],
-					'total' => $totalPages,
-				];
+				return self::progressResult(
+					$state,
+					$totalPages,
+					$batchMessage !== '' ? "extracted {$batchMessage}" : 'extraction in progress'
+				);
 			}
 			$markdown = trim( (string)( is_file( $mdPath ) ? file_get_contents( $mdPath ) : '' ) );
 			if ( $markdown === '' ) {
-				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath );
+				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath, $key );
 				return self::result( 'error', 'Tika returned no text' );
 			}
 			$result = self::finishExtraction(
 				$pdfTitle, $user, $sourceItemId, $config, $markdown, (bool)$state['partial']
 			);
 			if ( $result['status'] === 'ok' ) {
-				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath );
+				self::cleanupChunkState( $jsonPath, $mdPath, $lockPath, $key );
 			}
 			return $result;
 		} finally {
@@ -324,9 +418,34 @@ final class PdfTextExtractor {
 	}
 
 	/**
+	 * The `status: progress` result carrying the current chunk state.
+	 *
+	 * @return array{status:string,message:string,chars:int,partial:bool,page:int,total:int}
+	 */
+	private static function progressResult( array $state, int $totalPages, string $message ): array {
+		return [
+			'status' => 'progress',
+			'message' => $message,
+			'chars' => 0,
+			'partial' => (bool)$state['partial'],
+			'page' => (int)$state['nextPage'],
+			'total' => $totalPages,
+		];
+	}
+
+	/**
 	 * Extract a page range from the PDF, recursively splitting the range in
 	 * half when Tika fails (e.g. HTTP 422 parse timeout on a slow batch).
 	 * Returns markers relative to the requested range (1..).
+	 *
+	 * The split chunk file is cached next to the chunk state
+	 * (`<key>.pages-<from>-<to>.pdf`) so retries and halving re-splits do not
+	 * re-run the whole-PDF splitter. Each chunk is first extracted with OCR
+	 * disabled and kept only when it carries a real text layer; otherwise it
+	 * is re-extracted with OCR enabled.
+	 *
+	 * `$deadline` stops the recursion when the budget runs out; the expiry
+	 * is signalled with `ExtractionBudgetException` (never a job error).
 	 *
 	 * @return array{markdown:string,partial:bool}
 	 */
@@ -336,28 +455,39 @@ final class PdfTextExtractor {
 		string $pdfPath,
 		int $from,
 		int $to,
+		string $cacheDir = '',
+		string $cacheKey = '',
+		?float $deadline = null,
 		int $depth = 0
 	): array {
-		$tmp = tempnam( wfTempDir(), 'wbpdfchunk' );
-		if ( $tmp === false ) {
-			throw new TikaException( 'could not create a temporary chunk file' );
-		}
+		[ $chunkPath, $owned ] = self::prepareChunk(
+			$splitter, $pdfPath, $from, $to, $cacheDir, $cacheKey, $deadline
+		);
 		try {
-			if ( !$splitter->split( $pdfPath, $from, $to, $tmp ) ) {
-				throw new TikaException( "could not split pages {$from}-{$to}" );
-			}
-			$result = $tika->extractPaginatedMarkdown( $tmp );
-			return [
-				'markdown' => (string)$result['markdown'],
-				'partial' => (bool)$result['partial'],
-			];
+			return self::extractChunk( $tika, $chunkPath, $from, $to, $deadline );
 		} catch ( TikaException $e ) {
 			if ( $from >= $to || $depth >= 8 ) {
 				throw $e;
 			}
+			if ( !ExtractionBudget::hasTimeFor( $deadline, ExtractionBudget::MIN_SPLIT_SECONDS ) ) {
+				// Too little budget left for another split + call: treat it
+				// as budget expiry (progress, state unchanged).
+				throw new ExtractionBudgetException(
+					"not enough budget to split pages {$from}-{$to} after a Tika failure"
+				);
+			}
 			$mid = intdiv( $from + $to, 2 );
-			$left = self::extractRange( $splitter, $tika, $pdfPath, $from, $mid, $depth + 1 );
-			$right = self::extractRange( $splitter, $tika, $pdfPath, $mid + 1, $to, $depth + 1 );
+			$left = self::extractRange(
+				$splitter, $tika, $pdfPath, $from, $mid, $cacheDir, $cacheKey, $deadline, $depth + 1
+			);
+			if ( ExtractionBudget::expired( $deadline ) ) {
+				throw new ExtractionBudgetException(
+					"no budget left before the right half of pages {$from}-{$to}"
+				);
+			}
+			$right = self::extractRange(
+				$splitter, $tika, $pdfPath, $mid + 1, $to, $cacheDir, $cacheKey, $deadline, $depth + 1
+			);
 			$rightOffset = $mid - $from + 1;
 			return [
 				'markdown' => trim( $left['markdown'] ) . "\n\n"
@@ -365,8 +495,132 @@ final class PdfTextExtractor {
 				'partial' => $left['partial'] || $right['partial'],
 			];
 		} finally {
-			@unlink( $tmp );
+			if ( $owned ) {
+				@unlink( $chunkPath );
+			}
 		}
+	}
+
+	/**
+	 * The local chunk file for a page range: the cached split when present,
+	 * else a fresh split (cached in `$cacheDir` when a state key is given).
+	 *
+	 * @return array{0:string,1:bool} [chunk path, whether the caller owns it]
+	 */
+	private static function prepareChunk(
+		PdfPageSplitter $splitter,
+		string $pdfPath,
+		int $from,
+		int $to,
+		string $cacheDir,
+		string $cacheKey,
+		?float $deadline
+	): array {
+		$cachePath = $cacheDir !== '' && $cacheKey !== ''
+			? $cacheDir . '/' . PdfChunkState::chunkCacheName( $cacheKey, $from, $to )
+			: null;
+		if ( $cachePath !== null && is_file( $cachePath ) && (int)@filesize( $cachePath ) > 0 ) {
+			return [ $cachePath, false ];
+		}
+		if ( ExtractionBudget::expired( $deadline ) ) {
+			throw new ExtractionBudgetException(
+				"no budget left before splitting pages {$from}-{$to}"
+			);
+		}
+		if ( $cachePath === null ) {
+			$workPath = tempnam( wfTempDir(), 'wbpdfchunk' );
+			if ( $workPath === false ) {
+				throw new TikaException( 'could not create a temporary chunk file' );
+			}
+			if ( !$splitter->split( $pdfPath, $from, $to, $workPath ) ) {
+				@unlink( $workPath );
+				throw new TikaException( "could not split pages {$from}-{$to}" );
+			}
+			return [ $workPath, true ];
+		}
+		$workPath = $cachePath . '.tmp.' . getmypid();
+		if ( !$splitter->split( $pdfPath, $from, $to, $workPath ) ) {
+			@unlink( $workPath );
+			throw new TikaException( "could not split pages {$from}-{$to}" );
+		}
+		if ( !@rename( $workPath, $cachePath ) ) {
+			@unlink( $workPath );
+			throw new TikaException( "could not cache the split pages {$from}-{$to}" );
+		}
+		return [ $cachePath, false ];
+	}
+
+	/**
+	 * Extract one chunk file: try the no-OCR text-layer fast path first,
+	 * else Tika's regular OCR-auto extraction.
+	 *
+	 * @return array{markdown:string,partial:bool}
+	 */
+	private static function extractChunk(
+		TikaClient $tika,
+		string $chunkPath,
+		int $from,
+		int $to,
+		?float $deadline
+	): array {
+		if ( ExtractionBudget::expired( $deadline ) ) {
+			throw new ExtractionBudgetException( "no budget left before pages {$from}-{$to}" );
+		}
+		$textLayer = self::tryTextLayerOnly( $tika, $chunkPath, $deadline );
+		if ( $textLayer !== null ) {
+			return $textLayer;
+		}
+		// Check the deadline after the no-OCR Tika call, before the OCR pass.
+		if ( ExtractionBudget::expired( $deadline ) ) {
+			throw new ExtractionBudgetException(
+				"no budget left for the OCR extraction of pages {$from}-{$to}"
+			);
+		}
+		$result = $tika->extractPaginatedMarkdown(
+			$chunkPath,
+			TikaClient::OCR_AUTO,
+			ExtractionBudget::clampTimeout( $tika->timeout(), $deadline )
+		);
+		return [
+			'markdown' => (string)$result['markdown'],
+			'partial' => (bool)$result['partial'],
+		];
+	}
+
+	/**
+	 * Extract a chunk with OCR disabled and keep the result only when it
+	 * carries a real text layer (a born-digital chunk). Returns null when
+	 * the chunk needs the OCR pass: no no-OCR route on this Tika server,
+	 * the request failed, or the text is below the threshold.
+	 *
+	 * @return array{markdown:string,partial:bool}|null
+	 */
+	private static function tryTextLayerOnly(
+		TikaClient $tika,
+		string $chunkPath,
+		?float $deadline
+	): ?array {
+		if ( !$tika->supportsNoOcr() ) {
+			return null;
+		}
+		try {
+			$result = $tika->extractPaginatedMarkdown(
+				$chunkPath,
+				TikaClient::OCR_NO,
+				ExtractionBudget::clampTimeout( $tika->timeout(), $deadline )
+			);
+		} catch ( TikaException $e ) {
+			// No no-OCR route on this server: the client remembers the
+			// failure (logged by the caller) and we fall back to OCR-auto.
+			return null;
+		}
+		if ( !TikaClient::hasTextLayer( (string)$result['markdown'], (int)$result['pageCount'] ) ) {
+			return null;
+		}
+		return [
+			'markdown' => (string)$result['markdown'],
+			'partial' => (bool)$result['partial'],
+		];
 	}
 
 	private static function chunkStateDir(): string {
@@ -383,10 +637,30 @@ final class PdfTextExtractor {
 		}
 	}
 
-	private static function cleanupChunkState( string $jsonPath, string $mdPath, string $lockPath ): void {
+	private static function cleanupChunkState(
+		string $jsonPath,
+		string $mdPath,
+		string $lockPath,
+		string $key
+	): void {
 		@unlink( $jsonPath );
 		@unlink( $mdPath );
 		@unlink( $lockPath );
+		self::cleanupSplitCache( dirname( $jsonPath ), $key );
+	}
+
+	/** Delete the cached split chunk files of one PDF state key. */
+	private static function cleanupSplitCache( string $stateDir, string $key ): void {
+		if ( $key === '' ) {
+			return;
+		}
+		$files = glob( $stateDir . '/' . PdfChunkState::chunkCacheGlob( $key ) );
+		if ( !is_array( $files ) ) {
+			return;
+		}
+		foreach ( $files as $file ) {
+			@unlink( $file );
+		}
 	}
 
 	/**

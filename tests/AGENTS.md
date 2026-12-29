@@ -217,6 +217,17 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   `SourceText\SourceTextBuilder`) is not unit-tested; `php -l` plus a
   standalone smoke script on the host cover it, and the real conversion was
   smoked against pandoc 3.1.3 (HTML → Markdown + markers).
+- **Bounded PDF extraction (2026-12)**: the pure layer is
+  `tests/Unit/Pdf/ExtractionBudgetTest.php` (remaining/expiry, 30 s split
+  window, timeout clamping), `tests/Unit/Pdf/PdfChunkStateTest.php`
+  (chunk-cache filename + glob), `tests/Unit/Pdf/PdfPageSplitterTest.php`
+  (`qpdfSplitArgs`/`gsSplitArgs` argv, qpdf fallback to Ghostscript), and
+  `tests/Unit/Pdf/TikaClientTest.php` (preset `/tika/preset/no-ocr/html`
+  route, `presetEndpoint` validation, `hasTextLayer` threshold, remembered
+  no-OCR failure → OCR-auto fallback, per-request timeout clamp). Config
+  defaults (`pdfSplitTool`, `pdfExtractMaxPages`) are covered in
+  `tests/Unit/EmbeddableContentConfigTest.php`. No Tika, Ghostscript or qpdf
+  binary is needed in CI — all argv/transport logic is injected.
 - **Source LLM-context media + open-licence gate (2026-12)**:
   `tests/Unit/Spec/OpenLicenceTest.php` (the label/resolved-id rule + the
   companion gate truth table), `tests/Unit/Spec/SourceMediaTest.php`
