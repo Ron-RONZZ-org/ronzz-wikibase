@@ -263,7 +263,7 @@ def raw_flow(op, api: str, base: str, keep: bool) -> None:
         status, _, bad = fetch(op, raw_base + "/page/9")
         if status != 400:
             raise FlowError(f"out-of-range page returned {status} instead of 400: {bad[:300]!r}")
-        if "outside this document" not in bad:
+        if "Enter valid page numbers between 1 and" not in bad:
             raise FlowError(f"out-of-range error is unclear: {bad[:300]!r}")
         print("[ok] out-of-range page returns a plain-text 400")
 

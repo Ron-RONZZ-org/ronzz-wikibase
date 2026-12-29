@@ -764,7 +764,17 @@
 				"embeddablecontent-llmcontext-pagerange-hint",
 				"embeddablecontent-llmcontext-page-from",
 				"embeddablecontent-llmcontext-page-to",
-				"embeddablecontent-llmcontext-pagerange-invalid",
+				"embeddablecontent-llmcontext-sectionrange",
+				"embeddablecontent-llmcontext-sectionrange-hint",
+				"embeddablecontent-llmcontext-section-from",
+				"embeddablecontent-llmcontext-section-to",
+				"embeddablecontent-llmcontext-range-max",
+				"embeddablecontent-llmcontext-range-hint",
+				"embeddablecontent-llmcontext-range-both",
+				"embeddablecontent-llmcontext-pagerange-outofrange",
+				"embeddablecontent-llmcontext-pagerange-order",
+				"embeddablecontent-llmcontext-sectionrange-outofrange",
+				"embeddablecontent-llmcontext-sectionrange-order",
 				"embeddablecontent-gadget-copied"
 			],
 			"targets": [

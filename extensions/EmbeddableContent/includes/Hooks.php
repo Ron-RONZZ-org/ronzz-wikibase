@@ -10,8 +10,10 @@ use EmbeddableContent\ParserFunctions\ItemImage;
 use EmbeddableContent\ParserFunctions\QuotationsOf;
 use EmbeddableContent\ParserFunctions\SourceAccess;
 use EmbeddableContent\Media\MediaUrl;
+use EmbeddableContent\Pdf\PageDelimitedMarkdown;
 use EmbeddableContent\Pdf\PdfTextExtractor;
 use EmbeddableContent\Spec\AccessEntries;
+use EmbeddableContent\Spec\SourceSectionMarkers;
 use EmbeddableContent\Search\EntityTermSearch;
 use EmbeddableContent\Spec\InternalFile;
 use EmbeddableContent\Spec\InternalMention;
@@ -1487,15 +1489,16 @@ class Hooks {
 		$namespace = $title->getNamespace();
 		$isEntityPage = self::isEntityNamespace( $namespace );
 		$sourceRaw = false;
+		$sourceInfo = null;
 		$url = null;
 		// A Source: page with an extracted access file points at the raw
 		// text of the actual file (Special:SourceText/raw/File:…), not the
 		// Source: page wikitext. The raw endpoint carries the access file's
 		// permission gate.
 		if ( !$isEntityPage && $namespace === NS_SOURCE ) {
-			$rawUrl = self::sourceRawTextUrl( $title );
-			if ( $rawUrl !== null ) {
-				$url = $rawUrl;
+			$sourceInfo = self::sourceRawTextInfo( $title );
+			if ( $sourceInfo !== null ) {
+				$url = $sourceInfo['url'];
 				$sourceRaw = true;
 			}
 		}
@@ -1518,8 +1521,13 @@ class Hooks {
 		}
 		$out->addJsConfigVars( 'wbLLMContextUrl', $url );
 		$out->addJsConfigVars( 'wbLLMContextToolbar', $surface );
-		if ( $sourceRaw ) {
+		if ( $sourceRaw && $sourceInfo !== null ) {
 			$out->addJsConfigVars( 'wbLLMContextPageRange', true );
+			$out->addJsConfigVars( 'wbLLMContextPageRangeMax', (int)$sourceInfo['pageMax'] );
+			if ( (int)$sourceInfo['sectionMax'] > 0 ) {
+				$out->addJsConfigVars( 'wbLLMContextSectionRange', true );
+				$out->addJsConfigVars( 'wbLLMContextSectionRangeMax', (int)$sourceInfo['sectionMax'] );
+			}
 		}
 		if ( $namespace === NS_SOURCE ) {
 			$citation = \EmbeddableContent\Spec\SourceCitation::apaForSourcePage(
@@ -1534,12 +1542,14 @@ class Hooks {
 	}
 
 	/**
-	 * The raw source-text URL for a Source: page whose item links an access
-	 * file with an extracted-text companion, or null when none does (the
-	 * caller falls back to the Source: page wikitext URL). The first file
-	 * entry with extraction wins (statement order).
+	 * The raw source-text URL and range maxima for a Source: page whose item
+	 * links an access file with an extracted-text companion, or null when
+	 * none does (the caller falls back to the Source: page wikitext URL).
+	 * The first file entry with extraction wins (statement order).
+	 *
+	 * @return array{url:string,pageMax:int,sectionMax:int}|null
 	 */
-	private static function sourceRawTextUrl( Title $title ): ?string {
+	private static function sourceRawTextInfo( Title $title ): ?array {
 		try {
 			$itemId = WikibaseRepo::getStore()->newSiteLinkStore()
 				->getItemIdForLink( 'wikibase', $title->getPrefixedText() );
@@ -1567,10 +1577,20 @@ class Hooks {
 				) {
 					continue;
 				}
-				return SpecialPage::getTitleFor(
+				$url = SpecialPage::getTitleFor(
 					'SourceText',
 					'raw/File:' . $fileTitle->getText()
 				)->getFullURL();
+				$info = [ 'url' => $url, 'pageMax' => 0, 'sectionMax' => 0 ];
+				$extracted = PdfTextExtractor::read( $fileTitle );
+				if ( $extracted !== null ) {
+					$text = (string)$extracted['text'];
+					$info['pageMax'] = PageDelimitedMarkdown::pageCount( $text );
+					$info['sectionMax'] = SourceSectionMarkers::max(
+						SourceSectionMarkers::parse( $text )
+					);
+				}
+				return $info;
 			}
 		} catch ( \Throwable $e ) {
 			wfLogWarning( 'LLM context: source raw-text URL resolution failed: ' . $e->getMessage() );
