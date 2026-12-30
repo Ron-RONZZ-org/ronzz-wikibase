@@ -111,46 +111,6 @@ class Hooks {
 	}
 
 	/**
-	 * Transitional config-name fallback for the EmbeddableContent →
-	 * LibreScienceTools rename: LocalSettings.php may still set the legacy
-	 * `$wgEmbeddableContent*` globals for one release. When a new global still
-	 * carries the extension.json default while the legacy global is set to a
-	 * different value, copy the legacy value over and log a deprecation
-	 * warning. Removed once LocalSettings.php has been updated.
-	 */
-	public static function onSetupAfterCache(): void {
-		$legacy = [
-			'LibreScienceToolsConfig' => [ 'EmbeddableContentConfig', [] ],
-			'LibreScienceToolsMediaAuthSecret' => [ 'EmbeddableContentMediaAuthSecret', '' ],
-			'LibreScienceToolsMediaMarkerDirectory' => [ 'EmbeddableContentMediaMarkerDirectory', '' ],
-			'LibreScienceToolsInternalFileCategory' => [
-				'EmbeddableContentInternalFileCategory',
-				'Internal use only files',
-			],
-			'LibreScienceToolsDatasetInternalGroups' => [ 'EmbeddableContentDatasetInternalGroups', [] ],
-			'LibreScienceToolsSourceTextTocThreshold' => [
-				'EmbeddableContentSourceTextTocThreshold',
-				10,
-			],
-			'LibreScienceToolsLLMContextSecret' => [ 'EmbeddableContentLLMContextSecret', '' ],
-			'LibreScienceToolsLLMContextTokenTtl' => [ 'EmbeddableContentLLMContextTokenTtl', 1800 ],
-		];
-		foreach ( $legacy as $newKey => [ $oldKey, $default ] ) {
-			$newName = 'wg' . $newKey;
-			$oldName = 'wg' . $oldKey;
-			if ( !array_key_exists( $newName, $GLOBALS ) || !array_key_exists( $oldName, $GLOBALS ) ) {
-				continue;
-			}
-			if ( $GLOBALS[$newName] === $default && $GLOBALS[$oldName] !== $default ) {
-				$GLOBALS[$newName] = $GLOBALS[$oldName];
-				wfLogWarning(
-					"LibreScienceTools: using legacy \$$oldName; rename it to \$$newName in LocalSettings.php"
-				);
-			}
-		}
-	}
-
-	/**
 	 * Sitelink tab next to Page/Discussion on every content page: blue when
 	 * the page is sitelinked to an item (href → Item page), red when not
 	 * (href → Special:NewItem prefilled as a no-JS fallback; the JS module

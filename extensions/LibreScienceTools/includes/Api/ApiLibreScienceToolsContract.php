@@ -14,9 +14,6 @@ use MediaWiki\Api\ApiBase;
  * tool input schemas from it, so a field added to a map on the wiki needs no
  * client release.
  *
- * The deprecated `embeddable-contract` action (ApiLegacyEmbeddableContract)
- * serves the same payload under the old result key for one release.
- *
  * @license GPL-2.0-or-later
  */
 class ApiLibreScienceToolsContract extends ApiBase {

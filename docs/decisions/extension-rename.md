@@ -37,7 +37,7 @@ without a hyphen (MediaWiki extension names/PHP identifiers are CamelCase).
 Unchanged: Special page names, job names, namespaces 2018/2019 (`Dataset`),
 DB tables, `wb-*` JS/CSS globals, Wikibase item IDs, permission names.
 
-### Transitional compatibility (one release)
+### Transitional compatibility (one release, removed 2026-12-30)
 
 - **Old contract action**: `action=embeddable-contract`
   (`ApiLegacyEmbeddableContract`) keeps serving the same contract under the old
