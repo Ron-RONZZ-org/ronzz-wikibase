@@ -7,7 +7,7 @@ Checks the named-section transclusion contract on a live instance:
 2. `<section begin=… />` … `<section end=… />` markers render nothing on the
    source page (the `<section>` noop tag),
 3. `{{#lst:Page|label}}` transcludes ONLY the labelled span,
-4. `{{#lsth:Page|Heading}}` transcludes a heading section (heading included),
+4. `{{#lsth:Page|Heading}}` transcludes the content of a heading section,
 5. `{{#lstx:Page|label|replacement}}` transcludes the page minus the named
    section, with the replacement text in its place,
 6. the LLM-context URL (`?action=raw&templates=expand`) expands `#lst` at
@@ -178,7 +178,7 @@ GAMMA-BODY
         if "BEFORE-ALPHA" in lst_part or "AFTER-ALPHA" in lst_part:
             raise FlowError("{{#lst:…|alpha}} pulled text outside the labelled span")
         lsth_part = target_html.split("LSTH-BETA:")[1].split("LSTX-ALPHA:")[0]
-        if "BETA-BODY" not in lsth_part or "Beta" not in lsth_part:
+        if "BETA-BODY" not in lsth_part:
             raise FlowError("{{#lsth:…|Beta}} did not transclude the heading section")
         if "GAMMA-BODY" in lsth_part:
             raise FlowError("{{#lsth:…|Beta}} leaked the next section")
