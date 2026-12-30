@@ -26,11 +26,18 @@ reviewing) and inject their headings and `See also` sections.
    `extensions/LabeledSectionTransclusion/` with a `VENDORED.md` provenance
    record, and load it in `dev/config/Extensions.php` (mirrored in production
    `LocalSettings.php`). No database changes.
-2. **Use `<section begin="…" />` … `<section end="…" />` markers plus
-   `{{#lst:Page|label}}`** on the rubric (excerpt markers on the four source
+2. **Use `<lstsection begin="…" />` … `<lstsection end="…" />` markers plus
+   `{{#lst:Page|label}}`** on the rubric (excerpt markers on the source
    pages), so the rubric nests cleanly without duplicating headings. `#lst` is
    a parser function and therefore expands in the
    `?action=raw&templates=expand` LLM-context URL.
+   - **Local patch**: upstream claims the `<section>` tag hook and discards
+     its content, which collided with the HTML5 `<section>` element in
+     Portal's home output (`wb-portal-suggestions` block swallowed → CI
+     Portal E2E failure). The vendored copy renames the marker tag to
+     `<lstsection>` (see `extensions/LabeledSectionTransclusion/VENDORED.md`
+     §Local patches); `#lsth:` heading transclusion and the parser functions
+     are unchanged.
 3. The transcluded excerpts stay owned by the source pages; editing those
    pages updates the rubric immediately (single source of truth).
 

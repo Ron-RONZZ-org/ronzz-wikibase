@@ -11,12 +11,13 @@ class Hooks implements ParserFirstCallInitHook {
 	 * @param Parser $parser
 	 */
 	public function onParserFirstCallInit( $parser ) {
-		$parser->setHook( 'section', [ LabeledSectionTransclusion::class, 'noop' ] );
-		// Register the localized version of <section> as a noop as well
-		$localName = self::getLocalName( 'section', $parser->getContentLanguage()->getCode() );
-		if ( $localName !== null ) {
-			$parser->setHook( $localName, [ LabeledSectionTransclusion::class, 'noop' ] );
-		}
+		// ronzz local patch (see ../VENDORED.md): upstream registers the
+		// marker tag as <section>, which collides with the HTML5 <section>
+		// element used by house extension output (Portal home's
+		// wb-portal-suggestions block) — the tag hook swallowed the element
+		// and its content. Register the marker tag under the collision-free
+		// name <lstsection> instead; the parser functions are unchanged.
+		$parser->setHook( 'lstsection', [ LabeledSectionTransclusion::class, 'noop' ] );
 		$parser->setFunctionHook(
 			'lst', [ LabeledSectionTransclusion::class, 'pfuncIncludeObj' ], Parser::SFH_OBJECT_ARGS
 		);

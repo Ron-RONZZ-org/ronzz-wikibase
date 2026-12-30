@@ -4,8 +4,10 @@
 Checks the named-section transclusion contract on a live instance:
 
 1. `LabeledSectionTransclusion` is loaded (siteinfo),
-2. `<section begin=… />` … `<section end=… />` markers render nothing on the
-   source page (the `<section>` noop tag),
+2. `<lstsection begin=… />` … `<lstsection end=… />` markers render nothing on
+   the source page (the `<lstsection>` noop tag), while an HTML5
+   `<section>…</section>` element passes through untouched (the upstream
+   `<section>` tag hook would swallow it — Portal home regression),
 3. `{{#lst:Page|label}}` transcludes ONLY the labelled span,
 4. `{{#lsth:Page|Heading}}` transcludes the content of a heading section,
 5. `{{#lstx:Page|label|replacement}}` transcludes the page minus the named
@@ -137,8 +139,10 @@ def lst_flow(op, api: str, base: str, keep: bool) -> None:
 
     source_text = """LST E2E source page.
 
+<section class="wb-lst-e2e-html5" data-wb-lst-e2e="1">HTML5-SECTION-BODY</section>
+
 BEFORE-ALPHA
-<section begin=alpha />ALPHA-BODY<section end=alpha />
+<lstsection begin=alpha />ALPHA-BODY<lstsection end=alpha />
 AFTER-ALPHA
 
 == Beta ==
@@ -159,15 +163,18 @@ GAMMA-BODY
     edit_page(op, api, target, target_text, token, "LST E2E scratch target (run_lst_e2e.py)")
 
     try:
-        # 1. The <section> markers render nothing on the source page.
+        # 1. The <lstsection> markers render nothing on the source page, and a
+        #    plain HTML5 <section> element is NOT swallowed by the marker tag.
         source_html = parse_html(op, api, source)
-        for word in ("BEFORE-ALPHA", "ALPHA-BODY", "AFTER-ALPHA", "BETA-BODY"):
+        for word in ("HTML5-SECTION-BODY", "BEFORE-ALPHA", "ALPHA-BODY", "AFTER-ALPHA", "BETA-BODY"):
             if word not in source_html:
                 raise FlowError(f"source page lost its text {word!r}")
-        if "begin=" in source_html or "end=" in source_html or "<section" in source_html:
-            raise FlowError("source page rendered the raw <section> markers "
-                            "(the <section> noop tag did not swallow them)")
-        print("[ok] <section begin/end> markers render nothing on the source page")
+        if "wb-lst-e2e-html5" not in source_html or 'data-wb-lst-e2e="1"' not in source_html:
+            raise FlowError("HTML5 <section> element was swallowed (tag hook collision)")
+        if "begin=" in source_html or "end=" in source_html or "<lstsection" in source_html:
+            raise FlowError("source page rendered the raw <lstsection> markers "
+                            "(the <lstsection> noop tag did not swallow them)")
+        print("[ok] <lstsection> markers render nothing; HTML5 <section> passes through")
 
         # 2. Target: #lst = alpha span only; #lsth = heading + section;
         #    #lstx = the page minus the named section, replacement substituted.

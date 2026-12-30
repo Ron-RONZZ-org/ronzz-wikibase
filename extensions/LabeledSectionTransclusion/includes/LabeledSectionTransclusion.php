@@ -206,18 +206,18 @@ class LabeledSectionTransclusion {
 	}
 
 	/**
-	 * Returns true if the given extension name is "section"
+	 * Returns true if the given extension name is the marker tag.
+	 *
+	 * ronzz local patch (see ../VENDORED.md): the marker tag is
+	 * <lstsection>, not upstream's <section> (which collides with the HTML5
+	 * <section> element emitted by house extensions).
+	 *
 	 * @param string $name
 	 * @param string $lang
 	 * @return bool
 	 */
 	private static function isSection( $name, $lang ) {
-		$name = strtolower( $name );
-		$sectionLocal = Hooks::getLocalName( 'section', $lang );
-		return (
-			$name === 'section'
-			|| ( $sectionLocal !== null && $name === strtolower( $sectionLocal ) )
-		);
+		return strtolower( $name ) === 'lstsection';
 	}
 
 	/**
