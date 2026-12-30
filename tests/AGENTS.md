@@ -16,7 +16,9 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   `Fetch/` provider layer.
 - **`tests/e2e/run_e2e.py`** — acceptance checks against a seeded instance:
   3 embed surfaces (quote/code/math), 5 citation styles, SPARQL
-  (`--sparql-wait` retry, `--allow-sparql-fail` in CI); and the **XSS
+  (`--sparql-wait` retry, `--allow-sparql-fail` for the workflow_dispatch
+  diagnostic, `--skip-sparql` on PRs where the deterministic SPARQL/prefix
+  contract is gated by `run_query_gui_e2e.py`); and the **XSS
   suite** (`xss` subcommand) — injections must not survive rendering. It also
   asserts **field-contract parity**: every field an `action=*-fields` endpoint
   advertises must be an accepted param of that flow's write module

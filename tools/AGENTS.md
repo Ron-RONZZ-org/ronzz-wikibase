@@ -16,6 +16,11 @@ does cover it).
 
 ## Purpose and Expected Behavior
 
+- **`tools/ci_scope.py`** — classifies a PR's changed files for the GitHub
+  Actions change-scope gate (`docs` / `unit-only` / `runtime`; unknown paths
+  default to `runtime`) and emits `unit=` / `integration=` booleans for
+  `$GITHUB_OUTPUT`. Used by both CI jobs' "Detect change scope" step; unit
+  tests in `tools/tests/test_ci_scope.py`. See root AGENTS.md CI section.
 - **`tools/generate_language_manifest.py`** — dumps the installed Pygments
   lexers (`pygmentize -L lexers`), keeps a curated default subset of
   well-known languages, and writes the human-review manifest

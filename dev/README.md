@@ -161,7 +161,13 @@ docker compose -f dev/docker-compose.ci.yml down -v
 - The seed writes the config map into `dev/config/ronzz-wikibase-config.php`
   (gitignored, generated).
 - The SPARQL acceptance check needs the WDQS updater to sync — allow a couple
-  of minutes (the E2E/verify scripts retry with `--sparql-wait`).
+  of minutes (the E2E/verify scripts retry with `--sparql-wait`). PR CI
+  skips that updater-sync check (`run_e2e.py check --skip-sparql`) and gates
+  the deterministic SPARQL/prefix contract with `run_query_gui_e2e.py`.
+- CI caches the WBS first-boot state (`dev/ci-stack-state.sh`): a warm run
+  restores the pre-seed `my_wiki` dump + generated `dev/config` files instead
+  of re-running the ~10-minute MediaWiki install; cold runs snapshot that
+  state for the next run.
 - RAM: the full stack (incl. Blazegraph) needs ~2.5 GiB. On a tight machine,
   run only `wikibase` + `mysql` (drop the `wdqs*` services, remove the
   `wdqs-updater` dependency) and skip the SPARQL check.

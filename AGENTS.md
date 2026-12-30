@@ -299,17 +299,45 @@ but cannot drive web-page flows.
   (unittest, `--dry-run`). Runs on every PR (and manual dispatch); ~1.5–3 min.
 - **`integration` job** — full wikibase-docker stack (MW 1.46 + MariaDB +
   WDQS) on a 16 GB runner: D1 importers → D2 seed → wiki restart with the
-  emitted config map → E2E acceptance (3 embed surfaces, 5 citation styles,
-  SPARQL) → XSS suite → page-flow E2E (`run_pages_e2e.py`, issue-#7 Special
-  pages) → forum E2E (`run_forum_e2e.py`, DPLforum: Forum: namespace +
-  `<forum>` listing). Runs in parallel with `unit`; `workflow_dispatch`
-  always runs the full stack.
-- **Docs-only PRs do not run the stack.** The `integration` job always starts
-  (branch protection requires the check; a skipped job is not a success), but
-  its first step diffs the PR against `base_ref` and every heavy step is
-  gated on that path check. Docs-only = `**/*.md`, root `LICENSE`, and
-  `wiki_pages/**`; those PRs get `unit` plus a ~5–20 s no-op `integration`
-  success. Any other path runs the full stack.
+  emitted config map → E2E acceptance (3 embed surfaces, 5 citation styles)
+  → XSS suite → page-flow E2E (`run_pages_e2e.py`, issue-#7 Special pages)
+  → forum E2E (`run_forum_e2e.py`, DPLforum: Forum: namespace +
+  `<forum>` listing) → Query GUI E2E (the deterministic SPARQL/prefix
+  contract) → the remaining extension suites. Runs in parallel with `unit`;
+  `workflow_dispatch` always runs the full stack.
+- **Change-scope gating (`tools/ci_scope.py`).** Both required jobs always
+  start (branch protection requires the checks; a skipped job is not a
+  success), but each job's first step diffs the PR against `base_ref` and
+  every heavy step is gated on the scope:
+  - `docs` — `**/*.md`, root `LICENSE`, `wiki_pages/**`, `docs/**`,
+    `content-creation/**`: both jobs are quick no-ops;
+  - `unit-only` — `tools/**` except `tools/install-*.sh`, `tests/Unit/**`:
+    `unit` runs, the stack does not start;
+  - `runtime` — everything else (including any unknown path):
+    both jobs run the full suite as before.
+  `workflow_dispatch` always reports `full`.
+- **Cold-start cache.** The first boot runs the WBS installer (~10 min:
+  MediaWiki/Wikibase schema + `createAndPromote`). After a successful cold
+  boot, `dev/ci-stack-state.sh` snapshots the pre-seed `my_wiki` DB
+  (`mysqldump`) + the generated `dev/config` files into `/tmp/ci-state` and
+  the workflow saves it with `actions/cache/save` (key
+  `wikibase-state-v1-<hash of compose, Extensions.php, extension.json,
+  ci-stack-state.sh>`). Later runs restore it: MySQL starts, the dump loads,
+  `docker compose up -d` runs the WBS `update --quick` path, and the API is
+  validated (siteinfo + admin row + table count). A missing/invalid state
+  falls back to the normal cold boot (`down -v`, wipe generated config,
+  re-install) and still succeeds. Bump the `v1` key prefix to force
+  invalidation when the restore protocol changes. The post-boot steps
+  (ALTER, sites row, D1 importers, D2 seed, schema installs) continue to run
+  on every job, warm or cold.
+- **The SPARQL updater-sync check is PR-skipped.** `run_e2e.py check` takes
+  `--skip-sparql` on PR runs: the long wait asserts the fresh stack's WDQS
+  updater picked up a seeded dogfood quotation, is known-flaky (WDQS 0.3.156
+  backoff quirk) and used to burn 300 s for a warning that could never fail
+  the job. PRs gate the deterministic SPARQL/prefix contract via
+  `run_query_gui_e2e.py` (bare `wd:`/`wdt:` + explicit `PREFIX` rows);
+  `workflow_dispatch` still runs the long `--sparql-wait 300
+  --allow-sparql-fail` check as a diagnostic.
 - **No `push` trigger.** A merge commit is the tree the PR's `pull_request`
   checks already tested, so `main` does not re-run CI. `main` has classic
   branch protection requiring a pull request (0 approvals) plus `strict`
@@ -334,9 +362,11 @@ but cannot drive web-page flows.
 can skip entities created while it is mid-catch-up. This is known, bounded
 (catch-up only; steady-state production polling is unaffected), and
 documented — see `dev/README.md`, issue #6, and the upstream ticket
-(wmde/wikibase-suite#962). **Do not re-debug it.** The SPARQL acceptance
-check runs as a warning in CI (`--allow-sparql-fail`) and is *fatal* in the
-seed's self-verification, which is the production safety net for this quirk.
+(wmde/wikibase-suite#962). **Do not re-debug it.** PR CI no longer waits on
+it (`run_e2e.py check --skip-sparql`; deterministic SPARQL checks live in
+`run_query_gui_e2e.py`), `workflow_dispatch` runs it as a diagnostic
+(`--sparql-wait 300 --allow-sparql-fail`), and the check is *fatal* in the
+seed's self-verification — the production safety net for this quirk.
 
 ---
 
