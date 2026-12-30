@@ -50,6 +50,18 @@ seed, D1 importers, E2E + XSS suites) before touching production.
   config map `dev/config/ronzz-wikibase-config.php`.
 - Full quick-start sequence (up → wait → D1 importers → seed → restart →
   updater → E2E/XSS/page flows) is in `dev/README.md`.
+- **Fetch fixtures (dev/CI determinism)** — `dev/config/Extensions.php`
+  points `$wgLibreScienceToolsFetchFixtureDirectory` at the committed
+  `extensions/LibreScienceTools/fixtures/fetch` directory and sets replay
+  mode; the extension's `Fetch/FixtureHttpClient` serves the recorded
+  provider responses (missing fixture = loud error). `LST_FETCH_FIXTURE_MODE`
+  / `LST_FETCH_FIXTURE_DIR` env vars override this (compose passes them to
+  the wikibase + jobrunner services): set `record` + `/tmp/fetch-fixtures` to
+  record live responses inside the container (Apache runs as www-data, which
+  cannot write the runner-owned `/config` bind mount); the CI
+  workflow_dispatch `record_fetch_fixtures` input copies that file out and
+  uploads it as the `fetch-fixtures` artifact. Production leaves the global
+  empty (live).
 - **`dev/ci-stack-state.sh`** — CI-only helper (`bring-up`): restores the
   cached WBS first-boot state (pre-seed `my_wiki` dump + generated
   `dev/config` files) for a warm start, validates it (API siteinfo, admin

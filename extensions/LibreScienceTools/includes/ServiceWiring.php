@@ -5,11 +5,10 @@ declare( strict_types = 1 );
 use LibreScienceTools\Content\ContentRenderer;
 use LibreScienceTools\LibreScienceToolsConfig;
 use LibreScienceTools\Fetch\AuthoritySearch;
-use LibreScienceTools\Fetch\CurlHttpClient;
+use LibreScienceTools\Fetch\FetchHttpClientFactory;
 use LibreScienceTools\Fetch\NominatimProvider;
 use LibreScienceTools\Fetch\PageMetadataFetcher;
 use LibreScienceTools\Fetch\ProviderClient;
-use LibreScienceTools\Fetch\RateLimitedHttpClient;
 use LibreScienceTools\Fetch\WikipediaContentProvider;
 use LibreScienceTools\Flow\MediaFlowService;
 use LibreScienceTools\Flow\MediaItemWriter;
@@ -135,7 +134,7 @@ return [
 		// draw the Wikimedia 429 blocks (fceb99d).
 		$config = $services->get( 'LibreScienceTools.Config' );
 		return ProviderClient::default(
-			new RateLimitedHttpClient( new CurlHttpClient() ),
+			FetchHttpClientFactory::create( $services ),
 			10.0,
 			$config->youtubeApiKey(),
 			10,
@@ -219,7 +218,7 @@ return [
 		// WMF rate limiter — the lead-intro/Plot/Lyrics fetch used by the
 		// Add* page-content step.
 		return new WikipediaContentProvider(
-			new RateLimitedHttpClient( new CurlHttpClient( [ 'en.wikipedia.org' ] ) )
+			FetchHttpClientFactory::create( $services, [ 'en.wikipedia.org' ] )
 		);
 	},
 
@@ -228,7 +227,7 @@ return [
 		// harvest-on-pick label→OSM auto-match. Pinned allowlist + the
 		// shared rate limiter at Nominatim's usage-policy minimum (1 req/s).
 		return new NominatimProvider(
-			new RateLimitedHttpClient( new CurlHttpClient( [ 'nominatim.openstreetmap.org' ] ), 1.1 )
+			FetchHttpClientFactory::create( $services, [ 'nominatim.openstreetmap.org' ], 1.1 )
 		);
 	},
 

@@ -28,6 +28,13 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      record_fetch_fixtures:
+        type: boolean
+        default: false
+        description: >-
+          Record external-authority provider responses into the fetch-fixtures
+          artifact (refreshes extensions/LibreScienceTools/fixtures/fetch/).
 
 # The integration job runs a full wikibase-docker stack (MW 1.46 + WDQS) —
 # 16 GB runners, so Blazegraph is affordable. Only one stack run at a time.
@@ -116,6 +123,14 @@ jobs:
       BASE_URL: http://127.0.0.1:8082
       SPARQL_URL: http://127.0.0.1:9999/bigdata/namespace/wdq/sparql
       COMPOSE: docker compose -f dev/docker-compose.ci.yml
+      # Manual dispatch with record_fetch_fixtures=true records live provider
+      # responses under the container's writable /tmp (Apache runs as
+      # www-data, which cannot write into the runner-owned /config bind
+      # mount), then the Collect step copies fetch-fixtures.json onto the
+      # runner for the artifact upload. Normal runs leave both empty so
+      # Extensions.php replays the committed fixtures.
+      LST_FETCH_FIXTURE_MODE: ${{ inputs.record_fetch_fixtures && 'record' || '' }}
+      LST_FETCH_FIXTURE_DIR: ${{ inputs.record_fetch_fixtures && '/tmp/fetch-fixtures' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,6 +197,15 @@ jobs:
         with:
           path: /tmp/ci-state
           key: wikibase-state-v1-${{ hashFiles('dev/docker-compose.ci.yml', 'dev/config/Extensions.php', 'extensions/*/extension.json') }}
+
+      - name: Report PHP OPcache status (diagnostic)
+        if: steps.changes.outputs.integration == 'true'
+        run: |
+          $COMPOSE exec -T wikibase sh -c '
+            php -i 2>/dev/null | grep -E "^opcache\.(enable|enable_cli|validate_timestamps|memory_consumption)" || true
+            if command -v apache2ctl >/dev/null 2>&1; then
+              apache2ctl -M 2>/dev/null | grep -i opcache || true
+            fi'
 
       - name: FindReplace special page smoke
         if: steps.changes.outputs.integration == 'true'
@@ -529,10 +553,16 @@ jobs:
         run: |
           echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
           # -u keeps the per-flow progress lines unbuffered so the CI log
-          # timestamps show where the suite spends its time.
+          # timestamps show where the suite spends its time. The WDQS args
+          # let the duplicate-guard / child-listing checks load the freshly
+          # created entity into Blazegraph directly instead of waiting on the
+          # 0.3.156 updater retry loop (dev stack only; production omits them).
           python3 -u tests/e2e/run_pages_e2e.py \
             --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass \
+            --sparql-url "$SPARQL_URL" \
+            --prop-direct "http://wikibase/prop/direct/" \
+            --wdqs-data-url "http://127.0.0.1:9999/bigdata/namespace/wdq/data"
 
       - name: Dataset E2E (contract dry-run → apply job → query → page)
         if: steps.changes.outputs.integration == 'true'
@@ -925,6 +955,21 @@ jobs:
           $COMPOSE exec -T wikibase sh -c 'tail -n 200 /var/log/mediawiki/*.log 2>/dev/null' || true
           echo "--- mysql container log (tail) ---"
           $COMPOSE logs --no-color --tail=100 mysql || true
+
+      - name: Collect recorded fetch fixtures
+        if: always() && inputs.record_fetch_fixtures && steps.changes.outputs.integration == 'true'
+        run: |
+          mkdir -p dev/config/fetch-fixtures
+          $COMPOSE cp wikibase:/tmp/fetch-fixtures/fetch-fixtures.json \
+            dev/config/fetch-fixtures/fetch-fixtures.json
+
+      - name: Upload recorded fetch fixtures
+        if: always() && inputs.record_fetch_fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: fetch-fixtures
+          path: dev/config/fetch-fixtures/fetch-fixtures.json
+          if-no-files-found: error
 
       - name: Tear down the stack
         if: always() && steps.changes.outputs.integration == 'true'

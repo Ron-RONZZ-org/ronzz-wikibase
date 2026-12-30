@@ -343,6 +343,24 @@ but cannot drive web-page flows.
   (0.25–0.5 s) backing off to 10–15 s instead of fixed sleeps, and the
   pre-run scratch sweep treats an empty `allpages` namespace as zero pages
   (CI's fresh namespaces no longer fail the sweep with `KeyError: 'query'`).
+- **Page-flow cleanup, WDQS readiness and provider fixtures.** The page-flow
+  cleanup (`delete_titles`) resolves one CSRF token and deletes pages then
+  items in a 4-worker pool; the pre-run sweep reuses the token helper. The
+  duplicate-guard and child-listing flows load the freshly created entity's
+  RDF into Blazegraph directly in CI (`--wdqs-data-url`, dev-only WDQS
+  `/data` endpoint) and poll read-only SPARQL (`--sparql-url`/`--prop-direct`)
+  for the Wikidata-ID statement instead of resubmitting the create on every
+  2 s retry. External-authority lookups replay from committed fixtures
+  (`extensions/LibreScienceTools/fixtures/fetch/fetch-fixtures.json`):
+  `Fetch/FixtureHttpClient` + `Fetch/FetchHttpClientFactory` wrap the
+  `ProviderClient`, `WikipediaContent` and `Nominatim` clients when
+  `$wgLibreScienceToolsFetchFixtureDirectory` is set (the dev config defaults
+  to replay; production leaves it empty = live). Missing fixtures fail
+  loudly (no silent live fallback). Refresh with
+  `gh workflow run ci.yml --ref <branch> -f record_fetch_fixtures=true`,
+  download the `fetch-fixtures` artifact, and commit it; live provider
+  parsing stays covered by the unit tests and `tools/fetch-smoke.php`. The
+  integration log also prints a PHP OPcache status diagnostic.
 - **The SPARQL updater-sync check is PR-skipped.** `run_e2e.py check` takes
   `--skip-sparql` on PR runs: the long wait asserts the fresh stack's WDQS
   updater picked up a seeded dogfood quotation, is known-flaky (WDQS 0.3.156

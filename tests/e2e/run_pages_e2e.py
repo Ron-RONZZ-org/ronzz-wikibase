@@ -48,6 +48,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 UA = "ronzz-wikibase-pages-e2e/1.0"
 
@@ -161,6 +162,64 @@ def fetch_response(op, url: str) -> tuple[int, str]:
             return resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
+
+
+def wdqs_load_entity(op, base: str, data_url: str | None, qid: str) -> bool:
+    """Dev/CI only: push an entity's current RDF directly into Blazegraph so
+    WDQS-dependent assertions do not wait on the 0.3.156 updater retry loop
+    (the CI stack's known fresh-instance quirk). No-op without --wdqs-data-url
+    (production keeps its read-only proxy and relies on the updater)."""
+    if not data_url:
+        return False
+    try:
+        status, ttl = fetch_response(op, f"{base}/wiki/Special:EntityData/{qid}.ttl")
+        if status != 200 or "<" not in ttl:
+            print(f"  [warn] explicit WDQS load for {qid}: TTL fetch returned HTTP {status}")
+            return False
+        req = urllib.request.Request(
+            data_url, data=ttl.encode("utf-8"), method="POST",
+            headers={"User-Agent": UA, "Content-Type": "application/x-turtle"},
+        )
+        with op.open(req, timeout=60) as resp:
+            ok = 200 <= resp.status < 300
+        if not ok:
+            print(f"  [warn] explicit WDQS load for {qid}: HTTP {resp.status}")
+        return ok
+    except Exception as exc:  # noqa: BLE001 — optional accelerator, poll fallback
+        print(f"  [warn] explicit WDQS load for {qid} failed: {exc}")
+        return False
+
+
+def wdqs_wait_for_wikidata_id(op, sparql_url: str | None, prop_direct: str | None,
+                              prop_id: str, value: str, timeout: float = 30.0) -> bool:
+    """Read-only readiness poll: True once WDQS answers that some item carries
+    `prop_id = value` (the duplicate guard's id signal). Returns False when no
+    SPARQL endpoint was given or the deadline passes."""
+    if not sparql_url or not prop_direct:
+        return False
+    query = (
+        f"PREFIX wdt: <{prop_direct}>\n"
+        f'ASK {{ ?item wdt:{prop_id} "{value.replace(chr(34), "")}" }}'
+    )
+    url = sparql_url + "?" + urllib.parse.urlencode({"query": query, "format": "json"})
+    deadline = time.time() + timeout
+    delay = 0.25
+    last_error = ""
+    while True:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with op.open(req, timeout=30) as resp:
+                data = json.load(resp)
+            if data.get("boolean") is True:
+                return True
+        except Exception as exc:  # noqa: BLE001 — poll until the deadline
+            last_error = str(exc)
+        if time.time() >= deadline:
+            if last_error:
+                print(f"  [warn] WDQS readiness poll failed: {last_error}")
+            return False
+        time.sleep(delay)
+        delay = min(delay * 2, 2.0)
 
 
 def nav_action_href(body: str, key: str) -> str | None:
@@ -4456,8 +4515,10 @@ def flow_addsemanticentity_api(op, api: str, instance_of: str, person_class: str
     return qid, page_title
 
 
-def flow_duplicate_api_id(op, api: str, collective_class: str,
-                          wikidata_id_prop: str) -> tuple[str, list[str], str]:
+def flow_duplicate_api_id(op, base: str, api: str, collective_class: str,
+                          wikidata_id_prop: str, sparql_url: str | None = None,
+                          prop_direct: str | None = None,
+                          wdqs_data_url: str | None = None) -> tuple[str, list[str], str]:
     """The duplication guard on action=addsemanticentity: an identical
     external id (Wikidata) aborts with a duplicate result (no create);
     confirmDuplicate=1 forces the create. The re-submit retries until WDQS
@@ -4480,6 +4541,18 @@ def flow_duplicate_api_id(op, api: str, collective_class: str,
     if "semantic" not in r or not r["semantic"].get("created"):
         raise FlowError(f"addsemanticentity (seed collective) failed: {r}")
     first_qid = r["semantic"]["entityId"]
+
+    # The guard reads WDQS, so the first item's Wikidata-ID statement must be
+    # indexed before the duplicate submit. CI can load the entity's RDF
+    # directly (--wdqs-data-url) and otherwise polls read-only SPARQL; a
+    # readiness wait here avoids the old submit-retry loop creating extra
+    # duplicate items on every 2 s attempt.
+    if wdqs_data_url:
+        wdqs_load_entity(op, base, wdqs_data_url, first_qid)
+    if sparql_url and prop_direct:
+        if not wdqs_wait_for_wikidata_id(op, sparql_url, prop_direct, wikidata_id_prop, wid):
+            print("  [warn] WDQS did not index the first item's Wikidata ID within 30 s; "
+                  "falling back to submit retries")
 
     dup = None
     extra: list[str] = []
@@ -5339,22 +5412,45 @@ def flow_archive_print(op, base: str, api: str) -> None:
                            "format": "json"}, post=True)
 
 
-def delete_item(op, api: str, qid: str) -> None:
+def csrf_token(op, api: str) -> str:
     csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
-    token = csrf["query"]["tokens"]["csrftoken"]
+    return csrf["query"]["tokens"]["csrftoken"]
+
+
+def delete_titles(op, api: str, entries: list[tuple[str, str]], token: str,
+                  reason: str, label: str, workers: int = 4) -> list[str]:
+    """Delete wiki titles in parallel with one shared CSRF token.
+
+    `entries` is a list of (key_for_message, title). Returns one failure
+    message per object; independent titles are deleted concurrently (the
+    cleanup tail had been one token + one delete per object serially)."""
+    def delete_one(entry: tuple[str, str]) -> str | None:
+        key, title = entry
+        try:
+            api_call(op, api, {"action": "delete", "title": title, "token": token,
+                               "reason": reason, "format": "json"}, post=True)
+            return None
+        except Exception as exc:  # noqa: BLE001 — reported by the caller
+            return f"{label} {key}: {exc}"
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return [failure for failure in pool.map(delete_one, entries) if failure]
+
+
+def delete_item(op, api: str, qid: str, token: str | None = None) -> None:
+    token = token or csrf_token(op, api)
     api_call(op, api, {"action": "delete", "title": f"Item:{qid}", "token": token,
                        "reason": "page-flow E2E cleanup (run_pages_e2e.py)", "format": "json"}, post=True)
 
 
-def delete_linked_item(op, api: str, title: str) -> None:
+def delete_linked_item(op, api: str, title: str, token: str | None = None) -> None:
     """Unlinks a Main-namespace scratch page from the item the page→item hook
     auto-created for it, then deletes that item (best-effort).
 
     The unlink uses wbsetsitelink with an EMPTY linktitle (synchronous
     removal); the item delete alone only enqueues an async PurgeEntityData
     job, so the page would stay "linked" until the cron runs."""
-    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
-    token = csrf["query"]["tokens"]["csrftoken"]
+    token = token or csrf_token(op, api)
     r = api_call(op, api, {"action": "wbgetentities", "sites": "wikibase",
                            "titles": title, "props": "sitelinks", "format": "json"})
     for eid in r.get("entities", {}):
@@ -5369,16 +5465,15 @@ def delete_linked_item(op, api: str, title: str) -> None:
                                "format": "json"}, post=True)
 
 
-def delete_page_and_item(op, api: str, title: str) -> None:
+def delete_page_and_item(op, api: str, title: str, token: str | None = None) -> None:
     """Self-cleaning scratch-page removal: deletes the item the page→item hook
     auto-created for `title` (if any) AND the page — best-effort."""
+    token = token or csrf_token(op, api)
     try:
-        delete_linked_item(op, api, title)
+        delete_linked_item(op, api, title, token)
     except Exception as exc:  # noqa: BLE001
         print(f"  ! cleanup failed for the page item of {title}: {exc}")
     try:
-        csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
-        token = csrf["query"]["tokens"]["csrftoken"]
         api_call(op, api, {"action": "delete", "title": title, "token": token,
                            "reason": "page-flow E2E cleanup (run_pages_e2e.py)",
                            "format": "json"}, post=True)
@@ -5548,14 +5643,17 @@ def sweep_scratch(op, api: str, age_hours: float, dry_run: bool) -> tuple[int, i
         print("[sweep] dry-run: nothing deleted")
         return len(stale_pages), len(stale_items)
 
+    try:
+        token = csrf_token(op, api)
+    except Exception as exc:  # noqa: BLE001 — reported, nothing can be deleted
+        print(f"  ! sweep could not fetch a CSRF token: {exc}")
+        return len(stale_pages), len(stale_items)
     for title in stale_pages:
         try:
-            delete_linked_item(op, api, title)
+            delete_linked_item(op, api, title, token)
         except Exception as exc:  # noqa: BLE001 — reported, page delete still runs
             print(f"  ! sweep item cleanup failed for {title}: {exc}")
         try:
-            csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
-            token = csrf["query"]["tokens"]["csrftoken"]
             api_call(op, api, {"action": "delete", "title": title, "token": token,
                                "reason": "page-flow E2E sweep (run_pages_e2e.py)",
                                "format": "json"}, post=True)
@@ -5563,7 +5661,7 @@ def sweep_scratch(op, api: str, age_hours: float, dry_run: bool) -> tuple[int, i
             print(f"  ! sweep page cleanup failed for {title}: {exc}")
     for qid in stale_items:
         try:
-            delete_item(op, api, qid)
+            delete_item(op, api, qid, token)
         except Exception as exc:  # noqa: BLE001 — best-effort, reported
             print(f"  ! sweep failed for {qid}: {exc}")
     print(f"[sweep] deleted {len(stale_pages)} page(s) + {len(stale_items)} item(s)")
@@ -6174,7 +6272,8 @@ def flow_smart_internal_mention(op, api: str) -> None:
     print("[ok] smart internal mention: namespace stripped, Source italic, piped caption kept")
 
 def flow_child_items_listing(op, base: str, api: str, book_qid: str,
-                             excerpt_qid: str, excerpt_label: str) -> None:
+                             excerpt_qid: str, excerpt_label: str,
+                             wdqs_data_url: str | None = None) -> None:
     """The child-items listing (Special:ChildItemsOf), the source-children
     batch: after a bookExcerpt child of the dogfood book is created, the
     listing must show the child as a label link to its own page (book
@@ -6182,6 +6281,8 @@ def flow_child_items_listing(op, base: str, api: str, book_qid: str,
     WDQS is eventually consistent, so the assertion retries up to 60 s (the
     parent host-match pattern) — the created excerpt joins WDQS after the
     updater polls it. No scratch pages."""
+    if wdqs_data_url:
+        wdqs_load_entity(op, base, wdqs_data_url, excerpt_qid)
     deadline = time.time() + 60
     seen = None
     delay = 0.5
@@ -6227,6 +6328,15 @@ def main() -> int:
     parser.add_argument("--person", default="Grace Hopper")
     parser.add_argument("--author", default="Grace Hopper",
                         help="free-text author for the AddSource author search flow")
+    parser.add_argument("--sparql-url", default=None,
+                        help="WDQS SPARQL endpoint for read-only readiness polling "
+                             "(optional; omit on production/manual runs)")
+    parser.add_argument("--prop-direct", default=None,
+                        help="property-direct URI base for the SPARQL readiness query "
+                             "(with --sparql-url)")
+    parser.add_argument("--wdqs-data-url", default=None,
+                        help="dev/CI only: WDQS /data endpoint for explicit RDF loads "
+                             "(optional; omit on production)")
     parser.add_argument("--author-entity", default="Q42",
                         help="Wikidata author Q-id for the AddSource entity search flow (Q42 = Douglas Adams)")
     parser.add_argument("--doi", default="10.1371/journal.pbio.2001414")
@@ -6680,7 +6790,9 @@ def main() -> int:
         #      a duplicate result; confirmDuplicate=1 force-creates.
         collective_class = resolve("organization", "item")
         dup_first, dup_extra, dup_forced = flow_duplicate_api_id(
-            op, api, collective_class, wikidata_id_prop)
+            op, base, api, collective_class, wikidata_id_prop,
+            sparql_url=args.sparql_url, prop_direct=args.prop_direct,
+            wdqs_data_url=args.wdqs_data_url)
         track(dup_first)
         for qid in dup_extra:
             track(qid)
@@ -6750,7 +6862,8 @@ def main() -> int:
         #     excerpt is a child of the dogfood book — Special:ChildItemsOf
         #     must list it (label → Item link, since bookExcerpt has no
         #     classic page). WDQS eventual consistency → bounded retry.
-        flow_child_items_listing(op, base, api, book, excerpt, excerpt_label)
+        flow_child_items_listing(op, base, api, book, excerpt, excerpt_label,
+                                 wdqs_data_url=args.wdqs_data_url)
 
         # 2e. YouTube chain: a channel (URL -> ID derived server-side), then a
         #     youtubeVideo child of that channel with a duration in seconds.
@@ -8201,22 +8314,24 @@ def main() -> int:
             created_pages.append(collective_page)
     finally:
         if not args.keep:
-            for page in dict.fromkeys(created_pages + CREATED_CLASSIC_PAGES):
-                try:
-                    csrf = api_call(op, api, {"action": "query", "meta": "tokens", "format": "json"})
-                    token = csrf["query"]["tokens"]["csrftoken"]
-                    api_call(op, api, {"action": "delete", "title": page, "token": token,
-                                       "reason": "page-flow E2E cleanup (run_pages_e2e.py)", "format": "json"},
-                             post=True)
-                except Exception as exc:  # noqa: BLE001 — reported after the finally
-                    cleanup_failures.append(f"page {page}: {exc}")
-                    print(f"  ! cleanup failed for {page}: {exc}")
-            for qid in dict.fromkeys(created + CREATED_ITEMS):
-                try:
-                    delete_item(op, api, qid)
-                except Exception as exc:  # noqa: BLE001 — reported after the finally
-                    cleanup_failures.append(f"item {qid}: {exc}")
-                    print(f"  ! cleanup failed for {qid}: {exc}")
+            reason = "page-flow E2E cleanup (run_pages_e2e.py)"
+            try:
+                token = csrf_token(op, api)
+            except Exception as exc:  # noqa: BLE001 — reported after the finally
+                token = None
+                cleanup_failures.append(f"cleanup token: {exc}")
+                print(f"  ! cleanup could not fetch a CSRF token: {exc}")
+            if token:
+                page_entries = [(page, page) for page in
+                                dict.fromkeys(created_pages + CREATED_CLASSIC_PAGES)]
+                for failure in delete_titles(op, api, page_entries, token, reason, "page"):
+                    cleanup_failures.append(failure)
+                    print(f"  ! cleanup failed for {failure}")
+                item_entries = [(qid, f"Item:{qid}") for qid in
+                                dict.fromkeys(created + CREATED_ITEMS)]
+                for failure in delete_titles(op, api, item_entries, token, reason, "item"):
+                    cleanup_failures.append(failure)
+                    print(f"  ! cleanup failed for {failure}")
 
     if cleanup_failures:
         raise FlowError(

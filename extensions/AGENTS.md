@@ -352,6 +352,15 @@ by re-vendoring the matching MW release.
   tokens → partial, stable provider-order tie-break), so a later provider's
   exact title beats an earlier provider's loose matches. Author-only searches
   keep provider order; title-scoped author searches rank by the title.
+  **Dev/CI fixture replay (2026-12-30)**: `Fetch/FetchHttpClientFactory`
+  replaces the live rate-limited cURL client with `Fetch/FixtureHttpClient`
+  when `$wgLibreScienceToolsFetchFixtureDirectory` is set (dev config defaults
+  to replay from `extensions/LibreScienceTools/fixtures/fetch/`; production
+  leaves it empty for live calls). Replay serves recorded provider JSON and
+  throws loudly on a missing fixture; record mode delegates live and writes
+  `fetch-fixtures.json` (the CI `record_fetch_fixtures` workflow_dispatch
+  artifact). Provider parsing remains covered by the mocked unit tests and
+  live smoke by `tools/fetch-smoke.php`.
 - **Special:AddSoftware (issue #26)**: FOSS item + `FOSS:` page + sitelink;
   entity-combobox facts (developer/license/OS/user-interface/has-use,
   multi-value), programming language via the shared lexer combobox,

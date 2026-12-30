@@ -556,6 +556,25 @@ $wgJobTypeConf['extractPdfText'] = [
 	'claimTTL' => 3600,
 ];
 
+// ---- External-authority fetch fixtures (dev/CI determinism) ----
+// The integration stack replays recorded provider responses (see
+// extensions/LibreScienceTools/includes/Fetch/FixtureHttpClient.php) so the
+// page-flow E2E does not depend on live authority latency/flakiness; unit
+// tests cover provider parsing with mocks and tools/fetch-smoke.php covers
+// the live endpoints. Production leaves the extension defaults empty (live).
+// Record mode: LST_FETCH_FIXTURE_MODE=record LST_FETCH_FIXTURE_DIR=/tmp/fetch-fixtures
+// (Apache runs as www-data, which cannot write the runner-owned /config bind
+// mount; the CI workflow copies the container /tmp file onto the runner and
+// uploads it as the fetch-fixtures artifact; see ci.yml).
+$fixtureDir = getenv( 'LST_FETCH_FIXTURE_DIR' );
+$wgLibreScienceToolsFetchFixtureDirectory = ( $fixtureDir !== false && $fixtureDir !== '' )
+	? $fixtureDir
+	: '/var/www/html/extensions/LibreScienceTools/fixtures/fetch';
+$fixtureMode = getenv( 'LST_FETCH_FIXTURE_MODE' );
+$wgLibreScienceToolsFetchFixtureMode = ( $fixtureMode !== false && $fixtureMode !== '' )
+	? $fixtureMode
+	: 'replay';
+
 if ( file_exists( __DIR__ . '/ronzz-wikibase-config.php' ) ) {
 	require_once __DIR__ . '/ronzz-wikibase-config.php';
 }
