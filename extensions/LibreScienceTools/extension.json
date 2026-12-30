@@ -353,9 +353,6 @@
 				"LibreScienceTools.LlmContextService"
 			]
 		},
-		"embeddable-contract": {
-			"class": "LibreScienceTools\\Api\\ApiLegacyEmbeddableContract"
-		},
 		"filesearch": {
 			"class": "LibreScienceTools\\Api\\ApiFileSearch"
 		},
@@ -441,8 +438,7 @@
 		"EditPage::showEditForm:initial": "main",
 		"SpecialSearchResultsAppend": "main",
 		"WikibaseChangeNotification": "main",
-		"RawHtmlSandboxRendererDocumentInfo": "main",
-		"SetupAfterCache": "main"
+		"RawHtmlSandboxRendererDocumentInfo": "main"
 	},
 	"ResourceModules": {
 		"ext.libreScienceTools.embed": {
