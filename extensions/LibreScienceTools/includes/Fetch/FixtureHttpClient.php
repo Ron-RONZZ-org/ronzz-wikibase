@@ -222,7 +222,7 @@ final class FixtureHttpClient implements HttpClientInterface {
 			ksort( $fixtures );
 			$json = json_encode(
 				$fixtures,
-				JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+				JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
 			);
 			if ( $json === false ) {
 				throw new ProviderException( 'Could not encode fetch fixtures' );
