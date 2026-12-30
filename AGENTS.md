@@ -334,6 +334,15 @@ but cannot drive web-page flows.
   CI, so a plain `up -d` waited the full ~10-minute health timeout every boot
   (even when a warm restore was ready in seconds). The jobrunner starts once
   the API answers.
+- **Restart/preload and page-flow timing.** The config-map restart step
+  restarts the jobrunner with `-t 1` and batches the SPARQL preload (parallel
+  TTL fetches, one `docker compose cp` of the directory, one multi-`LOAD`
+  SPARQL Update with per-file fallback) instead of 327 serial curls/copies/
+  requests. The page-flow E2E runs under `python3 -u` so CI logs carry
+  per-flow timestamps; its deferred-update / WDQS polls use short early polls
+  (0.25–0.5 s) backing off to 10–15 s instead of fixed sleeps, and the
+  pre-run scratch sweep treats an empty `allpages` namespace as zero pages
+  (CI's fresh namespaces no longer fail the sweep with `KeyError: 'query'`).
 - **The SPARQL updater-sync check is PR-skipped.** `run_e2e.py check` takes
   `--skip-sparql` on PR runs: the long wait asserts the fresh stack's WDQS
   updater picked up a seeded dogfood quotation, is known-flaky (WDQS 0.3.156

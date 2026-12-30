@@ -406,8 +406,9 @@ jobs:
           $COMPOSE restart wikibase
           # The jobrunner boots before the seed has emitted the config map and
           # reads it once at process start; restart it too so dataset jobs run
-          # against the emitted configuration.
-          $COMPOSE restart wikibase-jobrunner
+          # against the emitted configuration. `-t 1` bounds the shutdown
+          # grace: the default 10 s stop timeout was the bulk of this step.
+          $COMPOSE restart -t 1 wikibase-jobrunner
           for i in $(seq 1 300); do
             curl -sf -o /dev/null "$API_URL" && break
             sleep 2
@@ -418,16 +419,36 @@ jobs:
           # polling misses mid-catch-up changes; then start the updater for
           # ongoing edits (on production it is already caught up and picks up
           # new edits via normal polling).
+          #
+          # Batched preload: fetch the TTLs in parallel (327 serial curls took
+          # ~15 s), copy the directory in one call (327 compose-cp calls took
+          # ~24 s), and LOAD them in one SPARQL Update (327 requests took
+          # ~10 s). A failed batch falls back to the per-file LOADs so one bad
+          # document cannot sink the rest.
           mkdir -p /tmp/ttl
-          for id in $(jq -r '.. | strings | select(test("^[PQ][0-9]+$"))' seed/generated/ids.json | sort -u); do
-            curl -s "$BASE_URL/wiki/Special:EntityData/$id.ttl" -o "/tmp/ttl/$id.ttl" || true
-          done
+          jq -r '.. | strings | select(test("^[PQ][0-9]+$"))' seed/generated/ids.json \
+            | sort -u > /tmp/ttl-ids.txt
+          xargs -P 8 -I{} curl -s "$BASE_URL/wiki/Special:EntityData/{}.ttl" \
+            -o "/tmp/ttl/{}.ttl" < /tmp/ttl-ids.txt || true
           ls /tmp/ttl | wc -l
-          $COMPOSE exec -T wdqs mkdir -p /tmp/ttl || true
-          for f in /tmp/ttl/*.ttl; do $COMPOSE cp "$f" wdqs:/tmp/ttl/ || true; done
-          for f in /tmp/ttl/*.ttl; do
-            curl -s -o /dev/null -w "load $(basename $f): %{http_code}\n" -X POST "$SPARQL_URL" --data-urlencode "update=LOAD <file:///tmp/ttl/$(basename $f)>" || true
-          done
+          $COMPOSE exec -T wdqs mkdir -p /tmp/ttl
+          $COMPOSE cp /tmp/ttl/. wdqs:/tmp/ttl/
+          {
+            for f in /tmp/ttl/*.ttl; do
+              echo "LOAD <file:///tmp/ttl/$(basename "$f")>;"
+            done
+          } > /tmp/ttl-load.rq
+          load_code=$(curl -s -o /tmp/ttl-load.out -w '%{http_code}' -X POST "$SPARQL_URL" \
+            --data-urlencode "update@/tmp/ttl-load.rq")
+          echo "batch LOAD: HTTP $load_code"
+          if [ "$load_code" != "200" ]; then
+            echo "batch LOAD failed; falling back to per-file LOADs"
+            cat /tmp/ttl-load.out
+            for f in /tmp/ttl/*.ttl; do
+              curl -s -o /dev/null -w "load $(basename "$f"): %{http_code}\n" -X POST "$SPARQL_URL" \
+                --data-urlencode "update=LOAD <file:///tmp/ttl/$(basename "$f")>" || true
+            done
+          fi
           $COMPOSE --profile updater up -d wdqs-updater
 
       - name: Install the curated-dataset schema (wb_dataset_*)
@@ -507,7 +528,9 @@ jobs:
         if: steps.changes.outputs.integration == 'true'
         run: |
           echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_pages_e2e.py \
+          # -u keeps the per-flow progress lines unbuffered so the CI log
+          # timestamps show where the suite spends its time.
+          python3 -u tests/e2e/run_pages_e2e.py \
             --base-url "$BASE_URL" --api-url "$API_URL" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
