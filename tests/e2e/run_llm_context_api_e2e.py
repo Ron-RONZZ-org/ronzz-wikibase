@@ -171,11 +171,17 @@ def flow(op, anon, api: str, base: str, keep: bool) -> None:
             raise FlowError("section=0 text differs from action=raw section body")
 
         # Error codes.
+        # A page target has no Source page/section ranges.
         status, err = api_request(anon, api, {
             "action": "llmcontext", "title": title, "pagefrom": "1", "sectionfrom": "1",
         })
-        if status != 400 or err.get("error", {}).get("code") != "llmcontext-both-ranges":
-            raise FlowError(f"expected llmcontext-both-ranges (400), got {status} {err!r}")
+        if status != 400 or err.get("error", {}).get("code") != "llmcontext-range-not-applicable":
+            raise FlowError(f"expected llmcontext-range-not-applicable (400), got {status} {err!r}")
+        status, err = api_request(anon, api, {
+            "action": "llmcontext", "title": title, "section": "abc",
+        })
+        if status != 400 or err.get("error", {}).get("code") != "llmcontext-invalid-range":
+            raise FlowError(f"expected llmcontext-invalid-range (400), got {status} {err!r}")
         status, err = api_request(anon, api, {"action": "llmcontext"})
         if status != 400 or err.get("error", {}).get("code") != "llmcontext-invalid-target":
             raise FlowError(f"expected llmcontext-invalid-target (400), got {status} {err!r}")
