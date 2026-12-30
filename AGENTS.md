@@ -321,15 +321,19 @@ but cannot drive web-page flows.
   boot, `dev/ci-stack-state.sh` snapshots the pre-seed `my_wiki` DB
   (`mysqldump`) + the generated `dev/config` files into `/tmp/ci-state` and
   the workflow saves it with `actions/cache/save` (key
-  `wikibase-state-v1-<hash of compose, Extensions.php, extension.json,
-  ci-stack-state.sh>`). Later runs restore it: MySQL starts, the dump loads,
-  `docker compose up -d` runs the WBS `update --quick` path, and the API is
-  validated (siteinfo + admin row + table count). A missing/invalid state
-  falls back to the normal cold boot (`down -v`, wipe generated config,
-  re-install) and still succeeds. Bump the `v1` key prefix to force
-  invalidation when the restore protocol changes. The post-boot steps
-  (ALTER, sites row, D1 importers, D2 seed, schema installs) continue to run
-  on every job, warm or cold.
+  `wikibase-state-v1-<hash of compose, Extensions.php, extension.json>`).
+  Later runs restore it: MySQL starts, the dump loads, the WBS
+  `update --quick` path runs, and the API is validated (siteinfo + admin row
+  + table count). A missing/invalid state falls back to the normal cold boot
+  (`down -v`, wipe generated config, re-install) and still succeeds. Bump
+  the `v1` key prefix to force invalidation when the restore protocol changes
+  or a bad state is cached. The post-boot steps (ALTER, sites row, D1
+  importers, D2 seed, schema installs) continue to run on every job, warm or
+  cold. The script starts `wikibase` with `docker compose up -d --no-deps`
+  and polls the API itself: the compose healthcheck never turns healthy in
+  CI, so a plain `up -d` waited the full ~10-minute health timeout every boot
+  (even when a warm restore was ready in seconds). The jobrunner starts once
+  the API answers.
 - **The SPARQL updater-sync check is PR-skipped.** `run_e2e.py check` takes
   `--skip-sparql` on PR runs: the long wait asserts the fresh stack's WDQS
   updater picked up a seeded dogfood quotation, is known-flaky (WDQS 0.3.156

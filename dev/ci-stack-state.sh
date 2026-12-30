@@ -88,24 +88,45 @@ validate_restored_db() {
     [ "${tables:-0}" -ge 50 ] 2>/dev/null
 }
 
-restore_state() {
-  echo "Restoring bootstrapped stack state from $STATE_DIR"
+start_mysql() {
   $COMPOSE up -d mysql
   for i in $(seq 1 60); do
     if $COMPOSE exec -T mysql healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then
-      break
+      return 0
     fi
     sleep 2
   done
   $COMPOSE exec -T mysql healthcheck.sh --connect --innodb_initialized >/dev/null
+}
 
+# Start the wiki without letting compose wait on its dependency health gating.
+# The compose file's wikibase healthcheck never turns healthy in CI (the
+# container answers api.php while `docker compose ps` still reports
+# "unhealthy"), so a plain `up -d` blocks for the full start_period + retries
+# (~10 min) on every boot — even a restore that is ready in seconds. Start
+# wikibase + the independent services with --no-deps, poll the API ourselves,
+# then start the jobrunner once MediaWiki answers. (wdqs is needed only for
+# the explicit updater step later, ggb for the GeoGebra suites.)
+start_wiki_stack() {
+  # `up -d` can exit non-zero when the wikibase container dies early (the
+  # WBS fresh-install bootstrap's known CAS race); wait_for_api restarts it.
+  $COMPOSE up -d --no-deps wikibase wdqs ggb || true
+}
+
+start_dependent_services() {
+  $COMPOSE up -d --no-deps wikibase-jobrunner
+  $COMPOSE ps
+}
+
+restore_state() {
+  echo "Restoring bootstrapped stack state from $STATE_DIR"
+  start_mysql
   mkdir -p dev/config
   for file in "${GENERATED_CONFIG[@]}"; do
     cp -a "$STATE_DIR/config/$file" "dev/config/$file"
   done
   $COMPOSE exec -T mysql mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < "$STATE_DIR/db.sql"
-  $COMPOSE up -d || true
-  $COMPOSE ps
+  start_wiki_stack
 }
 
 reset_stack() {
@@ -120,10 +141,8 @@ reset_stack() {
 
 cold_boot() {
   mkdir -p dev/config seed/generated
-  # `up -d` can exit non-zero when the wikibase container dies early (the
-  # WBS fresh-install bootstrap's known CAS race); the wait loop restarts it.
-  $COMPOSE up -d || true
-  $COMPOSE ps
+  start_mysql
+  start_wiki_stack
 }
 
 snapshot_state() {
@@ -161,6 +180,7 @@ bring_up() {
       wait_for_api 1 90 &&
       api_answers_siteinfo &&
       validate_restored_db; then
+      start_dependent_services
       echo "Warm start from the cached bootstrapped state succeeded."
       return 0
     fi
@@ -172,7 +192,7 @@ bring_up() {
     cold_boot
   fi
 
-  if ! wait_for_api 3 100; then
+  if ! wait_for_api 3 180; then
     dump_diagnostics
     exit 1
   fi
@@ -181,6 +201,7 @@ bring_up() {
     dump_diagnostics
     exit 1
   fi
+  start_dependent_services
   echo "Cold boot succeeded."
   # Snapshot for the workflow's cache-save step; best-effort only — a
   # snapshot failure must never fail an otherwise healthy CI run.

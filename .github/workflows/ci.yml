@@ -157,15 +157,16 @@ jobs:
       # The first-boot state (MediaWiki/Wikibase installed into my_wiki plus
       # the generated dev/config files) is cached; dev/ci-stack-state.sh
       # restores it for a warm start and snapshots it after a cold boot.
-      # Keyed on every input that shapes the installed config/schema; bump
-      # the v1 prefix to invalidate manually if the restore protocol changes.
+      # Keyed on every input that shapes the installed config/schema (not the
+      # helper script itself); bump the v1 prefix to invalidate after a
+      # restore-protocol change or a bad cached state.
       - name: Restore bootstrapped stack state
         id: stack_state
         if: steps.changes.outputs.integration == 'true'
         uses: actions/cache/restore@v4
         with:
           path: /tmp/ci-state
-          key: wikibase-state-v1-${{ hashFiles('dev/docker-compose.ci.yml', 'dev/config/Extensions.php', 'extensions/*/extension.json', 'dev/ci-stack-state.sh') }}
+          key: wikibase-state-v1-${{ hashFiles('dev/docker-compose.ci.yml', 'dev/config/Extensions.php', 'extensions/*/extension.json') }}
 
       - name: Bring up the wiki stack (cached bootstrapped state, cold-boot fallback)
         if: steps.changes.outputs.integration == 'true'
@@ -180,7 +181,7 @@ jobs:
         continue-on-error: true
         with:
           path: /tmp/ci-state
-          key: wikibase-state-v1-${{ hashFiles('dev/docker-compose.ci.yml', 'dev/config/Extensions.php', 'extensions/*/extension.json', 'dev/ci-stack-state.sh') }}
+          key: wikibase-state-v1-${{ hashFiles('dev/docker-compose.ci.yml', 'dev/config/Extensions.php', 'extensions/*/extension.json') }}
 
       - name: FindReplace special page smoke
         if: steps.changes.outputs.integration == 'true'
