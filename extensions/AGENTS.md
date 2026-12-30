@@ -83,8 +83,12 @@ Plus **CloudflarePurge** (a standalone house extension): purges a file's **unver
 
 Plus **vendored third-party** extensions: **DPLforum** (the forum — see
 `DPLforum/VENDORED.md` for provenance and `../docs/decisions/forum-dplforum.md`
-for the choice rationale) and **InputBox** (the `<inputbox type=create>`
-thread-creation field on forum boards — `InputBox/VENDORED.md`). They are
+for the choice rationale), **InputBox** (the `<inputbox type=create>`
+thread-creation field on forum boards — `InputBox/VENDORED.md`) and
+**LabeledSectionTransclusion** (named-section transclusion for the review
+rubric: `{{#lst:}}` / `{{#lsth:}}` and `<section begin/end>` markers —
+`LabeledSectionTransclusion/VENDORED.md` and
+`../docs/decisions/section-transclusion.md`). They are
 upstream code copied into this repo (the instance deploy model), NOT
 house-written extensions: do not modify their `src/`/`includes/` without a
 documented reason; treat upgrades as re-vendoring the upstream commit.

@@ -38,7 +38,7 @@ final class RemovedMediaWikiApiTest extends TestCase {
 	];
 
 	/** Vendored upstream extensions — never audited. */
-	private const VENDORED_EXTENSIONS = [ 'Diagrams', 'DPLforum', 'InputBox', 'SimpleMathJax', 'CookieConsent' ];
+	private const VENDORED_EXTENSIONS = [ 'Diagrams', 'DPLforum', 'InputBox', 'SimpleMathJax', 'CookieConsent', 'LabeledSectionTransclusion' ];
 
 	/** Directories that hold third-party code inside a house extension. */
 	private const SKIPPED_DIRECTORIES = [ 'vendor', 'node_modules' ];
