@@ -425,7 +425,10 @@ def check(args: argparse.Namespace) -> int:
     run("citation styles (json/apa/vancouver/bibtex/ris)", check_citation_styles)
     run("page citation (classic content page)", check_page_citation)
     run("entitysearch fulltext (combobox search)", check_entitysearch_fulltext)
-    run("sparql instance-of check", check_sparql)
+    if not args.skip_sparql:
+        run("sparql instance-of check", check_sparql)
+    else:
+        print("[skip] sparql instance-of check (--skip-sparql)")
     run("entity-creation pages registered + login-gated (issue #7)", check_entity_creation_pages)
     run("special pages listed on Special:SpecialPages + non-empty titles (issue #11)", check_specialpages_listing)
     run("entity index (Special:EntityIndex pagination + limit clamp)", check_entity_index)
@@ -1023,6 +1026,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     check_p.add_argument(
         "--allow-sparql-fail", action="store_true",
         help="report a failing SPARQL check as a warning (CI fresh-instance updater quirk)",
+    )
+    check_p.add_argument(
+        "--skip-sparql", action="store_true",
+        help="skip the updater-sync SPARQL check (the fast deterministic "
+             "SPARQL/prefix contract is covered by run_query_gui_e2e.py)",
     )
     check_p.set_defaults(handler=check)
 

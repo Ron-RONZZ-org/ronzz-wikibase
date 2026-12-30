@@ -50,6 +50,13 @@ seed, D1 importers, E2E + XSS suites) before touching production.
   config map `dev/config/ronzz-wikibase-config.php`.
 - Full quick-start sequence (up → wait → D1 importers → seed → restart →
   updater → E2E/XSS/page flows) is in `dev/README.md`.
+- **`dev/ci-stack-state.sh`** — CI-only helper (`bring-up`): restores the
+  cached WBS first-boot state (pre-seed `my_wiki` dump + generated
+  `dev/config` files) for a warm start, validates it (API siteinfo, admin
+  row, table count), falls back to a cold boot on failure, and snapshots a
+  successful cold boot into `/tmp/ci-state` for the workflow's cache-save
+  step. The snapshot is taken before the post-boot steps (ALTER, sites row,
+  D1/D2, schemas) so those still run every CI run.
 
 ## Documentation Reference
 
