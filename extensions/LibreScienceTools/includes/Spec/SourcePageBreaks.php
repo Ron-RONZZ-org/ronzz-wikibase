@@ -42,6 +42,11 @@ final class SourcePageBreaks {
 	/** Matches a `<pb …>` / `<pb>…</pb>` page-break element. */
 	private const PB_ELEMENT_REGEX = '/<pb\b[^>]*>(?:\s*<\/pb>)?/i';
 
+	/** The literal placeholder token for one page number. */
+	public static function placeholder( int $page ): string {
+		return self::PLACEHOLDER_PREFIX . $page . self::PLACEHOLDER_SUFFIX;
+	}
+
 	/** Whether the XML carries at least one `<pb>` element. */
 	public static function hasPageBreaks( string $xml ): bool {
 		return preg_match( self::PB_ELEMENT_REGEX, $xml ) === 1;
@@ -65,7 +70,7 @@ final class SourcePageBreaks {
 					$number = $next;
 				}
 				$next = $number + 1;
-				return self::PLACEHOLDER_PREFIX . $number . self::PLACEHOLDER_SUFFIX;
+				return self::placeholder( $number );
 			},
 			$xml
 		);
