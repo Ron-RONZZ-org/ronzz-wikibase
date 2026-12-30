@@ -86,14 +86,14 @@ final class PageContextComposer {
 		}
 		$text = $content->getText();
 		if ( $pageSection !== null ) {
-			$sectionText = $content->getSection( $pageSection );
-			if ( $sectionText === null || $sectionText === false ) {
+			$sectionContent = $content->getSection( $pageSection );
+			if ( !$sectionContent instanceof TextContent ) {
 				throw new LlmContextException(
 					LlmContextError::NOT_FOUND,
 					[ 'title' => $prefixed, 'section' => $pageSection ]
 				);
 			}
-			$text = (string)$sectionText;
+			$text = $sectionContent->getText();
 		}
 		$parser = $this->parserFactory->getInstance();
 		$options = ParserOptions::newFromUserAndLang( $user, $language );
