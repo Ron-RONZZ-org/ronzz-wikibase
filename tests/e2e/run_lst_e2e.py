@@ -113,7 +113,7 @@ def check_extension(op, api: str) -> None:
 
 def parse_html(op, api: str, page: str) -> str:
     r = api_call(op, api, {
-        "action": "parse", "page": page, "prop": "text", "text": "",
+        "action": "parse", "page": page, "prop": "text",
         "format": "json", "disablelimitreport": "1",
     })
     if "error" in r:
