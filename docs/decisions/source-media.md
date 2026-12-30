@@ -228,6 +228,43 @@ New messages (en/fr/eo): `embeddablecontent-source-media-upload-summary`,
 `embeddablecontent-source-raw-media-notfound`. No JS consumes them, so no
 `extension.json` resource module change.
 
+### 8. Self-cleaning media prune (2026-12-30)
+
+The media companions of a Source are not garbage-collected by a rebuild:
+`MediaStore::write()` keys a File by id **and extension**, so a companion
+rebuilt from a different source tier leaves the previous tier's files beside
+the new ones (a PDF-tier `.png` and a converted-tier `.jpeg` both named
+`… media fig-1-1.*`, and ids the new text no longer references). The
+manifest then lists every File under the `<label> media ` prefix (600 rows
+for 350 referenced ids on the first affected book).
+
+- **Pure selection (`Spec\SourceMediaPrune`)**: `referencedIds()` extracts
+  the canonical `![<alt>](media/<id>)` tokens from the companion text (ids
+  validated by `SourceMedia::isValidId`); `select()` marks every entry whose
+  id is unreferenced stale, and for a referenced id keeps exactly ONE File —
+  the newest upload (`img_timestamp` desc, deterministic tie-break by
+  extension then File title).
+- **MediaWiki-bound prune (`SourceText\MediaPruner`)**: reads the companion
+  text (`CompanionStore::read()`, or the just-built text passed by the build
+  script — the stored companion may lag on a replica), lists the media on the
+  **PRIMARY** connection (`MediaStore::listMedia( $source, DB_PRIMARY )`,
+  whose entries now carry `timestamp` and `bytes`), applies the pure
+  selection and deletes each stale File like `maintenance/deleteBatch.php`
+  does (`LocalFile::deleteFile()` + `DeletePage::forceImmediate(true)
+  ->deleteUnsafe()`) so binary, File page and delete log stay consistent.
+  A Source with no readable companion is skipped untouched; a failed
+  deletion is logged at WARNING and counted, never fatal.
+- **`maintenance/buildSourceCompanions.php`**: prune is **ON by default**
+  after each successful companion write; `--no-prune` disables it;
+  `--prune-only` skips building and prunes the selected Source(s) only (the
+  one-off cleanup path, honours `--dry-run`). Prune is gated on the build's
+  `mediaComplete` flag (`SourceTextBuilder::build()` — false after
+  `--no-media`, a convertible text-only fallback, or an unreachable/failed/
+  truncated pdf-media run, where `PdfCompanionEnricher` now reports
+  `mediaComplete`): a transient extraction failure never deletes the media
+  it failed to re-extract. `--dry-run` reports "would prune N stale media
+  (X MB), keep K" without deleting.
+
 ## Consequences
 
 - A Source with a login-only access entry whose work (or access-file item)
@@ -250,6 +287,8 @@ New messages (en/fr/eo): `embeddablecontent-source-media-upload-summary`,
   `maintenance/buildSourceCompanions.php --dry-run` and a real run.
 - Tests: `tests/Unit/Spec/OpenLicenceTest.php`,
   `tests/Unit/Spec/SourceMediaTest.php`,
+  `tests/Unit/Spec/SourceMediaPruneTest.php` (token extraction + stale
+  selection/keep-newest rules),
   `tests/Unit/Spec/SourcePageMediaTest.php`,
   `tests/Unit/Spec/SourcePageBreaksTest.php`,
   `tests/Unit/Spec/SourceTextRouteTest.php` (media routes),

@@ -56,8 +56,14 @@ final class PdfCompanionEnricher {
 	private const MAX_BATCHES = 200;
 
 	/**
+	 * `complete` is true only when the media pass ran to completion: the
+	 * service was configured and reachable and the batch loop ended normally
+	 * (no failed call, budget exhaustion, figure cap or batching guard). The
+	 * caller uses it to decide whether the companion's media token set is the
+	 * complete reference set before pruning stale media companions.
+	 *
 	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
-	 * @return array{text:string,media:int,outline:int,truncated:bool,mediaEntries:list<array<string,mixed>>}
+	 * @return array{text:string,media:int,outline:int,truncated:bool,mediaComplete:bool,mediaEntries:list<array<string,mixed>>}
 	 */
 	public static function enrich(
 		Item $source,
@@ -72,6 +78,7 @@ final class PdfCompanionEnricher {
 			'media' => 0,
 			'outline' => 0,
 			'truncated' => false,
+			'mediaComplete' => false,
 			'mediaEntries' => [],
 		];
 		$baseUrl = trim( $config->pdfMediaUrl() );
@@ -115,6 +122,7 @@ final class PdfCompanionEnricher {
 			$current = $media['text'];
 			$result['media'] = $media['written'];
 			$result['truncated'] = $media['truncated'];
+			$result['mediaComplete'] = $media['complete'];
 			$result['mediaEntries'] = $media['entries'];
 		}
 
@@ -124,7 +132,7 @@ final class PdfCompanionEnricher {
 
 	/**
 	 * @param array<string,mixed> $options
-	 * @return array{text:string,written:int,truncated:bool,entries:list<array<string,mixed>>}
+	 * @return array{text:string,written:int,truncated:bool,complete:bool,entries:list<array<string,mixed>>}
 	 */
 	private static function extractMedia(
 		PdfMediaClient $client,
@@ -145,9 +153,16 @@ final class PdfCompanionEnricher {
 		}
 		if ( !$user instanceof User ) {
 			wfLogWarning( 'PdfCompanionEnricher: no usable upload user; media extraction skipped' );
-			return [ 'text' => $text, 'written' => 0, 'truncated' => false, 'entries' => [] ];
+			return [
+				'text' => $text,
+				'written' => 0,
+				'truncated' => false,
+				'complete' => false,
+				'entries' => [],
+			];
 		}
 		$current = $text;
+		$complete = true;
 		$written = 0;
 		$seenIds = [];
 		$ordinals = [];
@@ -163,17 +178,20 @@ final class PdfCompanionEnricher {
 			if ( $guard > self::MAX_BATCHES ) {
 				wfLogWarning( 'PdfCompanionEnricher: batching did not terminate; stopping' );
 				$truncated = true;
+				$complete = false;
 				break;
 			}
 			$remaining = $maxFigures - $written;
 			if ( $remaining <= 0 ) {
 				$truncated = true;
+				$complete = false;
 				break;
 			}
 			$remainingSeconds = self::remainingSeconds( $deadline );
 			if ( $remainingSeconds <= 1.0 ) {
 				wfLogWarning( 'PdfCompanionEnricher: media time budget exhausted; stopping' );
 				$truncated = true;
+				$complete = false;
 				break;
 			}
 			if ( $totalPages > 0 && $windowStart > $totalPages ) {
@@ -200,6 +218,7 @@ final class PdfCompanionEnricher {
 					$written
 				) );
 				$truncated = $truncated || $written > 0;
+				$complete = false;
 				break;
 			}
 			if ( $totalPages === 0 && $batch['pages'] > 0 ) {
@@ -304,6 +323,7 @@ final class PdfCompanionEnricher {
 			'text' => $current,
 			'written' => $written,
 			'truncated' => $truncated,
+			'complete' => $complete,
 			'entries' => $entries,
 		];
 	}
