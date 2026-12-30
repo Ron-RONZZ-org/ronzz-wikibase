@@ -71,6 +71,11 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
 - **`tests/e2e/run_forum_e2e.py`** — DPLforum forum: `Forum:` namespace
   registration (NS 110/111) + a board's `<forum>` listing showing a created
   thread; **self-cleaning** (deletes its scratch board/thread pages).
+- **`tests/e2e/run_lst_e2e.py`** — vendored LabeledSectionTransclusion:
+  extension loaded (siteinfo); `<section begin/end>` markers render nothing
+  on the source page; `{{#lst:}}` transcludes only the labelled span,
+  `{{#lsth:}}` a heading section, `{{#lstx:}}` the span minus an excluded
+  sub-section; `?action=raw&templates=expand` expands `#lst`; **self-cleaning**.
 - **`tests/e2e/run_diagrams_e2e.py`** — vendored Diagrams: siteinfo loads the
   extension; the `<uml>`/`<graphviz>`/`<mscgen>` server-side tags render
   cached SVG files under `/images/diagrams/` (HTTP 200); `<mermaid>` emits

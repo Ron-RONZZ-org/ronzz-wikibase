@@ -68,6 +68,7 @@ services:
       - ../extensions/ReplaceText:/var/www/html/extensions/ReplaceText:ro
       - ../extensions/MoveCategory:/var/www/html/extensions/MoveCategory:ro
       - ../extensions/CookieConsent:/var/www/html/extensions/CookieConsent:ro
+      - ../extensions/LabeledSectionTransclusion:/var/www/html/extensions/LabeledSectionTransclusion:ro
     depends_on:
       mysql:
         condition: service_healthy

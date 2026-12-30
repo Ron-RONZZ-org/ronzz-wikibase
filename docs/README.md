@@ -19,7 +19,11 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
   shared entity model);
   **DPLforum** (third-party forum, vendored at `extensions/DPLforum/`) +
   **InputBox** (third-party thread-creation field, `extensions/InputBox/`) —
-  see their `VENDORED.md` + `docs/decisions/forum-dplforum.md`); **Diagrams**
+  see their `VENDORED.md` + `docs/decisions/forum-dplforum.md`);
+  **LabeledSectionTransclusion** (third-party named-section transclusion —
+  `{{#lst:}}` / `{{#lsth:}}` plus `<section begin/end>` markers, vendored at
+  `extensions/LabeledSectionTransclusion/` — see `VENDORED.md` +
+  `docs/decisions/section-transclusion.md`); **Diagrams**
   (third-party diagram extension — PlantUML/GraphViz/Mscgen server-side +
   Mermaid client-side — vendored at `extensions/Diagrams/` — see
   `VENDORED.md` + `docs/decisions/diagrams.md`); **SimpleMathJax** (third-party
@@ -63,7 +67,8 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
   Pyodide, JS/SVG animations as sandboxed content, inferred content sources
   from inline citations, media URL cache-busting, File page bulk version
   delete, LLM context toolbar + recursive citation expansion, dual-track
-  KaTeX/MathJax rendering, cookie consent notice, interactive SVG figures)
+  KaTeX/MathJax rendering, cookie consent notice, interactive SVG figures,
+  named-section transclusion via LabeledSectionTransclusion)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

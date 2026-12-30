@@ -40,6 +40,13 @@ wfLoadExtension( 'Scribunto' );
 $wgScribuntoDefaultEngine = 'luastandalone';
 $wgScribuntoEngineConf['luastandalone']['luaPath'] = '/usr/bin/lua';
 
+// ---- LabeledSectionTransclusion (vendored at extensions/LabeledSectionTransclusion) ----
+// Named-section transclusion: {{#lst:Page|label}} / {{#lsth:Page|Heading}}
+// with <section begin/end> markers. Used by the review rubric to transclude
+// excerpts of the LLM guide pages (see docs/decisions/section-transclusion.md).
+// No DB changes.
+wfLoadExtension( 'LabeledSectionTransclusion' );
+
 wfLoadExtension( 'LibreScienceTools' );
 wfLoadExtension( 'WikibaseCitation' );
 
