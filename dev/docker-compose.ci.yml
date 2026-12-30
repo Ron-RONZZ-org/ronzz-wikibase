@@ -39,6 +39,11 @@ services:
       DB_USER: wikiuser
       DB_PASS: sqlpass
       DB_NAME: my_wiki
+      # External-authority fetch fixtures (dev/CI): empty = Extensions.php
+      # defaults to replay from the repo fixture file; a recording run sets
+      # LST_FETCH_FIXTURE_MODE=record + LST_FETCH_FIXTURE_DIR=/config/fetch-fixtures.
+      LST_FETCH_FIXTURE_MODE: ${LST_FETCH_FIXTURE_MODE:-}
+      LST_FETCH_FIXTURE_DIR: ${LST_FETCH_FIXTURE_DIR:-}
     volumes:
       - ./config:/config
       - ../extensions/Scribunto:/var/www/html/extensions/Scribunto:ro
@@ -76,6 +81,9 @@ services:
   wikibase-jobrunner:
     image: wikibase/wikibase:mw1.46.0
     command: jobrunner
+    environment:
+      LST_FETCH_FIXTURE_MODE: ${LST_FETCH_FIXTURE_MODE:-}
+      LST_FETCH_FIXTURE_DIR: ${LST_FETCH_FIXTURE_DIR:-}
     volumes_from:
       - wikibase
     depends_on:

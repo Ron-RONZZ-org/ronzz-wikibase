@@ -73,6 +73,14 @@
 		"LibreScienceToolsLLMContextTokenTtl": {
 			"value": 1800,
 			"description": "Lifetime in seconds of an access token minted for an access-gated \"Copy LLM context\" link (default 1800 = 30 minutes)."
+		},
+		"LibreScienceToolsFetchFixtureDirectory": {
+			"value": "",
+			"description": "Directory holding fetch-fixtures.json for the external-authority fetch layer. Empty (default, production) = live HTTPS provider calls. Dev/CI sets a recorded-fixture directory for deterministic offline provider lookups."
+		},
+		"LibreScienceToolsFetchFixtureMode": {
+			"value": "replay",
+			"description": "Fixture mode when LibreScienceToolsFetchFixtureDirectory is set: 'replay' serves recorded responses and throws loudly on a missing fixture; 'record' delegates live and stores every response in fetch-fixtures.json."
 		}
 	},
 	"ServiceWiringFiles": [
