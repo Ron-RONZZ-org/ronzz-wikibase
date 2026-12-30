@@ -415,6 +415,10 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: |
           $COMPOSE restart wikibase
+          # The jobrunner boots before the seed has emitted the config map and
+          # reads it once at process start; restart it too so dataset jobs run
+          # against the emitted configuration.
+          $COMPOSE restart wikibase-jobrunner
           for i in $(seq 1 300); do
             curl -sf -o /dev/null "$API_URL" && break
             sleep 2
