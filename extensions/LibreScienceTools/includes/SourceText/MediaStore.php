@@ -35,6 +35,9 @@ final class MediaStore {
 	/** Attempts at finding a free upload token are not needed: OVERWRITE. */
 	public const UPLOAD_COMMENT_KEY = 'libresciencetools-source-media-upload-summary';
 
+	/** Rows per query while listing a Source's media (the list is paged, not capped). */
+	private const LIST_BATCH = 2000;
+
 	/**
 	 * The media File title of a Source item, media id and extension, or null
 	 * when the item has no usable English label / the id is invalid.
@@ -167,6 +170,11 @@ final class MediaStore {
 	 * $dbIndex selects the connection — `DB_PRIMARY` when the caller must see
 	 * media uploaded moments ago (the prune right after a build).
 	 *
+	 * The listing is PAGED over `img_name` (batches of `LIST_BATCH`), never
+	 * capped: a large book carries thousands of media Files (Organic
+	 * Chemistry ~4,500), and a fixed `LIMIT` silently truncated the manifest
+	 * and 404'd every id past the cap on the `/media/<id>` route.
+	 *
 	 * @return list<array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string,timestamp:int,bytes:int}>
 	 */
 	public static function listMedia( Item $source, int $dbIndex = DB_REPLICA ): array {
@@ -178,43 +186,56 @@ final class MediaStore {
 		$titlePrefix = $base !== '' ? $base . ' media ' : 'media ';
 		$prefixKey = str_replace( ' ', '_', $titlePrefix );
 		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( $dbIndex );
-		$res = $dbr->select(
-			'image',
-			[ 'img_name', 'img_timestamp', 'img_size' ],
-			[ $dbr->expr(
+		$entries = [];
+		$lastName = null;
+		while ( true ) {
+			$conds = [ $dbr->expr(
 				'img_name',
 				IExpression::LIKE,
 				new LikeValue( $prefixKey, $dbr->anyString() )
-			) ],
-			__METHOD__,
-			[ 'ORDER BY' => 'img_name ASC', 'LIMIT' => 2000 ]
-		);
-		$entries = [];
-		foreach ( $res as $row ) {
-			$title = Title::makeTitleSafe( NS_FILE, (string)$row->img_name );
-			if ( $title === null ) {
-				continue;
+			) ];
+			if ( $lastName !== null ) {
+				$conds[] = $dbr->expr( 'img_name', '>', $lastName );
 			}
-			$titleText = $title->getPrefixedText();
-			// Guard against a LIKE prefix matching another source's media
-			// (or an unrelated File) — the title must belong to this label.
-			if ( !str_starts_with( strtolower( $title->getText() ), strtolower( $titlePrefix ) ) ) {
-				continue;
-			}
-			$id = SourceMedia::mediaIdFromTitle( $titleText );
-			$extension = SourceMedia::mediaExtensionFromTitle( $titleText );
-			if ( $id === null || $extension === null ) {
-				continue;
-			}
-			$entry = self::manifestEntry(
-				$title,
-				$id,
-				$extension,
-				(int)( $row->img_timestamp ?? 0 ),
-				(int)( $row->img_size ?? 0 )
+			$res = $dbr->select(
+				'image',
+				[ 'img_name', 'img_timestamp', 'img_size' ],
+				$conds,
+				__METHOD__,
+				[ 'ORDER BY' => 'img_name ASC', 'LIMIT' => self::LIST_BATCH ]
 			);
-			if ( $entry !== null ) {
-				$entries[] = $entry;
+			$batch = 0;
+			foreach ( $res as $row ) {
+				$batch++;
+				$lastName = (string)$row->img_name;
+				$title = Title::makeTitleSafe( NS_FILE, $lastName );
+				if ( $title === null ) {
+					continue;
+				}
+				$titleText = $title->getPrefixedText();
+				// Guard against a LIKE prefix matching another source's media
+				// (or an unrelated File) — the title must belong to this label.
+				if ( !str_starts_with( strtolower( $title->getText() ), strtolower( $titlePrefix ) ) ) {
+					continue;
+				}
+				$id = SourceMedia::mediaIdFromTitle( $titleText );
+				$extension = SourceMedia::mediaExtensionFromTitle( $titleText );
+				if ( $id === null || $extension === null ) {
+					continue;
+				}
+				$entry = self::manifestEntry(
+					$title,
+					$id,
+					$extension,
+					(int)( $row->img_timestamp ?? 0 ),
+					(int)( $row->img_size ?? 0 )
+				);
+				if ( $entry !== null ) {
+					$entries[] = $entry;
+				}
+			}
+			if ( $batch < self::LIST_BATCH ) {
+				break;
 			}
 		}
 		usort(

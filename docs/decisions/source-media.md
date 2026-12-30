@@ -244,6 +244,12 @@ for 350 referenced ids on the first affected book).
   id is unreferenced stale, and for a referenced id keeps exactly ONE File —
   the newest upload (`img_timestamp` desc, deterministic tie-break by
   extension then File title).
+- **`MediaStore::listMedia()` is paged, not capped (2026-12-30)**: the
+  `image` listing is read in batches (`LIST_BATCH` = 2000 rows, `ORDER BY
+  img_name ASC`, next page `img_name > last`). One fixed `LIMIT 2000`
+  silently truncated the manifest and 404'd every id past 2000 on the
+  `/media/<id>` route for a large book (Organic Chemistry: 4,537 media);
+  the prune also needs the complete list.
 - **MediaWiki-bound prune (`SourceText\MediaPruner`)**: reads the companion
   text (`CompanionStore::read()`, or the just-built text passed by the build
   script — the stored companion may lag on a replica), lists the media on the
