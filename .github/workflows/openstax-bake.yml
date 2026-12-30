@@ -84,9 +84,9 @@ jobs:
               --repo "openstax/$repo" \
               --book-slug "$slug" \
               --ref "$sha")
-            epub="$(find "$GITHUB_WORKSPACE/data/$slug/_attic/IO_ARTIFACTS" -maxdepth 1 -name '*.epub' | head -1)"
-            if [[ -z "$epub" ]]; then
-              echo "::error::no EPUB produced for $slug"; exit 1
+            epub="$GITHUB_WORKSPACE/data/$slug/_attic/IO_ARTIFACTS/$slug.epub"
+            if [[ ! -f "$epub" ]]; then
+              echo "::error::no EPUB produced for $slug at $epub"; exit 1
             fi
             cp "$epub" "$GITHUB_WORKSPACE/artifacts/$slug.epub"
             if [[ "$(unzip -p "$GITHUB_WORKSPACE/artifacts/$slug.epub" mimetype)" != "application/epub+zip" ]]; then
