@@ -5,9 +5,10 @@ declare( strict_types = 1 );
 namespace LibreScienceTools\Spec;
 
 use LibreScienceTools\LLMContextGate;
-use LibreScienceTools\Pdf\PageDelimitedMarkdown;
+use LibreScienceTools\LlmContext\LlmContextError;
+use LibreScienceTools\LlmContext\LlmContextException;
+use LibreScienceTools\LlmContext\LlmContextRange;
 use LibreScienceTools\Pdf\PdfTextExtractor;
-use LibreScienceTools\Pdf\SourceRawTextView;
 use LibreScienceTools\SourceText\MediaStore;
 use LibreScienceTools\SourceText\SourceTextResolver;
 use MediaWiki\Html\Html;
@@ -40,8 +41,8 @@ use Wikibase\Repo\WikibaseRepo;
  * (`SourceText\SourceTextResolver` — today the companion File
  * `File:<Source label> (LLM context).txt`), so the LLM-context URL is keyed
  * by the Source item and survives a rename of the companion file. Both raw
- * routes share one response composition (`composeRaw`) — the same citation,
- * page/section suffixes, headers and 400 reasons.
+ * routes share one composition (`LlmContext\SourceContextComposer`) — the
+ * same citation, page/section suffixes, headers and 400 reasons.
  *
  * Both forms share the access rule: public files are readable by anyone;
  * internal-use files (and their companions) require a logged-in session. For
@@ -167,59 +168,20 @@ class SpecialSourceText extends SpecialPage {
 	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
 	 */
 	private function executeRawFile( string $fileParam, array $parsed ): void {
-		$title = Title::newFromText( $fileParam, NS_FILE );
-		if ( $title === null || $title->getNamespace() !== NS_FILE || !$title->exists() ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-sourcefile-invalidfile',
-				$fileParam !== '' ? $fileParam : '?'
-			)->inContentLanguage()->text() );
+		$service = MediaWikiServices::getInstance()->get( 'LibreScienceTools.LlmContextService' );
+		try {
+			$result = $service->resolveSourceFile(
+				$fileParam,
+				LlmContextRange::fromParsed( $parsed ),
+				$this->getUser(),
+				$this->getLanguage(),
+				$this->accessBlockProvider()
+			);
+		} catch ( LlmContextException $e ) {
+			$this->respondLlmContextError( $e );
 			return;
 		}
-		if ( InternalFile::isInternal( $title ) && !$this->getUser()->isRegistered() ) {
-			$this->respondRaw( 403, $this->msg(
-				'libresciencetools-source-raw-loginrequired'
-			)->inContentLanguage()->text() );
-			return;
-		}
-		if ( !$this->userCanRead( $title ) ) {
-			$this->respondRaw( 403, $this->msg(
-				'libresciencetools-source-raw-forbidden'
-			)->inContentLanguage()->text() );
-			return;
-		}
-		if ( !PdfTextExtractor::isPdf( $title ) ) {
-			$this->respondRaw( 400, $this->msg(
-				'libresciencetools-sourcefile-invalidfile',
-				$title->getPrefixedText()
-			)->inContentLanguage()->text() );
-			return;
-		}
-		$extracted = PdfTextExtractor::read( $title );
-		if ( $extracted === null ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-missing',
-				$title->getPrefixedText()
-			)->inContentLanguage()->text() );
-			return;
-		}
-		$text = (string)$extracted['text'];
-		if ( PageDelimitedMarkdown::pageCount( $text ) === 0 ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-missing',
-				$title->getPrefixedText()
-			)->inContentLanguage()->text() );
-			return;
-		}
-		$this->composeRaw(
-			$parsed,
-			$text,
-			// The APA citation of the Source item linking the PDF sits above
-			// the page-count header so an LLM always receives the reference
-			// first.
-			fn (): ?string => SourceCitation::apaForPdf( $title, $this->getLanguage()->getCode() ),
-			fn (): ?string => PdfTextExtractor::tableOfContentsForPdf( $title ),
-			SpecialPage::getTitleFor( 'SourceText', 'raw/File:' . $title->getText() )->getFullURL()
-		);
+		$this->respondRaw( 200, $result->text );
 	}
 
 	/**
@@ -278,61 +240,20 @@ class SpecialSourceText extends SpecialPage {
 	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
 	 */
 	private function executeRawItem( string $itemParam, array $parsed ): void {
-		$qid = strtoupper( trim( $itemParam ) );
-		if ( preg_match( '/^Q[1-9]\d*$/', $qid ) !== 1 ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-invaliditem',
-				$itemParam !== '' ? $itemParam : '?'
-			)->inContentLanguage()->text() );
-			return;
-		}
+		$service = MediaWikiServices::getInstance()->get( 'LibreScienceTools.LlmContextService' );
 		try {
-			$item = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $qid ) );
-		} catch ( \Throwable $e ) {
-			$item = null;
-		}
-		if ( !$item instanceof Item ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-invaliditem',
-				$qid
-			)->inContentLanguage()->text() );
+			$result = $service->resolveSourceItem(
+				$itemParam,
+				LlmContextRange::fromParsed( $parsed ),
+				$this->getUser(),
+				$this->getLanguage(),
+				$this->accessBlockProvider()
+			);
+		} catch ( LlmContextException $e ) {
+			$this->respondLlmContextError( $e );
 			return;
 		}
-		$resolved = SourceTextResolver::forItem( $item );
-		if ( $resolved === null ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-nocompanion',
-				$qid
-			)->inContentLanguage()->text() );
-			return;
-		}
-		if ( $resolved['internal'] && !$this->getUser()->isRegistered() ) {
-			$this->respondRaw( 403, $this->msg(
-				'libresciencetools-source-raw-loginrequired'
-			)->inContentLanguage()->text() );
-			return;
-		}
-		if ( !$this->userCanRead( $resolved['title'] ) ) {
-			$this->respondRaw( 403, $this->msg(
-				'libresciencetools-source-raw-forbidden'
-			)->inContentLanguage()->text() );
-			return;
-		}
-		$text = $resolved['text'];
-		if ( PageDelimitedMarkdown::pageCount( $text ) === 0 ) {
-			$this->respondRaw( 404, $this->msg(
-				'libresciencetools-source-raw-nocompanion',
-				$qid
-			)->inContentLanguage()->text() );
-			return;
-		}
-		$this->composeRaw(
-			$parsed,
-			$text,
-			fn (): ?string => SourceCitation::apaForItem( $qid, $this->getLanguage()->getCode() ),
-			fn (): ?string => SourceTextResolver::tableOfContents( $item ),
-			SpecialPage::getTitleFor( 'SourceText', 'raw/item/' . $qid )->getFullURL()
-		);
+		$this->respondRaw( 200, $result->text );
 	}
 
 	/**
@@ -427,69 +348,74 @@ class SpecialSourceText extends SpecialPage {
 		);
 	}
 
-	/**
-	 * Compose and send the raw response for one resolved canonical text and
-	 * its parsed range suffix. Shared by both raw routes so the citation,
-	 * headers, page/section ranges and 400 reasons cannot drift apart.
-	 *
-	 * @param array{kind:?string,from:?int,to:?int,error:?string,failedKind:?string} $parsed
-	 * @param callable():?string $citationProvider called only for a 200 response
-	 * @param callable():?string $tocProvider called only when a large document
-	 *   is requested without a range suffix
-	 * @param string $baseUrl the unsuffixed raw URL of the resource (for the
-	 *   token block's examples when the request was token-authenticated)
-	 */
-	private function composeRaw(
-		array $parsed,
-		string $text,
-		callable $citationProvider,
-		callable $tocProvider,
-		string $baseUrl = ''
-	): void {
-		$pages = PageDelimitedMarkdown::splitPages( $text );
-		$threshold = (int)$this->getConfig()->get( 'LibreScienceToolsSourceTextTocThreshold' );
-		if ( $threshold <= 0 ) {
-			$threshold = 10;
+	/** The token-block provider handed to the LlmContext service for raw web routes. */
+	private function accessBlockProvider(): callable {
+		return fn ( string $baseUrl, array $suffixes ): ?string
+			=> $this->tokenAccessBlock( $baseUrl, $suffixes );
+	}
+
+	/** Map a typed LLM-context failure to this route's localized plain-text response. */
+	private function respondLlmContextError( LlmContextException $e ): void {
+		$c = $e->context;
+		$msg = fn ( string $key, ...$args ): string => $this->msg( $key, ...$args )
+			->inContentLanguage()->text();
+		switch ( $e->reason ) {
+			case LlmContextError::INVALID_ITEM:
+				$this->respondRaw( 404, $msg(
+					'libresciencetools-source-raw-invaliditem',
+					(string)( $c['target'] ?? '?' )
+				) );
+				return;
+			case LlmContextError::NO_COMPANION:
+				$this->respondRaw( 404, $msg(
+					'libresciencetools-source-raw-nocompanion',
+					(string)( $c['target'] ?? '' )
+				) );
+				return;
+			case LlmContextError::INVALID_FILE:
+				$this->respondRaw( (int)( $c['status'] ?? 404 ), $msg(
+					'libresciencetools-sourcefile-invalidfile',
+					(string)( $c['target'] ?? '?' )
+				) );
+				return;
+			case LlmContextError::MISSING_TEXT:
+				$this->respondRaw( 404, $msg(
+					'libresciencetools-source-raw-missing',
+					(string)( $c['target'] ?? '' )
+				) );
+				return;
+			case LlmContextError::LOGIN_REQUIRED:
+				$this->respondRaw( 403, $msg( 'libresciencetools-source-raw-loginrequired' ) );
+				return;
+			case LlmContextError::FORBIDDEN:
+				$this->respondRaw( 403, $msg( 'libresciencetools-source-raw-forbidden' ) );
+				return;
+			case LlmContextError::BOTH_RANGES:
+				$this->respondRaw( 400, $msg( 'libresciencetools-source-raw-bothranges' ) );
+				return;
+			case LlmContextError::SECTION_OUT_OF_RANGE:
+				$this->respondRaw( 400, $msg(
+					'libresciencetools-source-raw-sectionrange-outofrange',
+					(string)(int)( $c['max'] ?? 0 )
+				) );
+				return;
+			case LlmContextError::PAGE_OUT_OF_RANGE:
+				$this->respondRaw( 400, $msg(
+					'libresciencetools-source-raw-pagerange-outofrange',
+					(string)(int)( $c['max'] ?? 0 )
+				) );
+				return;
+			case LlmContextError::SECTION_ORDER:
+				$this->respondRaw( 400, $msg( 'libresciencetools-source-raw-sectionrange-order' ) );
+				return;
+			case LlmContextError::PAGE_ORDER:
+				$this->respondRaw( 400, $msg( 'libresciencetools-source-raw-pagerange-order' ) );
+				return;
+			default:
+				wfLogWarning( 'Special:SourceText: unexpected LLM context error: ' . $e->reason );
+				$this->respondRaw( 500, $e->reason );
+				return;
 		}
-		$sections = SourceSectionMarkers::parse( $text );
-		$sectionMax = SourceSectionMarkers::max( $sections );
-		if ( $parsed['error'] === 'number' ) {
-			$last = $parsed['failedKind'] === 'section' ? $sectionMax : count( $pages );
-			$key = $parsed['failedKind'] === 'section'
-				? 'libresciencetools-source-raw-sectionrange-outofrange'
-				: 'libresciencetools-source-raw-pagerange-outofrange';
-			$this->respondRaw( 400, $this->msg( $key, (string)$last )
-				->inContentLanguage()->text() );
-			return;
-		}
-		$isSection = $parsed['kind'] === 'section';
-		$toc = null;
-		if ( $parsed['from'] === null && count( $pages ) > $threshold ) {
-			$toc = $tocProvider();
-		}
-		$suffixes = [];
-		if ( count( $pages ) > 0 ) {
-			$suffixes[] = '/page/1-' . min( 2, count( $pages ) );
-		}
-		if ( $sectionMax > 0 ) {
-			$suffixes[] = '/section/1-' . min( 2, $sectionMax );
-		}
-		$view = SourceRawTextView::build(
-			$text,
-			$isSection ? null : $parsed['from'],
-			$isSection ? null : $parsed['to'],
-			$toc,
-			$threshold,
-			fn ( string $key, ...$args ): string => $this->msg(
-				$key,
-				...array_map( 'strval', $args )
-			)->inContentLanguage()->text(),
-			$citationProvider(),
-			$isSection ? $parsed['from'] : null,
-			$isSection ? $parsed['to'] : null,
-			$this->tokenAccessBlock( $baseUrl, $suffixes )
-		);
-		$this->respondRaw( $view['status'], $view['body'] );
 	}
 
 	/**

@@ -415,6 +415,10 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: |
           $COMPOSE restart wikibase
+          # The jobrunner boots before the seed has emitted the config map and
+          # reads it once at process start; restart it too so dataset jobs run
+          # against the emitted configuration.
+          $COMPOSE restart wikibase-jobrunner
           for i in $(seq 1 300); do
             curl -sf -o /dev/null "$API_URL" && break
             sleep 2
@@ -686,6 +690,14 @@ jobs:
         run: |
           echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
           python3 tests/e2e/run_llm_context_token_e2e.py \
+            --base-url "$BASE_URL" --api-url "$API_URL" \
+            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+
+      - name: LLM context API E2E (action=llmcontext equals raw expanded + errors)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
+          python3 tests/e2e/run_llm_context_api_e2e.py \
             --base-url "$BASE_URL" --api-url "$API_URL" \
             --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
 
