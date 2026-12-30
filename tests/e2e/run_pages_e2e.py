@@ -303,15 +303,20 @@ def entity_aliases(op, api: str, qid: str) -> list:
 def page_wikitext(op, api: str, page_title: str) -> str:
     """Current wikitext of a page ('' when missing). Reads via
     action=parse prop=wikitext — on a freshly created page the parse can
-    lag the afterCreate redirect by a beat, so retry like flow_final_item."""
-    for _ in range(15):
+    lag the afterCreate redirect by a beat, so retry like flow_final_item
+    (quick early polls, backing off to 2 s; ~30 s total)."""
+    deadline = time.time() + 30
+    delay = 0.25
+    while True:
         r = api_call(op, api, {"action": "parse", "page": page_title,
                                "prop": "wikitext", "format": "json"})
         text = r.get("parse", {}).get("wikitext", {}).get("*", "")
         if text:
             return text
-        time.sleep(2)
-    return ""
+        if time.time() >= deadline:
+            return ""
+        time.sleep(delay)
+        delay = min(delay * 2, 2.0)
 
 
 def first_value(claims: dict, prop_id: str):
@@ -423,10 +428,12 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
         # stack the jobrunner processes it within seconds; PRODUCTION has
         # $wgJobRunRate = 0 + a 5-min cron draining runJobs.php — the
         # property fills up to one cron cycle after creation ("expected, not
-        # a regression", repo AGENTS.md). Retry for up to ~6 min (24 × 15s)
-        # so the suite is green on both.
-        qid = None
-        for _ in range(24):
+        # a regression", repo AGENTS.md). Retry for up to ~6 min with a
+        # quick early poll that backs off to 15 s, so the suite is green on
+        # both and does not idle 15 s on a sub-second dev lag.
+        deadline = time.time() + 360
+        delay = 0.25
+        while True:
             r = api_call(op, api, {"action": "query", "titles": page_title,
                                    "prop": "pageprops", "format": "json"})
             for page in r.get("query", {}).get("pages", {}).values():
@@ -434,7 +441,10 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
                 if qid:
                     assert_claim_ids(op, api, qid, special)
                     return qid
-            time.sleep(15)
+            if time.time() >= deadline:
+                break
+            time.sleep(delay)
+            delay = min(delay * 2, 15.0)
         raise FlowError(f"{special} page {page_title} has no wikibase_item "
                         f"(finalize step did not map the sitelink)")
     raise FlowError(f"{special} did not redirect to an item or classic page: {url} {find_error(body)}")
@@ -2536,6 +2546,7 @@ def flow_source_webpage_parent_match(op, base: str, api: str,
 
     manual_url = None
     deadline = time.time() + 60
+    delay = 0.5
     while True:
         url, body = page_get(op, base, "/wiki/Special:AddSource/webpage")
         token = edit_token(body)
@@ -2562,7 +2573,8 @@ def flow_source_webpage_parent_match(op, base: str, api: str,
                 f"AddSource/webpage host-match auto-assign did not fire within 60s "
                 f"(last parent={parent!r}, banner={'wb-entity-confirm' in body}): "
                 f"{find_error(body)}")
-        time.sleep(10)
+        time.sleep(delay)
+        delay = min(delay * 2, 10.0)
     # The prefilled parent must be a WEBSITE-class item (the server's
     # class-filtered matching contract), not any fuzzy false positive.
     website_class = resolve_label(op, api, "website", "item")
@@ -2623,6 +2635,7 @@ def flow_source_webpage_parent_subdomain(op, base: str, api: str,
     page_host = f"scifa{int(time.time())}.example.org"
     manual_url = None
     deadline = time.time() + 60
+    delay = 0.5
     while True:
         url, body = page_get(op, base, "/wiki/Special:AddSource/webpage")
         token = edit_token(body)
@@ -2650,7 +2663,8 @@ def flow_source_webpage_parent_subdomain(op, base: str, api: str,
                 f"AddSource/webpage subdomain host-match auto-assign did not fire within 60s "
                 f"(last parent={parent!r}, banner={'wb-entity-confirm' in body}): "
                 f"{find_error(body)}")
-        time.sleep(10)
+        time.sleep(delay)
+        delay = min(delay * 2, 10.0)
     # The prefilled parent must be a WEBSITE-class item (the server's
     # class-filtered matching contract) — the example.org website, matched
     # through the scifa.example.org subdomain.
@@ -5467,7 +5481,7 @@ def list_content_titles(op, api: str) -> list[str]:
             if cont:
                 params["apcontinue"] = cont
             data = api_call(op, api, params)
-            titles += [page["title"] for page in data["query"]["allpages"]]
+            titles += [page["title"] for page in data.get("query", {}).get("allpages", [])]
             cont = data.get("continue", {}).get("apcontinue")
             if not cont:
                 break
@@ -5485,7 +5499,8 @@ def list_items(op, api: str) -> dict[str, tuple[str, bool]]:
         if cont:
             params["apcontinue"] = cont
         data = api_call(op, api, params)
-        ids += [page["title"].split(":", 1)[-1] for page in data["query"]["allpages"]]
+        ids += [page["title"].split(":", 1)[-1]
+                for page in data.get("query", {}).get("allpages", [])]
         cont = data.get("continue", {}).get("apcontinue")
         if not cont:
             break
@@ -6169,13 +6184,15 @@ def flow_child_items_listing(op, base: str, api: str, book_qid: str,
     updater polls it. No scratch pages."""
     deadline = time.time() + 60
     seen = None
+    delay = 0.5
     while time.time() < deadline:
         _, seen = page_get(op, base, "/wiki/Special:ChildItemsOf/" + book_qid)
         # The child row must carry the excerpt's Q-id as an Item: link
         # (bookExcerpt has no Source: page — the Item fallback).
         if f"Item:{excerpt_qid}" in seen:
             break
-        time.sleep(10)
+        time.sleep(delay)
+        delay = min(delay * 2, 10.0)
     else:
         raise FlowError(
             f"Special:ChildItemsOf/{book_qid} did not list the new excerpt "
