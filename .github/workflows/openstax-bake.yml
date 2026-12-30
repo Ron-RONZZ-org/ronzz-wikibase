@@ -1,0 +1,108 @@
+name: OpenStax EPUB bake (Enki)
+
+# Builds official OpenStax EPUBs from the publisher's CNXML source repos with
+# OpenStax's own Enki pipeline (all-epub) and uploads them as workflow
+# artifacts for wiki ingestion. Manual dispatch only; no secrets needed
+# (all OpenStax repositories are public).
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: 'Comma-separated OpenStax book slugs'
+        required: true
+        default: 'psychology-2e,calculus-volume-1'
+      ref:
+        description: 'Book repository git ref (branch, tag or commit SHA)'
+        required: true
+        default: 'main'
+
+jobs:
+  bake:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout wiki repository
+        uses: actions/checkout@v4
+
+      - name: Checkout OpenStax Enki (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: openstax/enki
+          ref: cdb945f8a12f967ceb99d64fbfb8136e4f4de5ca
+          path: enki
+          submodules: recursive
+
+      - name: Build Enki image
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/enki"
+          docker build --tag enki --file Dockerfile .
+
+      - name: Bake EPUBs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_SLUGS: ${{ inputs.slugs }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          declare -A REPO=(
+            ["precalculus-2e"]="osbooks-college-algebra-bundle"
+            ["algebra-and-trigonometry-2e"]="osbooks-college-algebra-bundle"
+            ["calculus-volume-1"]="osbooks-calculus-bundle"
+            ["calculus-volume-2"]="osbooks-calculus-bundle"
+            ["calculus-volume-3"]="osbooks-calculus-bundle"
+            ["introductory-statistics-2e"]="osbooks-introductory-statistics-bundle"
+            ["university-physics-volume-1"]="osbooks-university-physics-bundle"
+            ["university-physics-volume-2"]="osbooks-university-physics-bundle"
+            ["university-physics-volume-3"]="osbooks-university-physics-bundle"
+            ["chemistry-2e"]="osbooks-chemistry-bundle"
+            ["organic-chemistry"]="osbooks-organic-chemistry"
+            ["biology-2e"]="osbooks-biology-bundle"
+            ["psychology-2e"]="osbooks-psychology"
+          )
+          mkdir -p "$GITHUB_WORKSPACE/artifacts" "$GITHUB_WORKSPACE/data"
+          ENKI_SHA=$(git -C "$GITHUB_WORKSPACE/enki" rev-parse HEAD)
+          entries=""
+          IFS=',' read -ra SLUGS <<< "$INPUT_SLUGS"
+          for raw in "${SLUGS[@]}"; do
+            slug="$(echo "$raw" | xargs)"
+            [[ -z "$slug" ]] && continue
+            repo="${REPO[$slug]:-}"
+            if [[ -z "$repo" ]]; then
+              echo "::error::unknown OpenStax slug: $slug"; exit 1
+            fi
+            sha="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+              "https://api.github.com/repos/openstax/$repo/commits/$INPUT_REF" | jq -r .sha)"
+            if [[ -z "$sha" || "$sha" == "null" ]]; then
+              echo "::error::could not resolve $repo@$INPUT_REF"; exit 1
+            fi
+            echo "Baking $slug from openstax/$repo@$sha (Enki $ENKI_SHA)"
+            (cd "$GITHUB_WORKSPACE/enki" && SKIP_DOCKER_BUILD=1 ./enki \
+              --clear-data \
+              --data-dir "$GITHUB_WORKSPACE/data/$slug" \
+              --command all-epub \
+              --repo "openstax/$repo" \
+              --book-slug "$slug" \
+              --ref "$sha")
+            epub="$(find "$GITHUB_WORKSPACE/data/$slug/_attic/IO_ARTIFACTS" -maxdepth 1 -name '*.epub' | head -1)"
+            if [[ -z "$epub" ]]; then
+              echo "::error::no EPUB produced for $slug"; exit 1
+            fi
+            cp "$epub" "$GITHUB_WORKSPACE/artifacts/$slug.epub"
+            if [[ "$(unzip -p "$GITHUB_WORKSPACE/artifacts/$slug.epub" mimetype)" != "application/epub+zip" ]]; then
+              echo "::error::$slug.epub does not start with the EPUB mimetype"; exit 1
+            fi
+            size="$(stat -c%s "$GITHUB_WORKSPACE/artifacts/$slug.epub")"
+            entries="$entries{\"slug\":\"$slug\",\"repo\":\"openstax/$repo\",\"repo_sha\":\"$sha\",\"enki_sha\":\"$ENKI_SHA\",\"file\":\"$slug.epub\",\"bytes\":$size,\"license\":\"CC BY-NC-SA 4.0\"},"
+            rm -rf "$GITHUB_WORKSPACE/data/$slug"
+          done
+          printf '{"books":[%s]}\n' "${entries%,}" > "$GITHUB_WORKSPACE/artifacts/manifest.json"
+          cat "$GITHUB_WORKSPACE/artifacts/manifest.json"
+
+      - name: Upload EPUB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openstax-epub
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
