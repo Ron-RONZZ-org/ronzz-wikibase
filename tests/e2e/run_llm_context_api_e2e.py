@@ -135,10 +135,12 @@ def page_path(title: str) -> str:
 def flow(op, anon, api: str, base: str, keep: bool) -> None:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     title = f"LLMContext API E2E {stamp}"
+    # Core magic-word expansion ({{lc:…}}) is always available; a template
+    # or parser-function extension is not assumed by this suite.
     text = (
-        "Lead {{#if:1|PARSE-EXPANDED|NO}}.\n\n"
+        "Lead {{lc:PARSE-EXPANDED}}.\n\n"
         "== Section one ==\n\n"
-        "Ref: <ref name=\"e2e\">{{#if:1|REF-EXPANDED|NO}}</ref>\n"
+        "Ref: <ref name=\"e2e\">{{lc:REF-EXPANDED}}</ref>\n"
     )
     try:
         create_page(op, api, title, text, "LLM context API E2E scratch page")
@@ -149,10 +151,10 @@ def flow(op, anon, api: str, base: str, keep: bool) -> None:
         if result.get("kind") != "page" or result.get("contentType") != "text/x-wiki":
             raise FlowError(f"unexpected payload shape: {result!r}")
         api_text = result.get("text", "")
-        if "PARSE-EXPANDED" not in api_text or "REF-EXPANDED" not in api_text:
+        if "parse-expanded" not in api_text or "ref-expanded" not in api_text:
             raise FlowError(f"expansion missing in API text: {api_text!r}")
-        if "{{#if:" in api_text:
-            raise FlowError(f"unexpanded parser function in API text: {api_text!r}")
+        if "{{lc:" in api_text:
+            raise FlowError(f"unexpanded magic word in API text: {api_text!r}")
         web_text = raw_get(anon, base, page_path(title) + "?action=raw&templates=expand")
         if api_text != web_text:
             raise FlowError("API text differs from action=raw&templates=expand")
@@ -165,7 +167,7 @@ def flow(op, anon, api: str, base: str, keep: bool) -> None:
         })
         api_lead = body_section["llmcontext"]["text"]
         web_lead = raw_get(anon, base, page_path(title) + "?action=raw&templates=expand&section=0")
-        if api_lead != web_lead or "PARSE-EXPANDED" not in api_lead:
+        if api_lead != web_lead or "parse-expanded" not in api_lead:
             raise FlowError("section=0 text differs from action=raw section body")
 
         # Error codes.
