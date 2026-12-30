@@ -133,10 +133,15 @@ text file and a PDF got the PDF's lossy extraction.
   vocabulary, seed, i18n or LocalSettings change.
 - Page markers: JATS `<pb>` elements now become canonical
   `<!-- wb-page:N -->` markers via the pure `Spec\SourcePageBreaks` pre/post
-  pass around pandoc (`source-media.md` §6). Still deferred: EPUB page-list /
-  pagebreak-span markers, media extraction from converted documents, and an
-  on-wiki button to regenerate a companion. Open-licence widening of the
-  internal gate and PDF media extraction landed in `source-media.md`.
+  pass around pandoc (`source-media.md` §6). **Amendment (2026-12-30)**:
+  EPUB page-list markers (`Spec\EpubPageList` + `PandocConverter` placeholder
+  pass) and media extraction from converted documents
+  (`Spec\ConvertedMediaMarkdown` + `SourceText\ConvertedMediaEnricher`:
+  pandoc `--extract-media`, media Files via `MediaStore::write`, canonical
+  `![…](media/<id>)` tokens) are implemented. Still deferred: EPUB
+  pagebreak-span markers, and an on-wiki button to regenerate a companion.
+  Open-licence widening of the internal gate and PDF media extraction landed
+  in `source-media.md`.
 - Tests: `tests/Unit/Spec/SourceTextFormatTest.php`,
   `tests/Unit/Spec/PandocCommandTest.php`,
   `tests/Unit/Spec/TexSectionMarkersTest.php`, the

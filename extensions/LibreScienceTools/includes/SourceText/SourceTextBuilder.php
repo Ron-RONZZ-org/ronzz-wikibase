@@ -94,16 +94,29 @@ final class SourceTextBuilder {
 				return null;
 			}
 			$candidate = $remaining[$index];
-			$produced = self::fromTier( $candidate['title'], $candidate['tier'], $config );
-			if ( $produced !== null ) {
-				$internal = OpenLicenceCheck::companionInternal(
+			$internal = OpenLicenceCheck::companionInternal(
+				$source,
+				$candidate['entry'],
+				$config
+			);
+			$mediaCount = 0;
+			$outlineCount = 0;
+			if ( $candidate['tier'] === SourceTextFormat::TIER_CONVERTIBLE
+				&& empty( $options['noMedia'] )
+			) {
+				$produced = self::fromConvertibleWithMedia(
+					$candidate['title'],
+					$config,
 					$source,
-					$candidate['entry'],
-					$config
+					$internal,
+					$options,
+					$mediaCount
 				);
+			} else {
+				$produced = self::fromTier( $candidate['title'], $candidate['tier'], $config );
+			}
+			if ( $produced !== null ) {
 				$text = $produced['text'];
-				$mediaCount = 0;
-				$outlineCount = 0;
 				if ( $candidate['tier'] === SourceTextFormat::TIER_PDF ) {
 					$enriched = PdfCompanionEnricher::enrich(
 						$source,
@@ -245,6 +258,96 @@ final class SourceTextBuilder {
 				$converted['converter_version']
 			),
 		];
+	}
+
+	/**
+	 * Convertible tier with media extraction: pandoc extracts embedded media
+	 * into a temporary directory, `ConvertedMediaEnricher` writes the media
+	 * companions and rewrites the references to canonical tokens, then the
+	 * temporary directory is removed.
+	 *
+	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
+	 * @return array{text:string,provenance:string}|null
+	 */
+	private static function fromConvertibleWithMedia(
+		Title $title,
+		LibreScienceToolsConfig $config,
+		Item $source,
+		bool $internal,
+		array $options,
+		int &$mediaCount
+	): ?array {
+		$mediaDir = wfTempDir() . '/wbsrcmedia-' . bin2hex( random_bytes( 8 ) );
+		if ( !@mkdir( $mediaDir, 0700 ) ) {
+			wfLogWarning(
+				'SourceTextBuilder: could not create the media extraction directory; '
+				. 'converting ' . $title->getPrefixedText() . ' without media'
+			);
+			return self::fromTier( $title, SourceTextFormat::TIER_CONVERTIBLE, $config );
+		}
+		try {
+			try {
+				$converted = PandocConverter::convert(
+					$title,
+					$config,
+					[ 'mediaDir' => $mediaDir ]
+				);
+			} catch ( PandocException $e ) {
+				wfLogWarning(
+					'SourceTextBuilder: converting ' . $title->getPrefixedText()
+					. ' failed: ' . $e->getMessage()
+				);
+				return null;
+			}
+			$text = SourceSectionMarkers::insertFromMarkdownHeadings( $converted['markdown'] );
+			if ( trim( $text ) === '' ) {
+				wfLogWarning(
+					'SourceTextBuilder: ' . $title->getPrefixedText() . ' converted to no text'
+				);
+				return null;
+			}
+			$enriched = ConvertedMediaEnricher::enrich(
+				$source,
+				$title,
+				$text,
+				$internal,
+				$config,
+				$mediaDir,
+				$options
+			);
+			$mediaCount = $enriched['media'];
+			return [
+				'text' => $enriched['text'],
+				'provenance' => self::convertedProvenance(
+					$converted['input_format'],
+					$converted['converter_version']
+				),
+			];
+		} finally {
+			self::removeDirectory( $mediaDir );
+		}
+	}
+
+	/** Remove the temporary media extraction directory recursively. */
+	private static function removeDirectory( string $directory ): void {
+		if ( $directory === '' || !is_dir( $directory ) ) {
+			return;
+		}
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator( $directory, \FilesystemIterator::SKIP_DOTS ),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+		foreach ( $iterator as $item ) {
+			if ( !$item instanceof \SplFileInfo ) {
+				continue;
+			}
+			if ( $item->isDir() ) {
+				@rmdir( $item->getPathname() );
+			} else {
+				@unlink( $item->getPathname() );
+			}
+		}
+		@rmdir( $directory );
 	}
 
 	/**

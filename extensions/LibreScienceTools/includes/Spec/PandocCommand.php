@@ -48,18 +48,29 @@ final class PandocCommand {
 
 	/**
 	 * The argv converting $path from $inputFormat to the canonical Markdown
-	 * (an argv array — never a shell string).
+	 * (an argv array — never a shell string). When $extractMediaDir is a
+	 * non-empty directory, embedded media is extracted there
+	 * (`--extract-media=<dir>`), so the Markdown references real files.
 	 *
 	 * @return list<string>
 	 */
-	public static function build( string $binary, string $inputFormat, string $path ): array {
-		return [
+	public static function build(
+		string $binary,
+		string $inputFormat,
+		string $path,
+		?string $extractMediaDir = null
+	): array {
+		$argv = [
 			$binary,
 			'--from=' . $inputFormat,
 			'--to=' . self::OUTPUT_FORMAT,
 			'--wrap=none',
-			$path,
 		];
+		if ( $extractMediaDir !== null && trim( $extractMediaDir ) !== '' ) {
+			$argv[] = '--extract-media=' . rtrim( trim( $extractMediaDir ), '/' );
+		}
+		$argv[] = $path;
+		return $argv;
 	}
 
 	/**

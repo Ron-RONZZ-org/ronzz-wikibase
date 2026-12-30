@@ -32,6 +32,32 @@ final class PandocCommandTest extends TestCase {
 		);
 	}
 
+	public function testBuildAddsExtractMediaWhenADirectoryIsGiven(): void {
+		$argv = PandocCommand::build( 'pandoc', 'epub', '/tmp/book.epub', '/tmp/media/' );
+		$this->assertSame(
+			[
+				'pandoc',
+				'--from=epub',
+				'--to=gfm+tex_math_dollars',
+				'--wrap=none',
+				'--extract-media=/tmp/media',
+				'/tmp/book.epub',
+			],
+			$argv
+		);
+		// No media directory: the argv is unchanged.
+		$this->assertSame(
+			[
+				'pandoc',
+				'--from=html',
+				'--to=gfm+tex_math_dollars',
+				'--wrap=none',
+				'/tmp/page.html',
+			],
+			PandocCommand::build( 'pandoc', 'html', '/tmp/page.html', '' )
+		);
+	}
+
 	public function testVersionCommand(): void {
 		$this->assertSame( [ '/usr/bin/pandoc', '--version' ], PandocCommand::versionCommand( '/usr/bin/pandoc' ) );
 	}

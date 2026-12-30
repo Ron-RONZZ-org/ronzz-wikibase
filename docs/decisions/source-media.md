@@ -209,8 +209,17 @@ media without writing Files. Provenance sentences are unchanged.
   input format (`PandocCommand::INPUT_JATS`; TEI has no input format and is
   not converted) using a throwaway temp copy of the file; the original is
   untouched.
-- **Deferred**: EPUB page-list / pagebreak-span inspection (a zip read) is
-  NOT implemented — an EPUB companion still has no page markers.
+- **Implemented (2026-12-30)**: EPUB page-list parsing lives in
+  `Spec\EpubPageList` + `SourceText\PandocConverter` — EPUB3 nav
+  (`<nav epub:type="page-list">`) and EPUB2 NCX (`<pageList><pageTarget>`)
+  links are resolved to content document + fragment, `WBPAGEBREAK<N>END`
+  placeholders are injected at those anchors in a throwaway zip copy before
+  pandoc, and the existing `SourcePageBreaks::replacePlaceholders()` turns
+  them into `<!-- wb-page:N -->`. Only positive integer labels are used;
+  roman and non-numeric labels are skipped. Inline `epub:type="pagebreak"`
+  spans are not parsed yet. Note: OpenStax's Enki EPUB output has only
+  `toc`/`landmarks` navs (no page-list), so its companions stay
+  section-based.
 
 ### 7. i18n
 
