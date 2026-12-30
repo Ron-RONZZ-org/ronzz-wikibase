@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace LibreScienceTools\SourceText;
 
 use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Spec\EpubPageList;
 use LibreScienceTools\Spec\PandocCommand;
 use LibreScienceTools\Spec\SourcePageBreaks;
 use LibreScienceTools\Spec\SourceTextFormat;
@@ -46,11 +47,20 @@ final class PandocConverter {
 	/**
 	 * Convert one File page to the canonical Markdown.
 	 *
+	 * Options (all optional): `mediaDir` — a writable directory in which
+	 * pandoc extracts embedded media (`--extract-media`); the caller
+	 * (`SourceTextBuilder`) removes it after media enrichment.
+	 *
+	 * @param array{mediaDir?:string} $options
 	 * @return array{markdown:string,converter_version:string,input_format:string}
 	 * @throws PandocException when the file is unreadable, its format cannot
 	 *   be converted, or pandoc fails / returns no text
 	 */
-	public static function convert( Title $fileTitle, LibreScienceToolsConfig $config ): array {
+	public static function convert(
+		Title $fileTitle,
+		LibreScienceToolsConfig $config,
+		array $options = []
+	): array {
 		$path = self::localPath( $fileTitle );
 		if ( $path === null ) {
 			throw new PandocException(
@@ -64,6 +74,10 @@ final class PandocConverter {
 			throw new PandocException( self::unsupportedFormatMessage( $fileTitle, $extension ) );
 		}
 		$binary = $config->pandocBinary();
+		$mediaDir = isset( $options['mediaDir'] ) && is_string( $options['mediaDir'] )
+			&& trim( $options['mediaDir'] ) !== ''
+			? trim( $options['mediaDir'] )
+			: null;
 		// A JATS/TEI XML article marks page breaks with `<pb>` elements that
 		// pandoc drops; inject literal placeholders before the conversion and
 		// turn them into canonical page markers afterwards (throwing the
@@ -92,9 +106,20 @@ final class PandocConverter {
 				}
 			}
 		}
+		// An EPUB page-list (nav `page-list` or NCX `pageList`) names the
+		// fragment where each printed page starts; stage a throwaway copy of
+		// the archive with placeholders injected at those anchors.
+		if ( $format === PandocCommand::INPUT_EPUB ) {
+			$staged = self::stageEpubPageList( $path, $fileTitle );
+			if ( $staged !== null ) {
+				$tempPath = $staged;
+				$inputPath = $staged;
+				$pageBreaks = true;
+			}
+		}
 		try {
 			$result = self::runProcess(
-				PandocCommand::build( $binary, $format, $inputPath ),
+				PandocCommand::build( $binary, $format, $inputPath, $mediaDir ),
 				$config->pandocTimeout()
 			);
 		} finally {
@@ -166,6 +191,101 @@ final class PandocConverter {
 		}
 		self::$versions[$binary] = $version;
 		return $version;
+	}
+
+	/**
+	 * If the EPUB carries an EPUB3 nav page-list or an EPUB2 NCX pageList,
+	 * return the path of a throwaway copy of the archive with
+	 * `WBPAGEBREAK<N>END` placeholders injected into the content documents at
+	 * the named anchors; null when the EPUB has no page-list (or cannot be
+	 * staged — the original is then converted unchanged).
+	 */
+	private static function stageEpubPageList( string $path, Title $fileTitle ): ?string {
+		if ( !class_exists( \ZipArchive::class ) ) {
+			wfLogWarning( 'PandocConverter: PHP zip extension is unavailable; EPUB page-list ignored' );
+			return null;
+		}
+		$zip = new \ZipArchive();
+		if ( $zip->open( $path ) !== true ) {
+			wfLogWarning(
+				'PandocConverter: could not open EPUB ' . $fileTitle->getPrefixedText() . ' as a zip'
+			);
+			return null;
+		}
+		$tempPath = null;
+		try {
+			$container = $zip->getFromName( 'META-INF/container.xml' );
+			if ( !is_string( $container ) ) {
+				return null;
+			}
+			$opfPath = EpubPageList::containerRootfile( $container );
+			if ( $opfPath === null ) {
+				return null;
+			}
+			$opf = $zip->getFromName( $opfPath );
+			if ( !is_string( $opf ) ) {
+				return null;
+			}
+			$refs = EpubPageList::parseOpf( $opf );
+			$pages = [];
+			if ( $refs['nav'] !== null ) {
+				[ $navPath ] = EpubPageList::resolveHref( $opfPath, $refs['nav'] );
+				$nav = $zip->getFromName( $navPath );
+				if ( is_string( $nav ) ) {
+					$pages = EpubPageList::parseNav( $nav, $navPath );
+				}
+			}
+			if ( $pages === [] && $refs['ncx'] !== null ) {
+				[ $ncxPath ] = EpubPageList::resolveHref( $opfPath, $refs['ncx'] );
+				$ncx = $zip->getFromName( $ncxPath );
+				if ( is_string( $ncx ) ) {
+					$pages = EpubPageList::parseNcx( $ncx, $ncxPath );
+				}
+			}
+			if ( $pages === [] ) {
+				return null;
+			}
+			$tempPath = tempnam( wfTempDir(), 'wbepub' );
+			if ( $tempPath === false ) {
+				return null;
+			}
+			$out = new \ZipArchive();
+			if ( $out->open( $tempPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) !== true ) {
+				@unlink( $tempPath );
+				return null;
+			}
+			for ( $index = 0; $index < $zip->numFiles; $index++ ) {
+				$name = $zip->getNameIndex( $index );
+				if ( $name === false || str_ends_with( $name, '/' ) ) {
+					continue;
+				}
+				$bytes = $zip->getFromIndex( $index );
+				if ( !is_string( $bytes ) ) {
+					continue;
+				}
+				$normalized = EpubPageList::normalizePath( $name );
+				if ( isset( $pages[$normalized] ) ) {
+					$bytes = EpubPageList::injectPlaceholders( $bytes, $pages[$normalized] );
+				}
+				$out->addFromString( $name, $bytes );
+				if ( strtolower( $name ) === 'mimetype' ) {
+					$out->setCompressionName( $name, \ZipArchive::CM_STORE );
+				}
+			}
+			$out->close();
+			return $tempPath;
+		} catch ( \Throwable $e ) {
+			wfLogWarning(
+				'PandocConverter: EPUB page-list staging failed for '
+				. $fileTitle->getPrefixedText() . ': ' . $e->getMessage()
+			);
+			if ( $tempPath !== null ) {
+				@unlink( $tempPath );
+			}
+			return null;
+		} finally {
+			$zip->close();
+		}
 	}
 
 	/** The local filesystem path of a File page, or null when unreadable. */
