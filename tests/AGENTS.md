@@ -32,7 +32,12 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   `API-created page` prefixes with an embedded unix timestamp older than
   `--sweep-age-hours`, default 6 h) so a cancelled run cannot leak debris;
   `--sweep-only [--sweep-dry-run]` runs just that sweep. Cleanup failures now
-  fail the suite (previously they only printed a warning). The printable-
+  fail the suite (previously they only printed a warning); cleanup resolves
+  one CSRF token and deletes pages/items in parallel (`delete_titles`).
+  Optional CI-only flags: `--sparql-url`/`--prop-direct` (read-only WDQS
+  readiness poll before the duplicate-guard submit) and `--wdqs-data-url`
+  (explicitly load a freshly created entity's RDF into the dev Blazegraph so
+  WDQS-dependent assertions do not wait on the 0.3.156 updater). The printable-
   version fixture (`flow_print_module`) also asserts the Userspace title
   wiring (`wbUserPageTitle` config, module load, `<title> by @PrintE2E`).
   The Main-namespace subpage runtime check is in the production browser E2E

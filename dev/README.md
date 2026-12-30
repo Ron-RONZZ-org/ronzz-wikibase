@@ -168,6 +168,14 @@ docker compose -f dev/docker-compose.ci.yml down -v
   restores the pre-seed `my_wiki` dump + generated `dev/config` files instead
   of re-running the ~10-minute MediaWiki install; cold runs snapshot that
   state for the next run.
+- External-authority lookups are replayed from committed fixtures in the
+  dev/CI stack (`extensions/LibreScienceTools/fixtures/fetch/fetch-fixtures.json`,
+  via `$wgLibreScienceToolsFetchFixtureDirectory` in `Extensions.php`); set
+  `LST_FETCH_FIXTURE_MODE=record` + `LST_FETCH_FIXTURE_DIR=/tmp/fetch-fixtures`
+  for a recording run (Apache as www-data writes container /tmp; copy the
+  file out with `docker compose cp wikibase:/tmp/fetch-fixtures/fetch-fixtures.json …`),
+  or leave the global empty/unset in a real deployment to use live provider
+  calls. Missing fixtures fail loudly.
 - RAM: the full stack (incl. Blazegraph) needs ~2.5 GiB. On a tight machine,
   run only `wikibase` + `mysql` (drop the `wdqs*` services, remove the
   `wdqs-updater` dependency) and skip the SPARQL check.

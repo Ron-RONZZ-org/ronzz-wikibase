@@ -124,12 +124,13 @@ jobs:
       SPARQL_URL: http://127.0.0.1:9999/bigdata/namespace/wdq/sparql
       COMPOSE: docker compose -f dev/docker-compose.ci.yml
       # Manual dispatch with record_fetch_fixtures=true records live provider
-      # responses into dev/config/fetch-fixtures/fetch-fixtures.json (bind
-      # mounted at /config/fetch-fixtures) and uploads it as an artifact;
-      # normal runs leave both empty so Extensions.php replays the committed
-      # fixtures.
+      # responses under the container's writable /tmp (Apache runs as
+      # www-data, which cannot write into the runner-owned /config bind
+      # mount), then the Collect step copies fetch-fixtures.json onto the
+      # runner for the artifact upload. Normal runs leave both empty so
+      # Extensions.php replays the committed fixtures.
       LST_FETCH_FIXTURE_MODE: ${{ inputs.record_fetch_fixtures && 'record' || '' }}
-      LST_FETCH_FIXTURE_DIR: ${{ inputs.record_fetch_fixtures && '/config/fetch-fixtures' || '' }}
+      LST_FETCH_FIXTURE_DIR: ${{ inputs.record_fetch_fixtures && '/tmp/fetch-fixtures' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -954,6 +955,13 @@ jobs:
           $COMPOSE exec -T wikibase sh -c 'tail -n 200 /var/log/mediawiki/*.log 2>/dev/null' || true
           echo "--- mysql container log (tail) ---"
           $COMPOSE logs --no-color --tail=100 mysql || true
+
+      - name: Collect recorded fetch fixtures
+        if: always() && inputs.record_fetch_fixtures && steps.changes.outputs.integration == 'true'
+        run: |
+          mkdir -p dev/config/fetch-fixtures
+          $COMPOSE cp wikibase:/tmp/fetch-fixtures/fetch-fixtures.json \
+            dev/config/fetch-fixtures/fetch-fixtures.json
 
       - name: Upload recorded fetch fixtures
         if: always() && inputs.record_fetch_fixtures

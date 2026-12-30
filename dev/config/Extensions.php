@@ -562,9 +562,10 @@ $wgJobTypeConf['extractPdfText'] = [
 // page-flow E2E does not depend on live authority latency/flakiness; unit
 // tests cover provider parsing with mocks and tools/fetch-smoke.php covers
 // the live endpoints. Production leaves the extension defaults empty (live).
-// Record mode: LST_FETCH_FIXTURE_MODE=record LST_FETCH_FIXTURE_DIR=/config/fetch-fixtures
-// (the CI workflow surfaces dev/config/fetch-fixtures/fetch-fixtures.json as
-// the fetch-fixtures artifact; see ci.yml).
+// Record mode: LST_FETCH_FIXTURE_MODE=record LST_FETCH_FIXTURE_DIR=/tmp/fetch-fixtures
+// (Apache runs as www-data, which cannot write the runner-owned /config bind
+// mount; the CI workflow copies the container /tmp file onto the runner and
+// uploads it as the fetch-fixtures artifact; see ci.yml).
 $fixtureDir = getenv( 'LST_FETCH_FIXTURE_DIR' );
 $wgLibreScienceToolsFetchFixtureDirectory = ( $fixtureDir !== false && $fixtureDir !== '' )
 	? $fixtureDir
