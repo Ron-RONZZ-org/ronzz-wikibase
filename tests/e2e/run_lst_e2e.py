@@ -8,8 +8,8 @@ Checks the named-section transclusion contract on a live instance:
    source page (the `<section>` noop tag),
 3. `{{#lst:Page|label}}` transcludes ONLY the labelled span,
 4. `{{#lsth:Page|Heading}}` transcludes a heading section (heading included),
-5. `{{#lstx:Page|label|excluded}}` transcludes the span minus the excluded
-   sub-section,
+5. `{{#lstx:Page|label|replacement}}` transcludes the page minus the named
+   section, with the replacement text in its place,
 6. the LLM-context URL (`?action=raw&templates=expand`) expands `#lst` at
    parse time (parser functions expand in the raw endpoint),
 7. cleanup: every scratch page is deleted (self-cleaning).
@@ -138,7 +138,7 @@ def lst_flow(op, api: str, base: str, keep: bool) -> None:
     source_text = """LST E2E source page.
 
 BEFORE-ALPHA
-<section begin=alpha />ALPHA-BODY<section begin=note />NOTE-TEXT<section end=note /><section end=alpha />
+<section begin=alpha />ALPHA-BODY<section end=alpha />
 AFTER-ALPHA
 
 == Beta ==
@@ -151,7 +151,7 @@ GAMMA-BODY
         "LST E2E target page.\n\n"
         f"LST-ALPHA: {{{{#lst:{source}|alpha}}}}\n\n"
         f"LSTH-BETA:\n{{{{#lsth:{source}|Beta}}}}\n\n"
-        f"LSTX-ALPHA: {{{{#lstx:{source}|alpha|note}}}}\n"
+        f"LSTX-ALPHA: {{{{#lstx:{source}|alpha|REPLACED-NOTE}}}}\n"
     )
 
     token = csrf_token(op, api)
@@ -161,7 +161,7 @@ GAMMA-BODY
     try:
         # 1. The <section> markers render nothing on the source page.
         source_html = parse_html(op, api, source)
-        for word in ("BEFORE-ALPHA", "ALPHA-BODY", "NOTE-TEXT", "AFTER-ALPHA", "BETA-BODY"):
+        for word in ("BEFORE-ALPHA", "ALPHA-BODY", "AFTER-ALPHA", "BETA-BODY"):
             if word not in source_html:
                 raise FlowError(f"source page lost its text {word!r}")
         if "begin=" in source_html or "end=" in source_html or "<section" in source_html:
@@ -170,10 +170,10 @@ GAMMA-BODY
         print("[ok] <section begin/end> markers render nothing on the source page")
 
         # 2. Target: #lst = alpha span only; #lsth = heading + section;
-        #    #lstx = alpha span minus the excluded note.
+        #    #lstx = the page minus the named section, replacement substituted.
         target_html = parse_html(op, api, target)
         lst_part = target_html.split("LST-ALPHA:")[1].split("LSTH-BETA:")[0]
-        if "ALPHA-BODY" not in lst_part or "NOTE-TEXT" not in lst_part:
+        if "ALPHA-BODY" not in lst_part:
             raise FlowError("{{#lst:…|alpha}} output lacks the labelled span text")
         if "BEFORE-ALPHA" in lst_part or "AFTER-ALPHA" in lst_part:
             raise FlowError("{{#lst:…|alpha}} pulled text outside the labelled span")
@@ -183,11 +183,13 @@ GAMMA-BODY
         if "GAMMA-BODY" in lsth_part:
             raise FlowError("{{#lsth:…|Beta}} leaked the next section")
         lstx_part = target_html.split("LSTX-ALPHA:")[1]
-        if "ALPHA-BODY" not in lstx_part:
-            raise FlowError("{{#lstx:…|alpha|note}} output lacks ALPHA-BODY")
-        if "NOTE-TEXT" in lstx_part:
-            raise FlowError("{{#lstx:…|alpha|note}} did not exclude the note")
-        print("[ok] #lst (labelled span), #lsth (heading section), #lstx (exclusion)")
+        if "ALPHA-BODY" in lstx_part:
+            raise FlowError("{{#lstx:…|alpha|REPLACED-NOTE}} did not exclude the alpha section")
+        if "REPLACED-NOTE" not in lstx_part:
+            raise FlowError("{{#lstx:…|alpha|REPLACED-NOTE}} lacks the replacement text")
+        if "BEFORE-ALPHA" not in lstx_part or "AFTER-ALPHA" not in lstx_part:
+            raise FlowError("{{#lstx:…|alpha|REPLACED-NOTE}} dropped text outside the section")
+        print("[ok] #lst (labelled span), #lsth (heading section), #lstx (exclusion + replacement)")
 
         # 3. The LLM-context URL expands the parser function.
         url = base + "/wiki/" + urllib.parse.quote(target.replace(" ", "_")) + "?action=raw&templates=expand"
