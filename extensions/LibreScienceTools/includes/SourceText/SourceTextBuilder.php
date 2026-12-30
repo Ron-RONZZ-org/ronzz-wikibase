@@ -79,8 +79,18 @@ final class SourceTextBuilder {
 	 * PDF media enrichment phases, `dryRun` counts extracted media without
 	 * writing them, `user` overrides the upload user.
 	 *
+	 * `mediaComplete` is true when the winning candidate's media handling ran
+	 * to completion — a native-text companion (no media by design), a
+	 * convertible conversion whose media extraction ran, or a PDF enrichment
+	 * that finished without a service failure/truncation. It is false when
+	 * `noMedia` skipped media, a convertible conversion fell back to
+	 * text-only, or the pdf-media service was unreachable/failed/truncated;
+	 * the caller must not prune media companions unless it is true (a
+	 * transient failure would otherwise delete the media it failed to
+	 * re-extract).
+	 *
 	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
-	 * @return array{text:string,internal:bool,provenance:string,tier:int,fileTitle:Title,mediaCount:int,outlineCount:int}|null
+	 * @return array{text:string,internal:bool,provenance:string,tier:int,fileTitle:Title,mediaCount:int,outlineCount:int,mediaComplete:bool}|null
 	 */
 	public static function build(
 		Item $source,
@@ -101,6 +111,7 @@ final class SourceTextBuilder {
 			);
 			$mediaCount = 0;
 			$outlineCount = 0;
+			$mediaComplete = false;
 			if ( $candidate['tier'] === SourceTextFormat::TIER_CONVERTIBLE
 				&& empty( $options['noMedia'] )
 			) {
@@ -110,10 +121,13 @@ final class SourceTextBuilder {
 					$source,
 					$internal,
 					$options,
-					$mediaCount
+					$mediaCount,
+					$mediaComplete
 				);
 			} else {
 				$produced = self::fromTier( $candidate['title'], $candidate['tier'], $config );
+				// Native text never carries media: a complete no-media build.
+				$mediaComplete = $candidate['tier'] === SourceTextFormat::TIER_NATIVE;
 			}
 			if ( $produced !== null ) {
 				$text = $produced['text'];
@@ -129,6 +143,7 @@ final class SourceTextBuilder {
 					$text = $enriched['text'];
 					$mediaCount = $enriched['media'];
 					$outlineCount = $enriched['outline'];
+					$mediaComplete = !empty( $enriched['complete'] );
 				}
 				return [
 					'text' => $text,
@@ -138,6 +153,7 @@ final class SourceTextBuilder {
 					'fileTitle' => $candidate['title'],
 					'mediaCount' => $mediaCount,
 					'outlineCount' => $outlineCount,
+					'mediaComplete' => $mediaComplete,
 				];
 			}
 			// This candidate yielded nothing: fall through to the next best.
@@ -267,6 +283,7 @@ final class SourceTextBuilder {
 	 * temporary directory is removed.
 	 *
 	 * @param array{noMedia?:bool,noOutline?:bool,dryRun?:bool,user?:User} $options
+	 * @param bool &$mediaComplete set true only when media extraction ran to completion
 	 * @return array{text:string,provenance:string}|null
 	 */
 	private static function fromConvertibleWithMedia(
@@ -275,7 +292,8 @@ final class SourceTextBuilder {
 		Item $source,
 		bool $internal,
 		array $options,
-		int &$mediaCount
+		int &$mediaCount,
+		bool &$mediaComplete
 	): ?array {
 		$mediaDir = wfTempDir() . '/wbsrcmedia-' . bin2hex( random_bytes( 8 ) );
 		if ( !@mkdir( $mediaDir, 0700 ) ) {
@@ -316,6 +334,9 @@ final class SourceTextBuilder {
 				$options
 			);
 			$mediaCount = $enriched['media'];
+			// pandoc converted the document and the media pass ran: the
+			// companion's token set is the complete reference set.
+			$mediaComplete = true;
 			return [
 				'text' => $enriched['text'],
 				'provenance' => self::convertedProvenance(

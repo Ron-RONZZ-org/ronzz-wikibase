@@ -161,11 +161,15 @@ final class MediaStore {
 
 	/**
 	 * Every media companion of a Source: its manifest entries plus the File
-	 * title and extension needed to serve it.
+	 * title and extension needed to serve it, the upload timestamp and the
+	 * byte size (for the stale-media prune).
 	 *
-	 * @return list<array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string}>
+	 * $dbIndex selects the connection — `DB_PRIMARY` when the caller must see
+	 * media uploaded moments ago (the prune right after a build).
+	 *
+	 * @return list<array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string,timestamp:int,bytes:int}>
 	 */
-	public static function listMedia( Item $source ): array {
+	public static function listMedia( Item $source, int $dbIndex = DB_REPLICA ): array {
 		$label = self::englishLabel( $source );
 		if ( $label === null ) {
 			return [];
@@ -173,10 +177,10 @@ final class MediaStore {
 		$base = SourceMedia::titleBase( $label );
 		$titlePrefix = $base !== '' ? $base . ' media ' : 'media ';
 		$prefixKey = str_replace( ' ', '_', $titlePrefix );
-		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
+		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( $dbIndex );
 		$res = $dbr->select(
 			'image',
-			[ 'img_name' ],
+			[ 'img_name', 'img_timestamp', 'img_size' ],
 			[ $dbr->expr(
 				'img_name',
 				IExpression::LIKE,
@@ -202,7 +206,13 @@ final class MediaStore {
 			if ( $id === null || $extension === null ) {
 				continue;
 			}
-			$entry = self::manifestEntry( $title, $id, $extension );
+			$entry = self::manifestEntry(
+				$title,
+				$id,
+				$extension,
+				(int)( $row->img_timestamp ?? 0 ),
+				(int)( $row->img_size ?? 0 )
+			);
 			if ( $entry !== null ) {
 				$entries[] = $entry;
 			}
@@ -217,7 +227,7 @@ final class MediaStore {
 	/**
 	 * One media companion by id (any valid extension), or null when absent.
 	 *
-	 * @return array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string}|null
+	 * @return array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string,timestamp:int,bytes:int}|null
 	 */
 	public static function findMedia( Item $source, string $id ): ?array {
 		if ( !SourceMedia::isValidId( $id ) ) {
@@ -283,12 +293,14 @@ final class MediaStore {
 	}
 
 	/**
-	 * @return array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string}|null
+	 * @return array{id:string,kind:string,caption:string,page:int,contentType:string,title:Title,extension:string,titleText:string,timestamp:int,bytes:int}|null
 	 */
 	private static function manifestEntry(
 		Title $title,
 		string $id,
-		string $extension
+		string $extension,
+		int $timestamp = 0,
+		int $bytes = 0
 	): ?array {
 		$existing = $title->exists();
 		$parsed = $existing
@@ -311,6 +323,8 @@ final class MediaStore {
 			'title' => $title,
 			'extension' => $extension,
 			'titleText' => $title->getPrefixedText(),
+			'timestamp' => $timestamp,
+			'bytes' => $bytes,
 		];
 	}
 
