@@ -46,6 +46,9 @@ final class DocumentMetadata {
 	/** Id of the injected in-frame authorship stylesheet. */
 	public const FRAME_CREDIT_STYLE_ID = 'wb-animation-credit-style';
 
+	/** Id of the injected empty favicon link (also the idempotence marker). */
+	public const FAVICON_LINK_ID = 'wb-animation-favicon';
+
 	/**
 	 * The in-frame authorship line is an overlay: the animation documents
 	 * frequently set `html,body{height:100%;overflow:hidden}`, so an in-flow
@@ -94,6 +97,28 @@ final class DocumentMetadata {
 			$name = 'animation';
 		}
 		return str_ends_with( strtolower( $pageDbKey ), '.js' ) ? $name : $name . '.html';
+	}
+
+	/**
+	 * Suppress the browser's automatic `/favicon.ico` request: the frame
+	 * document carries an empty `data:` icon link. Inserted before `</head>`;
+	 * a document without a head gets it after the opening `<body>`, or at the
+	 * start as a last resort. Idempotent: a second call is a no-op.
+	 */
+	public static function withEmptyIcon( string $html ): string {
+		if ( str_contains( $html, self::FAVICON_LINK_ID ) ) {
+			return $html;
+		}
+		$link = '<link id="' . self::FAVICON_LINK_ID . '" rel="icon" href="data:,">';
+		$headEnd = stripos( $html, '</head>' );
+		if ( $headEnd !== false ) {
+			return substr_replace( $html, $link, $headEnd, 0 );
+		}
+		if ( preg_match( '~<body\b[^>]*>~i', $html, $match, PREG_OFFSET_CAPTURE ) === 1 ) {
+			$offset = $match[0][1] + strlen( $match[0][0] );
+			return substr_replace( $html, $link, $offset, 0 );
+		}
+		return $link . $html;
 	}
 
 	/**

@@ -233,6 +233,21 @@ final class AnimationDocumentTest extends TestCase {
 		$this->assertSame( $html, DocumentMetadata::withFrameCredit( $html, '' ) );
 	}
 
+	public function testEmptyFaviconLinkIsInsertedInTheHead(): void {
+		$out = DocumentMetadata::withEmptyIcon( '<html><head><title>x</title></head><body>y</body></html>' );
+		$this->assertStringContainsString( 'id="wb-animation-favicon" rel="icon" href="data:,"', $out );
+		$this->assertLessThan( strpos( $out, '</head>' ), strpos( $out, 'wb-animation-favicon' ) );
+	}
+
+	public function testEmptyFaviconLinkIsIdempotentAndHandlesNoHead(): void {
+		$once = DocumentMetadata::withEmptyIcon( '<div>x</div>' );
+		$this->assertStringContainsString( 'rel="icon" href="data:,"', $once );
+		$this->assertSame( $once, DocumentMetadata::withEmptyIcon( $once ) );
+		$this->assertSame( 1, substr_count( $once, 'wb-animation-favicon' ) );
+		$body = DocumentMetadata::withEmptyIcon( '<html><body>x</body></html>' );
+		$this->assertLessThan( strpos( $body, '</body>' ), strpos( $body, 'wb-animation-favicon' ) );
+	}
+
 	public function testMetadataBeyondTheHeadLimitIsIgnored(): void {
 		$padding = str_repeat( 'x', DocumentMetadata::HEAD_LIMIT );
 		$this->assertNull(
