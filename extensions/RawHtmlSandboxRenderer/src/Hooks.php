@@ -85,7 +85,8 @@ final class Hooks {
 				(string)$this->config->get( 'Server' ),
 				$this->scriptSources(),
 				$this->styleSources(),
-				$this->imageSources()
+				$this->imageSources(),
+				$this->fontSources()
 			);
 			$document = DocumentMetadata::withCspMeta( $text, $csp );
 			$parser->getOutput()->addModuleStyles( [ 'ext.rawhtmlsandboxrenderer' ] );
@@ -242,6 +243,14 @@ final class Hooks {
 		return array_values( array_unique( array_merge(
 			(array)$this->config->get( 'RawHtmlSandboxRendererImageSources' ),
 			(array)$this->config->get( 'AnimationImageSources' )
+		) ) );
+	}
+
+	/** @return string[] */
+	public function fontSources(): array {
+		return array_values( array_unique( array_merge(
+			(array)$this->config->get( 'RawHtmlSandboxRendererFontSources' ),
+			(array)$this->config->get( 'AnimationFontSources' )
 		) ) );
 	}
 

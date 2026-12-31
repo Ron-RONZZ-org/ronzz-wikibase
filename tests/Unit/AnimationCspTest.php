@@ -130,6 +130,18 @@ final class AnimationCspTest extends TestCase {
 		$this->assertStringContainsString( 'img-src data: https://librescience.org', $csp );
 	}
 
+	public function testFontSourcesIncludeWikiOriginAndConfiguredOrigins(): void {
+		$csp = DocumentCsp::forConfigValues(
+			'https://librescience.org',
+			[],
+			[],
+			[],
+			[ 'https://fonts.example.org' ]
+		);
+
+		$this->assertStringContainsString( 'font-src data: https://librescience.org https://fonts.example.org', $csp );
+	}
+
 	public function testExtraImageOriginsJoinTheImageDirectiveOnly(): void {
 		$csp = DocumentCsp::forConfigValues(
 			'https://librescience.org',
