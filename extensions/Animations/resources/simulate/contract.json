@@ -1,0 +1,83 @@
+{
+  "name": "librescience-simulate",
+  "kitVersion": "1.0.0",
+  "document": {
+    "meta": {
+      "title": "required: <title>",
+      "description": "required: <meta name=\"description\"> plain text",
+      "viewport": "<meta name=\"animation-viewport\" content=\"WxH\">",
+      "kit": "<meta name=\"animation-kit\" content=\"x.y.z\">"
+    },
+    "script": "/wiki/Special:Simulate/lssim-<version>.js"
+  },
+  "elements": {
+    "lss-stage": {
+      "role": "layout",
+      "attributes": { "width": "number", "height": "number", "label": "string" },
+      "events": []
+    },
+    "lss-button": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "action": "toggle|reset|step|custom", "key": "string", "disabled": "boolean" },
+      "events": ["lss-action"],
+      "detail": { "action": "string", "name": "string" }
+    },
+    "lss-slider": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "min": "number", "max": "number", "step": "number", "value": "number", "unit": "string", "disabled": "boolean" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "number" }
+    },
+    "lss-toggle": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "value": "boolean", "disabled": "boolean" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "boolean" }
+    },
+    "lss-select": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "options": "json-array", "value": "string", "disabled": "boolean" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "string" }
+    },
+    "lss-segmented": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "options": "json-array", "value": "string", "disabled": "boolean" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "string" }
+    },
+    "lss-stepper": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "min": "number", "max": "number", "step": "number", "value": "number", "unit": "string", "disabled": "boolean" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "number" }
+    },
+    "lss-tabs": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "options": "json-array", "value": "string" },
+      "events": ["lss-change"],
+      "detail": { "name": "string", "value": "string" }
+    },
+    "lss-drag-surface": {
+      "role": "control",
+      "attributes": { "name": "string", "label": "string", "step": "number", "mode": "delta|value", "min": "number", "max": "number", "value": "number" },
+      "events": ["lss-drag"],
+      "detail": { "name": "string", "dx": "number", "dy": "number" }
+    },
+    "lss-readout": {
+      "role": "output",
+      "attributes": { "name": "string", "value": "number|string", "precision": "number", "unit": "string", "label": "string" },
+      "events": []
+    },
+    "lss-math": {
+      "role": "content",
+      "attributes": { "tex": "string", "display": "inline|block" },
+      "events": []
+    }
+  },
+  "api": {
+    "global": "LibreScienceSimulate",
+    "functions": ["create", "renderMath", "version"],
+    "controller": ["state", "set", "get", "on", "model", "start", "stop", "toggle", "reset", "refresh"]
+  }
+}

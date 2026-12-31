@@ -25,5 +25,7 @@
 	"animations-copyfailed": "Ne eblis kopii la enkorpigan kodon.",
 	"animations-downloadsource": "Elŝuti la fonton",
 	"animations-caption-info": "Animaĵaj informoj",
-	"animations-page-link": "Animaĵaj informoj"
+	"animations-page-link": "Animaĵaj informoj",
+	"simulate": "Simuli",
+	"simulate-desc": "Servas la venditan Liber-Sciencan-Simuli-rultempaĵon kaj memgastigitajn KaTeX-rimedojn."
 }

@@ -15,6 +15,9 @@
 		"MediaWiki\\Extension\\Animations\\": "src/"
 	},
 	"SpecialPages": {
+		"Simulate": {
+			"class": "MediaWiki\\Extension\\Animations\\SpecialSimulate"
+		},
 		"UpdateAnimationInfo": {
 			"class": "MediaWiki\\Extension\\Animations\\Spec\\SpecialUpdateAnimationInfo",
 			"services": [
@@ -123,6 +126,10 @@
 		"AnimationStyleSources": {
 			"value": [],
 			"description": "Extra CSP style-src origins allowed inside the animation frame (same policy exception as AnimationScriptSources)."
+		},
+		"AnimationFontSources": {
+			"value": [],
+			"description": "Extra CSP font-src origins allowed inside the animation frame (the wiki origin is always allowed for self-hosted KaTeX fonts)."
 		},
 		"AnimationImageSources": {
 			"value": [],

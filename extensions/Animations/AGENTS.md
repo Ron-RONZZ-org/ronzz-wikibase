@@ -210,3 +210,20 @@ itself shows the frame (not the raw source) with the toolbar.
 - Tests: `AnimationDocumentTest` (injection + idempotence), `AnimationEmbedTest`
   (sandbox), and the animation E2E's credit check (author/licence text,
   `target="_blank"`, versioned `public` vs unversioned `no-store`, `.js` skip).
+
+## 2026-12: Libre Science Simulate assets — Special:Simulate
+
+- `Special:Simulate/<path>` (`SpecialSimulate` + pure `Spec/SimulateAssets`) serves the vendored
+  Libre Science Simulate runtime (`lssim-<x.y.z>.js`), `contract.json` and the self-hosted KaTeX
+  assets (`katex-<ver>/katex.min.js|css`, `katex-<ver>/fonts/*.woff2`) from
+  `resources/simulate/`. Strict filename allowlist + realpath containment; no arbitrary files.
+  Headers: immutable cache, `Access-Control-Allow-Origin: *` (opaque-origin frame fonts),
+  `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex`.
+- `scripts/vendor-simulate.sh <runtime-tag> <katex-version>` copies the release artefacts from
+  `Ron-RONZZ-org/librescience-simulate` and KaTeX (woff2 only, CSS src trimmed) and rewrites
+  `resources/simulate/MANIFEST.json` (sha256 per file). Files are never wiki pages.
+- CSP `font-src` now allows the wiki origin plus `AnimationFontSources` /
+  `RawHtmlSandboxRendererFontSources` (self-hosted KaTeX fonts are fetched cross-origin from the
+  opaque-origin frame, so the endpoint sends CORS).
+- Tests: `tests/Unit/SimulateAssetsTest.php` (allowlist, traversal, MIME),
+  `tests/Unit/AnimationCspTest.php` (font-src).

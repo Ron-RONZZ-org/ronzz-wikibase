@@ -25,5 +25,7 @@
 	"animations-copyfailed": "Could not copy the embed code.",
 	"animations-downloadsource": "Download source",
 	"animations-caption-info": "Animation info",
-	"animations-page-link": "Animation info"
+	"animations-page-link": "Animation info",
+	"simulate": "Simulate",
+	"simulate-desc": "Serves the vendored Libre Science Simulate runtime and self-hosted KaTeX assets."
 }

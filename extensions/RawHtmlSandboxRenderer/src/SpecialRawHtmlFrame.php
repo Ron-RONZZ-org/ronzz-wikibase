@@ -149,7 +149,11 @@ final class SpecialRawHtmlFrame extends SpecialPage {
 			(array)$this->config->get( 'RawHtmlSandboxRendererImageSources' ),
 			(array)$this->config->get( 'AnimationImageSources' )
 		) ) );
-		return DocumentCsp::forConfigValues( (string)$this->config->get( 'Server' ), $script, $style, $image );
+		$font = array_values( array_unique( array_merge(
+			(array)$this->config->get( 'RawHtmlSandboxRendererFontSources' ),
+			(array)$this->config->get( 'AnimationFontSources' )
+		) ) );
+		return DocumentCsp::forConfigValues( (string)$this->config->get( 'Server' ), $script, $style, $image, $font );
 	}
 
 	private function respondError( int $status, string $messageKey, string ...$args ): void {

@@ -41,12 +41,15 @@ final class DocumentCsp {
 	 *  (on top of `data:`); the wiki origin is the one the frame is given in
 	 *  practice, so an animation can show a File: from the wiki. Images only:
 	 *  connect-src stays 'none', so the frame still cannot POST or fetch.
+	 * @param string[] $fontSources origins web fonts may load from (on top of
+	 *  `data:`) — self-hosted KaTeX fonts served from the wiki origin.
 	 */
 	public static function build(
 		array $scriptSources,
 		array $styleSources,
 		array $frameAncestors,
-		array $imageSources = []
+		array $imageSources = [],
+		array $fontSources = []
 	): string {
 		return implode( '; ', [
 			"default-src 'none'",
@@ -54,7 +57,7 @@ final class DocumentCsp {
 			"form-action 'none'",
 			"connect-src 'none'",
 			'img-src ' . self::join( [ 'data:' ], $imageSources ),
-			'font-src data:',
+			'font-src ' . self::join( [ 'data:' ], $fontSources ),
 			'media-src data:',
 			'script-src ' . self::join( [ "'unsafe-inline'", "'unsafe-eval'" ], $scriptSources ),
 			'style-src ' . self::join( [ "'unsafe-inline'" ], $styleSources ),
@@ -75,12 +78,15 @@ final class DocumentCsp {
 	 * @param string[] $scriptSources
 	 * @param string[] $styleSources
 	 * @param string[] $imageSources extra image origins (e.g. a Wikimedia upload host)
+	 * @param string[] $fontSources extra font origins (the wiki origin is
+	 *  always allowed so self-hosted KaTeX fonts load in the frame)
 	 */
 	public static function forConfigValues(
 		string $server,
 		array $scriptSources,
 		array $styleSources,
-		array $imageSources = []
+		array $imageSources = [],
+		array $fontSources = []
 	): string {
 		$wikiOrigin = self::sanitizeOrigin( $server );
 		$own = $wikiOrigin === null ? [] : [ $wikiOrigin ];
@@ -88,7 +94,8 @@ final class DocumentCsp {
 			array_merge( $own, $scriptSources ),
 			array_merge( $own, $styleSources ),
 			$own,
-			array_merge( $own, $imageSources )
+			array_merge( $own, $imageSources ),
+			array_merge( $own, $fontSources )
 		);
 	}
 
