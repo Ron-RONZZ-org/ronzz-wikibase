@@ -23,7 +23,7 @@
     "katex-0.19.6/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
     "katex-0.19.6/katex.min.css": "5e1aa2648a77e5273c395d604b4480f3e38768fc9a2b12882435e4a7d3adc6f4",
     "katex-0.19.6/katex.min.js": "44911655bc66ff7c0e5c0b9b60b6cc9a8f53aafee64c7e3398da672d306c5cf8",
-    "lssim-1.0.0.js": "1261fdf763937fc2a76224290944b88ba325d59b25f7ede152e0c6b7cc1197f8"
+    "lssim-1.0.0.js": "dffee39cfe928b6f278f5c975225e6f736c651963bd29718f8ff6b7fc940dfe0"
   },
   "katex": {
     "fonts": "woff2 only; CSS font-face src trimmed to woff2",
