@@ -74,6 +74,11 @@ final class SpecialRawHtmlFrame extends SpecialPage {
 		$full = $this->getRequest()->getBool( 'full' );
 		$isHtml = DocumentMetadata::looksLikeHtml( $text );
 		$infoTitle = $rule->infoTitle( $title );
+		if ( $isHtml ) {
+			// An empty data: icon stops the browser asking the wiki for
+			// /favicon.ico, which the frame document never carries.
+			$text = DocumentMetadata::withEmptyIcon( $text );
+		}
 		if ( $full && $isHtml ) {
 			$text = DocumentMetadata::withCenteringStyle( $text );
 			$text = DocumentMetadata::withPageLink( $text, $infoTitle->getFullURL(), $rule->pageLinkLabel() );

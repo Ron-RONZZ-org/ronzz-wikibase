@@ -2875,7 +2875,12 @@ by re-vendoring the matching MW release.
   mismatched/absent `credit` (direct open, stale URL) is `private, no-store`,
   and the item is a parser dependency, so an item edit re-parses embedding
   articles. The old hand-rolled lines were removed from the existing
-  animations; the prompt hub forbids new ones.
+  animations; the prompt hub forbids new ones. The bar is a ~25 px fixed
+  overlay at the bottom (`#wb-animation-credit`): a document that sizes itself
+  to `100vh` should reserve it (`padding-bottom:26px`, stage against
+  `100vh − 26px`). The frame document also carries an empty `data:` icon
+  (`<link id="wb-animation-favicon" rel="icon">`) so the browser stops asking
+  the wiki for `/favicon.ico` (a 404 that showed as a console error).
 - **Namespace config lives in LocalSettings** (`dev/config/Extensions.php`
   mirrors production): `NS_ANIMATION` 2020 + `NS_ANIMATION_TALK` 2021,
   `$wgNamespacesWithSubpages` (also covered by the `array_fill_keys(range(…))`
