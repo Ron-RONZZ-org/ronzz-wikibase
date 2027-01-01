@@ -1,10 +1,10 @@
-<div style="border:1px solid #c8ccd1;background:#f8f9fa;padding:0.5em 1em;margin-bottom:1em;">
+<div class="wb-source-banner">
 <blockquote>
 '''Agent''' — part of the [[Agent:Main|agents collection]]. Created via [[Special:AddAgent]].
 </blockquote>
 {| class="wikitable wb-infobox" style="float:right;clear:right;width:300px;margin:0 0 1em 1em;"
 |-
-! colspan="2" style="background:#f8f9fa;text-align:center;" | {{PAGENAME}}
+! colspan="2" class="wb-infobox-title" | {{PAGENAME}}
 |-
 | colspan="2" style="text-align:center;" | {{{image|{{#item-image:}}}}}
 {{#statement-row:Instance of|instance of}}
