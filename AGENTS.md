@@ -324,6 +324,17 @@ but cannot drive web-page flows.
   - `runtime` — everything else (including any unknown path):
     both jobs run the full suite as before.
   `workflow_dispatch` always reports `full`.
+  **Incremental-delta shortcut:** on a PR `synchronize` where the previous
+  head's required checks (`unit`, `integration`) were both green, the
+  workflow diffs `previous-head...HEAD` and passes it to
+  `ci_scope.py --delta`. A docs-only or unit-only delta (e.g. a
+  `wiki_pages` sync-bot commit from `main` merged into the branch) leaves the
+  runtime tree unchanged: `integration` is skipped and only `unit` runs, so
+  merging a content-only base advance no longer costs a 7–10 minute stack
+  run. A runtime path in the delta, a force-push (non-ancestor), a red
+  previous head, or an unreadable delta runs the normal scope. The shortcut
+  reads the previous head's check-runs via the `checks: read` job-token
+  permission.
 - **Cold-start cache.** The first boot runs the WBS installer (~10 min:
   MediaWiki/Wikibase schema + `createAndPromote`). After a successful cold
   boot, `dev/ci-stack-state.sh` snapshots the pre-seed `my_wiki` DB

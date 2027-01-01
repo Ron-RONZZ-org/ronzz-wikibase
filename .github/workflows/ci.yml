@@ -15,6 +15,13 @@ name: CI
 #     -> `unit` runs, the 16 GB `integration` stack does not start;
 #   - runtime (everything else, and any unknown path) -> both run.
 #
+# Incremental-delta shortcut: on a PR `synchronize` where the PREVIOUS head's
+# required checks were green, the workflow diffs previous-head...HEAD and
+# passes it to ci_scope --delta. A docs-only or unit-only delta (e.g. a
+# wiki_pages sync-bot commit from `main` merged into the branch) leaves the
+# runtime tree unchanged: `integration` is skipped and only `unit` runs —
+# merging content-only base commits no longer costs a 7-10 minute stack run.
+#
 # The integration job restores a cached copy of the WBS first-boot state
 # (installed my_wiki DB + generated dev/config files; see
 # dev/ci-stack-state.sh) so a warm run skips the ~10-minute fresh install.
@@ -106,6 +113,12 @@ on:
 
 # The integration job runs a full wikibase-docker stack (MW 1.46 + WDQS) —
 # 16 GB runners, so Blazegraph is affordable. Only one stack run at a time.
+# checks: read — the incremental-delta shortcut (Detect change scope) reads
+# the previous head's check-runs to confirm its required checks were green.
+permissions:
+  contents: read
+  checks: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -123,11 +136,41 @@ jobs:
         id: changes
         run: |
           set -euo pipefail
+          # Incremental-delta shortcut (tools/ci_scope.py --delta): on a PR
+          # synchronize whose PREVIOUS head's required checks were both green,
+          # a delta that is content-only (docs/unit-only per ci_scope) cannot
+          # change the runtime tree — integration is skipped and only the
+          # cheap unit layer runs. Anything else (first push, force-push, a
+          # red previous head, a runtime path in the delta) runs the normal
+          # scope.
+          prev_check_green() {
+            local name="$1"
+            curl -fsS \
+              -H "Authorization: Bearer ${{ github.token }}" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/${{ github.repository }}/commits/${PREV}/check-runs?check_name=${name}&status=completed&filter=latest" \
+              | python3 -c 'import json,sys; runs=json.load(sys.stdin).get("check_runs",[]); sys.exit(0 if runs and runs[0].get("conclusion")=="success" else 1)'
+          }
           # Manual dispatch has no base ref: always run the full suite.
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags origin "${{ github.base_ref }}"
             git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed-files.txt
-            python3 tools/ci_scope.py --changed /tmp/changed-files.txt >> "$GITHUB_OUTPUT"
+            DELTA_ARGS=()
+            PREV="${{ github.event.before }}"
+            if [ "${{ github.event.action }}" = "synchronize" ] && [ -n "$PREV" ] \
+               && [ "$PREV" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "${PREV}^{commit}" 2>/dev/null \
+               && git merge-base --is-ancestor "$PREV" HEAD \
+               && prev_check_green unit \
+               && prev_check_green integration; then
+              git diff --name-only "$PREV"...HEAD > /tmp/delta-files.txt
+              DELTA_ARGS=(--delta /tmp/delta-files.txt)
+            fi
+            OUT=$(python3 tools/ci_scope.py --changed /tmp/changed-files.txt "${DELTA_ARGS[@]}")
+            printf '%s\n' "$OUT" >> "$GITHUB_OUTPUT"
+            if printf '%s\n' "$OUT" | grep -q '^incremental=true'; then
+              echo "::notice::incremental delta ${PREV}..HEAD is content-only since a green head (${PREV}): integration skipped, runtime tree unchanged"
+            fi
           else
             python3 tools/ci_scope.py --full >> "$GITHUB_OUTPUT"
           fi
@@ -221,11 +264,41 @@ jobs:
         id: changes
         run: |
           set -euo pipefail
-          # Manual dispatch has no base ref: always run the full stack.
+          # Incremental-delta shortcut (tools/ci_scope.py --delta): on a PR
+          # synchronize whose PREVIOUS head's required checks were both green,
+          # a delta that is content-only (docs/unit-only per ci_scope) cannot
+          # change the runtime tree — integration is skipped and only the
+          # cheap unit layer runs. Anything else (first push, force-push, a
+          # red previous head, a runtime path in the delta) runs the normal
+          # scope.
+          prev_check_green() {
+            local name="$1"
+            curl -fsS \
+              -H "Authorization: Bearer ${{ github.token }}" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/${{ github.repository }}/commits/${PREV}/check-runs?check_name=${name}&status=completed&filter=latest" \
+              | python3 -c 'import json,sys; runs=json.load(sys.stdin).get("check_runs",[]); sys.exit(0 if runs and runs[0].get("conclusion")=="success" else 1)'
+          }
+          # Manual dispatch has no base ref: always run the full suite.
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags origin "${{ github.base_ref }}"
             git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed-files.txt
-            python3 tools/ci_scope.py --changed /tmp/changed-files.txt >> "$GITHUB_OUTPUT"
+            DELTA_ARGS=()
+            PREV="${{ github.event.before }}"
+            if [ "${{ github.event.action }}" = "synchronize" ] && [ -n "$PREV" ] \
+               && [ "$PREV" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "${PREV}^{commit}" 2>/dev/null \
+               && git merge-base --is-ancestor "$PREV" HEAD \
+               && prev_check_green unit \
+               && prev_check_green integration; then
+              git diff --name-only "$PREV"...HEAD > /tmp/delta-files.txt
+              DELTA_ARGS=(--delta /tmp/delta-files.txt)
+            fi
+            OUT=$(python3 tools/ci_scope.py --changed /tmp/changed-files.txt "${DELTA_ARGS[@]}")
+            printf '%s\n' "$OUT" >> "$GITHUB_OUTPUT"
+            if printf '%s\n' "$OUT" | grep -q '^incremental=true'; then
+              echo "::notice::incremental delta ${PREV}..HEAD is content-only since a green head (${PREV}): integration skipped, runtime tree unchanged"
+            fi
           else
             python3 tools/ci_scope.py --full >> "$GITHUB_OUTPUT"
           fi

@@ -115,6 +115,82 @@ class ScopeAggregationTest(unittest.TestCase):
                 ["unit=true", "integration=false", "scope=unit-only"],
             )
 
+    def test_incremental_docs_delta_skips_integration(self) -> None:
+        # Runtime PR + content-only delta from a green head: the runtime
+        # tree is unchanged, so only the cheap unit layer runs.
+        for delta_scope in ("docs", "unit-only"):
+            with self.subTest(delta_scope=delta_scope):
+                self.assertEqual(
+                    ci_scope.outputs_for("runtime", delta_scope),
+                    {
+                        "unit": "true",
+                        "integration": "false",
+                        "scope": "runtime",
+                        "incremental": "true",
+                        "delta_scope": delta_scope,
+                    },
+                )
+
+    def test_incremental_runtime_delta_keeps_integration(self) -> None:
+        self.assertEqual(
+            ci_scope.outputs_for("runtime", "runtime"),
+            {"unit": "true", "integration": "true", "scope": "runtime"},
+        )
+
+    def test_incremental_no_scope_change_for_docs_pr(self) -> None:
+        self.assertEqual(
+            ci_scope.outputs_for("docs", "docs"),
+            {"unit": "false", "integration": "false", "scope": "docs"},
+        )
+
+    def test_cli_with_delta_docs_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            changed = Path(tmp) / "changed.txt"
+            changed.write_text("extensions/Portal/src/Hooks.php\n", encoding="utf-8")
+            delta = Path(tmp) / "delta.txt"
+            delta.write_text("wiki_pages/state.json\n", encoding="utf-8")
+            out = io.StringIO()
+            old_stdout, sys.stdout = sys.stdout, out
+            try:
+                rc = ci_scope.main(["--changed", str(changed), "--delta", str(delta)])
+            finally:
+                sys.stdout = old_stdout
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                out.getvalue().splitlines(),
+                [
+                    "unit=true",
+                    "integration=false",
+                    "scope=runtime",
+                    "incremental=true",
+                    "delta_scope=unit-only",
+                ],
+            )
+
+    def test_cli_with_delta_runtime_keeps_integration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            changed = Path(tmp) / "changed.txt"
+            changed.write_text("extensions/Portal/src/Hooks.php\n", encoding="utf-8")
+            delta = Path(tmp) / "delta.txt"
+            delta.write_text("extensions/Portal/src/Hooks.php\n", encoding="utf-8")
+            out = io.StringIO()
+            old_stdout, sys.stdout = sys.stdout, out
+            try:
+                rc = ci_scope.main(["--changed", str(changed), "--delta", str(delta)])
+            finally:
+                sys.stdout = old_stdout
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                out.getvalue().splitlines(),
+                ["unit=true", "integration=true", "scope=runtime"],
+            )
+
+    def test_cli_full_rejects_delta(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            delta = Path(tmp) / "delta.txt"
+            delta.write_text("README.md\n", encoding="utf-8")
+            self.assertEqual(ci_scope.main(["--full", "--delta", str(delta)]), 2)
+
     def test_cli_full(self) -> None:
         out = io.StringIO()
         old_stdout, sys.stdout = sys.stdout, out

@@ -19,6 +19,17 @@ steps, based on the files the PR touched:
 Unknown paths are classified ``runtime`` — the conservative default so a
 change that might affect the stack never silently skips it.
 
+Incremental-delta shortcut (``--delta FILE``, used on pull_request
+``synchronize``): when the previous PR head's required checks were green and
+the delta between that head and the new head (``before...HEAD``) is
+docs-only or unit-only, the runtime tree is byte-identical to the one that
+already passed ``integration``. ``outputs_for_scope(scope, delta_scope)`` then
+drops ``integration`` (``incremental=true``) while keeping ``unit`` for the
+scope of the PR's own diff — a wiki-pages sync bot commit on ``main`` no
+longer forces a 7-10 minute stack re-run when it is merged into an otherwise
+green PR. A runtime path in the delta (or no earned shortcut) runs the normal
+scope.
+
 Output (appended to ``$GITHUB_OUTPUT`` by the workflow):
 
     unit=true|false
@@ -77,15 +88,29 @@ def scope_for(paths: list[str]) -> str:
     return "docs"
 
 
-def outputs_for(scope: str) -> dict[str, str]:
-    """Map a scope to the two job-gate booleans."""
+def outputs_for(scope: str, delta_scope: str | None = None) -> dict[str, str]:
+    """Map a scope (and an optional incremental delta scope) to job gates.
+
+    ``delta_scope`` is the classification of the commits added to the PR
+    branch since the previous head (``before...HEAD``), supplied only when
+    that previous head's required checks were green. A docs-only or
+    unit-only delta leaves the runtime tree unchanged, so ``integration``
+    is skipped (``incremental=true``); ``unit`` still runs for the PR's own
+    diff scope (it is the cheap layer, and wiki_pages/ content is guarded
+    there).
+    """
     if scope == "full":
         return {"unit": "true", "integration": "true", "scope": "full"}
-    return {
+    outputs = {
         "unit": "true" if scope in ("unit-only", "runtime") else "false",
         "integration": "true" if scope == "runtime" else "false",
         "scope": scope,
     }
+    if delta_scope in ("docs", "unit-only") and outputs["integration"] == "true":
+        outputs["integration"] = "false"
+        outputs["incremental"] = "true"
+        outputs["delta_scope"] = delta_scope
+    return outputs
 
 
 def emit(outputs: dict[str, str], stream=None) -> None:
@@ -108,12 +133,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="manual dispatch / no PR base: run both jobs",
     )
+    parser.add_argument(
+        "--delta",
+        type=Path,
+        default=None,
+        help=(
+            "changed-files list of the commits added since the previous PR "
+            "head (before...HEAD); docs-only or unit-only delta downgrades "
+            "integration to a no-op when passed with --changed"
+        ),
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.full:
+        if args.delta is not None:
+            # --delta only qualifies a PR diff; a manual dispatch is a full run.
+            print("--delta requires --changed (not --full)", file=sys.stderr)
+            return 2
         emit(outputs_for("full"))
         return 0
     try:
@@ -121,7 +160,15 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         print(f"cannot read changed-files list {args.changed}: {exc}", file=sys.stderr)
         return 1
-    emit(outputs_for(scope_for(paths)))
+    delta_scope = None
+    if args.delta is not None:
+        try:
+            delta_paths = args.delta.read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            print(f"cannot read delta-files list {args.delta}: {exc}", file=sys.stderr)
+            return 1
+        delta_scope = scope_for(delta_paths)
+    emit(outputs_for(scope_for(paths), delta_scope))
     return 0
 
 
