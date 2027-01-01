@@ -25,6 +25,15 @@ name: CI
 # is known-flaky on a fresh stack and used to burn a 300 s wait for a warning
 # that could never fail the job. The deterministic SPARQL/prefix contract is
 # gated by run_query_gui_e2e.py; manual dispatch still runs the long check.
+#
+# The E2E suites run through tools/ci_e2e_runner.py from the catalogue
+# tests/e2e/ci-suites.json (one step: in-job single retry reported as FLAKY,
+# time-boxed quarantine register tests/e2e/quarantine.json, dispatch-only
+# `only=<suite>` debugging filter, and `record_http_fixtures` for the
+# HttpRequestFactory replay fixtures). Every external fetch replays from
+# extensions/LibreScienceTools/fixtures/fetch/ (fetch-fixtures.json +
+# http-fixtures.json); the unit job's E2E offline guard (tools/tests/
+# test_e2e_offline_guard.py) rejects new live-internet hosts.
 on:
   pull_request:
   workflow_dispatch:
@@ -35,6 +44,65 @@ on:
         description: >-
           Record external-authority provider responses into the fetch-fixtures
           artifact (refreshes extensions/LibreScienceTools/fixtures/fetch/).
+      record_http_fixtures:
+        type: boolean
+        default: false
+        description: >-
+          Record outbound HTTP responses (MediaWiki HttpRequestFactory: the
+          AddSource webpage metadata fetch + UploadFromUrl download) into the
+          http-fixtures artifact (extensions/LibreScienceTools/fixtures/fetch/
+          http-fixtures.json).
+      only:
+        type: choice
+        default: all
+        description: >-
+          Debugging aid (dispatch-only, never set on PRs): run a single E2E
+          suite on the booted stack instead of the whole catalogue. The suite
+          keys mirror tests/e2e/ci-suites.json (a unit test fails on drift);
+          a partial run labels itself and is NOT a full gate.
+        options:
+          - all
+          - acceptance
+          - query_gui
+          - xss
+          - rich
+          - pages
+          - dataset
+          - pdf_queue
+          - imagefacts
+          - parentdialog
+          - section_actions
+          - movecategory
+          - search
+          - forum
+          - diagrams
+          - math
+          - contentlint
+          - llm_context
+          - source_raw
+          - llm_context_token
+          - llm_context_api
+          - cookie_consent
+          - languagebar
+          - lst
+          - portal
+          - codeblock_spaces
+          - animations
+          - geogebra
+          - geogebra_ns
+          - csv
+          - interactivesvg
+          - imagefacts_api
+          - media_cache
+          - pyodide
+          - pyodide_ux
+          - media_ux
+          - addmath_ux
+          - cookie_consent_ux
+          - math_ux
+          - llm_context_ux
+          - copyurl_ux
+          - findreplace_ux
 
 # The integration job runs a full wikibase-docker stack (MW 1.46 + WDQS) —
 # 16 GB runners, so Blazegraph is affordable. Only one stack run at a time.
@@ -108,6 +176,10 @@ jobs:
         if: steps.changes.outputs.unit == 'true'
         run: python3 -m unittest discover -s tools/tests
 
+      - name: Validate the E2E suite catalogue + quarantine register
+        if: steps.changes.outputs.unit == 'true'
+        run: python3 tools/ci_e2e_runner.py --validate
+
       - name: Seed dry-run (offline plan)
         if: steps.changes.outputs.unit == 'true'
         run: python3 -m seed.seed_instance --dry-run
@@ -131,6 +203,15 @@ jobs:
       # Extensions.php replays the committed fixtures.
       LST_FETCH_FIXTURE_MODE: ${{ inputs.record_fetch_fixtures && 'record' || '' }}
       LST_FETCH_FIXTURE_DIR: ${{ inputs.record_fetch_fixtures && '/tmp/fetch-fixtures' || '' }}
+      # Outbound HTTP replay seam (MediaWiki HttpRequestFactory — webpage
+      # metadata fetch + UploadFromUrl): extension of the same fixture
+      # directory with its own http-fixtures.json. Recording lands in the
+      # container's /tmp and the Collect step copies it onto the runner.
+      LST_HTTP_FIXTURE_MODE: ${{ inputs.record_http_fixtures && 'record' || '' }}
+      LST_HTTP_FIXTURE_DIR: ${{ inputs.record_http_fixtures && '/tmp/http-fixtures' || '' }}
+      # workflow_dispatch-only suite filter (empty on PR runs — the runner
+      # treats empty/'all' as the full catalogue). Never settable on PR events.
+      ONLY_SUITE: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -493,472 +574,34 @@ jobs:
           $COMPOSE exec -T -u root wikibase php maintenance/run.php \
             /var/www/html/extensions/MoveCategory/maintenance/installSchema.php
 
-      - name: E2E acceptance (3 embed surfaces, 5 citation styles)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          # The updater-sync SPARQL check is skipped on PRs: it is flaky on a
-          # fresh stack (WDQS 0.3.156 backoff quirk) and used to burn a 300 s
-          # wait for a warning that could never fail the job. PRs gate the
-          # deterministic SPARQL/prefix contract via the Query GUI E2E below;
-          # manual dispatch still runs the long updater-sync check.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            SPARQL_ARGS=(--sparql-wait 300 --allow-sparql-fail)
-          else
-            SPARQL_ARGS=(--skip-sparql)
-          fi
-          python3 tests/e2e/run_e2e.py check \
-            --api-url "$API_URL" --base-url "$BASE_URL" --sparql-url "$SPARQL_URL" \
-            --quote "$(jq -r .dogfood.quotation seed/generated/ids.json)" \
-            --code "$(jq -r .dogfood.code seed/generated/ids.json)" \
-            --math "$(jq -r .dogfood.math seed/generated/ids.json)" \
-            --instance-of "$(jq -r '."properties"."instance of"' seed/generated/ids.json)" \
-            --quotation-class "$(jq -r '."classes"."quotation content"' seed/generated/ids.json)" \
-            "${SPARQL_ARGS[@]}" || E2E_RC=$?
-          if [ -n "${E2E_RC:-}" ]; then
-            echo "--- E2E failed; diagnostics ---"
-            curl -sG "$SPARQL_URL" --data-urlencode 'query=SELECT ?p ?o WHERE { wd:Q87 ?p ?o } LIMIT 10' --data-urlencode 'format=json' | head -c 400; echo
-            $COMPOSE logs --tail 30 wdqs-updater 2>&1 | tail -20 || true
-            $COMPOSE logs --tail 80 wikibase 2>&1 | tail -80 || true
-          fi
-          exit ${E2E_RC:-0}
-
-      - name: Query GUI E2E (SPARQL correctness + autocomplete API contract)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_query_gui_e2e.py check \
-            --sparql-url "$SPARQL_URL" \
-            --api-url "$API_URL" \
-            --gui-origin "$BASE_URL" \
-            --entity-base "http://wikibase/entity/" \
-            --prop-direct "http://wikibase/prop/direct/" \
-            --instance-of "$(jq -r '."properties"."instance of"' seed/generated/ids.json)" \
-            --person-class "$(jq -r '."classes"."person"' seed/generated/ids.json)"
-
-      - name: XSS suite (injections must not survive)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_e2e.py xss \
-            --api-url "$API_URL" --base-url "$BASE_URL" \
-            --user "$MW_ADMIN_NAME" --password "$MW_ADMIN_PASS"
-
-      - name: Rich-content E2E (quotation wikitext + math note + noNote)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_e2e.py rich \
-            --api-url "$API_URL" --base-url "$BASE_URL" \
-            --user "$MW_ADMIN_NAME" --password "$MW_ADMIN_PASS"
-
-      - name: Page-flow E2E (AddPerson/AddSource/AddCollective + AddQuotation form, issue #7)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          # -u keeps the per-flow progress lines unbuffered so the CI log
-          # timestamps show where the suite spends its time. The WDQS args
-          # let the duplicate-guard / child-listing checks load the freshly
-          # created entity into Blazegraph directly instead of waiting on the
-          # 0.3.156 updater retry loop (dev stack only; production omits them).
-          python3 -u tests/e2e/run_pages_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass \
-            --sparql-url "$SPARQL_URL" \
-            --prop-direct "http://wikibase/prop/direct/" \
-            --wdqs-data-url "http://127.0.0.1:9999/bigdata/namespace/wdq/data"
-
-      - name: Dataset E2E (contract dry-run → apply job → query → page)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_dataset_e2e.py \
-            --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password "$MW_ADMIN_PASS"
-
-      - name: PDF extraction queue (save hook → excluded type → dedicated worker)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          set -euo pipefail
-          db() {
-            $COMPOSE exec -T wikibase php maintenance/run.php sql.php --json --query "$1" 2>/dev/null
-          }
-          num() {
-            python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["n"])'
-          }
-          # The type must be registered and excluded from the default queue;
-          # otherwise a generic runner would consume a minutes-long OCR job.
-          cfg=$($COMPOSE exec -T wikibase php maintenance/run.php eval.php <<< '$c = \MediaWiki\MediaWikiServices::getInstance()->getMainConfig(); $e = $c->get( "JobTypesExcludedFromDefaultQueue" ); $f = $c->get( "JobTypeConf" )["extractPdfText"] ?? null; $k = $c->get( "JobClasses" )["extractPdfText"] ?? null; echo ( in_array( "extractPdfText", $e, true ) ? "excluded" : "NOT-EXCLUDED" ) . " " . ( $f !== null ? "typeconf" : "NO-TYPECONF" ) . " " . ( $k !== null ? "class" : "NO-CLASS" ) . "\n";')
-          echo "queue config: $cfg"
-          echo "$cfg" | grep -q '^excluded typeconf class$'
-          # No generic runner may consume the test job while we inspect it.
-          $COMPOSE stop wikibase-jobrunner > /dev/null
-          # A clean slate: the page-flow E2E also uploads PDFs, but its jobs may
-          # point at pages it has already deleted.
-          db "DELETE FROM job WHERE job_cmd='extractPdfText';" > /dev/null
-          # Upload a PDF as the admin. The UploadComplete hook must enqueue
-          # one job; nothing may consume it (the type is excluded from the
-          # default queue, and request-time jobs use that same default queue).
-          login_token=$(curl -s -c /tmp/pdfq.cookies -b /tmp/pdfq.cookies \
-            "$API_URL?action=query&meta=tokens&type=login&format=json" \
-            | python3 -c 'import sys,json; print(json.load(sys.stdin)["query"]["tokens"]["logintoken"])')
-          curl -s -c /tmp/pdfq.cookies -b /tmp/pdfq.cookies "$API_URL" \
-            --data-urlencode action=login --data-urlencode "lgname=$MW_ADMIN_NAME" \
-            --data-urlencode "lgpassword=$MW_ADMIN_PASS" \
-            --data-urlencode "lgtoken=$login_token" --data-urlencode format=json > /tmp/queue-login.json
-          python3 -c 'import json; d=json.load(open("/tmp/queue-login.json")); assert d["login"]["result"] == "Success", d'
-          csrf=$(curl -s -b /tmp/pdfq.cookies "$API_URL?action=query&meta=tokens&format=json" \
-            | python3 -c 'import sys,json; print(json.load(sys.stdin)["query"]["tokens"]["csrftoken"])')
-          echo 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMzAwXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDcyIDI2MCBUZCAoRTJFKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSIC9TaXplIDYgPj4KJSVFT0YK' \
-            | base64 -d > /tmp/queue.pdf
-          curl -s -b /tmp/pdfq.cookies -F action=upload -F format=json -F "token=$csrf" \
-            -F "ignorewarnings=1" \
-            -F "file=@/tmp/queue.pdf;type=application/pdf" \
-            -F "filename=Queue-E2E-${GITHUB_RUN_ID:-local}.pdf" \
-            -F "comment=PDF extraction queue E2E" "$API_URL" > /tmp/queue-upload.json
-          python3 -c 'import json; d=json.load(open("/tmp/queue-upload.json")); assert d.get("upload",{}).get("result") == "Success", d'
-          for i in $(seq 1 10); do
-            if [ "$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText';" | num)" -ge 1 ]; then
-              break
-            fi
-            sleep 1
-          done
-          queued=$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText';" | num)
-          echo "extractPdfText jobs: $queued"
-          if [ "$queued" -eq 0 ]; then
-            echo "--- upload response ---"
-            cat /tmp/queue-upload.json
-            echo "--- File pages matching the upload ---"
-            db "SELECT page_title FROM page WHERE page_namespace = 6 AND page_title LIKE 'Queue-E2E-%';"
-            echo "--- job table by type ---"
-            db "SELECT job_cmd, COUNT(*) AS n FROM job GROUP BY job_cmd;"
-          fi
-          test "$queued" -ge 1
-          attempts=$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText' AND job_attempts > 0;" | num)
-          test "$attempts" -eq 0
-          # The AddSource/UpdateSource access-file path (action=accessupload)
-          # must enqueue too — the old source-form skip is gone.
-          access_label="QueueAccessE2E-${GITHUB_RUN_ID:-local}"
-          curl -s -b /tmp/pdfq.cookies -F action=accessupload -F format=json -F "token=$csrf" \
-            -F mode=file -F "label=$access_label" -F internal=0 \
-            -F "file=@/tmp/queue.pdf;type=application/pdf" \
-            "$API_URL" > /tmp/queue-accessupload.json
-          python3 -c 'import json; d=json.load(open("/tmp/queue-accessupload.json")); assert d.get("accessupload",{}).get("fileTitle"), d'
-          access_queued=0
-          for i in $(seq 1 10); do
-            access_queued=$(db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText' AND job_title='${access_label}.pdf';" | num)
-            if [ "$access_queued" -ge 1 ]; then
-              break
-            fi
-            sleep 1
-          done
-          echo "accessupload extractPdfText jobs: $access_queued"
-          test "$access_queued" -ge 1
-          # Drain one job explicitly: no Tika in CI, so the extraction fails and
-          # the job is released for retry (attempts=1), not acked.
-          out=$($COMPOSE exec -T wikibase php maintenance/run.php runJobs.php \
-            --type=extractPdfText --maxjobs=1 --result=json)
-          echo "$out"
-          echo "$out" | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["jobs"], "no job was popped"; j=d["jobs"][0]; assert j["type"]=="extractPdfText", j; assert j["status"]=="failed", j'
-          db "SELECT COUNT(*) AS n FROM job WHERE job_cmd='extractPdfText' AND job_attempts = 1;" \
-            | python3 -c 'import sys,json; assert int(json.load(sys.stdin)[0]["n"]) >= 1'
-          $COMPOSE start wikibase-jobrunner > /dev/null
-
-      - name: Image-facts E2E (rights basis + citation-exception notice)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_imagefacts_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Parent-dialog E2E (Create it now links + iframe frame marker)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_parentdialog_e2e.py --base-url "$BASE_URL"
-
-      - name: Section-actions E2E (content-page append/delete + auto-summary)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_section_actions_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: MoveCategory E2E (preview, no-redirect move, templates, batch status)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_movecategory_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Search E2E (Special:Search "Items" section — entity labels)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_search_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Forum E2E (DPLforum — Forum namespace + forum listing tag)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_forum_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Diagrams E2E (PlantUML/GraphViz/Mscgen/Mermaid tags + XSS)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_diagrams_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Math E2E (dual-track KaTeX/MathJax + SimpleMathJax server contract)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_math_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Content lint E2E (API, Special page, editor banner, opt-out)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_contentlint_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: LLM context E2E (raw expanded wikitext + recursive <ref> citations)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_llm_context_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass \
-            --cite-item "$(jq -r .dogfood.book seed/generated/ids.json)"
-
-      - name: Source raw-text E2E (Special:SourceText/raw pagination + header)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_source_raw_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: LLM context access-token E2E (tokenized raw + File media link)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_llm_context_token_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: LLM context API E2E (action=llmcontext equals raw expanded + errors)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_llm_context_api_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: CookieConsent E2E (extension loaded + categories config)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          python3 tests/e2e/run_cookie_consent_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL"
-
-      - name: LanguageBar E2E (automatic languages bar on content pages)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_languagebar_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: LabeledSectionTransclusion E2E (named-section transclusion + LLM-context URL)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_lst_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Portal E2E (home, Special:Browse, icons, anonymous skin defaults)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_portal_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: CodeBlockSpaces E2E (no NBSP inside code blocks)
-        if: steps.changes.outputs.integration == 'true'
-        # Read-only: parses inline text= payloads via action=parse, no page
-        # and no credentials needed.
-        run: python3 tests/e2e/run_codeblock_spaces_e2e.py --api-url "$API_URL"
-
-      # Animations: the animation is CONTENT (an Animation: page), so this
-      # proves the whole "no code change per animation" contract — the sandbox
-      # contract, the declared-viewport size, the caption metadata, the frame
-      # document headers/CSP, the revision-pin scoping, the *.js library route
-      # and the missing-page error path. Self-cleaning.
-      - name: Animations E2E ({{#animation:}} sandboxed frames + frame headers)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_animations_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: GeoGebra E2E (interactive [[File:x.ggb]] embeds + cross-origin player)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_geogebra_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass \
-            --player-url "http://127.0.0.1:8083/player.html"
-
-      - name: GeoGebra namespace E2E ({{#geogebra:}} + source endpoint + item)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_geogebra_namespace_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass \
-            --player-url "http://127.0.0.1:8083/player.html"
-
-      - name: CSVTable E2E (uploaded CSV rendered as a wiki table)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_csv_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: InteractiveSvg E2E ({{#interactive-svg:}} embed + caption + errors)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_interactivesvg_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Image-facts E2E (action=imagefacts — API upload itemization)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_imagefacts_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Media URL cache-busting E2E (content embed + File page)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          python3 tests/e2e/run_media_cache_e2e.py \
-            --base-url "$BASE_URL" --api-url "$API_URL" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      # Pyodide4MediaWiki: read-only parse-level contract (the runner module is
-      # queued + the local asset URL is exported for a `class="pyodide"` block;
-      # a plain block loads nothing).
-      - name: Pyodide4MediaWiki E2E (client-side runner contract)
-        if: steps.changes.outputs.integration == 'true'
-        run: python3 tests/e2e/run_pyodide_e2e.py --api-url "$API_URL"
-
-      # Browser UX E2E: Run buttons, shared interpreter, and the matplotlib
-      # PNG output rendered into the panel (Playwright supplies its own
-      # Chromium; the suite logs in as the stack's admin account).
-      - name: Install Playwright (Pyodide browser UX E2E)
+      # Browser UX E2E prerequisites: Playwright supplies its own Chromium
+      # (installed before the catalogue runner so the browser UX suites can
+      # run in order with the rest).
+      - name: Install Playwright (browser UX E2E)
         if: steps.changes.outputs.integration == 'true'
         run: |
           npm install --no-save --no-package-lock playwright@1.65.1
           npx playwright install --with-deps chromium
 
-      - name: Pyodide4MediaWiki browser UX E2E (Playwright)
+      # One step runs every E2E suite from tests/e2e/ci-suites.json (the
+      # single source of truth for suite order, names and commands) via
+      # tools/ci_e2e_runner.py:
+      #   - a failed suite is retried ONCE in this same job (the stack is
+      #     already booted — no second 7-10 minute job run); a pass on retry is
+      #     reported FLAKY with a warning, a second failure is a hard FAIL;
+      #   - deterministic failures (exit 2, or a missing HTTP fixture —
+      #     FixtureMissingException) are NOT retried: they are test bugs to fix
+      #     (record the fixture), never a reason to rerun the job;
+      #   - suites listed in tests/e2e/quarantine.json with an unexpired
+      #     `expires` are reported QUARANTINED FAIL (the suite still runs) so a
+      #     known flake tracked in an issue does not block merges; an expired
+      #     entry fails the unit job's --validate step;
+      #   - `only=<suite>` (workflow_dispatch-only, validated against the
+      #     catalogue) runs one suite on the booted stack for debugging and
+      #     labels the run as a partial, non-gate run.
+      - name: Run E2E suites (catalogue runner — retry / quarantine / only)
         if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          # The dev stack's $wgServer is http://wikibase (container DNS), so the
-          # browser must see that origin: map it to the published port with a
-          # Chromium host-resolver rule. The suite's API fetches run inside the
-          # page, so they share this origin and the login cookies.
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_pyodide_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      # File-page bulk version delete + the Special:Upload image editor
-      # (canvas size/visibility and viewport fit).
-      - name: Media browser UX E2E (Playwright)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_media_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      # The Content-format toggle is a client-side form behaviour (the
-      # KaTeX/Wikitext radio + the live preview), so it needs a browser.
-      - name: AddMath browser UX E2E (Content format toggle)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_addmath_ux_e2e.mjs \
-            --base-url "http://wikibase" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}"
-
-      - name: CookieConsent browser UX E2E (Playwright — Reject all / 180-day consent)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_cookie_consent_ux_e2e.mjs \
-            --base-url "http://wikibase" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}"
-
-      - name: Math browser UX E2E (Playwright — KaTeX default, menu, MathJax toggle/fallback)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_math_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "$API_URL" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: LLM context browser UX E2E (Playwright — Copy LLM context button)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_llm_context_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "$API_URL" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: Copy URL browser UX E2E (Playwright — page view action)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_copyurl_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "$API_URL" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
-
-      - name: FindReplace browser UX E2E (Playwright — select all, replace, success banner)
-        if: steps.changes.outputs.integration == 'true'
-        run: |
-          echo -n "$MW_ADMIN_PASS" > /tmp/e2e-pass
-          STACK_HOST_PORT="${BASE_URL#http://}"
-          node tests/e2e/run_findreplace_ux_e2e.mjs \
-            --base-url "http://wikibase" --api-url "http://wikibase/api.php" \
-            --host-resolver-rules "MAP wikibase ${STACK_HOST_PORT}" \
-            --user "$MW_ADMIN_NAME" --password-file /tmp/e2e-pass
+        run: python3 tools/ci_e2e_runner.py
 
       - name: Dump wiki error log on failure
         if: failure() && steps.changes.outputs.integration == 'true'
@@ -971,6 +614,10 @@ jobs:
           $COMPOSE exec -T wikibase sh -c 'tail -n 200 /var/log/mediawiki/*.log 2>/dev/null' || true
           echo "--- mysql container log (tail) ---"
           $COMPOSE logs --no-color --tail=100 mysql || true
+          echo "--- jobrunner log (tail) ---"
+          $COMPOSE logs --no-color --tail=100 wikibase-jobrunner || true
+          echo "--- pending jobs by type ---"
+          $COMPOSE exec -T wikibase php maintenance/run.php sql.php --json             --query "SELECT job_cmd, COUNT(*) AS n FROM job GROUP BY job_cmd;" 2>/dev/null || true
 
       - name: Collect recorded fetch fixtures
         if: always() && inputs.record_fetch_fixtures && steps.changes.outputs.integration == 'true'
@@ -985,6 +632,21 @@ jobs:
         with:
           name: fetch-fixtures
           path: dev/config/fetch-fixtures/fetch-fixtures.json
+          if-no-files-found: error
+
+      - name: Collect recorded HTTP fixtures
+        if: always() && inputs.record_http_fixtures && steps.changes.outputs.integration == 'true'
+        run: |
+          mkdir -p dev/config/http-fixtures
+          $COMPOSE cp wikibase:/tmp/http-fixtures/http-fixtures.json \
+            dev/config/http-fixtures/http-fixtures.json
+
+      - name: Upload recorded HTTP fixtures
+        if: always() && inputs.record_http_fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: http-fixtures
+          path: dev/config/http-fixtures/http-fixtures.json
           if-no-files-found: error
 
       - name: Tear down the stack
