@@ -227,3 +227,25 @@ itself shows the frame (not the raw source) with the toolbar.
   opaque-origin frame, so the endpoint sends CORS).
 - Tests: `tests/Unit/SimulateAssetsTest.php` (allowlist, traversal, MIME),
   `tests/Unit/AnimationCspTest.php` (font-src).
+
+## 2027-01: animation test runner
+
+- `Animation:<Title>/test` — optional JSON manifest (name-keyed `cases`, unique names;
+  `Spec/AnimationTestManifest` validates version 1, ≤ 20 cases, ≤ 40 steps, step verbs
+  click/press/evaluate/waitForMs/drag/resize/emulateMedia/reload/screenshot). The runner's
+  **baseline checks are implicit** (HTTP load, pageerror, console errors, blocked requests,
+  metadata, runtime rendered, images decoded, first-frame screenshot, reduced-motion reload,
+  narrow viewport) — manifests carry only animation-specific interaction cases.
+- Host service: `extensions/Animations/runner/server.mjs` (Node + Playwright, loopback
+  `127.0.0.1:8099`, `POST /run {frameUrl, manifest}`); deployed under
+  `/opt/opencode/sw/simulate-test-runner` with `librescience-simulate-test-runner.service`.
+- `AnimationTestService` loads the manifest, builds the internal loopback frame URL
+  (`AnimationTestBaseUrl` default `http://127.0.0.1:8081` + `Special:RawHtmlFrame/…?rev=`),
+  POSTs to `AnimationTestRunnerUrl`, and caches results by `(page, rev, testRev)` in
+  `/tmp/wb-animation-test-cache/` (300 s).
+- `Special:AnimationTest/<page>` — one-click run (POST form); `action=animationtest` — read API;
+  `action=animationtestedit` — name-keyed manifest CRUD (`get`, `replace`, `append`, `insert`,
+  `replace-case`, `set-viewport`, `remove` names / `all=1` delete subpage, `latestId` guard).
+- MCP tools (mediawiki-mcp): `animation-test-get`, `animation-test-set`,
+  `animation-test-remove`, `animation-test-run`.
+- Tests: `tests/Unit/AnimationTestManifestTest.php`.
