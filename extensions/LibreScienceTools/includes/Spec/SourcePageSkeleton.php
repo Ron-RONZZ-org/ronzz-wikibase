@@ -25,6 +25,7 @@ final class SourcePageSkeleton {
 	/** Content key => section heading, per form class key. */
 	private const SECTION_HEADINGS = [
 		'scholarlyArticle' => [ 'abstract' => 'Abstract', 'keywords' => 'Key words' ],
+		'conferencePaper' => [ 'abstract' => 'Abstract' ],
 		'book' => [ 'summary' => 'Summary', 'keywords' => 'Key words' ],
 		'song' => [ 'intro' => 'Overview', 'lyrics' => 'Lyrics' ],
 		'film' => [ 'intro' => 'Overview', 'plot' => 'Plot' ],
@@ -72,6 +73,17 @@ final class SourcePageSkeleton {
 		}
 		$rendered = false;
 		foreach ( self::SECTION_HEADINGS[ $classKey ] ?? [] as $key => $heading ) {
+			if ( $key === 'abstract' ) {
+				// The abstract is a statement (one monolingual claim per
+				// language), not page prose: the section renders it through
+				// the parser function. Nothing when no abstract is recorded.
+				if ( !self::hasAbstract( $record ) ) {
+					continue;
+				}
+				$body .= "== {$heading} ==\n\n{{#source-abstract:}}\n\n";
+				$rendered = true;
+				continue;
+			}
 			$content = trim( (string)( $record[$key] ?? '' ) );
 			if ( $content === '' ) {
 				continue;
@@ -99,6 +111,27 @@ final class SourcePageSkeleton {
 			return $content;
 		}
 		return "''" . $message( 'libresciencetools-content-from-' . $source ) . "''\n\n" . $content;
+	}
+
+	/**
+	 * Whether the record carries an abstract to render: a non-blank strings
+	 * shorthand or a row list with at least one non-blank text.
+	 *
+	 * @param array<string,mixed> $record
+	 */
+	private static function hasAbstract( array $record ): bool {
+		$abstract = $record['abstract'] ?? null;
+		if ( is_string( $abstract ) ) {
+			return trim( $abstract ) !== '';
+		}
+		if ( is_array( $abstract ) ) {
+			foreach ( $abstract as $row ) {
+				if ( is_array( $row ) && trim( (string)( $row['text'] ?? '' ) ) !== '' ) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 }

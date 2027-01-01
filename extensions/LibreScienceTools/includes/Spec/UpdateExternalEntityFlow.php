@@ -396,8 +396,14 @@ trait UpdateExternalEntityFlow {
 			$item,
 			$this->updateSnapshot,
 			function ( string $field ) use ( $record ): bool {
-				return array_key_exists( $field, $record )
-					&& trim( (string)$record[$field] ) === '';
+				if ( !array_key_exists( $field, $record ) ) {
+					return false;
+				}
+				// A cloner field submits an array: an empty list is a clear.
+				if ( is_array( $record[$field] ) ) {
+					return $record[$field] === [];
+				}
+				return trim( (string)$record[$field] ) === '';
 			}
 		);
 		$propertiesToRemove = array_values( array_unique(

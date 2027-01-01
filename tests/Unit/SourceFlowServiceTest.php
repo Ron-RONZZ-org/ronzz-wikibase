@@ -51,6 +51,8 @@ class SourceFlowServiceTest extends TestCase {
 			'language' => 'P68',
 			'referenceCode' => 'P69',
 			'tableOfContents' => 'P71',
+			'abstract' => 'P72',
+			'contentSource' => 'P73',
 		],
 		'translation' => 'P70',
 		'provenance' => [ 'attributedTo' => 'P6', 'date' => 'P8' ],
@@ -133,16 +135,158 @@ class SourceFlowServiceTest extends TestCase {
 
 	// ------------------------------------------------------------- validation
 
-	public function testAbstractAndBookSummaryAreAcceptedAsPageProse(): void {
+	public function testAbstractIsAStatementAndBookSummaryStaysPageProse(): void {
 		$service = $this->makeService();
 		$scholarly = [ 'title' => 'A Paper', 'authors' => 'Q6', 'abstract' => 'The abstract.' ];
 		$this->assertNull( $service->prepare( 'scholarly-article', $scholarly, true ) );
 		$book = [ 'title' => 'A Book', 'authors' => 'Q6', 'bookSummary' => 'The summary.' ];
 		$this->assertNull( $service->prepare( 'book', $book, true ) );
 
-		// Page prose, not statements: the specs do not grow a property for them.
-		$specs = $service->statementSpecs( 'book', $book );
-		$this->assertArrayNotHasKey( 'P1', $specs );
+		// The abstract is a monolingual-text statement — one claim per
+		// language, in the source language when given as a flat string.
+		$item = $service->buildItem( 'scholarly-article', $scholarly );
+		$abstractProp = new PropertyId( 'P72' );
+		$statements = iterator_to_array( $item->getStatements()->getByPropertyId( $abstractProp ) );
+		$this->assertCount( 1, $statements );
+		$value = $statements[0]->getMainSnak()->getDataValue();
+		$this->assertInstanceOf( MonolingualTextValue::class, $value );
+		$this->assertSame( 'en', $value->getLanguageCode() );
+		$this->assertSame( 'The abstract.', $value->getText() );
+
+		// bookSummary is still page prose: no statement for it (the book
+		// class does not expose abstract either).
+		$bookSpecs = $service->statementSpecs( 'book', $book );
+		$this->assertArrayNotHasKey( 'P72', $bookSpecs );
+	}
+
+	public function testAbstractShorthandUsesTheSourceLanguage(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'Un article',
+			'authors' => 'Q6',
+			'language' => 'fr',
+			'abstract' => 'Le résumé.',
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
+		$this->assertSame( [ [ 'language' => 'fr', 'text' => 'Le résumé.', 'source' => '' ] ], $record['abstract'] );
+	}
+
+	public function testAbstractAcceptsMultipleLanguagesAndRejectsDuplicates(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [
+				[ 'language' => 'en', 'text' => 'The abstract.' ],
+				[ 'language' => 'fr', 'text' => 'Le résumé.' ],
+			],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
+
+		$item = $service->buildItem( 'scholarly-article', $record );
+		$this->assertCount(
+			2,
+			iterator_to_array( $item->getStatements()->getByPropertyId( new PropertyId( 'P72' ) ) )
+		);
+
+		$duplicate = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [
+				[ 'language' => 'en', 'text' => 'One.' ],
+				[ 'language' => 'EN', 'text' => 'Two.' ],
+			],
+		];
+		$error = $service->prepare( 'scholarly-article', $duplicate, true );
+		$this->assertIsString( $error );
+		$this->assertStringContainsString( 'duplicate abstract language', $error );
+	}
+
+	public function testAbstractUpdateReplacesOnlyTheListedLanguage(): void {
+		$service = $this->makeService();
+		$created = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [
+				[ 'language' => 'en', 'text' => 'The abstract.' ],
+				[ 'language' => 'fr', 'text' => 'Le résumé.' ],
+			],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $created, true ) );
+		$item = $service->buildItem( 'scholarly-article', $created );
+		$item->setId( new ItemId( 'Q100' ) );
+
+		// Update only the English row: French must survive, a blank text
+		// clears its language.
+		$update = [ 'abstract' => [ [ 'language' => 'en', 'text' => 'New abstract.' ] ] ];
+		$this->assertNull( $service->prepare( 'scholarly-article', $update, false ) );
+		$service->applyUpdate( 'scholarly-article', $item, $update );
+
+		$rows = \LibreScienceTools\Spec\AbstractValue::rowsFromItem( $item, 'P72', 'P73' );
+		$byLanguage = [];
+		foreach ( $rows as $row ) {
+			$byLanguage[$row['language']] = $row['text'];
+		}
+		$this->assertSame( 'New abstract.', $byLanguage['en'] );
+		$this->assertSame( 'Le résumé.', $byLanguage['fr'] );
+
+		$clear = [ 'abstract' => [ [ 'language' => 'fr', 'text' => '' ] ] ];
+		$this->assertNull( $service->prepare( 'scholarly-article', $clear, false ) );
+		$service->applyUpdate( 'scholarly-article', $item, $clear );
+		$rows = \LibreScienceTools\Spec\AbstractValue::rowsFromItem( $item, 'P72', 'P73' );
+		$this->assertSame( [ 'en' ], array_column( $rows, 'language' ) );
+	}
+
+	public function testAbstractEmptyListClearsEveryLanguage(): void {
+		$service = $this->makeService();
+		$created = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [
+				[ 'language' => 'en', 'text' => 'The abstract.' ],
+				[ 'language' => 'fr', 'text' => 'Le résumé.' ],
+			],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $created, true ) );
+		$item = $service->buildItem( 'scholarly-article', $created );
+		$item->setId( new ItemId( 'Q100' ) );
+
+		$clearAll = [ 'abstract' => [] ];
+		$this->assertNull( $service->prepare( 'scholarly-article', $clearAll, false ) );
+		$service->applyUpdate( 'scholarly-article', $item, $clearAll );
+
+		$this->assertSame(
+			[],
+			\LibreScienceTools\Spec\AbstractValue::rowsFromItem( $item, 'P72', 'P73' )
+		);
+	}
+
+	public function testAbstractCarriesTheContentSourceQualifier(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [ [ 'language' => 'en', 'text' => 'Fetched.', 'source' => 'openalex' ] ],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
+		$item = $service->buildItem( 'scholarly-article', $record );
+		$statement = iterator_to_array(
+			$item->getStatements()->getByPropertyId( new PropertyId( 'P72' ) )
+		)[0];
+		$qualifiers = iterator_to_array( $statement->getQualifiers() );
+		$this->assertCount( 1, $qualifiers );
+		$this->assertSame( 'P73', $qualifiers[0]->getPropertyId()->getSerialization() );
+		$this->assertSame( 'openalex', $qualifiers[0]->getDataValue()->getValue() );
+	}
+
+	public function testAbstractIsExposedOnTheNewClasses(): void {
+		foreach ( [ 'scholarly-article', 'conference-paper', 'book-excerpt' ] as $classKey ) {
+			$this->assertTrue(
+				SourceFieldMap::acceptsField( $classKey, 'abstract' ),
+				"{$classKey} should expose abstract"
+			);
+		}
+		$this->assertFalse( SourceFieldMap::acceptsField( 'song', 'abstract' ) );
 	}
 
 	public function testWebpageRequiresParentButNotAuthors(): void {

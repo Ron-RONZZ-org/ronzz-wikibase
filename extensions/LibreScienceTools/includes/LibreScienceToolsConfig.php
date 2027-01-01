@@ -657,6 +657,9 @@ class LibreScienceToolsConfig {
 			'referenceCode',
 			// A long source's multiline table of contents.
 			'tableOfContents',
+			// The work's abstract (monolingualtext, one claim per language)
+			// and the provider qualifier for a fetched abstract.
+			'abstract', 'contentSource',
 		] );
 	}
 

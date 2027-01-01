@@ -548,8 +548,9 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		}
 
 		$this->currentClassKey = $first;
-		if ( $first === 'law' ) {
-			// The "Add translation" cloner's delete-confirmation dialog.
+		if ( $first === 'law' || $this->classExposesAbstract() ) {
+			// The language-text cloner's delete-confirmation dialog (the law
+			// translations, the abstract rows).
 			$this->getOutput()->addModules( 'ext.libreScienceTools.translations' );
 		}
 		$second = $parts[1] ?? '';
@@ -1192,11 +1193,17 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		$keys = $this->contentKeysForClass();
 		$fields = [];
 		foreach ( $keys as $key => $messageKey ) {
+			$default = (string)( $record[$key] ?? '' );
+			if ( $key === 'abstract' ) {
+				// The abstract lives as language rows now: the content step
+				// edits the source-language row.
+				$default = $this->abstractContentText( $record );
+			}
 			$field = [
 				'type' => 'textarea',
 				'rows' => 8,
 				'label-message' => $messageKey,
-				'default' => (string)( $record[$key] ?? '' ),
+				'default' => $default,
 			];
 			$source = $record['contentSources'][$key] ?? null;
 			if ( $source !== null ) {
@@ -1205,6 +1212,45 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			$fields[$key] = $field;
 		}
 		return $fields;
+	}
+
+	/**
+	 * Applies the content-step POST: the `abstract` key edits the
+	 * source-language row of the language-row list instead of replacing the
+	 * whole record value, so the other languages written on the review form
+	 * survive the content step.
+	 *
+	 * @param array<string,mixed> $record
+	 * @param array<string,mixed> $data
+	 * @return array<string,mixed>
+	 */
+	protected function applyContentFields( array $record, array $data ): array {
+		$abstract = $data['abstract'] ?? null;
+		unset( $data['abstract'] );
+		$record = parent::applyContentFields( $record, $data );
+		if ( $abstract !== null ) {
+			$language = \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record );
+			$rows = [];
+			$existing = $record['abstract'] ?? null;
+			if ( is_array( $existing ) ) {
+				foreach ( $existing as $row ) {
+					if ( is_array( $row )
+						&& strcasecmp( (string)( $row['language'] ?? '' ), $language ) !== 0
+					) {
+						$rows[] = [
+							'language' => (string)( $row['language'] ?? '' ),
+							'text' => (string)( $row['text'] ?? '' ),
+						];
+					}
+				}
+			}
+			$text = is_array( $abstract ) ? '' : trim( (string)$abstract );
+			if ( $text !== '' ) {
+				$rows[] = [ 'language' => $language, 'text' => $text ];
+			}
+			$record['abstract'] = $rows;
+		}
+		return $record;
 	}
 
 	/**
@@ -1331,6 +1377,11 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		// authors — the court / jurisdiction carry the attribution.
 		if ( $this->classExposesAuthors() ) {
 			$fields += $this->authorsFieldSpec( $record );
+		}
+		// The abstract: one language-text row per language (a statement, not
+		// page prose). Exposed for the classes the contract accepts it on.
+		if ( $this->classExposesAbstract() ) {
+			$fields += $this->abstractFieldSpec( $record );
 		}
 
 		switch ( $this->currentClassKey ) {
@@ -1597,8 +1648,7 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	}
 
 	/** @return array<string,mixed> */
-	private function authorsFieldSpec( array $record ): array {
-		$help = $this->msg( 'libresciencetools-source-field-authors-help' )->parse();
+	private function authorsFieldSpec( array $record ): array {		$help = $this->msg( 'libresciencetools-source-field-authors-help' )->parse();
 		// Free-text author name → fuzzy-matched agent item (autofill-confirm):
 		// the banner rides in the help slot next to the prefilled Q-id.
 		if ( isset( $record['authorsConfirm'] ) && is_array( $record['authorsConfirm'] ) ) {
@@ -1769,6 +1819,98 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			SourceFieldMap::apiKey( (string)$this->currentClassKey ),
 			'authors'
 		);
+	}
+
+	/** Whether the class's contract exposes the abstract field. */
+	protected function classExposesAbstract(): bool {
+		return SourceFieldMap::acceptsField(
+			SourceFieldMap::apiKey( (string)$this->currentClassKey ),
+			'abstract'
+		);
+	}
+
+	/**
+	 * The abstract field: a language + text row list (the shared language-text
+	 * cloner), submitted as `wpabstract[i][language|text]`. The rows become
+	 * one monolingualtext statement per language; the Source: page section
+	 * renders them. A fetched shorthand abstract prefills the source-language
+	 * row.
+	 *
+	 * @param array<string,mixed> $record
+	 * @return array<string,mixed>
+	 */
+	private function abstractFieldSpec( array $record ): array {
+		if ( ( $this->config->sourcePropertyIds()['abstract'] ?? null ) === null ) {
+			return [];
+		}
+		$languageNames = \MediaWiki\MediaWikiServices::getInstance()
+			->getLanguageNameUtils()
+			->getLanguageNames();
+		$cloner = \LibreScienceTools\Fields\TranslationCloner::spec(
+			array_flip( $languageNames ),
+			[
+				'add' => 'libresciencetools-add-abstract-add',
+				'delete' => 'libresciencetools-add-abstract-delete',
+				'language' => 'libresciencetools-add-abstract-language',
+				'text' => 'libresciencetools-add-abstract-text',
+			],
+			'text'
+		);
+		$cloner['default'] = $this->abstractFormRows( $record );
+		return [ 'abstract' => $cloner ];
+	}
+
+	/**
+	 * The abstract cloner's prefill rows: the record's rows, or a fetched
+	 * shorthand string as one row in the source language.
+	 *
+	 * @param array<string,mixed> $record
+	 * @return array<int,array{language:string,text:string}>
+	 */
+	private function abstractFormRows( array $record ): array {
+		$abstract = $record['abstract'] ?? null;
+		if ( is_array( $abstract ) ) {
+			$rows = [];
+			foreach ( $abstract as $row ) {
+				if ( !is_array( $row ) ) {
+					continue;
+				}
+				$rows[] = [
+					'language' => (string)( $row['language'] ?? '' ),
+					'text' => (string)( $row['text'] ?? '' ),
+				];
+			}
+			return $rows;
+		}
+		if ( is_string( $abstract ) && trim( $abstract ) !== '' ) {
+			return [ [
+				'language' => \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record ),
+				'text' => trim( $abstract ),
+			] ];
+		}
+		return [];
+	}
+
+	/**
+	 * The source-language abstract text for the content step: the matching
+	 * row's text when the record carries rows, else the shorthand string.
+	 *
+	 * @param array<string,mixed> $record
+	 */
+	private function abstractContentText( array $record ): string {
+		$abstract = $record['abstract'] ?? null;
+		if ( is_array( $abstract ) ) {
+			$language = \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record );
+			foreach ( $abstract as $row ) {
+				if ( is_array( $row )
+					&& strcasecmp( (string)( $row['language'] ?? '' ), $language ) === 0
+				) {
+					return (string)( $row['text'] ?? '' );
+				}
+			}
+			return '';
+		}
+		return is_string( $abstract ) ? $abstract : '';
 	}
 
 	/**
@@ -3249,6 +3391,25 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			}
 			if ( $value !== null && $value !== '' ) {
 				$out[$field] = (string)$value;
+			}
+		}
+		// The abstract: stamp the fetched provider (the `content source`
+		// qualifier) on the language rows the form carries, so the
+		// attribution line survives the statement write.
+		if ( array_key_exists( 'abstract', $out ) ) {
+			$normalized = \LibreScienceTools\Spec\AbstractValue::normalize(
+				$out['abstract'],
+				\LibreScienceTools\Spec\AbstractValue::defaultLanguage( $out )
+			);
+			if ( is_array( $normalized ) ) {
+				$provider = trim( (string)( $record['contentSources']['abstract'] ?? '' ) );
+				foreach ( $normalized as &$abstractRow ) {
+					if ( $abstractRow['source'] === '' && $provider !== '' ) {
+						$abstractRow['source'] = $provider;
+					}
+				}
+				unset( $abstractRow );
+				$out['abstract'] = $normalized;
 			}
 		}
 		$entries = \LibreScienceTools\Spec\AccessEntries::normalize( $record['accessEntries'] ?? [] );

@@ -16,6 +16,7 @@ use LibreScienceTools\Fetch\YouTubeProvider;
 use LibreScienceTools\PropertyIdFactory;
 use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\AccessFileRequest;
+use LibreScienceTools\Spec\AbstractValue;
 use LibreScienceTools\Spec\AdditionalStatements;
 use LibreScienceTools\Spec\EntityLabelText;
 use LibreScienceTools\Spec\GroupMembers;
@@ -185,6 +186,21 @@ final class SourceFlowService {
 		$labelLanguage = trim( (string)( $record['labelLanguage'] ?? '' ) );
 		if ( $labelLanguage !== '' && preg_match( self::LANGUAGE_CODE_PATTERN, $labelLanguage ) !== 1 ) {
 			return "labelLanguage \"{$labelLanguage}\" is not a valid language code.";
+		}
+
+		// The abstract: normalized to {language, text} rows (the flat string
+		// shorthand is stored in the source language). Written one
+		// monolingual-text statement per language — the statement is the
+		// storage, the Source: page section renders it.
+		if ( array_key_exists( 'abstract', $record ) ) {
+			$abstractRows = AbstractValue::normalize(
+				$record['abstract'],
+				AbstractValue::defaultLanguage( $record )
+			);
+			if ( is_string( $abstractRows ) ) {
+				return $abstractRows;
+			}
+			$record['abstract'] = $abstractRows;
 		}
 
 		foreach ( [ 'url', 'accessUrl' ] as $urlField ) {
@@ -597,6 +613,18 @@ final class SourceFlowService {
 				)
 			);
 		}
+		// The abstract: one monolingual-text statement per language, with
+		// the provider qualifier when the row carries one (not part of
+		// statementSpecs because of the qualifier).
+		$abstractProperty = $this->config->sourcePropertyIds()['abstract'] ?? null;
+		if ( $abstractProperty !== null ) {
+			AbstractValue::addStatements(
+				$item,
+				$this->abstractRows( $record ),
+				$abstractProperty,
+				$this->config->sourcePropertyIds()['contentSource'] ?? null
+			);
+		}
 		$additional = $record['additionalStatements'] ?? [];
 		if ( is_array( $additional ) && $additional !== [] ) {
 			$managed = $this->managedPropertyIds( $classKey, $record );
@@ -636,7 +664,113 @@ final class SourceFlowService {
 		if ( array_key_exists( 'accessEntries', $record ) ) {
 			$ids = array_merge( $ids, AccessEntries::managedPropertyIds( $this->config ) );
 		}
+		// The abstract is managed separately (replace-by-language with a
+		// provenance qualifier), but it IS a managed property — an update
+		// that names it, and the additionalStatements guard, must know.
+		$abstractProperty = $this->config->sourcePropertyIds()['abstract'] ?? null;
+		if ( $abstractProperty !== null && array_key_exists( 'abstract', $record ) ) {
+			$ids[] = $abstractProperty;
+		}
 		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * The normalized abstract rows a record carries (empty when absent or a
+	 * blank shorthand).
+	 *
+	 * @param array<string,mixed> $record
+	 * @return array<int,array{language:string,text:string,source:string}>
+	 */
+	public function abstractRows( array $record ): array {
+		if ( !array_key_exists( 'abstract', $record ) ) {
+			return [];
+		}
+		$normalized = AbstractValue::normalize(
+			$record['abstract'],
+			AbstractValue::defaultLanguage( $record )
+		);
+		return is_array( $normalized ) ? $normalized : [];
+	}
+
+	/**
+	 * Drop every statement on a property by rebuilding the statement list
+	 * (works for GUID-less statements too).
+	 */
+	private function removeStatementsForProperty( Item $item, string $propertyId ): void {
+		$kept = new \Wikibase\DataModel\Statement\StatementList();
+		foreach ( $item->getStatements() as $statement ) {
+			if ( $statement->getPropertyId()->getSerialization() !== $propertyId ) {
+				$kept->addStatement( $statement );
+			}
+		}
+		$item->setStatements( $kept );
+	}
+
+	/**
+	 * Replace the abstract statements for the languages the rows name, one
+	 * language at a time: a listed language with text is replaced, a listed
+	 * language with a blank text is removed, and a language the rows do not
+	 * name keeps its statement. The provenance qualifier is preserved when
+	 * the text is unchanged and the row carries no source of its own.
+	 *
+	 * @param array<int,array{language:string,text:string,source?:string}> $rows
+	 */
+	private function applyAbstractUpdate(
+		Item $item,
+		array $rows,
+		string $propertyId,
+		?string $sourcePropertyId
+	): void {
+		$property = PropertyIdFactory::create( $propertyId );
+		$old = [];
+		foreach ( AbstractValue::rowsFromItem( $item, $propertyId, $sourcePropertyId ) as $row ) {
+			$old[strtolower( $row['language'] )] = $row;
+		}
+		$targets = [];
+		foreach ( $rows as $row ) {
+			$code = strtolower( trim( (string)( $row['language'] ?? '' ) ) );
+			if ( $code !== '' ) {
+				$targets[$code] = $row;
+			}
+		}
+		if ( $targets === [] ) {
+			return;
+		}
+		// Drop the named languages' current statements by rebuilding the
+		// list (setStatements works for legacy GUID-less statements too).
+		$kept = new \Wikibase\DataModel\Statement\StatementList();
+		foreach ( $item->getStatements() as $statement ) {
+			$drop = false;
+			if ( $statement->getPropertyId()->getSerialization() === $property->getSerialization() ) {
+				$snak = $statement->getMainSnak();
+				if ( $snak instanceof PropertyValueSnak
+					&& $snak->getDataValue() instanceof MonolingualTextValue
+				) {
+					$language = strtolower( (string)$snak->getDataValue()->getLanguageCode() );
+					$drop = isset( $targets[$language] );
+				}
+			}
+			if ( !$drop ) {
+				$kept->addStatement( $statement );
+			}
+		}
+		$item->setStatements( $kept );
+		foreach ( $targets as $code => $row ) {
+			$text = trim( (string)( $row['text'] ?? '' ) );
+			if ( $text === '' ) {
+				continue; // an explicit clear
+			}
+			$source = trim( (string)( $row['source'] ?? '' ) );
+			if ( $source === '' && isset( $old[$code] ) && trim( $old[$code]['text'] ) === $text ) {
+				$source = $old[$code]['source'];
+			}
+			AbstractValue::addStatements(
+				$item,
+				[ [ 'language' => $row['language'], 'text' => $text, 'source' => $source ] ],
+				$propertyId,
+				$sourcePropertyId
+			);
+		}
 	}
 
 	/**
@@ -650,7 +784,17 @@ final class SourceFlowService {
 	 * @param array<string,mixed> $record
 	 */
 	public function applyUpdate( string $classKey, Item $item, array $record ): void {
+		// The abstract is replaced PER LANGUAGE (a listed language is
+		// replaced — a blank text clears it — an unlisted language is kept),
+		// so it is excluded from the whole-property replacement below.
+		$abstractProperty = $this->config->sourcePropertyIds()['abstract'] ?? null;
+		$abstractRows = $abstractProperty !== null && array_key_exists( 'abstract', $record )
+			? $this->abstractRows( $record )
+			: null;
 		$managed = $this->managedPropertyIds( $classKey, $record );
+		if ( $abstractProperty !== null ) {
+			$managed = array_values( array_diff( $managed, [ $abstractProperty ] ) );
+		}
 		if ( $managed !== [] ) {
 			// Rebuild the list without the managed properties (setStatements
 			// is stable across data-model versions; removeStatement is not).
@@ -676,12 +820,27 @@ final class SourceFlowService {
 					new GuidGenerator()
 				);
 			}
-			// The item id is known on updates — assign GUIDs to the newly
-			// added statements now (the entity-page client matches statements
-			// to the DOM by GUID; a GUID-less statement renders as an empty
-			// edit-mode row for logged-in users).
-			StatementGuidAssigner::ensureGuids( $item, new GuidGenerator() );
 		}
+		if ( $abstractProperty !== null && $abstractRows !== null ) {
+			if ( $abstractRows === [] ) {
+				// A present-but-empty list clears every abstract statement
+				// (the shared present-empty-clears contract of the other
+				// managed list fields).
+				$this->removeStatementsForProperty( $item, $abstractProperty );
+			} else {
+				$this->applyAbstractUpdate(
+					$item,
+					$abstractRows,
+					$abstractProperty,
+					$this->config->sourcePropertyIds()['contentSource'] ?? null
+				);
+			}
+		}
+		// The item id is known on updates — assign GUIDs to the newly
+		// added statements now (the entity-page client matches statements
+		// to the DOM by GUID; a GUID-less statement renders as an empty
+		// edit-mode row for logged-in users).
+		StatementGuidAssigner::ensureGuids( $item, new GuidGenerator() );
 		$additional = $record['additionalStatements'] ?? [];
 		if ( is_array( $additional ) && $additional !== [] ) {
 			$additionalManaged = $managed;

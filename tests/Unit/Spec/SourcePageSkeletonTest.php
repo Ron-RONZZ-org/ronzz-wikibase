@@ -27,8 +27,31 @@ final class SourcePageSkeletonTest extends TestCase {
 			$this->message()
 		);
 		$this->assertStringContainsString( '{{ScholarlyArticle}}', $html );
-		$this->assertStringContainsString( "== Abstract ==\n\nThe abstract text.", $html );
+		// The abstract is a statement: the section renders it through the
+		// parser function, never as page prose.
+		$this->assertStringContainsString( "== Abstract ==\n\n{{#source-abstract:}}", $html );
+		$this->assertStringNotContainsString( 'The abstract text.', $html );
 		$this->assertStringContainsString( "== Key words ==\n\nalpha, beta", $html );
+	}
+
+	public function testConferencePaperAbstractSectionFromRows(): void {
+		$html = SourcePageSkeleton::render(
+			'conferencePaper',
+			[ 'abstract' => [ [ 'language' => 'en', 'text' => 'The abstract.' ] ] ],
+			'ConferencePaper',
+			$this->message()
+		);
+		$this->assertStringContainsString( "== Abstract ==\n\n{{#source-abstract:}}", $html );
+	}
+
+	public function testNoAbstractSectionWithoutAnAbstract(): void {
+		$html = SourcePageSkeleton::render(
+			'scholarlyArticle',
+			[ 'abstract' => '', 'keywords' => 'alpha' ],
+			'ScholarlyArticle',
+			$this->message()
+		);
+		$this->assertStringNotContainsString( '== Abstract ==', $html );
 	}
 
 	public function testBookSummarySection(): void {
