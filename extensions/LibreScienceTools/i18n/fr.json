@@ -1083,6 +1083,8 @@
 	"libresciencetools-contentlint-special-scan-none": "Aucune page récemment modifiée ne présente de problème de contenu.",
 	"libresciencetools-contentlint-special-scan-optedout": "$1 page(s) récemment modifiée(s) se sont soustraites via [[Category:noLint]].",
 	"libresciencetools-contentlint-edit": "Modifier cette page",
+	"libresciencetools-contentlint-repair": "Corriger",
+	"libresciencetools-contentlint-repair-summary": "Correction de la vérification de contenu : $1",
 	"libresciencetools-contentlint-error-oneof": "Indiquez exactement un des paramètres page, revid ou text.",
 	"libresciencetools-contentlint-error-missingtitle": "La page n'existe pas.",
 	"libresciencetools-contentlint-error-notwikitext": "Le contenu de la page n'est pas du wikitexte.",

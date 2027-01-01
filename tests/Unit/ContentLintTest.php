@@ -155,4 +155,55 @@ final class ContentLintTest extends TestCase {
 			array_map( static fn ( array $p ): array => [ $p['line'], $p['rule'] ], $report['problems'] )
 		);
 	}
+
+	public function testProblemCarriesOffsetLengthAndHighlightSpan(): void {
+		$text = '<div style="color:red">x</div>';
+		$problem = ContentLint::lint( $text )['problems'][0];
+		$this->assertSame( 'red', substr(
+			$problem['excerpt'],
+			$problem['highlightStart'],
+			$problem['highlightLength']
+		) );
+		$this->assertSame( 3, $problem['length'] );
+		$this->assertSame( strpos( $text, 'red' ), $problem['offset'] );
+		$this->assertSame( 'red', substr( $text, $problem['offset'], $problem['length'] ) );
+	}
+
+	public function testHighlightTokenPerRule(): void {
+		$math = ContentLint::lint( "new paragraph\n\nHere: \$\$a = b\n\nmore" )['problems'][0];
+		$this->assertSame( '$$', substr(
+			$math['excerpt'], $math['highlightStart'], $math['highlightLength']
+		) );
+		$important = ContentLint::lint( '<div style="color:var(--color-base) !important;">x</div>' )['problems'][0];
+		$this->assertSame( '!important', substr(
+			$important['excerpt'], $important['highlightStart'], $important['highlightLength']
+		) );
+		$bgcolor = ContentLint::lint( '<table bgcolor="white">' )['problems'][0];
+		$this->assertSame( 'white', substr(
+			$bgcolor['excerpt'], $bgcolor['highlightStart'], $bgcolor['highlightLength']
+		) );
+	}
+
+	public function testColumnCountsCharactersNotBytes(): void {
+		$text = 'ééé ' . '<div style="background:#f8f9fa">x</div>';
+		$problem = ContentLint::lint( $text )['problems'][0];
+		$expected = mb_strlen( substr( $text, 0, (int)strpos( $text, '#' ) ), 'UTF-8' ) + 1;
+		$this->assertSame( $expected, $problem['column'] );
+		$this->assertSame( strpos( $text, '#' ), $problem['offset'] );
+	}
+
+	public function testLongLineExcerptKeepsTokenWholeAndCentred(): void {
+		$text = str_repeat( 'é', 120 )
+			. ' <span style="background:#f8f9fa">x</span> '
+			. str_repeat( 'b', 120 );
+		$problem = ContentLint::lint( $text )['problems'][0];
+		$this->assertStringStartsWith( '…', $problem['excerpt'] );
+		$this->assertStringEndsWith( '…', $problem['excerpt'] );
+		$this->assertSame( '#f8f9fa', substr(
+			$problem['excerpt'],
+			$problem['highlightStart'],
+			$problem['highlightLength']
+		) );
+		$this->assertTrue( mb_check_encoding( $problem['excerpt'], 'UTF-8' ) );
+	}
 }

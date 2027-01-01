@@ -81,3 +81,19 @@
 .wb-contentlint-btn {
 	cursor: pointer;
 }
+
+.wb-contentlint-mark {
+	background: var(--background-color-progressive-subtle, #eaf3ff);
+	color: var(--color-base, #202122);
+	font-weight: bold;
+	border-radius: 2px;
+	padding: 0 0.15em;
+}
+
+.wb-contentlint-repair-row {
+	margin: 0.25em 0 0.5em 0;
+}
+
+.wb-contentlint-repair {
+	cursor: pointer;
+}

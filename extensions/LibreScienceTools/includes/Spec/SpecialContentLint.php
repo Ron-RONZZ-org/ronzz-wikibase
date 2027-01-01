@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace LibreScienceTools\Spec;
 
 use LibreScienceTools\Lint\ContentLintService;
+use LibreScienceTools\Lint\LintRepair;
 use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -113,8 +114,9 @@ class SpecialContentLint extends SpecialPage {
 			) );
 			return;
 		}
-		$report = ContentLintService::lintTitle( $title );
-		if ( $report === null ) {
+		$text = ContentLintService::pageWikitext( $title );
+		$report = $text === null ? null : ContentLintService::lintText( $text );
+		if ( $report === null || $text === null ) {
 			$output->addHTML( Html::errorBox(
 				$this->msg( 'libresciencetools-contentlint-special-noteligible' )->escaped()
 			) );
@@ -126,6 +128,15 @@ class SpecialContentLint extends SpecialPage {
 			Html::element( 'a', [ 'href' => $editUrl ],
 				$this->msg( 'libresciencetools-contentlint-edit' )->text() )
 		);
+		$repair = LintRepair::build( $title, $text, $report );
+		if ( $repair !== null && !$report['optedOut'] ) {
+			$html .= Html::rawElement( 'p', [ 'class' => 'wb-contentlint-repair-row' ],
+				Html::element( 'a', [
+					'href' => $repair['url'],
+					'class' => 'mw-ui-button mw-ui-progressive wb-contentlint-repair',
+				], $this->msg( 'libresciencetools-contentlint-repair' )->text() )
+			);
+		}
 		if ( $report['optedOut'] ) {
 			$html .= Html::rawElement( 'p', [ 'class' => 'wb-contentlint-optedout' ],
 				$this->msg( 'libresciencetools-contentlint-special-optedout' )->escaped() );

@@ -70,12 +70,22 @@
 			$item.append(
 				$( '<div>' )
 					.addClass( 'wb-contentlint-excerpt' )
-					.append( $( '<code>' ).text( problem.excerpt ) )
+					.append( buildExcerpt( problem ) )
 			);
 			$list.append( $item );
 		} );
 		$popup.append( $list );
 
+		if ( config.repairUrl ) {
+			$popup.append(
+				$( '<p>' ).append(
+					$( '<a>' )
+						.attr( 'href', config.repairUrl )
+						.addClass( 'mw-ui-button mw-ui-progressive wb-contentlint-repair' )
+						.text( mw.msg( 'libresciencetools-contentlint-repair' ) )
+				)
+			);
+		}
 		if ( config.specialPage ) {
 			$popup.append(
 				$( '<p>' ).append(
@@ -86,6 +96,29 @@
 			);
 		}
 		return $popup;
+	}
+
+	/**
+	 * The excerpt with the offending token marked. The config's highlight
+	 * offsets are character (UTF-8 code point) offsets — the same index
+	 * space as the JS string here for BMP text; slice by code points to stay
+	 * correct for astral characters too.
+	 */
+	function buildExcerpt( problem ) {
+		var $code = $( '<code>' );
+		var excerpt = problem.excerpt || '';
+		var start = problem.highlightStart || 0;
+		var length = problem.highlightLength || 0;
+		if ( length <= 0 || start < 0 || start >= excerpt.length ) {
+			return $code.text( excerpt );
+		}
+		var prefix = Array.from( excerpt ).slice( 0, start ).join( '' );
+		var mark = Array.from( excerpt ).slice( start, start + length ).join( '' );
+		var suffix = Array.from( excerpt ).slice( start + length ).join( '' );
+		$code.append( document.createTextNode( prefix ) );
+		$code.append( $( '<mark>' ).addClass( 'wb-contentlint-mark' ).text( mark ) );
+		$code.append( document.createTextNode( suffix ) );
+		return $code;
 	}
 
 	function togglePopup( $button ) {
