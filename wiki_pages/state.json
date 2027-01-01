@@ -456,81 +456,81 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:ScholarlyArticle": {
-      "revid": 26981,
-      "sha256": "3d35759fe1fc75cd885f51c36232684e8d332cffd3d6eb3156b449501429a76d",
-      "synced_at": "2026-12-27T20:29:31+00:00"
+      "revid": 49202,
+      "sha256": "1b55e296c8b4ecbfa637f6d13179326aa8dde25e378157e4eeb69c09ea8a414c",
+      "synced_at": "2027-01-01T19:20:51+00:00"
     },
     "Template:Software": {
-      "revid": 6305,
-      "sha256": "068fb874e2a21fd161cfd0b65499e71f74bf174de58f00971404596331dce97b",
-      "synced_at": "2026-10-17T12:18:01+00:00"
+      "revid": 49203,
+      "sha256": "d6a43f464c0b7bc7b19e93fe4054a836463f1e12aa1946d688f3c6a8f6a84bf6",
+      "synced_at": "2027-01-01T19:20:51+00:00"
     },
     "Template:Software/Infobox": {
-      "revid": 18225,
-      "sha256": "5ade8f6129e4e3520ee522bba54da3df0ecdfd1aa589a6dcab018d343e8dfbe0",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49204,
+      "sha256": "12a3fe8a2502d477daaa4a67b57d70f58834d249e99589b319018b003a4050aa",
+      "synced_at": "2027-01-01T19:20:51+00:00"
     },
     "Template:Song": {
-      "revid": 18230,
-      "sha256": "9c3a6b57f36741f3e30d409cf614026c01ec94100a56191eadc205af94a878b8",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49205,
+      "sha256": "7120eb3bb287ee722d5c6d31ff83b48be23e330645900ce1409853c97ad974bf",
+      "synced_at": "2027-01-01T19:20:52+00:00"
     },
     "Template:Style layer": {
-      "revid": 48955,
-      "sha256": "faed6c8355186e8c5b04616a791698872aebfee74c169a45428486fb9dea2af2",
-      "synced_at": "2027-01-01T13:19:52+00:00"
+      "revid": 49206,
+      "sha256": "983fbac74bfc0fa2560fbd547882e5709da6b541e791777ec34d968eaf408f62",
+      "synced_at": "2027-01-01T19:20:52+00:00"
     },
     "Template:Text": {
-      "revid": 26982,
-      "sha256": "07cf9ccb0bf6721189b6cba682d73c7d0afd625e621232c0ff5b057c8c66439d",
-      "synced_at": "2026-12-27T20:29:31+00:00"
+      "revid": 49207,
+      "sha256": "aa757ab414f61ecfc574bfbcc9b3fc5f9f1e771cd8e526efe530462656ffd57f",
+      "synced_at": "2027-01-01T19:20:52+00:00"
     },
     "Template:Thesis": {
-      "revid": 26983,
-      "sha256": "17005d7143ffd32fae90940695eaf60c54eabf504bec4cd596d16bdcc1559359",
-      "synced_at": "2026-12-27T20:29:32+00:00"
+      "revid": 49208,
+      "sha256": "be291381a1758e267ccabd5cf6b1d903301b590a21a46a974b421608597efde6",
+      "synced_at": "2027-01-01T19:20:52+00:00"
     },
     "Template:Transcript": {
-      "revid": 26984,
-      "sha256": "f1cbc5bf4dd76a8f9c794bbc51c36069e7fe8dad33ab799b4daa856362028827",
-      "synced_at": "2026-12-27T20:29:32+00:00"
+      "revid": 49209,
+      "sha256": "48fdc694f7bee5bd9d01a8a790d45640a343a8dba13566409c2c8237463b8548",
+      "synced_at": "2027-01-01T19:20:53+00:00"
     },
     "Template:Translation": {
-      "revid": 15974,
-      "sha256": "ddc8353662629cc7649e9cd847f8e4255baed9060d6964cb6ac74988be6fd3f1",
-      "synced_at": "2026-11-11T18:21:27+00:00"
+      "revid": 49210,
+      "sha256": "3c982baa0b1eec2ff8c333528f15601e513c2d5f36324719a5e4e8ecd146fab6",
+      "synced_at": "2027-01-01T19:20:53+00:00"
     },
     "Template:Treaty": {
-      "revid": 26985,
-      "sha256": "dbf433f09c5e113700c3fb66ec47790b47c88995c69b7312a35849142acd6fb6",
-      "synced_at": "2026-12-27T20:29:32+00:00"
+      "revid": 49211,
+      "sha256": "0703a40c2d04e8ceb6c10f1c5fcdc20580389e575834de3ba502fe4aa27d9573",
+      "synced_at": "2027-01-01T19:20:53+00:00"
     },
     "Template:Video": {
-      "revid": 26986,
-      "sha256": "c7b2aee49d927bddd4e18f98ea08ffa5be882424d2fec816e27759224660bfc2",
-      "synced_at": "2026-12-27T20:29:32+00:00"
+      "revid": 49212,
+      "sha256": "4b0a08b73d48d7eaef3343cd98b9398ba6a6fd150c233b80ce925dff6a116439",
+      "synced_at": "2027-01-01T19:20:53+00:00"
     },
     "Template:Webpage": {
-      "revid": 18229,
-      "sha256": "e9fe0e8db37a7f9218e4ceba488ef862ff95085cf457c670bc7eeab4e3b501ec",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49213,
+      "sha256": "3e85dd8977f55f5426db86c250bfdbd80efbfa48437d38d070bfc042374e74e4",
+      "synced_at": "2027-01-01T19:20:53+00:00"
     },
     "Template:Website": {
-      "revid": 18228,
-      "sha256": "581cf660b1e67e3b1bff10e58cf7a8dcb7827a4befd9b4d984b7e4f8094d81d3",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49214,
+      "sha256": "f7241a0f6d70588b40d1b343fb2f5653b2b691e43b1daed384fbbcee0acc7de3",
+      "synced_at": "2027-01-01T19:20:54+00:00"
     },
     "Template:YouTubeChannel": {
-      "revid": 18233,
-      "sha256": "4d737aef364c0731b52f9cf5fded1dc02e9ce7963e8a384846c159fd73642b4b",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49215,
+      "sha256": "dbc5c06a41b81903c2c0707d4e6d6e5bad6cc151ac118ea302c5286fda911a4c",
+      "synced_at": "2027-01-01T19:20:54+00:00"
     },
     "Template:YouTubeVideo": {
-      "revid": 26987,
-      "sha256": "85b8d74ddb267fc06a77069ee6fcafc2275963e7b430bbf60d3d8564afe6b3aa",
-      "synced_at": "2026-12-27T20:29:33+00:00"
+      "revid": 49216,
+      "sha256": "cb8dd4b5bb805cb297280f62b5214d93d0220cab71c1e4c4f5605f1efbf360bb",
+      "synced_at": "2027-01-01T19:20:54+00:00"
     }
   },
-  "updated": "2027-01-01T13:19:52+00:00",
+  "updated": "2027-01-01T19:20:54+00:00",
   "version": 1
 }
