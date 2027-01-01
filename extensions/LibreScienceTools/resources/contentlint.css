@@ -1,0 +1,83 @@
+/* Content lint surfaces (banner, problem list, toolbar badge popup).
+ * Theme-adaptive: every colour comes from a Codex token with a light-mode
+ * fallback (tests/Unit/ThemeTokensTest enforces this). */
+
+.wb-contentlint-banner {
+	margin: 0 0 1em 0;
+}
+
+.wb-contentlint-warning {
+	margin: 0;
+}
+
+.wb-contentlint-list {
+	margin: 0.5em 0 0 0;
+	padding-left: 1.25em;
+	list-style: disc;
+}
+
+.wb-contentlint-list li {
+	margin-bottom: 0.6em;
+}
+
+.wb-contentlint-loc {
+	font-weight: bold;
+	color: var(--color-base, #202122);
+}
+
+.wb-contentlint-hint {
+	display: block;
+	font-size: 0.95em;
+	color: var(--color-subtle, #54595d);
+}
+
+.wb-contentlint-excerpt {
+	margin-top: 0.15em;
+}
+
+.wb-contentlint-excerpt code {
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: var(--background-color-neutral-subtle, #f8f9fa);
+	color: var(--color-base, #202122);
+	border: 1px solid var(--border-color-subtle, #c8ccd1);
+	border-radius: 2px;
+	padding: 0.05em 0.3em;
+}
+
+.wb-contentlint-popup {
+	position: absolute;
+	z-index: 50;
+	box-sizing: border-box;
+	width: min(32em, 90vw);
+	max-height: 60vh;
+	overflow-y: auto;
+	margin-top: 0.25em;
+	padding: 0.75em 1em;
+	background: var(--background-color-base, #fff);
+	color: var(--color-base, #202122);
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 4px;
+	box-shadow: 0 2px 8px var(--box-shadow-color-base, rgba(0, 0, 0, 0.2));
+}
+
+.wb-contentlint-popup-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5em;
+	margin-bottom: 0.25em;
+}
+
+.wb-contentlint-popup-close {
+	background: none;
+	border: none;
+	font-size: 1.25em;
+	line-height: 1;
+	cursor: pointer;
+	color: var(--color-base, #202122);
+}
+
+.wb-contentlint-btn {
+	cursor: pointer;
+}

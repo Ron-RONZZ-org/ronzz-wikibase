@@ -21,7 +21,9 @@
  * literal '' is re-inserted into the final HTML for MathJax to parse as
  * primes.
  *
- * Pure PHP — no MediaWiki dependency; unit-testable standalone.
+ * Pure PHP — no MediaWiki dependency; unit-testable standalone. The
+ * delimiter scan itself lives in the neutral MathDelimiterScan class
+ * (shared with the multiline pass and the content lint).
  *
  * @license GPL-2.0-or-later
  */
@@ -48,7 +50,7 @@ class SimpleMathJaxQuotes {
 		bool $processEscapes = true,
 		bool $protectEnvironments = true
 	): string {
-		return self::mapMathSpans(
+		return MathDelimiterScan::mapSpans(
 			$text,
 			static function ( string $span ) use ( $protect ): string {
 				return self::protectSpan( $span, $protect );
@@ -89,7 +91,7 @@ class SimpleMathJaxQuotes {
 		bool $processEscapes = true,
 		bool $protectEnvironments = true
 	): string {
-		return self::mapMathSpans(
+		return MathDelimiterScan::mapSpans(
 			$text,
 			static function ( string $span ) use ( $protect ): string {
 				return self::protectPipes( $span, $protect );
@@ -102,129 +104,15 @@ class SimpleMathJaxQuotes {
 	}
 
 	/**
-	 * Walk $text and hand each math span's CONTENT to $transform, copying
-	 * delimiters and non-math text unchanged.
-	 *
-	 * @param string $text
-	 * @param callable $transform callback(string $content): string
-	 * @param array[] $inlineDelims
-	 * @param array[] $displayDelims
-	 * @param bool $processEscapes
-	 * @param bool $protectEnvironments
-	 * @return string
-	 */
-	private static function mapMathSpans(
-		string $text,
-		callable $transform,
-		array $inlineDelims,
-		array $displayDelims,
-		bool $processEscapes,
-		bool $protectEnvironments
-	): string {
-		if ( $text === '' || ( $inlineDelims === [] && $displayDelims === [] && !$protectEnvironments ) ) {
-			return $text;
-		}
-
-		// Longest start delimiters first ($$ before $, \[ before \() — the
-		// MathJax sortLength ordering.
-		$starts = [];
-		foreach ( array_merge( $displayDelims, $inlineDelims ) as [ $open, $close ] ) {
-			$starts[$open] = $close;
-		}
-		uksort( $starts, static function ( $a, $b ) {
-			return strlen( $b ) <=> strlen( $a );
-		} );
-		$openLengths = [];
-		foreach ( array_keys( $starts ) as $open ) {
-			$openLengths[$open] = strlen( $open );
-		}
-
-		$len = strlen( $text );
-		$out = '';
-		$i = 0;
-		while ( $i < $len ) {
-			$ch = $text[$i];
-
-			// Escaped characters (processEscapes): \\ and \$ are consumed by
-			// MathJax as literal text and never open or close math.
-			if ( $processEscapes && $ch === '\\' && $i + 1 < $len
-				&& ( $text[$i + 1] === '\\' || $text[$i + 1] === '$' )
-			) {
-				$out .= $ch . $text[$i + 1];
-				$i += 2;
-				continue;
-			}
-
-			// \begin{env}…\end{env} counts as math when processEnvironments
-			// is on (MathJax typesets it without any $ delimiter).
-			if ( $protectEnvironments && $ch === '\\' && substr( $text, $i, 7 ) === '\begin{' ) {
-				$envEnd = strpos( $text, '}', $i + 7 );
-				if ( $envEnd !== false ) {
-					$env = substr( $text, $i + 7, $envEnd - $i - 7 );
-					$close = '\\end{' . $env . '}';
-					$end = self::findClose( $text, $envEnd + 1, $close );
-					if ( $end !== -1 ) {
-						// Content runs from after \begin{…} up to the start
-						// of \end{…}; findClose returns just PAST the close.
-						$contentLen = $end - $envEnd - 1 - strlen( $close );
-						$out .= substr( $text, $i, $envEnd + 1 - $i );
-						$out .= $transform(
-							substr( $text, $envEnd + 1, $contentLen ) );
-						$out .= $close;
-						$i = $end;
-						continue;
-					}
-				}
-			}
-
-			// Try every configured start delimiter at this position.
-			$matched = false;
-			foreach ( $starts as $open => $close ) {
-				$oL = $openLengths[$open];
-				if ( substr( $text, $i, $oL ) === $open ) {
-					$end = self::findClose( $text, $i + $oL, $close );
-					if ( $end !== -1 ) {
-						// Content runs from after the opener up to the start
-						// of the closer; findClose returns just PAST it.
-						$contentLen = $end - $i - $oL - strlen( $close );
-						$out .= $open;
-						$out .= $transform(
-							substr( $text, $i + $oL, $contentLen ) );
-						$out .= $close;
-						$i = $end;
-						$matched = true;
-						break;
-					}
-					// Unbalanced delimiter: MathJax ignores it; move past the
-					// opener so we do not loop on it.
-					$out .= substr( $text, $i, $oL );
-					$i += $oL;
-					$matched = true;
-					break;
-				}
-			}
-			if ( $matched ) {
-				continue;
-			}
-
-			$out .= $ch;
-			$i++;
-		}
-
-		return $out;
-	}
-
-	/**
 	 * Find the closing delimiter starting at $from, skipping braced groups
 	 * ({…}) and control sequences (backslash + one char) — the MathJax
 	 * FindTeX::findEnd behaviour — and stopping at a paragraph break (a
 	 * blank line), because MathJax scans each DOM text node independently
 	 * and can never pair delimiters across one.
 	 *
-	 * Public so the companion multiline-display scanner
-	 * (`SimpleMathJaxMultiline`) shares ONE delimiter search — the same
-	 * MathJax FindTeX semantics (braced groups, control sequences, blank-line
-	 * stop) apply to both patches.
+	 * Kept as a delegating adapter for callers that used the pre-scanner
+	 * API; the search lives in MathDelimiterScan::findClose (the ONE
+	 * implementation of the MathJax FindTeX closing-delimiter semantics).
 	 *
 	 * @param string $text
 	 * @param int $from
@@ -232,59 +120,7 @@ class SimpleMathJaxQuotes {
 	 * @return int index just past the closing delimiter, or -1
 	 */
 	public static function findClose( string $text, int $from, string $close ): int {
-		$len = strlen( $text );
-		$cL = strlen( $close );
-		$braces = 0;
-		$i = $from;
-		while ( $i + $cL <= $len ) {
-			if ( substr( $text, $i, $cL ) === $close ) {
-				if ( $braces === 0 ) {
-					return $i + $cL;
-				}
-				// Close delimiter inside a braced group is math content
-				// (MathJax skips it and keeps scanning).
-				$i += $cL;
-				continue;
-			}
-			// A blank line is a paragraph break. MathJax scans each rendered
-			// DOM text node independently, so it can never pair delimiters
-			// across one — neither may this scanner. Without the stop, an
-			// UNBALANCED delimiter (`$$a=b$`, the Atom#Elements page) pairs
-			// with a later delimiter and the "span" swallows whole
-			// paragraphs, protecting their prose apostrophes and breaking
-			// `'''bold'''` (2026-09-27 regression).
-			if ( $text[$i] === "\n" && self::isParagraphBreak( $text, $i ) ) {
-				return -1;
-			}
-			$ch = $text[$i];
-			if ( $ch === '\\' ) {
-				$i += 2; // control sequence or escape: backslash + one char
-			} elseif ( $ch === '{' ) {
-				$braces++;
-				$i++;
-			} elseif ( $ch === '}' ) {
-				if ( $braces > 0 ) {
-					$braces--;
-				}
-				$i++;
-			} else {
-				$i++;
-			}
-		}
-		return -1;
-	}
-
-	/**
-	 * Whether the newline at $i starts a blank line (only spaces/tabs/CR
-	 * between it and the next newline) — i.e. a wikitext paragraph break.
-	 */
-	private static function isParagraphBreak( string $text, int $i ): bool {
-		$len = strlen( $text );
-		$j = $i + 1;
-		while ( $j < $len && ( $text[$j] === ' ' || $text[$j] === "\t" || $text[$j] === "\r" ) ) {
-			$j++;
-		}
-		return $j < $len && $text[$j] === "\n";
+		return MathDelimiterScan::findClose( $text, $from, $close );
 	}
 
 	/**

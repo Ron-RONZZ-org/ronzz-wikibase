@@ -67,15 +67,6 @@ html.skin-theme-clientpref-night .wb-embed-toolbar-style:hover {
 	background-color: var(--background-color-interactive, #27292d);
 }
 
-html.skin-theme-clientpref-night .mw-parser-output [style*="background:#f8f9fa"] {
-	background-color: var(--background-color-interactive-subtle, #202122) !important;
-}
-
-html.skin-theme-clientpref-night .mw-parser-output [style*="border:1px solid #c8ccd1"],
-html.skin-theme-clientpref-night .mw-parser-output [style*="border:1px solid #a2a9b1"] {
-	border-color: var(--border-color-subtle, #54595d) !important;
-}
-
 @media (prefers-color-scheme: dark) {
 	html.skin-theme-clientpref-os .wb-embed,
 	html.skin-theme-clientpref-os .wb-embed-toolbar,
@@ -109,15 +100,6 @@ html.skin-theme-clientpref-night .mw-parser-output [style*="border:1px solid #a2
 	html.skin-theme-clientpref-os .wb-embed-toolbar-lang:hover,
 	html.skin-theme-clientpref-os .wb-embed-toolbar-style:hover {
 		background-color: var(--background-color-interactive, #27292d);
-	}
-
-	html.skin-theme-clientpref-os .mw-parser-output [style*="background:#f8f9fa"] {
-		background-color: var(--background-color-interactive-subtle, #202122) !important;
-	}
-
-	html.skin-theme-clientpref-os .mw-parser-output [style*="border:1px solid #c8ccd1"],
-	html.skin-theme-clientpref-os .mw-parser-output [style*="border:1px solid #a2a9b1"] {
-		border-color: var(--border-color-subtle, #54595d) !important;
 	}
 }
 }

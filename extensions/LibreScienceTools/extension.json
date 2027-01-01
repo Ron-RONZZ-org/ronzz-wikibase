@@ -81,6 +81,10 @@
 		"LibreScienceToolsFetchFixtureMode": {
 			"value": "replay",
 			"description": "Fixture mode when LibreScienceToolsFetchFixtureDirectory is set: 'replay' serves recorded responses and throws loudly on a missing fixture; 'record' delegates live and stores every response in fetch-fixtures.json."
+		},
+		"LibreScienceToolsContentLintNamespaces": {
+			"value": [],
+			"description": "Namespaces included in the content lint; empty means every namespace whose pages are wikitext (content model wikitext)."
 		}
 	},
 	"ServiceWiringFiles": [
@@ -236,6 +240,9 @@
 		},
 		"Law": {
 			"class": "LibreScienceTools\\Spec\\SpecialLaw"
+		},
+		"ContentLint": {
+			"class": "LibreScienceTools\\Spec\\SpecialContentLint"
 		}
 	},
 	"APIModules": {
@@ -399,6 +406,9 @@
 		},
 		"lawcite": {
 			"class": "LibreScienceTools\\Api\\ApiLawCite"
+		},
+		"wbcontentlint": {
+			"class": "LibreScienceTools\\Api\\ApiContentLint"
 		}
 	},
 	"Actions": {
@@ -1883,6 +1893,30 @@
 		"ext.libreScienceTools.law": {
 			"styles": [
 				"law.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentlint": {
+			"scripts": [
+				"contentlint.js"
+			],
+			"styles": [
+				"contentlint.css"
+			],
+			"dependencies": [
+				"mediawiki.util",
+				"ext.libreScienceTools.toolbar",
+				"mediawiki.codex.messagebox.styles"
+			],
+			"messages": [
+				"libresciencetools-contentlint-badge",
+				"libresciencetools-contentlint-hint",
+				"libresciencetools-contentlint-popup-title",
+				"libresciencetools-contentlint-popup-close",
+				"libresciencetools-contentlint-special-link"
 			],
 			"targets": [
 				"desktop",

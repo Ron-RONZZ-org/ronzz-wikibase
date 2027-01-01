@@ -12,12 +12,14 @@ use LibreScienceTools\ParserFunctions\SourceAccess;
 use LibreScienceTools\Media\MediaUrl;
 use LibreScienceTools\Pdf\PageDelimitedMarkdown;
 use LibreScienceTools\Pdf\PdfTextExtractor;
+use LibreScienceTools\Lint\ContentLintService;
 use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\LLMContextHeader;
 use LibreScienceTools\Spec\LLMContextToken;
 use LibreScienceTools\Spec\SourceSectionMarkers;
 use LibreScienceTools\Search\EntityTermSearch;
 use LibreScienceTools\SourceText\SourceTextResolver;
+use LibreScienceTools\Spec\ContentLint;
 use LibreScienceTools\Spec\InternalFile;
 use LibreScienceTools\Spec\InternalMention;
 use LibreScienceTools\Spec\MathRendererPreference;
@@ -811,6 +813,11 @@ class Hooks {
 		// CANCELS (the save path is core's own sectionanchor redirect).
 		self::wireSectionReturnAnchor( $editor, $out );
 		$title = $editor->getTitle();
+		if ( $title !== null ) {
+			// Content lint of the textbox buffer (also after Preview): a
+			// warning box, never a save block.
+			self::wireEditFormContentLint( $editor, $out, $title );
+		}
 		if ( $title === null || $title->getNamespace() !== NS_FILE ) {
 			return;
 		}
@@ -914,6 +921,12 @@ class Hooks {
 		if ( $title === null ) {
 			return;
 		}
+
+		// Content lint (editors only): a collapsible warning banner above the
+		// content plus the toolbar badge when the page has problems. The
+		// rules are the shared Spec\ContentLint engine (see Special:ContentLint
+		// and action=wbcontentlint).
+		self::wireContentLint( $out, $title );
 
 		// "Copy LLM context" joins the page toolbar on every existing
 		// non-Special page (content pages, File:, media namespaces,
@@ -1721,6 +1734,7 @@ class Hooks {
 	public static function onParserAfterTidy( Parser $parser, string &$text ): void {
 		$text = \LibreScienceTools\Spec\HeadingAnchors::inject( $text );
 		self::wireEmbeddedMediaOpenLinks( $parser );
+		self::wireContentLintCategory( $parser );
 		// Author-year mentions carry the source item id on the rendered link;
 		// register each as a parser-cache dependency so a later author/year
 		// correction re-renders every page that mentions the source.
@@ -2076,6 +2090,98 @@ class Hooks {
 		return $registry instanceof \LibreScienceTools\Media\MediaNamespaceRegistry
 			? $registry->forTitle( $title )
 			: null;
+	}
+
+	/**
+	 * Content lint on the read view: editors (users who may edit the page)
+	 * see a collapsible warning box listing the page's lint problems and a
+	 * toolbar badge ("Lint (N)") opening the same list. Readers and
+	 * anonymous users see nothing; an [[Category:noLint]] page is suppressed
+	 * entirely.
+	 */
+	private static function wireContentLint( OutputPage $out, Title $title ): void {
+		if ( !$out->isArticle() || $out->getRequest()->getInt( 'diff' ) !== 0 ) {
+			return;
+		}
+		if ( !$title->isKnown() || !ContentLintService::isEligibleTitle( $title ) ) {
+			return;
+		}
+		$permissionManager = MediaWikiServices::getInstance()->getPermissionManager();
+		if ( !$permissionManager->userCan( 'edit', $out->getUser(), $title ) ) {
+			return;
+		}
+		$report = ContentLintService::lintTitle( $title );
+		if ( $report === null || $report['optedOut'] || $report['problems'] === [] ) {
+			return;
+		}
+		$language = $out->getLanguage();
+		$specialUrl = SpecialPage::getTitleFor( 'ContentLint', $title->getPrefixedText() )
+			->getLocalURL();
+		$out->prependHTML( ContentLintService::bannerHtml( $report, $language, $specialUrl ) );
+		$out->addJsConfigVars( 'wbContentLint', [
+			'count' => count( $report['problems'] ),
+			'problems' => ContentLintService::publicProblems( $report, $language ),
+			'specialPage' => $specialUrl,
+		] );
+		$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
+		$out->addModules( 'ext.libreScienceTools.contentlint' );
+	}
+
+	/**
+	 * Content lint on the edit form: a warning box above the form for the
+	 * current textbox buffer (also after Preview). Warning only — saving is
+	 * never blocked.
+	 */
+	private static function wireEditFormContentLint(
+		\MediaWiki\EditPage\EditPage $editor,
+		OutputPage $out,
+		Title $title
+	): void {
+		if ( !ContentLintService::isEligibleTitle( $title ) ) {
+			return;
+		}
+		$text = (string)$editor->textbox1;
+		if ( trim( $text ) === '' ) {
+			return;
+		}
+		$report = ContentLintService::lintText( $text );
+		if ( $report['optedOut'] || $report['problems'] === [] ) {
+			return;
+		}
+		$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
+		$out->addHTML( ContentLintService::bannerHtml( $report, $out->getLanguage(), '', true ) );
+	}
+
+	/**
+	 * Hidden tracking category on pages with lint problems (maintained by
+	 * the parser so it rides the parser cache; skipped in preview and for
+	 * parses that are not of a saved revision). The category page carries
+	 * __HIDDENCAT__ and lists the worklist.
+	 */
+	private static function wireContentLintCategory( Parser $parser ): void {
+		$options = $parser->getOptions();
+		if ( $options->getIsPreview() || $options->getIsSectionPreview() || $options->isMessage() ) {
+			return;
+		}
+		$title = $parser->getTitle();
+		if ( $title === null || !ContentLintService::isEligibleTitle( $title ) ) {
+			return;
+		}
+		$revision = $parser->getRevisionRecordObject();
+		if ( $revision === null ) {
+			return;
+		}
+		// RevisionRecord::getContent() takes the SLOT ROLE first (SlotRecord::MAIN),
+		// then the audience — passing FOR_PUBLIC as the role throws "No such slot: 1".
+		$content = $revision->getContent( \MediaWiki\Revision\SlotRecord::MAIN, RevisionRecord::FOR_PUBLIC );
+		if ( !$content instanceof \MediaWiki\Content\TextContent ) {
+			return;
+		}
+		$report = ContentLintService::lintText( $content->getText() );
+		if ( $report['optedOut'] || $report['problems'] === [] ) {
+			return;
+		}
+		$parser->getOutput()->addCategory( ContentLint::TRACKING_CATEGORY );
 	}
 
 	/**

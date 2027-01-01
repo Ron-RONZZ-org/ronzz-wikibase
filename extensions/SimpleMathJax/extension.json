@@ -12,6 +12,7 @@
 	"AutoloadClasses": {
 		"SimpleMathJaxHooks": "SimpleMathJaxHooks.php",
 		"SimpleMathJaxQuotes": "SimpleMathJaxQuotes.php",
+		"MathDelimiterScan": "MathDelimiterScan.php",
 		"SimpleMathJaxMultiline": "SimpleMathJaxMultiline.php",
 		"SimpleMathJaxFeatures": "SimpleMathJaxFeatures.php"
 	},

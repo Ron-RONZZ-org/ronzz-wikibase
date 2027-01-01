@@ -80,8 +80,7 @@ class PurgeSandboxPages extends Maintenance {
 		$ageDays = (int)$this->getOption( 'age-days', '7' );
 		if ( $ageDays <= 0 ) {
 			$this->error( "--age-days must be a positive integer.\n" );
-			$this->setExitStatus( 1 );
-			return;
+			return false;
 		}
 		$ageSeconds = $ageDays * 24 * 60 * 60;
 		$now = (int)wfTimestamp( TS_UNIX );
@@ -159,8 +158,9 @@ class PurgeSandboxPages extends Maintenance {
 
 		if ( $this->hasOption( 'verify' ) && ( $failed > 0 || ( $this->apply && $deleted !== $stale ) ) ) {
 			$this->error( "VERIFY FAILED: {$stale} stale, {$deleted} deleted, {$failed} failed\n" );
-			$this->setExitStatus( 1 );
+			return false;
 		}
+		return true;
 	}
 
 	private function deletePage(

@@ -48,6 +48,8 @@ final class ThemeTokensTest extends TestCase {
 		'extensions/LanguageBar/resources/languages-bar.css',
 		'extensions/Pyodide4MediaWiki/resources/ext.pyodide4mediawiki.css',
 		'extensions/Portal/resources/portal.css',
+		'extensions/LibreScienceTools/resources/contentlint.css',
+		'wiki_pages/MediaWiki/Common.css',
 	];
 
 	/** Properties whose value carries a colour (or a colour shorthand). */

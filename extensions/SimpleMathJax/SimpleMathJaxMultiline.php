@@ -20,8 +20,9 @@
  * `\begin{env}…\end{env}` environment nor inside a braced group; those
  * already break lines themselves (`cases`, `aligned`, …) and are left
  * untouched. The delimiter search is the quote guard's
- * (`SimpleMathJaxQuotes::findClose`), so braced groups, control sequences and
- * the blank-line stop behave identically.
+ * (MathDelimiterScan, the neutral scanner shared with the quote guard), so
+ * braced groups, control sequences and the blank-line stop behave
+ * identically.
  *
  * The pass ALSO strips per-line leading blanks from every display span: a
  * wikitext line that begins with a space is MediaWiki's preformatted-text
@@ -65,60 +66,39 @@ class SimpleMathJaxMultiline {
 			return $text;
 		}
 
-		$starts = [];
-		foreach ( $displayDelims as [ $open, $close ] ) {
-			$starts[$open] = $close;
-		}
-		uksort( $starts, static function ( $a, $b ) {
-			return strlen( $b ) <=> strlen( $a );
-		} );
-		$openLengths = [];
-		foreach ( array_keys( $starts ) as $open ) {
-			$openLengths[$open] = strlen( $open );
+		// The neutral scanner owns the display-delimiter search; this pass
+		// only transforms the content of each matched display span (escapes
+		// and \begin{env} environments are outside its remit, exactly as in
+		// the historical inline loop).
+		$scan = MathDelimiterScan::scan( $text, [], $displayDelims, false, false );
+		if ( $scan['spans'] === [] ) {
+			return $text;
 		}
 
-		$len = strlen( $text );
 		$out = '';
-		$i = 0;
-		while ( $i < $len ) {
-			$matched = false;
-			foreach ( $starts as $open => $close ) {
-				$oL = $openLengths[$open];
-				if ( substr( $text, $i, $oL ) !== $open ) {
-					continue;
-				}
-				$end = SimpleMathJaxQuotes::findClose( $text, $i + $oL, $close );
-				$out .= $open;
-				if ( $end !== -1 ) {
-					$content = substr( $text, $i + $oL, $end - $i - $oL - strlen( $close ) );
-					$content = self::stripLineIndent( $content );
-					$scan = self::scanTopLevel( $content );
-					// A top-level `\label` needs the taggable `gather` both in
-					// a multiline block and in a single-line one; a bare
-					// `\tag` already tags a display equation without a wrapper.
-					$needsWrap = $scan['lineBreak'] || ( $scan['label'] && !$scan['tag'] );
-					if ( $needsWrap ) {
-						$environment = ( $scan['tag'] || $scan['label'] ) ? 'gather' : 'gathered';
-						$content = '\begin{' . $environment . '}' . $content
-							. '\end{' . $environment . '}';
-					}
-					$out .= $content;
-					$out .= $close;
-					$i = $end;
-				} else {
-					// Unbalanced opener: MathJax ignores it — keep scanning.
-					$i += $oL;
-				}
-				$matched = true;
-				break;
+		$pos = 0;
+		foreach ( $scan['spans'] as $span ) {
+			$out .= substr( $text, $pos, $span['contentStart'] - $pos );
+			$content = substr(
+				$text,
+				$span['contentStart'],
+				$span['contentEnd'] - $span['contentStart']
+			);
+			$content = self::stripLineIndent( $content );
+			$toplevel = self::scanTopLevel( $content );
+			// A top-level `\label` needs the taggable `gather` both in
+			// a multiline block and in a single-line one; a bare
+			// `\tag` already tags a display equation without a wrapper.
+			$needsWrap = $toplevel['lineBreak'] || ( $toplevel['label'] && !$toplevel['tag'] );
+			if ( $needsWrap ) {
+				$environment = ( $toplevel['tag'] || $toplevel['label'] ) ? 'gather' : 'gathered';
+				$content = '\begin{' . $environment . '}' . $content
+					. '\end{' . $environment . '}';
 			}
-			if ( $matched ) {
-				continue;
-			}
-			$out .= $text[$i];
-			$i++;
+			$out .= $content;
+			$pos = $span['contentEnd'];
 		}
-
+		$out .= substr( $text, $pos );
 		return $out;
 	}
 

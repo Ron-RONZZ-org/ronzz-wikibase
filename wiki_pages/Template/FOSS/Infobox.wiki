@@ -1,6 +1,6 @@
 {| class="wikitable wb-infobox" style="float:right;clear:right;width:300px;margin:0 0 1em 1em;"
 |-
-! colspan="2" style="background:#f8f9fa;text-align:center;" | {{PAGENAME}}
+! colspan="2" class="wb-infobox-title" | {{PAGENAME}}
 |-
 | colspan="2" style="text-align:center;" | {{{logo|{{#item-image:}}}}}
 {{#statement-row:Instance of|instance of}}

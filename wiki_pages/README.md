@@ -60,3 +60,26 @@ Every command except `push`/`resolve --accept-repo` is anonymous. Push uses
 
 See `docs/decisions/wiki-pages-parity.md` for the full design and the bot
 rights.
+
+## Theme adaptation and the content lint
+
+Templates and tracked pages must be **theme-adaptive** (Vector 2022 day/night):
+never put a colour literal in a wikitext inline `style="…"`. Use a class from
+`MediaWiki/Common.css` (`wb-source-banner`, `wb-infobox-title`,
+`wb-style-layer`, `.curiosity`, …) or `var(--codex-token, fallback)` inline
+(as `Template:Doc` does). `!important` in an inline style and unbalanced math
+delimiters (`$…$`, `$$…$$`, `\begin{env}`) are likewise flagged.
+
+- The repo guard is `tests/Unit/WikiPagesContentLintTest.php` — it runs the
+  same pure engine the wiki surfaces use (`LibreScienceTools\Spec\ContentLint`,
+  also available as `php tools/wiki_content_lint.php wiki_pages`);
+  `tools/ci_scope.py` classifies `wiki_pages/` as `unit-only`, so template-only
+  PRs run it, and `.github/workflows/wiki-pages.yml` runs the CLI after every
+  sync before committing/PR'ing a wiki-side change.
+- On the wiki, editors see the problems in the edit form (warning box, never
+  blocking), on the page (banner + toolbar `Lint (N)` badge, editors only),
+  via `action=wbcontentlint`, `Special:ContentLint/<page>` and the hidden
+  tracking category `Category:Pages with lint problems`.
+- A page can opt out with `[[Category:noLint]]` in its own source.
+- `MediaWiki/Common.css` itself is audited by `tests/Unit/ThemeTokensTest.php`
+  (Codex tokens with light-mode fallbacks only).
