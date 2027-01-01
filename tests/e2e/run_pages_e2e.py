@@ -523,7 +523,9 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
             delay = min(delay * 2, 15.0)
         raise FlowError(f"{special} page {page_title} has no wikibase_item "
                         f"(finalize step did not map the sitelink)")
-    raise FlowError(f"{special} did not redirect to an item or classic page: {url} {find_error(body)}")
+    snippet = " ".join(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style).*?</\1>", " ", body, flags=re.S)).split())
+    raise FlowError(f"{special} did not redirect to an item or classic page: {url} "
+                    f"{find_error(body)} | {snippet[:600]}")
 
 
 # ------------------------------------------------------------- page flows
