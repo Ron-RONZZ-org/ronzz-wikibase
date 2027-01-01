@@ -347,8 +347,28 @@
                     "description": "PubMed ID (scholarly-article)."
                 },
                 "abstract": {
-                    "type": "string",
-                    "description": "The scholarly article's abstract; written as the == Abstract == section of the classic Source: page on create. Page prose, not an item statement."
+                    "type": [
+                        "string",
+                        "array"
+                    ],
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "language",
+                            "text"
+                        ],
+                        "properties": {
+                            "language": {
+                                "type": "string",
+                                "description": "BCP-47 language code of this abstract."
+                            },
+                            "text": {
+                                "type": "string",
+                                "description": "The abstract text in this language; a blank text clears that language on update."
+                            }
+                        }
+                    },
+                    "description": "The work's abstract, as one monolingual-text statement per language (the Source: page section renders it). A flat string is shorthand for a single row in the source language (the `language` field when it is one BCP-47 code, else labelLanguage, default en). The array form writes each {language, text} row; on update a listed language is replaced (a blank text clears it) and an unlisted language is kept. Accepted for scholarly-article, conference-paper and book-excerpt."
                 },
                 "url": {
                     "type": "string",
@@ -1062,6 +1082,9 @@
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"
                         },
+                        "abstract": {
+                            "$ref": "#/$defs/abstract"
+                        },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
                         }
@@ -1272,6 +1295,9 @@
                         },
                         "openalexWorkId": {
                             "$ref": "#/$defs/openalexWorkId"
+                        },
+                        "abstract": {
+                            "$ref": "#/$defs/abstract"
                         },
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"

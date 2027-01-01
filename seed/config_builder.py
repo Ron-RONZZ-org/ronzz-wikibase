@@ -307,6 +307,12 @@ SOURCE_PROPERTY_KINDS = {
     "language": "language",
     # A legal provision's identifier within its legislation (article/section).
     "reference code": "referenceCode",
+    # The abstract of the work: one monolingualtext claim per language
+    # (the statement is the storage; the Source: page section renders it).
+    "abstract": "abstract",
+    # The provider a fetched abstract was taken from (a qualifier on the
+    # abstract statement).
+    "content source": "contentSource",
 }
 
 # Issue #26: FOSS software properties (Special:AddSoftware statements).

@@ -885,7 +885,7 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 	 * @param array<string,mixed> $data
 	 * @return array<string,mixed>
 	 */
-	private function applyContentFields( array $record, array $data ): array {
+	protected function applyContentFields( array $record, array $data ): array {
 		foreach ( $this->contentFieldSpecs( $record ) as $name => $_ ) {
 			if ( !array_key_exists( $name, $data ) ) {
 				continue;

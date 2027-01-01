@@ -2633,6 +2633,15 @@ class Hooks {
 				$parser
 			);
 		} );
+		// The "Abstract" section on a Source: page, rendered from the item's
+		// monolingual-text abstract statements.
+		$parser->setFunctionHook( 'sourceabstract', static function ( Parser $parser, ...$args ) use ( $services ): array {
+			return \LibreScienceTools\ParserFunctions\SourceAbstract::onSourceAbstract(
+				$services->get( 'LibreScienceTools.Config' ),
+				$parser,
+				$args
+			);
+		} );
 		$parser->setFunctionHook( 'itemimage', static function ( Parser $parser, ...$args ) use ( $services ): array {
 			return ItemImage::onItemImage(
 				$services->get( 'LibreScienceTools.Config' ),

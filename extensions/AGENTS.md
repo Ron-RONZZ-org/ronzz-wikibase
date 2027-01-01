@@ -1838,6 +1838,33 @@ by re-vendoring the matching MW release.
   vocabulary/seed/config-map change; deploy = extension rsync + php-fpm
   restart + parser-cache purge.
 
+- **Source abstract as a monolingual-text statement (ADR
+  `docs/decisions/source-abstract-statement.md`, Jan 2027)**: the scholarly
+  abstract is no longer page prose. New monolingual-text property
+  **`abstract`** (fr *résumé*, eo *resumo*; `sourceProperties.abstract`) —
+  one statement per language — plus the string qualifier property
+  **`content source`** (`sourceProperties.contentSource`, the provider a
+  fetched abstract came from: openalex/crossref/wikipedia/site). `abstract`
+  is exposed for scholarly-article, conference-paper and book-excerpt
+  (`SourceFieldMap` schema: flat string shorthand in the source language —
+  the `language` field when one BCP-47 code, else `labelLanguage` — or a
+  `{language, text}` row list); `Spec/AbstractValue` normalizes and reads
+  the rows, `SourceFlowService` writes one claim per language (escape-at-rest
+  `PayloadCodec`, qualifier attached) and `applyUpdate` replaces PER LANGUAGE
+  (listed language replaced, blank text clears it, unlisted kept, qualifier
+  preserved when the text is unchanged). The AddSource review/manual form
+  carries a language+text cloner (`Fields/TranslationCloner`, subfields
+  `language`/`text`) for the three classes; the scholarly-article content
+  step keeps its systematic `Abstract` textarea but edits the source-language
+  row (`applyContentFields`); UpdateSource prefills the rows and rebuilds
+  them with the qualifier. New `{{#source-abstract:}}` parser function (magic
+  word `source-abstract`, en/fr/eo; `ParserFunctions/SourceAbstract`) renders
+  the blocks + attribution line; `SourcePageSkeleton` writes
+  `== Abstract ==\n\n{{#source-abstract:}}`. Backfill:
+  `maintenance/backfillAbstractStatements.php` (dry-run default, `--execute`,
+  `--page=`, `--verify`, idempotent; `Spec/AbstractSection`). Deploy =
+  property import + re-seed + extension rsync + parser-cache purge + the
+  backfill run.
 - **Source table of contents (ADR `docs/decisions/source-table-of-contents.md`)**:
   the new **`table of contents`** string property (fr *table des matières*,
   eo *enhavtabelo*; `sourceProperties.tableOfContents`, re-seed required) is

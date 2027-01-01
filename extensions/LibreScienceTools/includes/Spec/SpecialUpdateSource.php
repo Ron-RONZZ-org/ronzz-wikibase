@@ -56,6 +56,13 @@ class SpecialUpdateSource extends SpecialAddSource {
 				$specs[$propertyId] = [];
 			}
 		}
+		$abstractProperty = $this->config->sourcePropertyIds()['abstract'] ?? null;
+		if ( $abstractProperty !== null && array_key_exists( 'abstract', $flowRecord ) ) {
+			// Same pattern as the access statements: the abstract is wiped
+			// here and rebuilt with its provenance qualifier by
+			// addExtraUpdateStatements() from the submitted language rows.
+			$specs[$abstractProperty] = [];
+		}
 		return $specs;
 	}
 
@@ -76,16 +83,56 @@ class SpecialUpdateSource extends SpecialAddSource {
 		array $record,
 		array $removedStatements = []
 	): void {
-		if ( !array_key_exists( 'accessEntries', $record ) ) {
-			return;
+		$guidGenerator = new \Wikibase\DataModel\Services\Statement\GuidGenerator();
+		if ( array_key_exists( 'accessEntries', $record ) ) {
+			\LibreScienceTools\Spec\AccessEntries::applyUpdateStatements(
+				$item,
+				\LibreScienceTools\Spec\AccessEntries::normalize( $record['accessEntries'] ),
+				$this->config,
+				$removedStatements,
+				$guidGenerator
+			);
 		}
-		\LibreScienceTools\Spec\AccessEntries::applyUpdateStatements(
-			$item,
-			\LibreScienceTools\Spec\AccessEntries::normalize( $record['accessEntries'] ),
-			$this->config,
-			$removedStatements,
-			new \Wikibase\DataModel\Services\Statement\GuidGenerator()
-		);
+		// The abstract: the statements were wiped by updateStatementSpecs();
+		// rebuild them from the submitted language rows, preserving the
+		// provenance qualifier when the text of a language is unchanged.
+		$abstractProperty = $this->config->sourcePropertyIds()['abstract'] ?? null;
+		if ( $abstractProperty !== null && array_key_exists( 'abstract', $record ) ) {
+			$normalized = \LibreScienceTools\Spec\AbstractValue::normalize(
+				$record['abstract'],
+				\LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record )
+			);
+			if ( is_array( $normalized ) ) {
+				$sourceProperty = $this->config->sourcePropertyIds()['contentSource'] ?? null;
+				$old = [];
+				foreach ( \LibreScienceTools\Spec\AbstractValue::rowsFromStatements(
+					$removedStatements,
+					$abstractProperty,
+					$sourceProperty
+				) as $oldRow ) {
+					$old[strtolower( $oldRow['language'] )] = $oldRow;
+				}
+				$rows = [];
+				foreach ( $normalized as $row ) {
+					$code = strtolower( (string)( $row['language'] ?? '' ) );
+					$source = (string)( $row['source'] ?? '' );
+					if ( $source === '' && isset( $old[$code] )
+						&& trim( $old[$code]['text'] ) === trim( (string)( $row['text'] ?? '' ) )
+					) {
+						$source = $old[$code]['source'];
+					}
+					$row['source'] = $source;
+					$rows[] = $row;
+				}
+				\LibreScienceTools\Spec\AbstractValue::addStatements(
+					$item,
+					$rows,
+					$abstractProperty,
+					$sourceProperty,
+					$guidGenerator
+				);
+			}
+		}
 	}
 
 
@@ -220,6 +267,25 @@ class SpecialUpdateSource extends SpecialAddSource {
 		$record['tableOfContents'] = PayloadCodec::decode(
 			$this->firstStringForProperty( $item, $source['tableOfContents'] ?? null )
 		);
+		// The abstract: one row per stored language (decoded), prefilling the
+		// language-text cloner of the review form.
+		if ( ( $source['abstract'] ?? null ) !== null ) {
+			if ( $this->classExposesAbstract() ) {
+				// The language-text cloner's delete-confirmation dialog.
+				$this->getOutput()->addModules( 'ext.libreScienceTools.translations' );
+			}
+			$record['abstract'] = array_map(
+				static fn ( array $row ): array => [
+					'language' => $row['language'],
+					'text' => $row['text'],
+				],
+				\LibreScienceTools\Spec\AbstractValue::rowsFromItem(
+					$item,
+					(string)$source['abstract'],
+					$source['contentSource'] ?? null
+				)
+			);
+		}
 		// The source language(s): the first stored `language` statement is
 		// the primary, the rest join `additionalLanguages`.
 		$languageValues = $this->stringValuesForProperty( $item, $source['language'] ?? null );

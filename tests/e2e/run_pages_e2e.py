@@ -399,6 +399,29 @@ def claim_values(claims: dict, prop_id: str) -> list:
     return out
 
 
+def abstract_statement_texts(op, api: str, qid: str) -> list:
+    """The texts of an item's monolingual-text `abstract` statements (one
+    claim per language)."""
+    prop = resolve_label(op, api, "abstract", "property")
+    if not prop:
+        raise FlowError("vocabulary property 'abstract' not found")
+    claims, _ = entity_claims(op, api, qid)
+    return [
+        dv.get("text") for dv in claim_values(claims, prop)
+        if isinstance(dv, dict)
+    ]
+
+
+def assert_abstract_migrated(op, api: str, qid: str, page: str, title: str, text: str) -> None:
+    """The abstract is a statement now: the Source: page renders it through
+    the parser function and the item carries the monolingual-text claim."""
+    if "== Abstract ==" not in page or "{{#source-abstract:}}" not in page:
+        raise FlowError(f"{title} missing the == Abstract == parser-function section")
+    texts = abstract_statement_texts(op, api, qid)
+    if text not in texts:
+        raise FlowError(f"{qid} abstract statement missing {text!r} (got {texts!r})")
+
+
 def has_cancel_link(body: str, qid: str) -> bool:
     """Whether the form renders a cancel button pointing at the item.
 
@@ -2795,7 +2818,9 @@ def flow_source_manual_prose_step(op, base: str, api: str, class_key: str,
     if not title:
         raise FlowError(f"{qid} has no classic page sitelink")
     page = page_wikitext(op, api, title)
-    if f"== {heading} ==" not in page or text not in page:
+    if heading == "Abstract":
+        assert_abstract_migrated(op, api, qid, page, title, text)
+    elif f"== {heading} ==" not in page or text not in page:
         print("DEBUG wikitext:", page[:1500])
         raise FlowError(f"{title} missing the systematic == {heading} == section")
     return qid
@@ -2819,7 +2844,9 @@ def flow_addsource_api_prose(op, base: str, api: str, class_key: str,
     if not qid or not page_title:
         raise FlowError(f"addsource {class_key} prose did not create an item/page: {r}")
     page = page_wikitext(op, api, page_title)
-    if f"== {heading} ==" not in page or text not in page:
+    if heading == "Abstract":
+        assert_abstract_migrated(op, api, qid, page, page_title, text)
+    elif f"== {heading} ==" not in page or text not in page:
         raise FlowError(f"{page_title} missing the API-written == {heading} == section")
     return qid
 
