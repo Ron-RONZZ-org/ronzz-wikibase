@@ -430,6 +430,11 @@
       "sha256": "cdb53916f0e9027cb4c0e8df83baf830fdc06986a62a8d70661b74f0135cf173",
       "synced_at": "2026-12-27T20:29:31+00:00"
     },
+    "Template:Review rubric legend": {
+      "revid": 48791,
+      "sha256": "ddb0aa57e2ea403bca7db00bf5e46960ab9b5a6cbbe0a09624b24f33d1c8cc5a",
+      "synced_at": "2027-01-01T08:11:54+00:00"
+    },
     "Template:Rongzhou/Vivre en France": {
       "revid": 2785,
       "sha256": "9d7df2505fa534a817f8d54e69fb86d046c498af48b90f5937fdda9a87aab9fd",
@@ -516,6 +521,6 @@
       "synced_at": "2026-12-27T20:29:33+00:00"
     }
   },
-  "updated": "2026-12-27T20:29:33+00:00",
+  "updated": "2027-01-01T08:11:54+00:00",
   "version": 1
 }
