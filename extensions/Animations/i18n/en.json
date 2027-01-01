@@ -27,5 +27,14 @@
 	"animations-caption-info": "Animation info",
 	"animations-page-link": "Animation info",
 	"simulate": "Simulate",
-	"simulate-desc": "Serves the vendored Libre Science Simulate runtime and self-hosted KaTeX assets."
+	"simulate-desc": "Serves the vendored Libre Science Simulate runtime and self-hosted KaTeX assets.",
+	"animations-test-title": "Animation tests: $1",
+	"animations-test-missing-page": "No Animation: page was named, or it does not exist.",
+	"animations-test-run": "Run tests",
+	"animations-test-badtoken": "Invalid or expired form token; reload the page and try again.",
+	"animations-test-passed": "All tests passed.",
+	"animations-test-failed": "Tests failed.",
+	"animations-test-revs": "Page revision $1, test revision $2.",
+	"apierror-animations-test-notfound": "There is no Animation: page named \"$1\".",
+	"apierror-animations-test-conflict": "The test manifest was edited by someone else (expected revision $1, current $2); re-read it and retry."
 }

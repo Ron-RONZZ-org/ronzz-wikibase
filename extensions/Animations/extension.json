@@ -18,6 +18,10 @@
 		"Simulate": {
 			"class": "MediaWiki\\Extension\\Animations\\SpecialSimulate"
 		},
+		"AnimationTest": {
+			"class": "MediaWiki\\Extension\\Animations\\Spec\\SpecialAnimationTest",
+			"services": [ "MainConfig" ]
+		},
 		"UpdateAnimationInfo": {
 			"class": "MediaWiki\\Extension\\Animations\\Spec\\SpecialUpdateAnimationInfo",
 			"services": [
@@ -135,6 +139,14 @@
 			"value": [],
 			"description": "Extra CSP img-src origins allowed inside the animation frame, on top of data: and the wiki's own origin. Leave empty to let animations show only inline data: images and File: media hosted on the wiki; add an origin (e.g. https://upload.wikimedia.org) only for a deliberate hotlink exception."
 		},
+		"AnimationTestRunnerUrl": {
+			"value": "http://127.0.0.1:8099",
+			"description": "Loopback URL of the Playwright animation test runner service (POST /run)."
+		},
+		"AnimationTestBaseUrl": {
+			"value": "http://127.0.0.1:8081",
+			"description": "Base URL the test runner uses to open the raw frame endpoint (internal loopback vhost)."
+		},
 		"AnimationAllowIndexing": {
 			"value": false,
 			"description": "Let crawlers index the raw animation document. Off by default: the animation page is a full HTML file, not article prose, and robots.txt already disallows /wiki/Special/."
@@ -158,6 +170,15 @@
 			"services": [
 				"LibreScienceTools.Config"
 			]
+		},
+		"animationtest": {
+			"class": "MediaWiki\\Extension\\Animations\\Api\\ApiAnimationTest",
+			"services": [
+				"MainConfig"
+			]
+		},
+		"animationtestedit": {
+			"class": "MediaWiki\\Extension\\Animations\\Api\\ApiAnimationTestEdit"
 		}
 	}
 }

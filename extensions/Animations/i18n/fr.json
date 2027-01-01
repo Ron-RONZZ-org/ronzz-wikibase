@@ -27,5 +27,14 @@
 	"animations-caption-info": "Informations sur l’animation",
 	"animations-page-link": "Informations sur l’animation",
 	"simulate": "Simuler",
-	"simulate-desc": "Sert le runtime Libre Science Simulate vendu et les ressources KaTeX auto-hébergées."
+	"simulate-desc": "Sert le runtime Libre Science Simulate vendu et les ressources KaTeX auto-hébergées.",
+	"animations-test-title": "Tests d'animation : $1",
+	"animations-test-missing-page": "Aucune page Animation: n'a été nommée, ou elle n'existe pas.",
+	"animations-test-run": "Lancer les tests",
+	"animations-test-badtoken": "Jeton de formulaire invalide ou expiré ; rechargez la page et réessayez.",
+	"animations-test-passed": "Tous les tests ont réussi.",
+	"animations-test-failed": "Les tests ont échoué.",
+	"animations-test-revs": "Révision de la page $1, révision du test $2.",
+	"apierror-animations-test-notfound": "Il n'existe aucune page Animation: nommée « $1 ».",
+	"apierror-animations-test-conflict": "Le manifeste de test a été modifié par quelqu'un d'autre (révision attendue $1, actuelle $2) ; relisez-le et réessayez."
 }

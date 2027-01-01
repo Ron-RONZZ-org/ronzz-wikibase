@@ -27,5 +27,14 @@
 	"animations-caption-info": "Animaĵaj informoj",
 	"animations-page-link": "Animaĵaj informoj",
 	"simulate": "Simuli",
-	"simulate-desc": "Servas la venditan Liber-Sciencan-Simuli-rultempaĵon kaj memgastigitajn KaTeX-rimedojn."
+	"simulate-desc": "Servas la venditan Liber-Sciencan-Simuli-rultempaĵon kaj memgastigitajn KaTeX-rimedojn.",
+	"animations-test-title": "Animaciaj testoj: $1",
+	"animations-test-missing-page": "Neniu Animation:-paĝo estis nomita, aŭ ĝi ne ekzistas.",
+	"animations-test-run": "Ruli testojn",
+	"animations-test-badtoken": "Nevalida aŭ eksvalidiĝinta formulera ĵetono; reŝargu la paĝon kaj reprovu.",
+	"animations-test-passed": "Ĉiuj testoj sukcesis.",
+	"animations-test-failed": "La testoj malsukcesis.",
+	"animations-test-revs": "Paĝa revizio $1, testa revizio $2.",
+	"apierror-animations-test-notfound": "Ne ekzistas Animation:-paĝo nomata \"$1\".",
+	"apierror-animations-test-conflict": "La testa manifestaĵo estis redaktita de iu alia (atendita revizio $1, nuna $2); relegu ĝin kaj reprovu."
 }
