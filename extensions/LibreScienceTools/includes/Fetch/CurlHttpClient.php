@@ -139,6 +139,13 @@ class CurlHttpClient implements HttpClientInterface {
 			try {
 				$decoded = json_decode( $body, true, 512, JSON_THROW_ON_ERROR );
 			} catch ( \JsonException $e ) {
+				$challenge = self::botChallengeKind( $body );
+				if ( $challenge !== null ) {
+					throw new ProviderException(
+						"bot challenge ({$challenge}) from {$url} (HTTP {$status}): the API "
+						. 'answered with an anti-bot page instead of JSON'
+					);
+				}
 				throw new ProviderException( "Invalid JSON from {$url}: {$e->getMessage()}" );
 			}
 			if ( !is_array( $decoded ) ) {
@@ -148,6 +155,23 @@ class CurlHttpClient implements HttpClientInterface {
 		}
 
 		throw new ProviderException( "Too many redirects for {$url}" );
+	}
+
+	/**
+	 * Recognise an anti-bot challenge page served in place of a JSON API
+	 * response. dblp now fronts its author-search API with Anubis
+	 * proof-of-work (HTTP 202 + an HTML "Making sure you're not a bot!"
+	 * page), which used to surface only as "Invalid JSON: Syntax error".
+	 */
+	public static function botChallengeKind( string $body ): ?string {
+		$head = strtolower( substr( $body, 0, 4096 ) );
+		if ( str_contains( $head, 'within.website' ) || str_contains( $head, 'not a bot' ) ) {
+			return 'anubis';
+		}
+		if ( str_contains( $head, 'just a moment' ) || str_contains( $head, 'cf-chl' ) ) {
+			return 'cloudflare';
+		}
+		return null;
 	}
 
 	private function withQuery( string $url, array $query ): string {

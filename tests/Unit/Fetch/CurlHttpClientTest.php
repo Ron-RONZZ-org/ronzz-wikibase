@@ -38,6 +38,19 @@ final class CurlHttpClientTest extends TestCase {
 		$client->getJson( 'https://api.openalex.org.evil.example/data' );
 	}
 
+	public function testAntiBotChallengePagesAreRecognised(): void {
+		// dblp fronts its search API with Anubis proof-of-work: HTTP 202 and
+		// this HTML page instead of JSON.
+		$anubis = '<!doctype html><html><head><title>Making sure you\'re not a bot!</title>'
+			. '<link rel="stylesheet" href="/.within.website/x/xess/xess.min.css"></head></html>';
+		$this->assertSame( 'anubis', CurlHttpClient::botChallengeKind( $anubis ) );
+		$this->assertSame(
+			'cloudflare',
+			CurlHttpClient::botChallengeKind( '<html><head><title>Just a moment...</title></head></html>' )
+		);
+		$this->assertNull( CurlHttpClient::botChallengeKind( '{"result":{"hits":{"hit":[]}}}' ) );
+	}
+
 	public function testQueryParametersAreAppended(): void {
 		// No route match is fine — we assert via the exception message that
 		// the URL (with query) was attempted against the allowlisted host.

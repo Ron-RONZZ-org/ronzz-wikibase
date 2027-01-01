@@ -90,4 +90,24 @@ final class RecordRankerTest extends TestCase {
 		$this->assertSame( '测试 标题', RecordRanker::normalize( '测试：标题' ) );
 	}
 
+	public function testInitialsQueryRanksFullNamesByTheirInitials(): void {
+		$records = [
+			$this->work( 'Roger Atkinson' ),
+			$this->work( 'Richard C. Atkinson' ),
+			$this->work( 'R.C. Atkinson' ),
+		];
+
+		$ranked = RecordRanker::rank(
+			$records,
+			'R.C. Atkinson',
+			static fn ( WorkRecord $r ): string => $r->title
+		);
+
+		// Exact initials spelling first, then the full name those initials
+		// open, then the same surname with a different given name.
+		$this->assertSame( 'R.C. Atkinson', $ranked[0]->title );
+		$this->assertSame( 'Richard C. Atkinson', $ranked[1]->title );
+		$this->assertSame( 'Roger Atkinson', $ranked[2]->title );
+	}
+
 }
