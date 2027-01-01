@@ -314,6 +314,23 @@ plus the Playwright browser UX suite for the query GUI (query.librescience.org).
   against any base URL, so it can also smoke a local GUI build before
   pushing. Needs `playwright` installed where the script runs (npm scratch
   dir on CI, `~/node_modules` locally).
+- **`tests/e2e/ci-suites.json`**, **`tests/e2e/ci/*.sh`** — the CI suite
+  catalogue (ordered `{key, name, run}` entries, one per integration-job E2E
+  suite) consumed by `tools/ci_e2e_runner.py`; the two multi-line bash suites
+  (acceptance, PDF extraction queue) live as scripts under `tests/e2e/ci/`.
+  Add a new E2E suite here (not as a new workflow step) and mirror its key in
+  the workflow's `only` choices (`tools/tests/test_ci_e2e_runner.py` fails on
+  drift).
+- **`tests/e2e/quarantine.json`** — known non-fixture flaky suites
+  (`{issue, reason, expires}`); read by the runner (unexpired entry → the
+  failing suite is reported `QUARANTINED FAIL` instead of failing the job) and
+  validated by `tools/ci_e2e_runner.py --validate` (expired entry fails the
+  unit job). Keep it empty when possible.
+- **`run_pages_e2e.py` waits/label resolution** — resolve labels via the
+  house `action=entitysearch` (items), resolve freshly created items through
+  the page sitelink (`item_for_page`/pageprops), and poll eventual state
+  through `wait_until()` (quick early polls → backoff → named timeout). Never
+  add fixed `N x 1 s` loops; a timeout is a test bug or a real lag to narrow.
 - The `integration` CI job runs the full E2E stack on 16 GB runners — see
   root AGENTS.md for the recommended edit → unit → push → CI loop.
 

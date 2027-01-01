@@ -21,6 +21,18 @@ does cover it).
   default to `runtime`) and emits `unit=` / `integration=` booleans for
   `$GITHUB_OUTPUT`. Used by both CI jobs' "Detect change scope" step; unit
   tests in `tools/tests/test_ci_scope.py`. See root AGENTS.md CI section.
+- **`tools/ci_e2e_runner.py`** — the catalogue-driven E2E runner for the CI
+  integration job: reads `tests/e2e/ci-suites.json` (ordered suite keys,
+  names, shell commands) and runs each suite in order with an in-job single
+  retry (`FLAKY` warning on a retry pass; deterministic failures — exit 2 or
+  the HTTP fixture-miss markers — are never retried), the
+  `tests/e2e/quarantine.json` register (unexpired entry → `QUARANTINED FAIL`
+  warning; expired entry → validation error), and the dispatch-only
+  `only=<key>` filter (unknown key exits 2; partial runs warn in the
+  summary). `--validate` checks the catalogue/quarantine consistency and
+  expiries (run in the unit job). Unit tests:
+  `tools/tests/test_ci_e2e_runner.py` (includes the ci.yml `only` choices ↔
+  catalogue drift check). See root AGENTS.md CI section.
 - **`tools/generate_language_manifest.py`** — dumps the installed Pygments
   lexers (`pygmentize -L lexers`), keeps a curated default subset of
   well-known languages, and writes the human-review manifest

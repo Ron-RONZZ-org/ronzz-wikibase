@@ -281,11 +281,19 @@ but cannot drive web-page flows.
    item "either from an Item: redirect or a classic page" let page-creation
    failures pass unnoticed; assert which branch was taken (e.g. the flow
    landed on a Person:/Source:/Collective: page).
-9. **E2E environment prerequisites and external flakiness** — page-flow runs
+9. **E2E environment prerequisites and external fetches** — page-flow runs
    need the dev-stack's full setup (dev/README steps 0/1b: Cite, citation
    maps, the jobrunner container); missing pieces masquerade as code bugs.
-   Flows hitting live external authorities are flaky — re-run before treating
-   a timeout as a regression.
+   External fetches replay from committed fixtures (`fetch-fixtures.json` +
+   `http-fixtures.json`): a missing-fixture failure
+   (`FixtureMissingException` / "No HTTP fixture for") is a **test bug** —
+   record the fixture (dispatch `record_fetch_fixtures` /
+   `record_http_fixtures`) and commit it; **never rerun the job to clear
+   it**. An E2E must not introduce a live-internet host
+   (`tools/tests/test_e2e_offline_guard.py` guards the allowlist). Only
+   genuine infrastructure failures in *setup* steps (apt/npm/tarball
+   installs) are rerunnable; a failing assertion is fixed — or, for a known
+   non-fixture flake, quarantined with an issue and an expiry (see CI).
 10. **Seed dogfood entities are E2E fixtures and production data** — keep them
     complete (the dogfood person must be classified `instance of` person, or
     author validation rejects it when parent-inference copies it). Seed phases
@@ -361,6 +369,59 @@ but cannot drive web-page flows.
   download the `fetch-fixtures` artifact, and commit it; live provider
   parsing stays covered by the unit tests and `tools/fetch-smoke.php`. The
   integration log also prints a PHP OPcache status diagnostic.
+- **Outbound HTTP replay seam (dev/CI determinism).** The two live fetches
+  that go through MediaWiki core's `HttpRequestFactory` (the AddSource
+  webpage metadata fetch via `PageMetadataFetcher` and the download-mode
+  access upload via `UploadFromUrl::fetchFile`) replay from
+  `extensions/LibreScienceTools/fixtures/fetch/http-fixtures.json`. The dev
+  config registers a `MediaWikiServices`-hook `addServiceManipulator` on
+  `HttpRequestFactory` returning `Fetch/FixtureHttpRequestFactory` (config
+  globals `$wgLibreScienceToolsHttpFixtureDirectory` / `...HttpFixtureMode`,
+  dev env `LST_HTTP_FIXTURE_MODE` / `LST_HTTP_FIXTURE_DIR`; production leaves
+  them empty = live). Replay mode answers from the recorded entry
+  (status/headers/body or recorded transport error); a missing entry throws
+  `Fetch/FixtureMissingException` loudly (PageMetadataFetcher rethrows it —
+  never a silent null). Record mode performs the live request and stores it
+  (`gh workflow run ci.yml --ref <branch> -f record_http_fixtures=true`,
+  download the `http-fixtures` artifact, commit the file). Recording is run
+  on the stack once after adding a fetch to an E2E.
+- **E2E suites run from a catalogue with in-job retry, quarantine and
+  `only`.** `tools/ci_e2e_runner.py` runs every E2E suite from the ordered
+  catalogue `tests/e2e/ci-suites.json` (name, key, shell command; the two
+  long bash suites live in `tests/e2e/ci/*.sh`) as ONE integration step:
+  - a failed suite is retried **once in the same job** (the stack is
+    already booted); a pass on retry reports `FLAKY` with a warning, a
+    second failure is a hard `FAIL`. Deterministic failures (exit code 2, or
+    output carrying `FixtureMissingException` / "No HTTP fixture for") are
+    **never** retried — fix the fixture, not the retry;
+  - `tests/e2e/quarantine.json` lists known non-fixture flakes as
+    `{issue: "#N", reason, expires: YYYY-MM-DD}`: an unexpired entry
+    downgrades a failing suite to `QUARANTINED FAIL` (the suite still RUNS
+    and reports; the job does not fail). An **expired** entry is a
+    validation error — the unit job's `tools/ci_e2e_runner.py --validate`
+    step fails, forcing a fix or a reviewed renewal;
+  - `workflow_dispatch` input `only=<suite>` (choice list mirrors the
+    catalogue; `tools/tests/test_ci_e2e_runner.py` fails on drift) runs one
+    suite on the booted stack for debugging. It is dispatch-only (PR events
+    can never set it), unknown keys abort, and a partial run labels itself
+    as NOT a full gate in the step summary;
+  - results are printed as a summary table and written to
+    `$GITHUB_STEP_SUMMARY`.
+  `tests/e2e/quarantine.json` is empty by default; prefer fixing the flake.
+- **E2E offline guard.** `tools/tests/test_e2e_offline_guard.py` scans
+  `tests/e2e/**` for literal http(s) URLs and fails the unit job when a host
+  is not on its allowlist (each entry documents why it is not a live fetch).
+  A new host means editing the allowlist in a reviewed PR — usually the
+  answer is to record a fixture instead.
+- **Deterministic page-flow waits.** `tests/e2e/run_pages_e2e.py` resolves
+  labels through the house `action=entitysearch` (case-insensitive CONTAINS;
+  items only — properties stay on `wbsearchentities`) instead of
+  `wbsearchentities` (prefix-only over a case-sensitive VARBINARY term
+  store), resolves freshly created items through the page sitelink
+  (`item_for_page`/pageprops, not the term store), and polls server-side
+  state through the shared `wait_until()` helper (quick early polls,
+  exponential backoff, named timeout error). Do not add fixed `N x 1 s`
+  loops; use `wait_until` on the authoritative signal.
 - **The SPARQL updater-sync check is PR-skipped.** `run_e2e.py check` takes
   `--skip-sparql` on PR runs: the long wait asserts the fresh stack's WDQS
   updater picked up a seeded dogfood quotation, is known-flaky (WDQS 0.3.156
