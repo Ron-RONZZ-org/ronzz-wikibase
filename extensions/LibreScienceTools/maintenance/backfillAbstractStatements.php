@@ -274,4 +274,14 @@ class BackfillAbstractStatements extends Maintenance {
 		}
 		return $title->getPageLanguage()->getCode();
 	}
+
+	private function maintUser(): User {
+		$name = (string)$this->getOption( 'user', '' );
+		if ( $name !== '' ) {
+			return User::newFromName( $name ) ?? User::newSystemUser( 'Maintenance script', [ 'steal' ] );
+		}
+		return User::newSystemUser( 'Maintenance script', [ 'steal' ] );
+	}
 }
+
+return BackfillAbstractStatements::class;
