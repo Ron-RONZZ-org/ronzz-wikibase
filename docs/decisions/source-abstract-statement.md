@@ -36,7 +36,8 @@ queryable, not language-tagged, and not visible on the item.
    `buildItem()` writes one monolingual claim per language with the
    `content source` qualifier, and `applyUpdate()` replaces PER LANGUAGE (a
    listed language is replaced — a blank text clears it — an unlisted language
-   is kept; the qualifier is preserved when the text is unchanged).
+   is kept; the qualifier is preserved when the text is unchanged; a
+   present-but-empty list clears every abstract statement).
 5. **Forms**: `Special:AddSource` review/manual forms gain a language-text
    cloner (`Fields/TranslationCloner`, subfields `language` + `text`) for the
    three classes; `Special:UpdateSource` prefills the rows

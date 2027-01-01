@@ -237,6 +237,30 @@ class SourceFlowServiceTest extends TestCase {
 		$this->assertSame( [ 'en' ], array_column( $rows, 'language' ) );
 	}
 
+	public function testAbstractEmptyListClearsEveryLanguage(): void {
+		$service = $this->makeService();
+		$created = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [
+				[ 'language' => 'en', 'text' => 'The abstract.' ],
+				[ 'language' => 'fr', 'text' => 'Le résumé.' ],
+			],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $created, true ) );
+		$item = $service->buildItem( 'scholarly-article', $created );
+		$item->setId( new ItemId( 'Q100' ) );
+
+		$clearAll = [ 'abstract' => [] ];
+		$this->assertNull( $service->prepare( 'scholarly-article', $clearAll, false ) );
+		$service->applyUpdate( 'scholarly-article', $item, $clearAll );
+
+		$this->assertSame(
+			[],
+			\LibreScienceTools\Spec\AbstractValue::rowsFromItem( $item, 'P72', 'P73' )
+		);
+	}
+
 	public function testAbstractCarriesTheContentSourceQualifier(): void {
 		$service = $this->makeService();
 		$record = [

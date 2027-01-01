@@ -693,6 +693,20 @@ final class SourceFlowService {
 	}
 
 	/**
+	 * Drop every statement on a property by rebuilding the statement list
+	 * (works for GUID-less statements too).
+	 */
+	private function removeStatementsForProperty( Item $item, string $propertyId ): void {
+		$kept = new \Wikibase\DataModel\Statement\StatementList();
+		foreach ( $item->getStatements() as $statement ) {
+			if ( $statement->getPropertyId()->getSerialization() !== $propertyId ) {
+				$kept->addStatement( $statement );
+			}
+		}
+		$item->setStatements( $kept );
+	}
+
+	/**
 	 * Replace the abstract statements for the languages the rows name, one
 	 * language at a time: a listed language with text is replaced, a listed
 	 * language with a blank text is removed, and a language the rows do not
@@ -808,12 +822,19 @@ final class SourceFlowService {
 			}
 		}
 		if ( $abstractProperty !== null && $abstractRows !== null ) {
-			$this->applyAbstractUpdate(
-				$item,
-				$abstractRows,
-				$abstractProperty,
-				$this->config->sourcePropertyIds()['contentSource'] ?? null
-			);
+			if ( $abstractRows === [] ) {
+				// A present-but-empty list clears every abstract statement
+				// (the shared present-empty-clears contract of the other
+				// managed list fields).
+				$this->removeStatementsForProperty( $item, $abstractProperty );
+			} else {
+				$this->applyAbstractUpdate(
+					$item,
+					$abstractRows,
+					$abstractProperty,
+					$this->config->sourcePropertyIds()['contentSource'] ?? null
+				);
+			}
 		}
 		// The item id is known on updates — assign GUIDs to the newly
 		// added statements now (the entity-page client matches statements
