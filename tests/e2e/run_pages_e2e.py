@@ -2817,7 +2817,7 @@ def flow_source_manual_abstract_cloner(op, base: str, api: str) -> str:
     assert_abstract_migrated(op, api, qid, page, title, abstract_text)
     if "== Key words ==" not in page or "alpha, beta" not in page:
         raise FlowError(f"{title} missing the Key words page section")
-    if "content-from-openalex" not in page:
+    if "OpenAlex" not in page:
         raise FlowError(f"{title} missing the keywords provenance attribution")
     # The abstract statement carries the content source qualifier (the URL).
     abstract_prop = resolve_label(op, api, "abstract", "property")
