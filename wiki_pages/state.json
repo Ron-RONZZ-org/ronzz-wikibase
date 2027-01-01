@@ -46,9 +46,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "MediaWiki:Common.css": {
-      "revid": 26220,
-      "sha256": "c7ae723b6b516a09350c4a37bb3850123d0bdd14c6be3f575dbcd445e0dc150b",
-      "synced_at": "2026-12-20T17:10:36+00:00"
+      "revid": 49167,
+      "sha256": "d9212d8c6f315e2424f407102f448df55c6ff33b2d5a1894ec99651ec2520fc4",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "MediaWiki:Common.js": {
       "revid": 26221,
@@ -126,9 +126,9 @@
       "synced_at": "2026-12-09T19:08:56+00:00"
     },
     "Template:Agent": {
-      "revid": 22673,
-      "sha256": "b76b419f25d48aef9cd4f83c847cb90d40dc86d5bbc6894b0b191f5dfd278ba3",
-      "synced_at": "2026-12-06T13:08:18+00:00"
+      "revid": 49168,
+      "sha256": "f50acc59a35be5dd67351c7e9d117c52a5371c5b6666e6adac0c24ad8c95cb2b",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Anchor": {
       "revid": 10589,
@@ -141,19 +141,19 @@
       "synced_at": "2026-11-19T10:09:58+00:00"
     },
     "Template:Bill": {
-      "revid": 26971,
-      "sha256": "e495ffc2b9f0c0416260d3e45cdd25d51518f69e0cc4006355a5e89b2f218106",
-      "synced_at": "2026-12-27T20:29:28+00:00"
+      "revid": 49169,
+      "sha256": "cca666cd65bb1089deff08af12749a1133f2cde108d7265d097ef1b54bb52246",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Book": {
-      "revid": 26972,
-      "sha256": "c7896be13d752465e976d36f41ca43bddae18fbac00687a2d7050ab4c110282d",
-      "synced_at": "2026-12-27T20:29:28+00:00"
+      "revid": 49170,
+      "sha256": "14970e9f78d342834caa8d00a3b6dada87fcd5b6b4ffc0e0e1e7ae69670bf1d1",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:BookExcerpt": {
-      "revid": 48956,
-      "sha256": "cb532771c7c099546b89a0cf02c523ba3321167da521a264a33f814e69ca47b1",
-      "synced_at": "2027-01-01T13:19:52+00:00"
+      "revid": 49171,
+      "sha256": "ef316a90507d0eb48788f7fed0210f9d4f277f12ed1ebee74cb876c60b1f0900",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Cc-by-4.0": {
       "revid": 752,
@@ -176,9 +176,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Cheatsheet": {
-      "revid": 10532,
-      "sha256": "366799a5262a35d1bd825def6e543d143bc24f7bdf137f12dc6858d2f2844e5c",
-      "synced_at": "2026-10-18T14:12:25+00:00"
+      "revid": 49172,
+      "sha256": "0ef6a8b9cf7bd2522d4f520c23efe4b1d6c25aa7d88d381e4e444858f82266b7",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Citation-exception": {
       "revid": 17750,
@@ -191,14 +191,14 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Collective": {
-      "revid": 18223,
-      "sha256": "de62752e53bc4217a407cc9b5d77e85fef06f3dc2905e295def9f4ca09582068",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49173,
+      "sha256": "b692f26a4c1fa7201e189a5b401aafa43128ee21d8a8aa9b638c9feab3b0197f",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:ConferencePaper": {
-      "revid": 26973,
-      "sha256": "148b7accc4435312bb33a87d86056d353a543028b71b04c956915a3f6505d183",
-      "synced_at": "2026-12-27T20:29:29+00:00"
+      "revid": 49174,
+      "sha256": "a2a11e9c6a84a31cdbe7417f7a4110de5cd13a00ef1af79986845ead300d0e1b",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Curiosity": {
       "revid": 18849,
@@ -211,14 +211,14 @@
       "synced_at": "2026-11-22T09:10:24+00:00"
     },
     "Template:Dataset": {
-      "revid": 18235,
-      "sha256": "7e998a372c8dd5b9dc7c1b00ea3af5a9544eb1e2f304b7e249e9f81f97ae8a2c",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49175,
+      "sha256": "f3a766bf48b89b96ee6b751c5fd16138804ee8582bdd4c98b6521f02f7815ac4",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:DesktopLinux": {
-      "revid": 10533,
-      "sha256": "0bfb92ce61abc0eada9f3f432b91870a86d13ba0c291055db4ea53398099bc18",
-      "synced_at": "2026-10-18T14:12:25+00:00"
+      "revid": 49176,
+      "sha256": "778e8e1341af9c249dea8208f9c15669528da5d43a1fe171609317bae08ae0b2",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Doc": {
       "revid": 18856,
@@ -231,9 +231,9 @@
       "synced_at": "2026-11-22T09:10:24+00:00"
     },
     "Template:Document": {
-      "revid": 26974,
-      "sha256": "b270671cb9c4342ce9d85b8b48c9d191ac05f2b3374174f7cb1185e7456ab8b9",
-      "synced_at": "2026-12-27T20:29:29+00:00"
+      "revid": 49177,
+      "sha256": "2d31007a273b607a684e97905fba628068519cc3bae5f456a56f047de47f063f",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:End hidden": {
       "revid": 10047,
@@ -261,19 +261,19 @@
       "synced_at": "2026-11-22T09:10:24+00:00"
     },
     "Template:Event": {
-      "revid": 18324,
-      "sha256": "354762d0edb9cbb33968d8e20835f0719acd0b60e5ce51f230d981eda8f7f863",
-      "synced_at": "2026-11-21T12:12:31+00:00"
+      "revid": 49178,
+      "sha256": "d14e6a3a28557221b8acb0743ec9a45399e0fa64cbc980f4ce9e85160c0bd75f",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:FOSS": {
-      "revid": 1465,
-      "sha256": "be71ef2260e9dc51d2a320e262a10a149d3195127bf05085bc6367dafc996496",
-      "synced_at": "2026-10-17T12:18:01+00:00"
+      "revid": 49179,
+      "sha256": "491a3939024bddd52fb3e9981ccc11c710dcec02fed3acd1f579e7238620eb71",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:FOSS/Infobox": {
-      "revid": 18224,
-      "sha256": "5ade8f6129e4e3520ee522bba54da3df0ecdfd1aa589a6dcab018d343e8dfbe0",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49180,
+      "sha256": "12a3fe8a2502d477daaa4a67b57d70f58834d249e99589b319018b003a4050aa",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Fairuse": {
       "revid": 755,
@@ -281,9 +281,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Film": {
-      "revid": 26975,
-      "sha256": "a6ac5b36d830d03eddd4cb059b04158af126f55b4c27731b8ef0973b28f3e9f2",
-      "synced_at": "2026-12-27T20:29:29+00:00"
+      "revid": 49181,
+      "sha256": "f0868265c36b4ae074186c9293d026efa4f449cd5b1869c8bc56dec52fa4930b",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Forumheader": {
       "revid": 2193,
@@ -336,9 +336,9 @@
       "synced_at": "2026-10-18T06:22:52+00:00"
     },
     "Template:HowItWorks": {
-      "revid": 833,
-      "sha256": "6ee4bae1ebca6d84dffcbf6e1841e23b92231871f0806dca06fa4b3d139b2a0d",
-      "synced_at": "2026-10-17T12:18:01+00:00"
+      "revid": 49182,
+      "sha256": "5e357a65e2e683f6279ee8716a3df4c9648921781edf82828519d4d3b911bf95",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Icon": {
       "revid": 23801,
@@ -351,9 +351,9 @@
       "synced_at": "2026-12-11T04:13:48+00:00"
     },
     "Template:Interview": {
-      "revid": 26976,
-      "sha256": "d61eabb68f424efe85304b4e75d5af10a192c37c8b285333988be17b756efe88",
-      "synced_at": "2026-12-27T20:29:29+00:00"
+      "revid": 49183,
+      "sha256": "5afcbb76f78375124dee23019c8180924d0a88711bef44d688bc99f09d74a7ce",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Languages": {
       "revid": 7632,
@@ -361,39 +361,39 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Law": {
-      "revid": 18247,
-      "sha256": "0686bc202e5657a3ea65fde3b9e5588d42ac2bc6997d6123e354885df5f7d5df",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49184,
+      "sha256": "f246ab80cfd4f3cc5e06b0701a4f398c69d0e61ff806227ee1fbae4db24ec815",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:LegalCase": {
-      "revid": 18248,
-      "sha256": "8a9dfe6131abae6cd6bd867ce47f34a9fed619656c83fc830335800184df6dd4",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49185,
+      "sha256": "e4be5e2f87abff3029d342781a7a486a2df9353c7f3bca141251d5753a60ee2a",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Legislation": {
-      "revid": 26977,
-      "sha256": "dc9897864c34f9332f9e9dd09cdb306092732f5825d08efd2fb89c7a86b95fd1",
-      "synced_at": "2026-12-27T20:29:30+00:00"
+      "revid": 49186,
+      "sha256": "41de183389619e282be15b97137055dca88abf228e8a94e3a3f721f86921c7d0",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Lego": {
-      "revid": 26487,
-      "sha256": "681570eacea6bf5ba45269835cfa57d9706e545e39a3618f1531b622270d9b6a",
-      "synced_at": "2026-12-21T19:55:35+00:00"
+      "revid": 49187,
+      "sha256": "904576cf22904518aad680f8c8f8055ad045d4bdff35f606d5778d8cbe957b2d",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:MagazineArticle": {
-      "revid": 18241,
-      "sha256": "89bfdb1a2f303b24d3361701ae791701e03145f0f76015eda012255177388d54",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49188,
+      "sha256": "cdf93eca041e584018ae6899367ac2c44167d123e375f78b027ea1264775420e",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Manuscript": {
-      "revid": 26978,
-      "sha256": "1ba77bf2f6c3080cde64862460be0b8bee25c6ee680a3b97a9a99042c55307a3",
-      "synced_at": "2026-12-27T20:29:30+00:00"
+      "revid": 49189,
+      "sha256": "d165a1d4950fbef7acbedc697c62fdb172aa017f59d5add857f7c4a1c792b411",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Map": {
-      "revid": 18244,
-      "sha256": "efc492a4769b83ba767a7aca064d65a2024184d411127b6924296dadd0e420e4",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49190,
+      "sha256": "9590489fd55435dd4378174fba4aa68221948bceb7cdf2051113ee516e0b3ecd",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Maxiter N": {
       "revid": 23507,
@@ -401,9 +401,9 @@
       "synced_at": "2026-12-09T21:10:47+00:00"
     },
     "Template:NewspaperArticle": {
-      "revid": 18242,
-      "sha256": "9b2212d6017ae67f2be8793741a318093e8763d91f0e2dbaac07e06c4c555f6f",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49191,
+      "sha256": "a15e270db8aa1e7b8b4c24d127862b5ab3839e5dbabe278d03e01409c63c3257",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:No license": {
       "revid": 756,
@@ -411,9 +411,9 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Patent": {
-      "revid": 18250,
-      "sha256": "b52d100e89746b4fe00037a741ae1dbcdfdd8f3fd9412f3ee7a7b0f566fa1ca6",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49192,
+      "sha256": "9e5e731aa4399ca53f6a6abda920a7c2457c0c9793f1c8f440687bf02340d449",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Pd": {
       "revid": 754,
@@ -421,19 +421,19 @@
       "synced_at": "2026-10-17T12:18:01+00:00"
     },
     "Template:Person": {
-      "revid": 18222,
-      "sha256": "9c71d250d85b89199a88ae7a2e83d19e46e4686c6f0f9e2c8e9e8bdb3091183c",
-      "synced_at": "2026-11-21T11:08:01+00:00"
+      "revid": 49193,
+      "sha256": "4c6a7ec9834611912a6d50296b8f90d5ad9f0b19399127d925885e76b819de2b",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Presentation": {
-      "revid": 26979,
-      "sha256": "373549f4c24b30dbb48f267919e8439979958e03a6ac4809a0690a6d6bd76012",
-      "synced_at": "2026-12-27T20:29:30+00:00"
+      "revid": 49194,
+      "sha256": "03386c7453e9a77f6fc2c236fbd3028a26f051a30af9a963e066fd972cbacdab",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Report": {
-      "revid": 26980,
-      "sha256": "cdb53916f0e9027cb4c0e8df83baf830fdc06986a62a8d70661b74f0135cf173",
-      "synced_at": "2026-12-27T20:29:31+00:00"
+      "revid": 49195,
+      "sha256": "c4e149e7b44b48263df427f32919cdbd8d9c2b485aa1d020e21a8626ce0c1c7f",
+      "synced_at": "2027-01-01T20:08:30+00:00"
     },
     "Template:Review rubric legend": {
       "revid": 48791,
@@ -531,6 +531,6 @@
       "synced_at": "2027-01-01T19:20:54+00:00"
     }
   },
-  "updated": "2027-01-01T19:20:54+00:00",
+  "updated": "2027-01-01T20:08:30+00:00",
   "version": 1
 }
