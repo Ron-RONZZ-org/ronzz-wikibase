@@ -20,6 +20,8 @@ namespace LibreScienceTools\Flow;
  *   license       the licence entity (the shared `license` property)
  *   licenseInfo   additional licence information
  *   topic         what the animation is about (`topic`, list)
+ *   caption       wikitext caption (monolingual text, one claim per language)
+ *   captionLang   language code for `caption` (default content language)
  *
  * @license GPL-2.0-or-later
  */
@@ -37,6 +39,8 @@ class MediaFieldMap {
 		'license',
 		'licenseInfo',
 		'topic',
+		'caption',
+		'captionLang',
 	];
 
 	/** The fields a `clear` list may remove on update. */
@@ -49,6 +53,8 @@ class MediaFieldMap {
 		'license',
 		'licenseInfo',
 		'topic',
+		'caption',
+		'captionLang',
 	];
 
 	/**
@@ -111,6 +117,16 @@ class MediaFieldMap {
 			'topic' => [
 				'type' => 'string',
 				'description' => 'Comma/semicolon-separated item IDs for the topic the animation is about.',
+			],
+			'caption' => [
+				'type' => 'string',
+				'maxLength' => 2000,
+				'description' => 'Wikitext caption for the embed and the Animation: page ($…$/$$…$$ math, links, [[File:…]] allowed); one claim per language.',
+			],
+			'captionLang' => [
+				'type' => 'string',
+				'pattern' => '^[a-z][a-z0-9-]{0,15}$',
+				'description' => 'Language code for caption (e.g. en, fr, eo); defaults to the page content language.',
 			],
 		];
 	}

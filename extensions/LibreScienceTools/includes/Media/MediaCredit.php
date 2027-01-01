@@ -6,6 +6,7 @@ namespace LibreScienceTools\Media;
 
 use DataValues\StringValue;
 use DataValues\TimeValue;
+use DataValues\MonolingualTextValue;
 use LibreScienceTools\LibreScienceToolsConfig;
 use LibreScienceTools\PropertyIdFactory;
 use LibreScienceTools\Spec\EntityLabelText;
@@ -148,6 +149,54 @@ final class MediaCredit {
 		}
 		$type = htmlspecialchars( $namespace->type(), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		return '<span class="media-credit ' . $type . '-credit">' . $line . '</span>';
+	}
+
+
+	/**
+	 * The caption wikitext for the first available language in $languages
+	 * (falling back to the first claim). Null when there is no caption.
+	 *
+	 * @param string[] $languages preferred language codes, in order
+	 * @param Parser|null $parser registers the item page as a cache dependency
+	 */
+	public static function captionWikitext( Title $title, array $languages, ?Parser $parser = null ): ?string {
+		$config = self::config();
+		$item = self::itemForTitle( $title );
+		if ( $config === null || $item === null ) {
+			return null;
+		}
+		$propertyId = $config->captionPropertyId();
+		if ( $propertyId === null ) {
+			return null;
+		}
+		$captions = [];
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( !$snak instanceof PropertyValueSnak ) {
+				continue;
+			}
+			$value = $snak->getDataValue();
+			if ( $value instanceof MonolingualTextValue ) {
+				$captions[$value->getLanguageCode()] = $value->getText();
+			}
+		}
+		if ( $captions === [] ) {
+			return null;
+		}
+		$chosen = null;
+		foreach ( $languages as $lang ) {
+			if ( isset( $captions[$lang] ) && trim( $captions[$lang] ) !== '' ) {
+				$chosen = $captions[$lang];
+				break;
+			}
+		}
+		if ( $chosen === null ) {
+			$chosen = (string)reset( $captions );
+		}
+		if ( $parser !== null ) {
+			self::registerCacheDependency( $parser, $item->getId() );
+		}
+		return $chosen;
 	}
 
 	/**

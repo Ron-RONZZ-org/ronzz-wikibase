@@ -61,6 +61,13 @@ class MediaFlowService {
 				return "{$field} is longer than 250 characters.";
 			}
 		}
+		if ( mb_strlen( (string)( $record['caption'] ?? '' ) ) > 2000 ) {
+			return 'caption is longer than 2000 characters.';
+		}
+		$captionLang = trim( (string)( $record['captionLang'] ?? '' ) );
+		if ( $captionLang !== '' && preg_match( '/^[a-z][a-z0-9-]{0,15}$/', $captionLang ) !== 1 ) {
+			return "captionLang \"{$captionLang}\" is not a language code.";
+		}
 		foreach ( MediaFieldMap::entityListFields() as $field ) {
 			$ids = $this->splitItemIds( (string)( $record[$field] ?? '' ) );
 			if ( $ids === null ) {
@@ -82,11 +89,17 @@ class MediaFlowService {
 			return "sourceUrl \"{$url}\" is not an http(s) URL.";
 		}
 		foreach ( $clearFields as $field ) {
-			if ( !in_array( $field, MediaFieldMap::CLEARABLE_FIELDS, true ) ) {
+			$baseField = str_starts_with( $field, 'caption:' ) ? 'caption' : $field;
+			if ( !in_array( $baseField, MediaFieldMap::CLEARABLE_FIELDS, true ) ) {
 				return "clear field \"{$field}\" is not one of: "
 					. implode( ', ', MediaFieldMap::CLEARABLE_FIELDS ) . '.';
 			}
-			if ( trim( (string)( $record[$field] ?? '' ) ) !== '' ) {
+			if ( str_starts_with( $field, 'caption:' )
+				&& preg_match( '/^caption:[a-z][a-z0-9-]{0,15}$/', $field ) !== 1
+			) {
+				return "clear field \"{$field}\" has an invalid caption language.";
+			}
+			if ( trim( (string)( $record[$baseField] ?? '' ) ) !== '' ) {
 				return "clear field \"{$field}\" was also given a value; use one or the other.";
 			}
 		}
