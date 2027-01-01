@@ -2898,6 +2898,10 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
     # access field in file mode with a local PDF upload (bug 6 regression).
     token3 = edit_token(body)
     review = {"wpauthors": author_qid, "wpEditToken": token3, "wpSubmit": "1"}
+    # The abstract is a language+text row list now: the review form carries
+    # the cloner, and the content step edits the source-language row.
+    review["wpabstract[0][language]"] = "en"
+    review["wpabstract[0][text]"] = "E2E content-step abstract."
     files = {}
     if license_qid:
         png = base64.b64decode(
@@ -2916,11 +2920,19 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
     if "mw-input-wpabstract" not in body or "mw-input-wpkeywords" not in body:
         raise FlowError("content step missing the abstract/keywords textareas")
 
+    # The content step's abstract textarea is prefilled from the review row.
+    prefilled_abstract = textarea_value(body, "wpabstract").strip()
+    if prefilled_abstract != "E2E content-step abstract.":
+        raise FlowError(
+            f"content step abstract textarea not prefilled from the review rows (got {prefilled_abstract!r})")
     # The content step re-runs beforeCreate WITHOUT the browser file — the
     # access file must survive from the record-review step (bug 6: it used
     # to abort with "Select a file to upload."). The submit must succeed.
     token4 = edit_token(body)
-    url, body = page_post(op, url, {"wpEditToken": token4, "wpSubmit": "1"})
+    url, body = page_post(op, url, {
+        "wpabstract": "E2E content-step abstract.",
+        "wpEditToken": token4, "wpSubmit": "1",
+    })
     if license_qid and "Select a file to upload" in body:
         raise FlowError("content-step submit failed: the access file was not carried over "
                         "from the record-review step ('Select a file to upload.')")
