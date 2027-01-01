@@ -20,8 +20,9 @@ use MediaWiki\Title\Title;
  *   --json=PATH     write the machine-readable report to PATH
  *   --quiet-clean   only print pages that have problems (default: same)
  *
- * Exit status 1 when at least one page has problems (so it can gate a
- * workflow), 0 when clean.
+ * Returns false (exit status 1) when at least one page has problems (so it
+ * can gate a workflow), true (0) when clean — Maintenance::execute()'s
+ * contract in MediaWiki 1.46 (there is no setExitStatus()).
  *
  * Usage: php maintenance/run.php \
  *   extensions/LibreScienceTools/maintenance/lintContent.php
@@ -105,8 +106,9 @@ class LintContent extends Maintenance {
 			$scanned, $affected, $problems, $optedOut
 		) );
 		if ( $affected > 0 ) {
-			$this->setExitStatus( 1 );
+			return false;
 		}
+		return true;
 	}
 }
 
