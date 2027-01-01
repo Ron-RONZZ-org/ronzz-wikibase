@@ -5,11 +5,13 @@ The CI workflow runs two required checks on every PR (`unit` and
 `integration`). This helper decides which of them actually need their heavy
 steps, based on the files the PR touched:
 
-* ``docs`` — markdown, ``LICENSE``, ``wiki_pages/``, ``docs/``,
-  ``content-creation/``: neither job runs its heavy steps.
-* ``unit-only`` — ``tools/**`` (except ``tools/install-*.sh``) and
-  ``tests/Unit/**``: the unit job runs, the 16 GB integration stack does
-  not start.
+* ``docs`` — markdown, ``LICENSE``, ``docs/``, ``content-creation/``:
+  neither job runs its heavy steps.
+* ``unit-only`` — ``tools/**`` (except ``tools/install-*.sh``),
+  ``tests/Unit/**`` and ``wiki_pages/**``: the unit job runs, the 16 GB
+  integration stack does not start. wiki_pages/ is unit-only because
+  ``tests/Unit/WikiPagesContentLintTest`` guards the tracked templates/pages
+  with the content lint (theme literals, unbalanced math).
 * ``runtime`` — everything else (``extensions/**``, ``seed/**``,
   ``dev/**``, ``tests/e2e/**``, ``tests/fixtures/**``, install scripts,
   build/config files, ...): both jobs run.
@@ -41,7 +43,6 @@ from pathlib import Path
 DOCS_ONLY_PATTERNS = (
     re.compile(r"\.md$"),
     re.compile(r"^LICENSE$"),
-    re.compile(r"^wiki_pages/"),
     re.compile(r"^docs/"),
     re.compile(r"^content-creation/"),
 )
@@ -58,7 +59,7 @@ def classify(path: str) -> str:
     # generic tools/ unit-only rule.
     if INSTALL_SCRIPT_PATTERN.match(path):
         return "runtime"
-    if path.startswith("tools/") or path.startswith("tests/Unit/"):
+    if path.startswith("tools/") or path.startswith("tests/Unit/") or path.startswith("wiki_pages/"):
         return "unit-only"
     return "runtime"
 
