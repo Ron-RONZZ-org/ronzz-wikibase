@@ -1,0 +1,4 @@
+{
+  "_comment": "Known-flaky CI E2E suite quarantine register (read by tools/ci_e2e_runner.py). Each entry downgrades a FAILING suite to QUARANTINED FAIL (it still runs and reports) until 'expires'; an expired entry fails the unit job's validation step — fix the flake or renew the date in a reviewed PR. Keys must be suite keys from tests/e2e/ci-suites.json.",
+  "suites": {}
+}

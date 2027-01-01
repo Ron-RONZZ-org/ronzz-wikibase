@@ -49,6 +49,10 @@ final class PageMetadataFetcher {
 			// IDN hosts are normalized to punycode for the request (DNS/cURL
 			// resolve the ASCII form); the caller keeps the Unicode URL.
 			$html = $transport( SsrfGuard::asciiUrl( $url ), $timeout );
+		} catch ( FixtureMissingException $e ) {
+			// A dev/CI fixture gap is a configuration error, not a fetch
+			// failure — never swallow it into a silent "no metadata".
+			throw $e;
 		} catch ( \Throwable $e ) {
 			return null;
 		}
@@ -71,6 +75,8 @@ final class PageMetadataFetcher {
 		try {
 			$transport = $this->transport ?? $this->defaultTransport();
 			$html = $transport( SsrfGuard::asciiUrl( $url ), $timeout );
+		} catch ( FixtureMissingException $e ) {
+			throw $e;
 		} catch ( \Throwable $e ) {
 			return null;
 		}

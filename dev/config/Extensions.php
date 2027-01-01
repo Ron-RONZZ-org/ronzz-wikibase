@@ -582,6 +582,49 @@ $wgLibreScienceToolsFetchFixtureMode = ( $fixtureMode !== false && $fixtureMode 
 	? $fixtureMode
 	: 'replay';
 
+// ---- Outbound HTTP replay seam (dev/CI determinism) ----
+// The page-flow E2E must never depend on live internet endpoints. The
+// extension's own ProviderClient/WikipediaContent/Nominatim clients are
+// fixtured above (FixtureHttpClient, the extension's HTTP interface); the
+// TWO remaining live fetches go through MediaWiki core's HttpRequestFactory
+// instead — the AddSource website/webpage metadata fetch
+// (PageMetadataFetcher::fetch -> UploadFromUrl also uses it) and the
+// download-mode access upload (MediaWiki\Upload\UploadFromUrl::fetchFile).
+// The MediaWikiServices hook wraps the core factory in
+// FixtureHttpRequestFactory, which replays recorded responses from
+// http-fixtures.json in the same fixture directory (replay) or records them
+// (record). Missing fixtures throw FixtureMissingException loudly — never a
+// silent live fallback. Production never sets these vars and its
+// LocalSettings leaves the extension defaults empty (live HTTP).
+// Record mode: LST_HTTP_FIXTURE_MODE=record LST_HTTP_FIXTURE_DIR=/tmp/http-fixtures
+// (Apache runs as www-data and cannot write the runner-owned bind mount; the
+// CI workflow copies the container file onto the runner and uploads the
+// http-fixtures artifact; see ci.yml).
+$httpFixtureDir = getenv( 'LST_HTTP_FIXTURE_DIR' );
+$wgLibreScienceToolsHttpFixtureDirectory = ( $httpFixtureDir !== false && $httpFixtureDir !== '' )
+	? $httpFixtureDir
+	: '/var/www/html/extensions/LibreScienceTools/fixtures/fetch';
+$httpFixtureMode = getenv( 'LST_HTTP_FIXTURE_MODE' );
+$wgLibreScienceToolsHttpFixtureMode = ( $httpFixtureMode !== false && $httpFixtureMode !== '' )
+	? $httpFixtureMode
+	: 'replay';
+if ( $wgLibreScienceToolsHttpFixtureDirectory !== '' ) {
+	$wgHooks['MediaWikiServices'][] = static function ( $services )
+		use ( $wgLibreScienceToolsHttpFixtureDirectory, $wgLibreScienceToolsHttpFixtureMode ): void {
+		$services->addServiceManipulator(
+			'HttpRequestFactory',
+			static function ( $factory )
+				use ( $wgLibreScienceToolsHttpFixtureDirectory, $wgLibreScienceToolsHttpFixtureMode ) {
+				return \LibreScienceTools\Fetch\FixtureHttpRequestFactory::wrap(
+					$factory,
+					$wgLibreScienceToolsHttpFixtureDirectory,
+					$wgLibreScienceToolsHttpFixtureMode
+				);
+			}
+		);
+	};
+}
+
 if ( file_exists( __DIR__ . '/ronzz-wikibase-config.php' ) ) {
 	require_once __DIR__ . '/ronzz-wikibase-config.php';
 }

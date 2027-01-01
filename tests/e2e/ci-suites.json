@@ -1,0 +1,209 @@
+{
+  "suites": [
+    {
+      "key": "acceptance",
+      "name": "E2E acceptance (3 embed surfaces, 5 citation styles)",
+      "run": "bash tests/e2e/ci/acceptance.sh"
+    },
+    {
+      "key": "query_gui",
+      "name": "Query GUI E2E (SPARQL correctness + autocomplete API contract)",
+      "run": "python3 tests/e2e/run_query_gui_e2e.py check \\\n  --sparql-url \"$SPARQL_URL\" \\\n  --api-url \"$API_URL\" \\\n  --gui-origin \"$BASE_URL\" \\\n  --entity-base \"http://wikibase/entity/\" \\\n  --prop-direct \"http://wikibase/prop/direct/\" \\\n  --instance-of \"$(jq -r '.\"properties\".\"instance of\"' seed/generated/ids.json)\" \\\n  --person-class \"$(jq -r '.\"classes\".\"person\"' seed/generated/ids.json)\""
+    },
+    {
+      "key": "xss",
+      "name": "XSS suite (injections must not survive)",
+      "run": "python3 tests/e2e/run_e2e.py xss \\\n  --api-url \"$API_URL\" --base-url \"$BASE_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password \"$MW_ADMIN_PASS\""
+    },
+    {
+      "key": "rich",
+      "name": "Rich-content E2E (quotation wikitext + math note + noNote)",
+      "run": "python3 tests/e2e/run_e2e.py rich \\\n  --api-url \"$API_URL\" --base-url \"$BASE_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password \"$MW_ADMIN_PASS\""
+    },
+    {
+      "key": "pages",
+      "name": "Page-flow E2E (AddPerson/AddSource/AddCollective + AddQuotation form, issue #7)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\n# -u keeps the per-flow progress lines unbuffered so the CI log\n# timestamps show where the suite spends its time. The WDQS args\n# let the duplicate-guard / child-listing checks load the freshly\n# created entity into Blazegraph directly instead of waiting on the\n# 0.3.156 updater retry loop (dev stack only; production omits them).\npython3 -u tests/e2e/run_pages_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass \\\n  --sparql-url \"$SPARQL_URL\" \\\n  --prop-direct \"http://wikibase/prop/direct/\" \\\n  --wdqs-data-url \"http://127.0.0.1:9999/bigdata/namespace/wdq/data\""
+    },
+    {
+      "key": "dataset",
+      "name": "Dataset E2E (contract dry-run → apply job → query → page)",
+      "run": "python3 tests/e2e/run_dataset_e2e.py \\\n  --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password \"$MW_ADMIN_PASS\""
+    },
+    {
+      "key": "pdf_queue",
+      "name": "PDF extraction queue (save hook → excluded type → dedicated worker)",
+      "run": "bash tests/e2e/ci/pdf_queue.sh"
+    },
+    {
+      "key": "imagefacts",
+      "name": "Image-facts E2E (rights basis + citation-exception notice)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_imagefacts_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "parentdialog",
+      "name": "Parent-dialog E2E (Create it now links + iframe frame marker)",
+      "run": "python3 tests/e2e/run_parentdialog_e2e.py --base-url \"$BASE_URL\""
+    },
+    {
+      "key": "section_actions",
+      "name": "Section-actions E2E (content-page append/delete + auto-summary)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_section_actions_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "movecategory",
+      "name": "MoveCategory E2E (preview, no-redirect move, templates, batch status)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_movecategory_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "search",
+      "name": "Search E2E (Special:Search \"Items\" section — entity labels)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_search_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "forum",
+      "name": "Forum E2E (DPLforum — Forum namespace + forum listing tag)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_forum_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "diagrams",
+      "name": "Diagrams E2E (PlantUML/GraphViz/Mscgen/Mermaid tags + XSS)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_diagrams_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "math",
+      "name": "Math E2E (dual-track KaTeX/MathJax + SimpleMathJax server contract)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_math_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "contentlint",
+      "name": "Content lint E2E (API, Special page, editor banner, opt-out)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_contentlint_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "llm_context",
+      "name": "LLM context E2E (raw expanded wikitext + recursive <ref> citations)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_llm_context_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass \\\n  --cite-item \"$(jq -r .dogfood.book seed/generated/ids.json)\""
+    },
+    {
+      "key": "source_raw",
+      "name": "Source raw-text E2E (Special:SourceText/raw pagination + header)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_source_raw_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "llm_context_token",
+      "name": "LLM context access-token E2E (tokenized raw + File media link)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_llm_context_token_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "llm_context_api",
+      "name": "LLM context API E2E (action=llmcontext equals raw expanded + errors)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_llm_context_api_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "cookie_consent",
+      "name": "CookieConsent E2E (extension loaded + categories config)",
+      "run": "python3 tests/e2e/run_cookie_consent_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\""
+    },
+    {
+      "key": "languagebar",
+      "name": "LanguageBar E2E (automatic languages bar on content pages)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_languagebar_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "lst",
+      "name": "LabeledSectionTransclusion E2E (named-section transclusion + LLM-context URL)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_lst_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "portal",
+      "name": "Portal E2E (home, Special:Browse, icons, anonymous skin defaults)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_portal_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "codeblock_spaces",
+      "name": "CodeBlockSpaces E2E (no NBSP inside code blocks)",
+      "run": "python3 tests/e2e/run_codeblock_spaces_e2e.py --api-url \"$API_URL\""
+    },
+    {
+      "key": "animations",
+      "name": "Animations E2E ({{#animation:}} sandboxed frames + frame headers)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_animations_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "geogebra",
+      "name": "GeoGebra E2E (interactive [[File:x.ggb]] embeds + cross-origin player)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_geogebra_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass \\\n  --player-url \"http://127.0.0.1:8083/player.html\""
+    },
+    {
+      "key": "geogebra_ns",
+      "name": "GeoGebra namespace E2E ({{#geogebra:}} + source endpoint + item)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_geogebra_namespace_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass \\\n  --player-url \"http://127.0.0.1:8083/player.html\""
+    },
+    {
+      "key": "csv",
+      "name": "CSVTable E2E (uploaded CSV rendered as a wiki table)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_csv_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "interactivesvg",
+      "name": "InteractiveSvg E2E ({{#interactive-svg:}} embed + caption + errors)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_interactivesvg_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "imagefacts_api",
+      "name": "Image-facts E2E (action=imagefacts — API upload itemization)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_imagefacts_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "media_cache",
+      "name": "Media URL cache-busting E2E (content embed + File page)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\npython3 tests/e2e/run_media_cache_e2e.py \\\n  --base-url \"$BASE_URL\" --api-url \"$API_URL\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "pyodide",
+      "name": "Pyodide4MediaWiki E2E (client-side runner contract)",
+      "run": "python3 tests/e2e/run_pyodide_e2e.py --api-url \"$API_URL\""
+    },
+    {
+      "key": "pyodide_ux",
+      "name": "Pyodide4MediaWiki browser UX E2E (Playwright)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\n# The dev stack's $wgServer is http://wikibase (container DNS), so the\n# browser must see that origin: map it to the published port with a\n# Chromium host-resolver rule. The suite's API fetches run inside the\n# page, so they share this origin and the login cookies.\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_pyodide_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"http://wikibase/api.php\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "media_ux",
+      "name": "Media browser UX E2E (Playwright)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_media_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"http://wikibase/api.php\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "addmath_ux",
+      "name": "AddMath browser UX E2E (Content format toggle)",
+      "run": "STACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_addmath_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\""
+    },
+    {
+      "key": "cookie_consent_ux",
+      "name": "CookieConsent browser UX E2E (Playwright — Reject all / 180-day consent)",
+      "run": "STACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_cookie_consent_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\""
+    },
+    {
+      "key": "math_ux",
+      "name": "Math browser UX E2E (Playwright — KaTeX default, menu, MathJax toggle/fallback)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_math_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"$API_URL\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "llm_context_ux",
+      "name": "LLM context browser UX E2E (Playwright — Copy LLM context button)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_llm_context_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"$API_URL\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "copyurl_ux",
+      "name": "Copy URL browser UX E2E (Playwright — page view action)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_copyurl_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"$API_URL\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    },
+    {
+      "key": "findreplace_ux",
+      "name": "FindReplace browser UX E2E (Playwright — select all, replace, success banner)",
+      "run": "echo -n \"$MW_ADMIN_PASS\" > /tmp/e2e-pass\nSTACK_HOST_PORT=\"${BASE_URL#http://}\"\nnode tests/e2e/run_findreplace_ux_e2e.mjs \\\n  --base-url \"http://wikibase\" --api-url \"http://wikibase/api.php\" \\\n  --host-resolver-rules \"MAP wikibase ${STACK_HOST_PORT}\" \\\n  --user \"$MW_ADMIN_NAME\" --password-file /tmp/e2e-pass"
+    }
+  ]
+}

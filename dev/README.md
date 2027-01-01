@@ -176,6 +176,14 @@ docker compose -f dev/docker-compose.ci.yml down -v
   file out with `docker compose cp wikibase:/tmp/fetch-fixtures/fetch-fixtures.json …`),
   or leave the global empty/unset in a real deployment to use live provider
   calls. Missing fixtures fail loudly.
+- Outbound HTTP through MediaWiki core's `HttpRequestFactory` (the AddSource
+  webpage metadata fetch and the `UploadFromUrl` download) replays from
+  `http-fixtures.json` in the same fixture directory, wired by a
+  `MediaWikiServices` hook (`FixtureHttpRequestFactory`); set
+  `LST_HTTP_FIXTURE_MODE=record` + `LST_HTTP_FIXTURE_DIR=/tmp/http-fixtures`
+  to record (`docker compose cp wikibase:/tmp/http-fixtures/http-fixtures.json
+  …`, or the `record_http_fixtures` workflow dispatch input). A missing entry
+  raises `FixtureMissingException` loudly — record the fixture, do not rerun.
 - RAM: the full stack (incl. Blazegraph) needs ~2.5 GiB. On a tight machine,
   run only `wikibase` + `mysql` (drop the `wdqs*` services, remove the
   `wdqs-updater` dependency) and skip the SPARQL check.

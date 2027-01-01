@@ -62,6 +62,18 @@ seed, D1 importers, E2E + XSS suites) before touching production.
   workflow_dispatch `record_fetch_fixtures` input copies that file out and
   uploads it as the `fetch-fixtures` artifact. Production leaves the global
   empty (live).
+- **Outbound HTTP replay seam (dev/CI determinism)** — the same file covers
+  MediaWiki core's `HttpRequestFactory` (webpage metadata fetch +
+  `UploadFromUrl`): the `MediaWikiServices` hook in `Extensions.php`
+  registers `addServiceManipulator('HttpRequestFactory', …)` returning
+  `Fetch/FixtureHttpRequestFactory`, driven by
+  `$wgLibreScienceToolsHttpFixtureDirectory` / `...HttpFixtureMode` (env
+  `LST_HTTP_FIXTURE_MODE` / `LST_HTTP_FIXTURE_DIR`, default replay from the
+  committed `extensions/LibreScienceTools/fixtures/fetch/http-fixtures.json`;
+  production leaves it empty = live). A missing entry throws
+  `FixtureMissingException` loudly. CI records it with the
+  `record_http_fixtures` dispatch input (`/tmp/http-fixtures`, uploaded as
+  the `http-fixtures` artifact).
 - **`dev/ci-stack-state.sh`** — CI-only helper (`bring-up`): restores the
   cached WBS first-boot state (pre-seed `my_wiki` dump + generated
   `dev/config` files) for a warm start, validates it (API siteinfo, admin
