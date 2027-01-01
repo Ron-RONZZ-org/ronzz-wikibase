@@ -49,6 +49,11 @@ final class FixtureHttpRequestFactory extends HttpRequestFactory {
 	 * @return \MediaWiki\Http\MWHttpRequest
 	 */
 	public function create( $url, array $options = [], $caller = __METHOD__ ) {
+		if ( FixtureHttpStore::isLocalUrl( (string)$url ) ) {
+			// The stack itself (wikibase/wdqs/ggb/…) is the target under
+			// test — pass through to the live factory, never record/replay.
+			return $this->live->create( $url, $options, $caller );
+		}
 		if ( $this->store->isRecord() ) {
 			$method = strtoupper( (string)( $options['method'] ?? 'GET' ) );
 			$postData = isset( $options['postData'] ) && is_array( $options['postData'] )

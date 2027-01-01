@@ -40,6 +40,11 @@ final class FixtureHttpStoreTest extends TestCase {
 			'GET https://scifa<timestamp>.example.org/e2e-subdomain-page',
 			$key
 		);
+		// A 13-digit millisecond stamp is NOT a 10-digit unix timestamp.
+		$this->assertSame(
+			'GET https://example.org/run-1798832398828',
+			FixtureHttpStore::requestKey( 'GET', 'https://example.org/run-1798832398828' )
+		);
 		$a = FixtureHttpStore::requestKey( 'POST', 'https://example.org/x', [ 'b' => 1, 'a' => 2 ] );
 		$b = FixtureHttpStore::requestKey( 'POST', 'https://example.org/x', [ 'a' => 2, 'b' => 1 ] );
 		$this->assertSame( $a, $b );
@@ -48,6 +53,25 @@ final class FixtureHttpStoreTest extends TestCase {
 			'GET https://example.org/',
 			FixtureHttpStore::requestKey( 'GET', 'https://example.org/' )
 		);
+	}
+
+	public function testLocalStackUrlsAreNotReplayed(): void {
+		foreach ( [
+			'http://wikibase/api.php?action=query',
+			'http://wdqs:9999/bigdata/namespace/wdq/sparql',
+			'http://127.0.0.1:8082/wiki/Main_Page',
+			'http://localhost:8082/',
+			'http://[::1]:8082/',
+		] as $url ) {
+			$this->assertTrue( FixtureHttpStore::isLocalUrl( $url ), $url );
+		}
+		foreach ( [
+			'https://example.org/',
+			'https://www.w3.org/assets/logos/x.png',
+			'https://scifa1798832223.example.org/e2e-subdomain-page',
+		] as $url ) {
+			$this->assertFalse( FixtureHttpStore::isLocalUrl( $url ), $url );
+		}
 	}
 
 	public function testStoreThenFindRoundTrips(): void {

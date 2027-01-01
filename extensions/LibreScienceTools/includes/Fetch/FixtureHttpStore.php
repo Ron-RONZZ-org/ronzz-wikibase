@@ -81,7 +81,35 @@ final class FixtureHttpStore {
 		$encoded = http_build_query( self::normalizeParams( $postData ) );
 		$key = strtoupper( $method ) . ' ' . $url
 			. ( $encoded === '' ? '' : '?' . $encoded );
-		return (string)preg_replace( '/\b\d{10}\b/', '<timestamp>', $key );
+		// Digit-bounded (not \b): the page-flow E2E embeds the timestamp in
+		// a host LABEL too (https://scifa<ts>.example.org/...), where \b
+		// would not match between a letter and a digit.
+		return (string)preg_replace( '/(?<!\d)\d{10}(?!\d)/', '<timestamp>', $key );
+	}
+
+	/**
+	 * Whether a URL points at the dev/CI stack itself (a single-label Docker
+	 * service name such as wikibase/wdqs/ggb/mysql, or a loopback address).
+	 * Those requests are NOT replayed: the stack under test IS their target
+	 * and they are deterministic by construction; only external hosts are
+	 * served from fixtures.
+	 */
+	public static function isLocalUrl( string $url ): bool {
+		$host = parse_url( $url, PHP_URL_HOST );
+		if ( !is_string( $host ) ) {
+			return false;
+		}
+		$host = strtolower( trim( $host, '[]' ) );
+		if ( $host === '' || $host === 'localhost' || str_ends_with( $host, '.localhost' ) ) {
+			return true;
+		}
+		if ( !str_contains( $host, '.' ) ) {
+			return true; // single-label Docker/service hostname (wikibase, wdqs, …)
+		}
+		if ( filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
+			return str_starts_with( $host, '127.' );
+		}
+		return $host === '::1';
 	}
 
 	/**

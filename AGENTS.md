@@ -384,7 +384,11 @@ but cannot drive web-page flows.
   never a silent null). Record mode performs the live request and stores it
   (`gh workflow run ci.yml --ref <branch> -f record_http_fixtures=true`,
   download the `http-fixtures` artifact, commit the file). Recording is run
-  on the stack once after adding a fetch to an E2E.
+  on the stack once after adding a fetch to an E2E. Requests to the stack
+  itself (single-label Docker service hosts such as `wikibase`/`wdqs`, or
+  loopback) bypass the seam and go live to the local stack — only external
+  hosts are recorded/replayed (timestamps in a host label or path are
+  normalized to `<timestamp>`).
 - **E2E suites run from a catalogue with in-job retry, quarantine and
   `only`.** `tools/ci_e2e_runner.py` runs every E2E suite from the ordered
   catalogue `tests/e2e/ci-suites.json` (name, key, shell command; the two
