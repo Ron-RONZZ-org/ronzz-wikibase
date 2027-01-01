@@ -174,7 +174,7 @@ final class SourceFieldMap {
 		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'tableOfContents' ],
 		'youtube-channel' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'youtubeChannelId' ],
 		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent', 'tableOfContents' ],
-		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'pages', 'volume', 'chapters', 'year', 'accessUrl', 'parent', 'tableOfContents' ],
+		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'pages', 'volume', 'chapters', 'year', 'doi', 'accessUrl', 'parent', 'tableOfContents' ],
 		// Zotero/CSL-aligned batch. authors is omitted where it is not
 		// meaningful (legal texts) — requiredOnCreate follows the exposure.
 		'newspaper-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'url', 'accessUrl', 'wikidataId' ],
@@ -351,7 +351,7 @@ final class SourceFieldMap {
 			],
 			'doi' => [
 				'type' => 'string',
-				'description' => 'DOI (scholarly-article, conference-paper).',
+				'description' => 'DOI (scholarly-article, conference-paper, book-excerpt).',
 			],
 			'wikidataId' => [
 				'type' => 'string',
