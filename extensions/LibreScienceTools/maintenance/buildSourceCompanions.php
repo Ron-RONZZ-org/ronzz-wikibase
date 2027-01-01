@@ -237,10 +237,7 @@ class BuildSourceCompanions extends Maintenance {
 			$deleted,
 			$failed
 		) );
-		if ( $failed > 0 ) {
-			$this->setExitStatus( 1 );
-		}
-		return true;
+		return $failed === 0;
 	}
 
 	/**
