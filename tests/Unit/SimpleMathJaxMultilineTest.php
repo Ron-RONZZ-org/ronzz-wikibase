@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/../../extensions/SimpleMathJax/MathDelimiterScan.php';
 require_once __DIR__ . '/../../extensions/SimpleMathJax/SimpleMathJaxQuotes.php';
 require_once __DIR__ . '/../../extensions/SimpleMathJax/SimpleMathJaxMultiline.php';
 

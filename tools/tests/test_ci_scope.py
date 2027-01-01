@@ -25,7 +25,6 @@ class ClassifyPathTest(unittest.TestCase):
             "docs/README.md",
             "docs/design/public-portal.html",
             "content-creation/glossary.md",
-            "wiki_pages/MediaWiki/Addagent.wiki",
             "LICENSE",
         ):
             with self.subTest(path=path):
@@ -37,6 +36,8 @@ class ClassifyPathTest(unittest.TestCase):
             "tools/tests/test_ci_scope.py",
             "tools/owui-writer/docker-compose.mcp-writer.yml",
             "tests/Unit/Law/EurlexParserTest.php",
+            "wiki_pages/MediaWiki/Addagent.wiki",
+            "wiki_pages/Template/Book.wiki",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ci_scope.classify(path), "unit-only")
@@ -67,7 +68,7 @@ class ScopeAggregationTest(unittest.TestCase):
         self.assertEqual(ci_scope.scope_for([]), "docs")
 
     def test_docs_only(self) -> None:
-        scope = ci_scope.scope_for(["README.md", "wiki_pages/MediaWiki/X.wiki"])
+        scope = ci_scope.scope_for(["README.md", "docs/README.md"])
         self.assertEqual(scope, "docs")
         self.assertEqual(
             ci_scope.outputs_for(scope),

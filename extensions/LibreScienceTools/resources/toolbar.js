@@ -20,6 +20,7 @@
  *   50  Copy citation
  *   55  Copy LLM context
  *   60  Download (PDF / HTML / wikitext)
+ *   65  Content lint badge  (editors only, when the page has problems)
  *   70  Copy claim          (least used — kept at the end of the row)
  *
  * The block row lives INSIDE `#bodyContent`, immediately before
@@ -48,6 +49,7 @@
 		citation: 50,
 		llmContext: 55,
 		print: 60,
+		lint: 65,
 		claim: 70
 	};
 

@@ -2779,7 +2779,7 @@ by re-vendoring the matching MW release.
   rsync + php-fpm + message/objectcache purge.
 
 - **Reusable `GeoGebra:` pages + `{{#geogebra:}}` (2026-12)**: a page in the
-  `GeoGebra:` namespace (2022; `Geogebra:` alias; content model `text`) holds
+  `GeoGebra:` namespace (2022; `Geogebra:` alias; content model `wikitext`) holds
   raw commands. `{{#geogebra:Page|width=|height=|app=|view=|command=|commands=}}`
   reads the page, serves it through `Special:GeoGebraCommands/<page>?rev=<id>`
   (text/plain, CORS for the player origin, revision-pinned, noindex) and emits
@@ -2889,7 +2889,7 @@ by re-vendoring the matching MW release.
 
 - **JS/SVG animations as content** (`extensions/Animations/`, a standalone
   house extension): an animation is a **complete HTML document living on a wiki
-  page** in the `Animation:` namespace (NS 2020, content model `text` so the
+  page** in the `Animation:` namespace (NS 2020, content model `wikitext` so the
   wikitext parser never touches its `<script>`/`<style>`). Adding an animation
   is therefore a page edit — **never a code change and never a deploy**. The
   article embeds it with `{{#animation:PolymerBasics/Newman}}`; the parser
@@ -3315,3 +3315,50 @@ by re-vendoring the matching MW release.
   `run_imagefacts_e2e.py` / `run_pages_e2e.py`; the statement-row cache purge
   is covered in CI by `run_section_actions_e2e.py` (add/remove a claim on a
   scratch classic page's item; the row must follow on the very next view).
+
+## 2027-01: theme-adaptive templates and the content lint
+
+- **Neutral math scanner (`extensions/SimpleMathJax/MathDelimiterScan.php`)**:
+  the ONE implementation of the MathJax FindTeX delimiter semantics
+  (longest-first openers, braced groups, `\$`/`\\` escapes, blank-line stop,
+  `\begin{env}`) — `scan()` returns spans + unmatched delimiters, `mapSpans()`
+  transforms span contents, `findClose()` the closing search.
+  `SimpleMathJaxQuotes` and `SimpleMathJaxMultiline` are thin adapters over it
+  (existing tests unchanged); `ContentLint` consumes `scan()` for
+  `math-unbalanced`. `AutoloadClasses` entry added.
+- **Content lint (`LibreScienceTools\Spec\ContentLint`, pure)**: rules
+  `math-unbalanced`, `theme-literal` (colour literal in an inline style /
+  `bgcolor` not wrapped in `var(`; masked blocks skipped), `style-important`.
+  Opt-out `[[Category:noLint]]`. `Lint\ContentLintService` is the MW glue
+  (delims from `$wgSmjExtraInlineMath`/`$wgSmjDisplayMath`/`$wgSmjDirectMathJax`,
+  `isEligibleTitle` = content model `wikitext`, namespace filter
+  `$wgLibreScienceToolsContentLintNamespaces` (default all), message rendering,
+  banner/worklist HTML).
+- **Surfaces**: `Hooks::wireEditFormContentLint` (edit-form warning box from
+  the textbox, also after preview, never blocks),
+  `Hooks::wireContentLint` (read-view collapsible banner +
+  `wbContentLint` JS config + `ext.libreScienceTools.contentlint` toolbar
+  badge `Lint (N)` — editors only via `PermissionManager::userCan('edit')`),
+  `Hooks::wireContentLintCategory` (hidden `Category:Pages with lint problems`
+  via `ParserOutput::addCategory` in `ParserAfterTidy`, skipped in
+  preview/message parses), `action=wbcontentlint` (`ApiContentLint`: `page=`,
+  `revid=`, `text=`, `raw=1`; read rights enforced), `Special:ContentLint`
+  (`/Title` + recent-changes worklist, capped 200), and
+  `maintenance/lintContent.php` (sweep, `--namespace`, `--limit`, `--json`).
+- **Repo side**: `tests/Unit/WikiPagesContentLintTest.php` (wiki_pages guard),
+  `tests/Unit/ContentLintTest.php`, `tests/Unit/MathDelimiterScanTest.php`;
+  `tools/wiki_content_lint.php` CLI (no Composer) run by
+  `.github/workflows/wiki-pages.yml`; `tools/ci_scope.py` now classifies
+  `wiki_pages/` as `unit-only`. `WikiPagesContentLintTest` + the CLI honour the
+  `[[Category:noLint]]` opt-out.
+- **Templates/Common.css**: `wb-source-banner`, `wb-infobox-title`,
+  `wb-style-layer` (token classes) replace the inline colour styles in 43
+  templates; the `[style*=…] !important` overrides are removed from
+  `ThemeToggle/resources/themeToggle.css`; `Common.css` + `contentlint.css`
+  joined `ThemeTokensTest::AUDITED_FILES`.
+- **Theme adaptation rule** (LW rule 3 in `Help:Contributing/styleGuide/...`):
+  no colour literals in inline styles; Common.css class or `var(--token, …)`.
+- E2E: `tests/e2e/run_contentlint_e2e.py` (API, Special page, edit-form and
+  read-view banners, editor vs anonymous visibility, tracking category,
+  opt-out). Decision records: `docs/decisions/content-lint.md`,
+  `docs/decisions/theme-adaptive-templates.md`.
