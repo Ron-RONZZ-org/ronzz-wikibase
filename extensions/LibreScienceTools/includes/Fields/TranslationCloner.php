@@ -23,12 +23,16 @@ final class TranslationCloner {
 	 *   language, text (defaults: the "Add translation" messages)
 	 * @param string $textField the submitted text subfield key (`content` for
 	 *   the added-translation rows, `text` for the abstract rows)
+	 * @param array<string,array<string,mixed>> $extraFields optional extra
+	 *   subfields appended after the text subfield (the abstract row's
+	 *   provenance kind + detail)
 	 * @return array<string,mixed> the cloner field descriptor
 	 */
 	public static function spec(
 		array $languageOptions,
 		array $messages = [],
-		string $textField = 'content'
+		string $textField = 'content',
+		array $extraFields = []
 	): array {
 		$messages += [
 			'add' => 'libresciencetools-add-translation-add',
@@ -51,7 +55,7 @@ final class TranslationCloner {
 					'label-message' => $messages['text'],
 					'rows' => 3,
 				],
-			],
+			] + $extraFields,
 		];
 	}
 }

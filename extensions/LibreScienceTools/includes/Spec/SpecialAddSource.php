@@ -114,7 +114,7 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	 * prefilled with a confirmation banner (the manual authors field requires
 	 * item ids, so a plain name would fail validation — the autofill-confirm
 	 * flow turns the typed name into a confirmed entity). The URL-first
-	 * flow's fetched intro/keywords ride along for the content review step.
+	 * flow's fetched intro/keywords/summary ride along as main-form prefill.
 	 *
 	 * @param array<string,mixed> $search
 	 * @return array<string,mixed>
@@ -137,9 +137,22 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				}
 			}
 		}
-		foreach ( [ 'intro', 'keywords' ] as $key ) {
-			if ( !empty( $search[$key] ) ) {
-				$out[$key] = (string)$search[$key];
+		// URL-first metadata: a webpage's Summary comes from the page
+		// description (the item description keeps it too); the content fields
+		// themselves are copied by the base autofillRecord because they are
+		// review-form fields now.
+		if ( $this->currentClassKey === 'webpage' && !isset( $out['summary'] )
+			&& !empty( $search['description'] )
+		) {
+			$out['summary'] = (string)$search['description'];
+		}
+		// The URL-first metadata's provenance (kind `url`, detail = the
+		// fetched page URL) rides as a contentSources map.
+		if ( isset( $search['contentSources'] ) && is_array( $search['contentSources'] ) ) {
+			foreach ( $search['contentSources'] as $key => $value ) {
+				if ( is_string( $key ) && is_string( $value ) && $value !== '' ) {
+					$out['contentSources'][$key] = $value;
+				}
 			}
 		}
 		// Webpage parent inference (URL-first flow): the structured
@@ -303,6 +316,25 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				'intro' => $fetched->intro,
 				'keywords' => $fetched->keywords,
 			];
+			// A webpage's Summary comes from the page description (blank
+			// when the metadata carries none — the contribution stays empty).
+			if ( $this->currentClassKey === 'webpage'
+				&& trim( $fetched->description ) !== ''
+				&& !isset( $urlMeta['summary'] )
+			) {
+				$urlMeta['summary'] = $fetched->description;
+			}
+		}
+		// Provenance of the URL-first fetched prose: kind `url`, detail = the
+		// fetched URL (Spec\ContentProvenance split() reads it back).
+		$contentSources = [];
+		foreach ( \LibreScienceTools\Spec\ContentFieldMap::keysFor( (string)$this->currentClassKey ) as $key ) {
+			if ( !empty( $urlMeta[$key] ) ) {
+				$contentSources[$key] = $url;
+			}
+		}
+		if ( $contentSources !== [] ) {
+			$urlMeta['contentSources'] = $contentSources;
 		}
 		// webpage → website parent inference: the site root of the entered
 		// page URL is matched against existing website-class items (see
@@ -573,10 +605,6 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			return;
 		}
 		if ( $second === 'manual' ) {
-			if ( ( $parts[2] ?? '' ) === 'content' ) {
-				$this->executeManualContent();
-				return;
-			}
 			$this->enableLabelPreview();
 			$this->executeManual();
 			return;
@@ -620,10 +648,6 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			}
 		}
 		if ( ( $parts[2] ?? '' ) === 'review' && ( $parts[3] ?? '' ) !== '' ) {
-			if ( ( $parts[4] ?? '' ) === 'content' ) {
-				$this->executeContent( $second, (int)$parts[3] );
-				return;
-			}
 			$this->enableLabelPreview();
 			$this->executeReview( $second, (int)$parts[3] );
 			return;
@@ -1029,8 +1053,8 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	// Auto-fetched page content (best-effort, never fatal): abstracts +
 	// keywords for scholarly articles (OpenAlex, Crossref fallback),
 	// Wikipedia lead intros and sections (Plot/Lyrics) for book/song/film.
-	// The content is reviewed on its own step (/review/<i>/content) before
-	// it is written to the Source: page.
+	// The content prefills the review/manual form's page-prose fields and is
+	// written to the Source: page on create (one form step).
 
 	/** @var \LibreScienceTools\Fetch\WikipediaContentProvider|null lazily built */
 	private ?\LibreScienceTools\Fetch\WikipediaContentProvider $wikipedia = null;
@@ -1049,7 +1073,7 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 	 * API module runs): statement building and item creation are delegated
 	 * here so the browser form and the API can never drift. The form keeps
 	 * its browser-specific steps — beforeCreate's access-field uploads and
-	 * validation, the harvested-content review, afterCreate's page
+	 * validation, the harvested-content prefill, afterCreate's page
 	 * machinery — around the delegation.
 	 */
 	protected function sourceFlow(): \LibreScienceTools\Flow\SourceFlowService {
@@ -1181,134 +1205,6 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		return $record;
 	}
 
-	/**
-	 * Content-review fields (multi-line textareas, one per fetched content
-	 * key): the contributor confirms, corrects or clears each block before
-	 * it lands on the Source: page.
-	 *
-	 * @param array<string,mixed> $record
-	 * @return array<string,mixed>
-	 */
-	protected function contentFieldSpecs( array $record ): array {
-		$keys = $this->contentKeysForClass();
-		$fields = [];
-		foreach ( $keys as $key => $messageKey ) {
-			$default = (string)( $record[$key] ?? '' );
-			if ( $key === 'abstract' ) {
-				// The abstract lives as language rows now: the content step
-				// edits the source-language row.
-				$default = $this->abstractContentText( $record );
-			}
-			$field = [
-				'type' => 'textarea',
-				'rows' => 8,
-				'label-message' => $messageKey,
-				'default' => $default,
-			];
-			$source = $record['contentSources'][$key] ?? null;
-			if ( $source !== null ) {
-				$field['help'] = $this->msg( 'libresciencetools-content-from-' . $source )->parse();
-			}
-			$fields[$key] = $field;
-		}
-		return $fields;
-	}
-
-	/**
-	 * Applies the content-step POST: the `abstract` key edits the
-	 * source-language row of the language-row list instead of replacing the
-	 * whole record value, so the other languages written on the review form
-	 * survive the content step.
-	 *
-	 * @param array<string,mixed> $record
-	 * @param array<string,mixed> $data
-	 * @return array<string,mixed>
-	 */
-	protected function applyContentFields( array $record, array $data ): array {
-		$abstract = $data['abstract'] ?? null;
-		unset( $data['abstract'] );
-		$record = parent::applyContentFields( $record, $data );
-		if ( $abstract !== null ) {
-			$language = \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record );
-			$rows = [];
-			$existing = $record['abstract'] ?? null;
-			if ( is_array( $existing ) ) {
-				foreach ( $existing as $row ) {
-					if ( is_array( $row )
-						&& strcasecmp( (string)( $row['language'] ?? '' ), $language ) !== 0
-					) {
-						$rows[] = [
-							'language' => (string)( $row['language'] ?? '' ),
-							'text' => (string)( $row['text'] ?? '' ),
-						];
-					}
-				}
-			}
-			$text = is_array( $abstract ) ? '' : trim( (string)$abstract );
-			if ( $text !== '' ) {
-				$rows[] = [ 'language' => $language, 'text' => $text ];
-			}
-			$record['abstract'] = $rows;
-		}
-		return $record;
-	}
-
-	/**
-	 * The content step is SYSTEMATIC for scholarly articles and books: even
-	 * when nothing was fetched, the contributor gets the abstract/summary
-	 * step so the Source: page can carry the prose. Other classes keep the
-	 * fetch-driven behaviour (skip when there is nothing to review).
-	 *
-	 * @param array<string,mixed> $record
-	 */
-	protected function recordHasContent( array $record ): bool {
-		if ( in_array( $this->currentClassKey, [ 'scholarlyArticle', 'book' ], true ) ) {
-			return true;
-		}
-		return parent::recordHasContent( $record );
-	}
-
-	protected function contentStepTitle(): \Message {
-		if ( $this->currentClassKey === 'scholarlyArticle' ) {
-			return $this->msg( 'libresciencetools-content-step-abstract-title' );
-		}
-		if ( $this->currentClassKey === 'book' ) {
-			return $this->msg( 'libresciencetools-content-step-summary-title' );
-		}
-		return parent::contentStepTitle();
-	}
-
-	protected function contentStepLegend(): \Message {
-		if ( $this->currentClassKey === 'scholarlyArticle' ) {
-			return $this->msg( 'libresciencetools-content-step-abstract-legend' );
-		}
-		if ( $this->currentClassKey === 'book' ) {
-			return $this->msg( 'libresciencetools-content-step-summary-legend' );
-		}
-		return parent::contentStepLegend();
-	}
-
-	/** @return array<string,string> content key => label message key */
-	private function contentKeysForClass(): array {
-		switch ( $this->currentClassKey ) {
-			case 'scholarlyArticle':
-				return [ 'abstract' => 'libresciencetools-content-field-abstract', 'keywords' => 'libresciencetools-content-field-keywords' ];
-			case 'book':
-				return [ 'summary' => 'libresciencetools-content-field-summary', 'keywords' => 'libresciencetools-content-field-keywords' ];
-			case 'song':
-				return [ 'intro' => 'libresciencetools-content-field-intro', 'lyrics' => 'libresciencetools-content-field-lyrics' ];
-			case 'film':
-				return [ 'intro' => 'libresciencetools-content-field-intro', 'plot' => 'libresciencetools-content-field-plot' ];
-			case 'webpage':
-				return [ 'summary' => 'libresciencetools-content-field-summary', 'keywords' => 'libresciencetools-content-field-keywords' ];
-			case 'website':
-			case 'youtubeChannel':
-				return [ 'intro' => 'libresciencetools-content-field-intro' ];
-			default:
-				return [];
-		}
-	}
-
 	/** Class-specific authority identifiers (per-class review/create). */
 	protected function externalIdRecordMap(): array {
 		switch ( $this->currentClassKey ) {
@@ -1382,6 +1278,20 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		// page prose). Exposed for the classes the contract accepts it on.
 		if ( $this->classExposesAbstract() ) {
 			$fields += $this->abstractFieldSpec( $record );
+			// The "Fetch abstract" button: DOI / OpenAlex id entered for the
+			// first time on this form (Add forms only).
+			if ( !$this->isUpdateFlow() ) {
+				$fields += \LibreScienceTools\Fields\ContentProseFields::abstractFetchField();
+			}
+		}
+		// Page prose (summary, keywords, intro, lyrics, plot): the former
+		// content review step merged onto this main form; Update* forms keep
+		// their "basic information" scope and do not edit page prose.
+		if ( !$this->isUpdateFlow() ) {
+			$fields += \LibreScienceTools\Fields\ContentProseFields::fieldsForClass(
+				(string)$this->currentClassKey,
+				$record
+			);
 		}
 		// The editors of a collective work / book chapter (book and
 		// book-excerpt): the same person-name panel as the authors, writing
@@ -1904,20 +1814,30 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				'language' => 'libresciencetools-add-abstract-language',
 				'text' => 'libresciencetools-add-abstract-text',
 			],
-			'text'
+			'text',
+			\LibreScienceTools\Fields\ContentProseFields::clonerProvenanceFields()
 		);
 		$cloner['default'] = $this->abstractFormRows( $record );
 		return [ 'abstract' => $cloner ];
 	}
 
 	/**
-	 * The abstract cloner's prefill rows: the record's rows, or a fetched
-	 * shorthand string as one row in the source language.
+	 * The abstract cloner's prefill rows: the record's rows (each with its
+	 * provenance split into kind + detail), or a fetched shorthand string as
+	 * one row in the source language. Always at least one (possibly blank)
+	 * row so the contributor — and the Fetch abstract button — has a row to
+	 * fill.
 	 *
 	 * @param array<string,mixed> $record
-	 * @return array<int,array{language:string,text:string}>
+	 * @return array<int,array{language:string,text:string,provenanceKind:string,provenanceDetail:string}>
 	 */
 	private function abstractFormRows( array $record ): array {
+		$blank = [
+			'language' => \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record ),
+			'text' => '',
+			'provenanceKind' => '',
+			'provenanceDetail' => '',
+		];
 		$abstract = $record['abstract'] ?? null;
 		if ( is_array( $abstract ) ) {
 			$rows = [];
@@ -1925,42 +1845,30 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				if ( !is_array( $row ) ) {
 					continue;
 				}
+				$parts = \LibreScienceTools\Spec\ContentProvenance::split(
+					(string)( $row['provenance'] ?? '' )
+				);
 				$rows[] = [
 					'language' => (string)( $row['language'] ?? '' ),
 					'text' => (string)( $row['text'] ?? '' ),
+					'provenanceKind' => $parts['kind'],
+					'provenanceDetail' => $parts['detail'],
 				];
 			}
-			return $rows;
+			return $rows !== [] ? $rows : [ $blank ];
 		}
 		if ( is_string( $abstract ) && trim( $abstract ) !== '' ) {
+			$parts = \LibreScienceTools\Spec\ContentProvenance::split(
+				(string)( $record['contentSources']['abstract'] ?? '' )
+			);
 			return [ [
-				'language' => \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record ),
+				'language' => $blank['language'],
 				'text' => trim( $abstract ),
+				'provenanceKind' => $parts['kind'],
+				'provenanceDetail' => $parts['detail'],
 			] ];
 		}
-		return [];
-	}
-
-	/**
-	 * The source-language abstract text for the content step: the matching
-	 * row's text when the record carries rows, else the shorthand string.
-	 *
-	 * @param array<string,mixed> $record
-	 */
-	private function abstractContentText( array $record ): string {
-		$abstract = $record['abstract'] ?? null;
-		if ( is_array( $abstract ) ) {
-			$language = \LibreScienceTools\Spec\AbstractValue::defaultLanguage( $record );
-			foreach ( $abstract as $row ) {
-				if ( is_array( $row )
-					&& strcasecmp( (string)( $row['language'] ?? '' ), $language ) === 0
-				) {
-					return (string)( $row['text'] ?? '' );
-				}
-			}
-			return '';
-		}
-		return is_string( $abstract ) ? $abstract : '';
+		return [ $blank ];
 	}
 
 	/**
@@ -3217,6 +3125,17 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		return false;
 	}
 
+	/**
+	 * Page-prose content field keys for the current class — their
+	 * `<key>ProvenanceKind` / `<key>ProvenanceDetail` form fields compose into
+	 * record['contentSources'] before creation.
+	 *
+	 * @return string[]
+	 */
+	protected function contentProvenanceKeys(): array {
+		return \LibreScienceTools\Spec\ContentFieldMap::keysFor( (string)$this->currentClassKey );
+	}
+
 	protected function validateParent( array $record ): ?string {
 		$parentKey = $this->config->sourceParents()[$this->currentClassKey] ?? null;
 		if ( $parentKey === null ) {
@@ -3455,25 +3374,9 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				$out[$field] = (string)$value;
 			}
 		}
-		// The abstract: stamp the fetched provider (the `content source`
-		// qualifier) on the language rows the form carries, so the
-		// attribution line survives the statement write.
-		if ( array_key_exists( 'abstract', $out ) ) {
-			$normalized = \LibreScienceTools\Spec\AbstractValue::normalize(
-				$out['abstract'],
-				\LibreScienceTools\Spec\AbstractValue::defaultLanguage( $out )
-			);
-			if ( is_array( $normalized ) ) {
-				$provider = trim( (string)( $record['contentSources']['abstract'] ?? '' ) );
-				foreach ( $normalized as &$abstractRow ) {
-					if ( $abstractRow['source'] === '' && $provider !== '' ) {
-						$abstractRow['source'] = $provider;
-					}
-				}
-				unset( $abstractRow );
-				$out['abstract'] = $normalized;
-			}
-		}
+		// The abstract rows carry their own provenance (provenanceKind /
+		// provenanceDetail from the cloner, or provenance from the API); the
+		// flow service normalizes and validates them. No provider stamping.
 		$entries = \LibreScienceTools\Spec\AccessEntries::normalize( $record['accessEntries'] ?? [] );
 		$useLegacyAccess = !$this->isUpdateFlow()
 			&& $entries === []

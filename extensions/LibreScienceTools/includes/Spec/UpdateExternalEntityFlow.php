@@ -83,6 +83,11 @@ trait UpdateExternalEntityFlow {
 	/** Kind key for the update-page i18n titles (e.g. 'person'). */
 	abstract protected function updateKindKey(): string;
 
+	/** Every Update* page is the update flow (blank no-clobber semantics). */
+	protected function isUpdateFlow(): bool {
+		return true;
+	}
+
 	/**
 	 * Reverse-maps an item's statements onto the Add* review-record shape
 	 * (the record keys the reviewFieldSpecs/statementSpecs expect).
@@ -118,6 +123,7 @@ trait UpdateExternalEntityFlow {
 		$this->getOutput()->addModules( 'ext.libreScienceTools.uploadmeta' );
 		$this->getOutput()->addModules( 'ext.libreScienceTools.entityconfirm' );
 		$this->getOutput()->addModules( 'ext.libreScienceTools.fileselect' );
+		$this->getOutput()->addModules( 'ext.libreScienceTools.provenance' );
 
 		// The missing-page heal (applyUpdate → healClassicPage) redirects
 		// here to finalize the just-created page in a fresh request — the

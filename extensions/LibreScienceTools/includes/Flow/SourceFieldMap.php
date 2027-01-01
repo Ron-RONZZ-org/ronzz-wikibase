@@ -129,6 +129,11 @@ final class SourceFieldMap {
 		// page-skeleton `summary` key).
 		'abstract',
 		'bookSummary',
+		// `keywords` is page prose (the == Key words == section) and
+		// `keywordsProvenance` its attribution line — the API counterpart of
+		// the review form's keywords + provenance fields.
+		'keywords',
+		'keywordsProvenance',
 	];
 
 	/** The parent class key each child class requires. */
@@ -170,15 +175,15 @@ final class SourceFieldMap {
 	 *  review form: every class has an authors field (required except for
 	 *  book-excerpt), child classes carry parent, website carries no year. */
 	private const CLASS_FIELDS = [
-		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'editors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary', 'tableOfContents' ],
-		'scholarly-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'journal', 'publisher', 'volume', 'issue', 'pages', 'year', 'doi', 'accessUrl', 'wikidataId', 'openalexWorkId', 'pubmedId', 'abstract', 'tableOfContents' ],
+		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'editors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary', 'keywords', 'keywordsProvenance', 'tableOfContents' ],
+		'scholarly-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'journal', 'publisher', 'volume', 'issue', 'pages', 'year', 'doi', 'accessUrl', 'wikidataId', 'openalexWorkId', 'pubmedId', 'abstract', 'keywords', 'keywordsProvenance', 'tableOfContents' ],
 		'website' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'wikidataId' ],
-		'webpage' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'year', 'parent', 'wikidataId' ],
+		'webpage' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'year', 'parent', 'wikidataId', 'keywords', 'keywordsProvenance' ],
 		'song' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'accessUrl' ],
 		'film' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'accessUrl', 'tableOfContents' ],
-		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'tableOfContents' ],
+		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'keywords', 'keywordsProvenance', 'tableOfContents' ],
 		'youtube-channel' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'youtubeChannelId' ],
-		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent', 'tableOfContents' ],
+		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent', 'keywords', 'keywordsProvenance', 'tableOfContents' ],
 		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'editors', 'pages', 'volume', 'chapters', 'year', 'doi', 'accessUrl', 'parent', 'tableOfContents', 'abstract' ],
 		// Zotero/CSL-aligned batch. authors is omitted where it is not
 		// meaningful (legal texts) — requiredOnCreate follows the exposure.
@@ -292,13 +297,22 @@ final class SourceFieldMap {
 					'properties' => [
 						'language' => [ 'type' => 'string', 'description' => 'BCP-47 language code of this abstract.' ],
 						'text' => [ 'type' => 'string', 'description' => 'The abstract text in this language; a blank text clears that language on update.' ],
+						'provenance' => [ 'type' => 'string', 'description' => 'Provenance of this abstract (the statement\'s `content source` qualifier): openalex, crossref, wikipedia, an http(s) URL, or a short single-line free text. Blank writes no qualifier; on update the submitted row provenance is authoritative (a blank removes the qualifier).' ],
 					],
 				],
-				'description' => 'The work\'s abstract, as one monolingual-text statement per language (the Source: page section renders it). A flat string is shorthand for a single row in the source language (the `language` field when it is one BCP-47 code, else labelLanguage, default en). The array form writes each {language, text} row; on update a listed language is replaced (a blank text clears it) and an unlisted language is kept. Accepted for scholarly-article, conference-paper and book-excerpt.',
+				'description' => 'The work\'s abstract, as one monolingual-text statement per language (the Source: page section renders it). A flat string is shorthand for a single row in the source language (the `language` field when it is one BCP-47 code, else labelLanguage, default en). The array form writes each {language, text, provenance} row; on update a listed language is replaced (a blank text clears it) and an unlisted language is kept. Accepted for scholarly-article, conference-paper and book-excerpt.',
 			],
 			'bookSummary' => [
 				'type' => 'string',
 				'description' => 'A book\'s summary; written as the == Summary == section of the classic Source: page on create. The API field is bookSummary because summary is the edit-summary parameter. Page prose, not an item statement.',
+			],
+			'keywords' => [
+				'type' => 'string',
+				'description' => 'Key words written as the == Key words == section of the classic Source: page. Page prose, not an item statement. Accepted for scholarly-article, book, webpage, video and youtube-video.',
+			],
+			'keywordsProvenance' => [
+				'type' => 'string',
+				'description' => 'Provenance of the keywords attribution line (write it with `keywords`): openalex, crossref, wikipedia, an http(s) URL, or a short single-line free text; blank means no attribution line.',
 			],
 			'language' => [
 				'type' => 'string',

@@ -274,6 +274,14 @@
                     "type": "string",
                     "description": "A book's summary; written as the == Summary == section of the classic Source: page on create. The API field is bookSummary because summary is the edit-summary parameter. Page prose, not an item statement."
                 },
+                "keywords": {
+                    "type": "string",
+                    "description": "Key words written as the == Key words == section of the classic Source: page. Page prose, not an item statement. Accepted for scholarly-article, book, webpage, video and youtube-video."
+                },
+                "keywordsProvenance": {
+                    "type": "string",
+                    "description": "Provenance of the keywords attribution line (write it with `keywords`): openalex, crossref, wikipedia, an http(s) URL, or a short single-line free text; blank means no attribution line."
+                },
                 "tableOfContents": {
                     "type": "string",
                     "description": "A multiline table of contents of a long source (one entry per line); stored as a string statement and shown in a collapsible section on the Source: page. Used by the raw-text endpoint for large files when no page range is requested."
@@ -369,10 +377,14 @@
                             "text": {
                                 "type": "string",
                                 "description": "The abstract text in this language; a blank text clears that language on update."
+                            },
+                            "provenance": {
+                                "type": "string",
+                                "description": "Provenance of this abstract (the statement's `content source` qualifier): openalex, crossref, wikipedia, an http(s) URL, or a short single-line free text. Blank writes no qualifier; on update the submitted row provenance is authoritative (a blank removes the qualifier)."
                             }
                         }
                     },
-                    "description": "The work's abstract, as one monolingual-text statement per language (the Source: page section renders it). A flat string is shorthand for a single row in the source language (the `language` field when it is one BCP-47 code, else labelLanguage, default en). The array form writes each {language, text} row; on update a listed language is replaced (a blank text clears it) and an unlisted language is kept. Accepted for scholarly-article, conference-paper and book-excerpt."
+                    "description": "The work's abstract, as one monolingual-text statement per language (the Source: page section renders it). A flat string is shorthand for a single row in the source language (the `language` field when it is one BCP-47 code, else labelLanguage, default en). The array form writes each {language, text, provenance} row; on update a listed language is replaced (a blank text clears it) and an unlisted language is kept. Accepted for scholarly-article, conference-paper and book-excerpt."
                 },
                 "url": {
                     "type": "string",
@@ -511,6 +523,12 @@
                         "bookSummary": {
                             "$ref": "#/$defs/bookSummary"
                         },
+                        "keywords": {
+                            "$ref": "#/$defs/keywords"
+                        },
+                        "keywordsProvenance": {
+                            "$ref": "#/$defs/keywordsProvenance"
+                        },
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"
                         },
@@ -597,6 +615,12 @@
                         },
                         "abstract": {
                             "$ref": "#/$defs/abstract"
+                        },
+                        "keywords": {
+                            "$ref": "#/$defs/keywords"
+                        },
+                        "keywordsProvenance": {
+                            "$ref": "#/$defs/keywordsProvenance"
                         },
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"
@@ -714,6 +738,12 @@
                         },
                         "wikidataId": {
                             "$ref": "#/$defs/wikidataId"
+                        },
+                        "keywords": {
+                            "$ref": "#/$defs/keywords"
+                        },
+                        "keywordsProvenance": {
+                            "$ref": "#/$defs/keywordsProvenance"
                         },
                         "accessFile": {
                             "$ref": "#/$defs/accessFile"
@@ -890,6 +920,12 @@
                         "url": {
                             "$ref": "#/$defs/url"
                         },
+                        "keywords": {
+                            "$ref": "#/$defs/keywords"
+                        },
+                        "keywordsProvenance": {
+                            "$ref": "#/$defs/keywordsProvenance"
+                        },
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"
                         },
@@ -1012,6 +1048,12 @@
                         },
                         "parent": {
                             "$ref": "#/$defs/parent"
+                        },
+                        "keywords": {
+                            "$ref": "#/$defs/keywords"
+                        },
+                        "keywordsProvenance": {
+                            "$ref": "#/$defs/keywordsProvenance"
                         },
                         "tableOfContents": {
                             "$ref": "#/$defs/tableOfContents"

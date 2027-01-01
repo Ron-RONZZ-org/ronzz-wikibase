@@ -216,7 +216,7 @@ return [
 	'LibreScienceTools.WikipediaContent' => static function ( MediaWikiServices $services ): WikipediaContentProvider {
 		// Fixed-host (en.wikipedia.org) content provider behind the shared
 		// WMF rate limiter — the lead-intro/Plot/Lyrics fetch used by the
-		// Add* page-content step.
+		// Add* form content autofill (review/manual form).
 		return new WikipediaContentProvider(
 			FetchHttpClientFactory::create( $services, [ 'en.wikipedia.org' ] )
 		);

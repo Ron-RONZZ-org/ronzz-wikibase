@@ -287,7 +287,12 @@ class SpecialAddPerson extends SpecialAddExternalEntity {
 		)
 		+ $this->imageEntriesFieldSpec( $record )
 		+ $this->legacyImageFields( 'portrait' )
-		+ $this->externalIdFieldSpecs( $record );
+		+ $this->externalIdFieldSpecs( $record )
+		// Biography page prose: the former content review step merged onto
+		// this main form (Update* forms keep their basic-information scope).
+		+ ( $this->isUpdateFlow()
+			? []
+			: \LibreScienceTools\Fields\ContentProseFields::fieldsForPerson( $record ) );
 	}
 
 	/**
@@ -465,7 +470,7 @@ class SpecialAddPerson extends SpecialAddExternalEntity {
 
 	// ------------------------------------------------------------- page content
 	// Person: page content = the Wikipedia lead intro (Biography section),
-	// reviewed on the content step before it is written to the page.
+	// prefilled on the main review/manual form before it is written to the page.
 
 	/** @var \LibreScienceTools\Fetch\WikipediaContentProvider|null lazily built */
 	private ?\LibreScienceTools\Fetch\WikipediaContentProvider $wikipedia = null;
@@ -530,22 +535,9 @@ class SpecialAddPerson extends SpecialAddExternalEntity {
 		return $record;
 	}
 
-	protected function contentFieldSpecs( array $record ): array {
-		$bio = (string)( $record['biography'] ?? '' );
-		if ( $bio === '' ) {
-			return [];
-		}
-		$field = [
-			'type' => 'textarea',
-			'rows' => 8,
-			'label-message' => 'libresciencetools-content-field-biography',
-			'default' => $bio,
-		];
-		$source = $record['contentSources']['biography'] ?? null;
-		if ( $source !== null ) {
-			$field['help'] = $this->msg( 'libresciencetools-content-from-' . $source )->parse();
-		}
-		return [ 'biography' => $field ];
+	/** @return string[] */
+	protected function contentProvenanceKeys(): array {
+		return \LibreScienceTools\Spec\ContentFieldMap::keysFor( \LibreScienceTools\Spec\ContentFieldMap::PERSON_KEY );
 	}
 
 	// ------------------------------------------------------------- classic page
