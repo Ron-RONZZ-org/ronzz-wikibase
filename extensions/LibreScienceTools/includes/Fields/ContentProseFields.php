@@ -23,18 +23,18 @@ use LibreScienceTools\Spec\ContentProvenance;
 final class ContentProseFields {
 
 	/**
-	 * Kind select options: stored value => display label.
+	 * Kind select options in HTMLForm's label => stored-value shape.
 	 *
 	 * @return array<string,string>
 	 */
 	public static function kindOptions(): array {
 		return [
-			ContentProvenance::KIND_NONE => wfMessage( 'libresciencetools-provenance-kind-none' )->text(),
-			'openalex' => 'OpenAlex',
-			'crossref' => 'Crossref',
-			'wikipedia' => 'Wikipedia',
-			ContentProvenance::KIND_URL => wfMessage( 'libresciencetools-provenance-kind-url' )->text(),
-			ContentProvenance::KIND_OTHER => wfMessage( 'libresciencetools-provenance-kind-other' )->text(),
+			wfMessage( 'libresciencetools-provenance-kind-none' )->text() => ContentProvenance::KIND_NONE,
+			'OpenAlex' => 'openalex',
+			'Crossref' => 'crossref',
+			'Wikipedia' => 'wikipedia',
+			wfMessage( 'libresciencetools-provenance-kind-url' )->text() => ContentProvenance::KIND_URL,
+			wfMessage( 'libresciencetools-provenance-kind-other' )->text() => ContentProvenance::KIND_OTHER,
 		];
 	}
 
