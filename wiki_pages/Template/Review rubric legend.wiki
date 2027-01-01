@@ -1,0 +1,1 @@
+Each criterion is scored from 1 to 10: 10 exemplary · 9 strong · 7–8 acceptable · 5–6 needs revision · ≤4 fails. Score every criterion; a criterion scored 6 or lower should be accompanied by a note, citing the criterion id and reason.
