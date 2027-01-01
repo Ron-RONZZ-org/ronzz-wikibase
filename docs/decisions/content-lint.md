@@ -29,9 +29,14 @@ Rules (all `severity: warning`, never blocking):
 | `theme-literal` | colour literal (`#hex`, `rgb()`, `hsl()`, named colour) in a `style="…"` declaration (colour properties) or `bgcolor="…"` **not** wrapped in `var(` | `<nowiki>`, `<pre>`, `<code>`, `<syntaxhighlight>`, `<source>`, HTML comments are masked. Hint: use a `Common.css` class or `var(--token, fallback)`. |
 | `style-important` | `!important` in an inline style | it overrides the theme's Codex tokens. |
 
-Every problem: `rule`, `severity`, `line`, `column`, `excerpt` (trimmed
-window of the offending source line), `messageKey` + params, `hintKey` +
-params (i18n rendered per surface).
+Every problem: `rule`, `severity`, `line`, `column` (1-based **character**
+column), `offset`/`length` (byte offset and token length in the page text),
+`excerpt` (trimmed window of the offending source line), `highlightStart`/
+`highlightLength` (the offending token's byte span inside the excerpt),
+`messageKey` + params, `hintKey` + params (i18n rendered per surface). Reports
+mark the exact position: `ContentLintService::excerptHtml()` wraps the token in
+`<mark class="wb-contentlint-mark">`; the public/API shape exposes
+`highlightStart`/`highlightLength` as character offsets.
 
 **Opt-out**: `[[Category:noLint]]` in the page's own source (also a sortkey;
 category name matched case-insensitively; `:Category:noLint` is NOT an
@@ -137,9 +142,40 @@ rsync + php-fpm restart. After deploy: create `Category:noLint` and
 `Category:Pages with lint problems` (`__HIDDENCAT__`), and the LW rule in
 the style guide.
 
+## Amendment (2027-01): position highlight and the Repair button
+
+- **Highlight** — each problem carries the offending token's span inside its
+  excerpt; every surface (banner, toolbar popup, Special:ContentLint, edit-form
+  banner) renders it as `<mark class="wb-contentlint-mark">`. `column` is a
+  character column, not a byte column.
+- **Repair (Option A — core section editing, no new write path)** — the banner
+  (and Special:ContentLint) carries ONE "Repair" link. Scope comes from core's
+  `Parser::getFlatSectionInfo()` (the same section definition section editing
+  uses): when every problem lies in one section the link is
+  `action=edit&section=N`; when the problems span several sections it falls
+  back to the full-page `action=edit`. The link carries `wblint=1`,
+  `wblintline`/`wblintend` (page-global contiguous first→last offending line
+  span) and `wblintrules`, plus a prefilled `summary`
+  (`Repair content lint: <rules>`, content language) via core's `&summary=`
+  edit parameter. `Spec\ContentLintRepair` owns the pure decisions, `Lint\LintRepair`
+  the section lookup and URL.
+- **Edit page opened via Repair** — `wireEditFormContentLint` lints the FULL
+  page text (a section edit's textbox is spliced into the base revision with
+  `Parser::replaceSection()`), so the report's problems, line numbers and
+  marked columns match the read-view report; `wbContentLintEdit` +
+  `resources/contentlintedit.js` select the offending line span (one line or
+  the contiguous first→last span — a textarea has one selection) and scroll
+  the editor to it. Also fixes the previous section-only lint on section edits.
+- **Tests** — `ContentLintTest` (offsets, highlight spans per rule, character
+  column, long/multibyte lines), `ContentLintRepairTest` (pure), and
+  `run_contentlint_e2e.py` (marked excerpt, Repair link, section scope,
+  edit-page report + `wbContentLintEdit` + prefilled summary).
+
 ## References
 
 - `extensions/LibreScienceTools/includes/Spec/ContentLint.php`
+- `extensions/LibreScienceTools/includes/Spec/ContentLintRepair.php`
 - `extensions/LibreScienceTools/includes/Lint/ContentLintService.php`
+- `extensions/LibreScienceTools/includes/Lint/LintRepair.php`
 - `extensions/SimpleMathJax/MathDelimiterScan.php`
 - `docs/decisions/theme-adaptive-templates.md`

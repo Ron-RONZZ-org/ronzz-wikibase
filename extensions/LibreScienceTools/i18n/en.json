@@ -1116,6 +1116,8 @@
 	"libresciencetools-contentlint-special-scan-none": "No recently changed page has content lint problems.",
 	"libresciencetools-contentlint-special-scan-optedout": "$1 recently changed page(s) opted out via [[Category:noLint]].",
 	"libresciencetools-contentlint-edit": "Edit this page",
+	"libresciencetools-contentlint-repair": "Repair",
+	"libresciencetools-contentlint-repair-summary": "Repair content lint: $1",
 	"libresciencetools-contentlint-error-oneof": "Specify exactly one of page, revid or text.",
 	"libresciencetools-contentlint-error-missingtitle": "The page does not exist.",
 	"libresciencetools-contentlint-error-notwikitext": "The page content is not wikitext.",

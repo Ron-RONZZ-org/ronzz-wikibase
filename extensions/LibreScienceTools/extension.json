@@ -1924,7 +1924,17 @@
 				"libresciencetools-contentlint-hint",
 				"libresciencetools-contentlint-popup-title",
 				"libresciencetools-contentlint-popup-close",
-				"libresciencetools-contentlint-special-link"
+				"libresciencetools-contentlint-special-link",
+				"libresciencetools-contentlint-repair"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.contentlintedit": {
+			"scripts": [
+				"contentlintedit.js"
 			],
 			"targets": [
 				"desktop",

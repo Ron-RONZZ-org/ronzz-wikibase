@@ -13,6 +13,7 @@ use LibreScienceTools\Media\MediaUrl;
 use LibreScienceTools\Pdf\PageDelimitedMarkdown;
 use LibreScienceTools\Pdf\PdfTextExtractor;
 use LibreScienceTools\Lint\ContentLintService;
+use LibreScienceTools\Lint\LintRepair;
 use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\LLMContextHeader;
 use LibreScienceTools\Spec\LLMContextToken;
@@ -2097,7 +2098,9 @@ class Hooks {
 	 * see a collapsible warning box listing the page's lint problems and a
 	 * toolbar badge ("Lint (N)") opening the same list. Readers and
 	 * anonymous users see nothing; an [[Category:noLint]] page is suppressed
-	 * entirely.
+	 * entirely. A single "Repair" button opens the core section edit holding
+	 * the offending lines (full-page edit when they span several sections)
+	 * with the contiguous offending line span selected.
 	 */
 	private static function wireContentLint( OutputPage $out, Title $title ): void {
 		if ( !$out->isArticle() || $out->getRequest()->getInt( 'diff' ) !== 0 ) {
@@ -2110,27 +2113,42 @@ class Hooks {
 		if ( !$permissionManager->userCan( 'edit', $out->getUser(), $title ) ) {
 			return;
 		}
-		$report = ContentLintService::lintTitle( $title );
-		if ( $report === null || $report['optedOut'] || $report['problems'] === [] ) {
+		$text = ContentLintService::pageWikitext( $title );
+		if ( $text === null ) {
+			return;
+		}
+		$report = ContentLintService::lintText( $text );
+		if ( $report['optedOut'] || $report['problems'] === [] ) {
 			return;
 		}
 		$language = $out->getLanguage();
 		$specialUrl = SpecialPage::getTitleFor( 'ContentLint', $title->getPrefixedText() )
 			->getLocalURL();
-		$out->prependHTML( ContentLintService::bannerHtml( $report, $language, $specialUrl ) );
+		$repair = LintRepair::build( $title, $text, $report );
+		$repairUrl = $repair['url'] ?? '';
+		$out->prependHTML(
+			ContentLintService::bannerHtml( $report, $language, $specialUrl, false, $repairUrl )
+		);
 		$out->addJsConfigVars( 'wbContentLint', [
 			'count' => count( $report['problems'] ),
 			'problems' => ContentLintService::publicProblems( $report, $language ),
 			'specialPage' => $specialUrl,
+			'repairUrl' => $repairUrl,
 		] );
 		$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
 		$out->addModules( 'ext.libreScienceTools.contentlint' );
 	}
 
 	/**
-	 * Content lint on the edit form: a warning box above the form for the
-	 * current textbox buffer (also after Preview). Warning only — saving is
-	 * never blocked.
+	 * Content lint on the edit form: a warning box above the form, linted on
+	 * the FULL page text — for a section edit the edited buffer is spliced into
+	 * the base revision before linting (core Parser::replaceSection), so the
+	 * report's problems, line numbers and marked columns match the read-view
+	 * report (also after Preview). Warning only — saving is never blocked.
+	 *
+	 * Opened via "Repair" (`wblint=1` + `wblintline`/`wblintend`), the
+	 * `wbContentLintEdit` config tells `contentlintedit.js` which textbox
+	 * lines to select.
 	 */
 	private static function wireEditFormContentLint(
 		\MediaWiki\EditPage\EditPage $editor,
@@ -2144,12 +2162,80 @@ class Hooks {
 		if ( trim( $text ) === '' ) {
 			return;
 		}
-		$report = ContentLintService::lintText( $text );
+		$section = is_string( $editor->section ) ? $editor->section : '';
+		$baseText = null;
+		$content = $editor->getArticle()->getPage()->getContent();
+		if ( $content instanceof \MediaWiki\Content\TextContent ) {
+			$baseText = $content->getText();
+		}
+		$fullText = self::fullPageTextForLint( $baseText, $section, $text );
+		$report = ContentLintService::lintText( $fullText );
 		if ( $report['optedOut'] || $report['problems'] === [] ) {
 			return;
 		}
 		$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
 		$out->addHTML( ContentLintService::bannerHtml( $report, $out->getLanguage(), '', true ) );
+
+		$request = $editor->getContext()->getRequest();
+		if ( !$request->getBool( 'wblint' ) ) {
+			return;
+		}
+		$firstLine = $request->getInt( 'wblintline', 0 );
+		if ( $firstLine < 1 ) {
+			return;
+		}
+		$lastLine = max( $firstLine, $request->getInt( 'wblintend', $firstLine ) );
+		$sectionStartLine = ( $section !== '' && $section !== 'new' && $baseText !== null )
+			? LintRepair::sectionStartLine( $baseText, $section )
+			: 1;
+		$textboxLines = substr_count( $text, "\n" ) + 1;
+		$firstTextboxLine = max( 1, $firstLine - $sectionStartLine + 1 );
+		$lastTextboxLine = min(
+			$textboxLines,
+			max( $firstTextboxLine, $lastLine - $sectionStartLine + 1 )
+		);
+		$rules = array_values( array_filter( array_map(
+			'trim',
+			explode( ',', $request->getText( 'wblintrules', '' ) )
+		) ) );
+		$out->addJsConfigVars( 'wbContentLintEdit', [
+			'firstLine' => $firstTextboxLine,
+			'lastLine' => $lastTextboxLine,
+			'rules' => $rules,
+		] );
+		$out->addModules( 'ext.libreScienceTools.contentlintedit' );
+	}
+
+	/**
+	 * The wikitext to lint for an edit form: the full page text with the
+	 * edited section replaced by the textbox buffer. Falls back to the raw
+	 * buffer when the section cannot be resolved.
+	 */
+	private static function fullPageTextForLint(
+		?string $baseText,
+		string $section,
+		string $textbox
+	): string {
+		if ( $baseText === null || $section === '' || $section === 'new' ) {
+			return $textbox;
+		}
+		$exists = false;
+		foreach ( LintRepair::sections( $baseText ) as $info ) {
+			if ( (string)$info['index'] === $section ) {
+				$exists = true;
+				break;
+			}
+		}
+		if ( !$exists ) {
+			return $textbox;
+		}
+		try {
+			$replaced = MediaWikiServices::getInstance()->getParserFactory()->getInstance()
+				->replaceSection( $baseText, $section, $textbox );
+		} catch ( \Throwable $e ) {
+			return $textbox;
+		}
+		return is_string( $replaced ) && $replaced !== '' ? $replaced : $textbox;
 	}
 
 	/**

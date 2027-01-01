@@ -26,8 +26,10 @@ use MediaWiki\Title\Title;
  *                      ([[Category:noLint]] suppresses them by default)
  *
  * Returns { wbcontentlint: { title?, revid?, clean, optedOut, rulesSkipped,
- * problems: [ { rule, severity, line, column, excerpt, message, hint } ] } }
- * — every problem names its line/column and the surrounding source excerpt.
+ * problems: [ { rule, severity, line, column, excerpt, highlightStart,
+ * highlightLength, message, hint } ] } } — every problem names its line and
+ * character column, the surrounding source excerpt, and the offending
+ * token's character span inside that excerpt.
  *
  * @license GPL-2.0-or-later
  */

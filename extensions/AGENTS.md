@@ -3359,7 +3359,19 @@ by re-vendoring the matching MW release.
   (delims from `$wgSmjExtraInlineMath`/`$wgSmjDisplayMath`/`$wgSmjDirectMathJax`,
   `isEligibleTitle` = content model `wikitext`, namespace filter
   `$wgLibreScienceToolsContentLintNamespaces` (default all), message rendering,
-  banner/worklist HTML).
+  banner/worklist HTML). **Position highlight + Repair (2027-01)**: every
+  problem carries `offset`/`length` and the token's span inside the excerpt
+  (`highlightStart`/`highlightLength`, rendered as `<mark class="wb-contentlint-mark">`;
+  `column` is a character column). `Spec\ContentLintRepair` (pure) +
+  `Lint\LintRepair` (MW) build ONE "Repair" link per banner/Special page from
+  core's `Parser::getFlatSectionInfo()` section definition: single-section
+  problems → `action=edit&section=N`, multi-section → full-page `action=edit`,
+  with `wblint=1`, `wblintline`/`wblintend` (contiguous first→last offending
+  line span), `wblintrules` and a prefilled `summary`
+  (`Repair content lint: <rules>`). The edit form opened via Repair lints the
+  FULL page (section textbox spliced with `Parser::replaceSection()`, so
+  section edits no longer lint only their section) and
+  `resources/contentlintedit.js` selects the line span from `wbContentLintEdit`.
 - **Surfaces**: `Hooks::wireEditFormContentLint` (edit-form warning box from
   the textbox, also after preview, never blocks),
   `Hooks::wireContentLint` (read-view collapsible banner +

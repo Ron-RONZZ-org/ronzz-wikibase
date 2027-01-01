@@ -82,19 +82,18 @@ class ContentLintService {
 	}
 
 	/**
-	 * Lint the current text of a page. Returns null when the title is not
-	 * lint-eligible, does not exist, or its content is not wikitext.
+	 * The current wikitext of a lint-eligible page, or null when the title is
+	 * not eligible, does not exist, or its content is not wikitext.
 	 *
 	 * @param Title $title
-	 * @return array<string,mixed>|null
+	 * @return string|null
 	 */
-	public static function lintTitle( Title $title ): ?array {
+	public static function pageWikitext( Title $title ): ?string {
 		if ( !self::isEligibleTitle( $title ) || !$title->isKnown() ) {
 			return null;
 		}
-		$services = MediaWikiServices::getInstance();
 		try {
-			$page = $services->getWikiPageFactory()->newFromTitle( $title );
+			$page = MediaWikiServices::getInstance()->getWikiPageFactory()->newFromTitle( $title );
 			$content = $page->getContent( RevisionRecord::FOR_PUBLIC );
 		} catch ( \Throwable $e ) {
 			return null;
@@ -102,7 +101,19 @@ class ContentLintService {
 		if ( !$content instanceof \MediaWiki\Content\TextContent ) {
 			return null;
 		}
-		return self::lintText( $content->getText() );
+		return $content->getText();
+	}
+
+	/**
+	 * Lint the current text of a page. Returns null when the title is not
+	 * lint-eligible, does not exist, or its content is not wikitext.
+	 *
+	 * @param Title $title
+	 * @return array<string,mixed>|null
+	 */
+	public static function lintTitle( Title $title ): ?array {
+		$text = self::pageWikitext( $title );
+		return $text === null ? null : self::lintText( $text );
 	}
 
 	/**
@@ -138,12 +149,22 @@ class ContentLintService {
 	 * @return array<string,mixed>
 	 */
 	public static function publicProblem( array $problem, Language $language ): array {
+		$excerpt = (string)$problem['excerpt'];
+		$byteStart = max( 0, (int)( $problem['highlightStart'] ?? 0 ) );
+		$byteLength = max( 0, (int)( $problem['highlightLength'] ?? 0 ) );
+		// Character (UTF-8) spans: the excerpt and the column are character
+		// addressed for consumers (the engine's own byte spans are internal).
 		return [
 			'rule' => $problem['rule'],
 			'severity' => $problem['severity'],
 			'line' => $problem['line'],
 			'column' => $problem['column'],
-			'excerpt' => $problem['excerpt'],
+			'excerpt' => $excerpt,
+			'highlightStart' => mb_strlen( substr( $excerpt, 0, $byteStart ), 'UTF-8' ),
+			'highlightLength' => mb_strlen(
+				substr( $excerpt, $byteStart, $byteLength ),
+				'UTF-8'
+			),
 			'message' => self::messageText( $problem, $language ),
 			'hint' => self::hintText( $problem, $language ),
 		];
@@ -162,7 +183,33 @@ class ContentLintService {
 	}
 
 	/**
-	 * HTML list of a report's problems (escaped excerpt, message, hint).
+	 * One problem's excerpt as HTML, with the offending token marked
+	 * (`<mark class="wb-contentlint-mark">`) at the byte span the pure
+	 * engine reported. Plain `<code>` when there is no span.
+	 *
+	 * @param array<string,mixed> $problem
+	 * @return string
+	 */
+	public static function excerptHtml( array $problem ): string {
+		$excerpt = (string)$problem['excerpt'];
+		$start = max( 0, (int)( $problem['highlightStart'] ?? 0 ) );
+		$length = max( 0, (int)( $problem['highlightLength'] ?? 0 ) );
+		if ( $length === 0 || $start >= strlen( $excerpt ) ) {
+			return Html::element( 'code', [], $excerpt );
+		}
+		$prefix = substr( $excerpt, 0, $start );
+		$mark = substr( $excerpt, $start, $length );
+		$suffix = substr( $excerpt, $start + $length );
+		return Html::rawElement( 'code', [],
+			htmlspecialchars( $prefix, ENT_QUOTES | ENT_SUBSTITUTE )
+			. Html::element( 'mark', [ 'class' => 'wb-contentlint-mark' ], $mark )
+			. htmlspecialchars( $suffix, ENT_QUOTES | ENT_SUBSTITUTE )
+		);
+	}
+
+	/**
+	 * HTML list of a report's problems (escaped and marked excerpt, message,
+	 * hint).
 	 *
 	 * @param array<string,mixed> $report
 	 * @param Language $language
@@ -182,7 +229,7 @@ class ContentLintService {
 					? ' ' . Html::element( 'span', [ 'class' => 'wb-contentlint-hint' ], $hint )
 					: '' )
 				. Html::rawElement( 'div', [ 'class' => 'wb-contentlint-excerpt' ],
-					Html::element( 'code', [], $problem['excerpt'] ) )
+					self::excerptHtml( $problem ) )
 			);
 		}
 		return Html::rawElement( 'ul', [ 'class' => 'wb-contentlint-list' ], $items );
@@ -191,19 +238,22 @@ class ContentLintService {
 	/**
 	 * The warning banner shown above the content (editors only) and in the
 	 * edit form. Collapsible: the summary states the count, the body lists
-	 * the problems.
+	 * the problems. A non-empty $repairUrl renders the single "Repair" button
+	 * that opens the offending section with the offending lines selected.
 	 *
 	 * @param array<string,mixed> $report
 	 * @param Language $language
 	 * @param string $specialUrl URL of Special:ContentLint/<page> (may be '')
 	 * @param bool $open
+	 * @param string $repairUrl URL of the repair edit form (may be '')
 	 * @return string
 	 */
 	public static function bannerHtml(
 		array $report,
 		Language $language,
 		string $specialUrl = '',
-		bool $open = false
+		bool $open = false,
+		string $repairUrl = ''
 	): string {
 		$count = count( $report['problems'] );
 		$summary = wfMessage( 'libresciencetools-contentlint-banner', (string)$count )
@@ -221,10 +271,22 @@ class ContentLintService {
 			$open ? [ 'open' => '' ] : [],
 			Html::rawElement( 'summary', [], $summary ) . $body
 		);
+		// The Repair button sits outside the collapsible details so it is
+		// visible on the collapsed banner (the page's top).
+		$repairRow = '';
+		if ( $repairUrl !== '' ) {
+			$repairRow = Html::rawElement( 'p', [ 'class' => 'wb-contentlint-repair-row' ],
+				Html::element( 'a', [
+					'href' => $repairUrl,
+					'class' => 'mw-ui-button mw-ui-progressive wb-contentlint-repair',
+				], wfMessage( 'libresciencetools-contentlint-repair' )
+					->inLanguage( $language )->text() )
+			);
+		}
 		return Html::rawElement(
 			'div',
 			[ 'class' => 'wb-contentlint-banner' ],
-			Html::warningBox( $details, 'wb-contentlint-warning' )
+			Html::warningBox( $repairRow . $details, 'wb-contentlint-warning' )
 		);
 	}
 }

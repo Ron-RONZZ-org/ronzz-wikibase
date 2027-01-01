@@ -26,8 +26,10 @@ License: GPL-2.0-or-later
 from __future__ import annotations
 
 import argparse
+import html
 import http.cookiejar
 import json
+import re
 import sys
 import time
 import urllib.parse
@@ -120,6 +122,21 @@ def require(cond: bool, message: str) -> None:
         raise ContentLintError(message)
 
 
+def extract_repair_href(markup: str) -> str:
+    """The href of the single Repair link (wb-contentlint-repair)."""
+    match = re.search(
+        r'<a\b[^>]*class="[^"]*\bwb-contentlint-repair\b[^"]*"[^>]*>',
+        markup,
+    ) or re.search(
+        r'<a\b[^>]*href="([^"]*)"[^>]*class="[^"]*wb-contentlint-repair',
+        markup,
+    )
+    require(match is not None, "Repair link missing from the lint banner")
+    href_match = re.search(r'href="([^"]+)"', match.group(0))
+    require(href_match is not None, f"Repair link has no href: {match.group(0)}")
+    return html.unescape(href_match.group(1))
+
+
 def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     # 1. API page mode: two problems with lines and excerpts.
     res = api_call(op, api, {
@@ -136,6 +153,11 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     require("#f8f9fa" in first["excerpt"], f"excerpt missing literal: {first}")
     require(first.get("message"), "problem message must be rendered")
     require(first.get("hint"), "problem hint must be rendered")
+    # Exact-position span inside the excerpt (character offsets).
+    hs, hl = first.get("highlightStart", -1), first.get("highlightLength", 0)
+    require(isinstance(hs, int) and hs >= 0 and hl > 0, f"highlight span missing: {first}")
+    require(first["excerpt"][hs:hs + hl] == "#f8f9fa",
+            f"highlight span does not mark the colour literal: {first}")
 
     # 2. API text mode.
     res = api_call(op, api, {
@@ -156,10 +178,14 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     require("wb-contentlint-list" in special, "Special:ContentLint list missing")
     require("theme-literal" in special and "math-unbalanced" in special,
             "Special:ContentLint does not show the problem rules")
+    require("wb-contentlint-mark" in special,
+            "Special:ContentLint does not mark the offending position")
+    require("wb-contentlint-repair" in special, "Special:ContentLint Repair link missing")
 
     # 4. Edit form banner (logged in) with the problems.
     edit = fetch(op, f"{base}/wiki/{urllib.parse.quote(title)}?action=edit")
     require("wb-contentlint-banner" in edit, "edit form banner missing for the editor")
+    require("wb-contentlint-mark" in edit, "edit form banner does not mark the offending position")
 
     # 5. Read view: logged-in editor gets the banner and JS config; anonymous
     #    sees neither.
@@ -167,6 +193,29 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     view = fetch(op, page_url)
     require("wb-contentlint-banner" in view, "read-view banner missing for the editor")
     require("wbContentLint" in view, "wbContentLint JS config missing for the editor")
+    require("wb-contentlint-mark" in view, "read-view banner does not mark the offending position")
+    require("wbContentLint" in view and "repairUrl" in view,
+            "wbContentLint config lacks the repair URL")
+
+    # 5b. Repair link → core section edit with the offending lines and the
+    #     report shown. The scratch page has no headings, so everything lies
+    #     in the lead section=0.
+    repair_href = extract_repair_href(view)
+    require("action=edit" in repair_href and "wblint=1" in repair_href,
+            f"repair URL is not an edit link: {repair_href}")
+    require("section=0" in repair_href, f"repair URL lost the section scope: {repair_href}")
+    repair_url = urllib.parse.urljoin(page_url, repair_href)
+    repair = fetch(op, repair_url)
+    require("wb-contentlint-banner" in repair,
+            "edit form opened via Repair does not show the lint report")
+    require("wb-contentlint-mark" in repair,
+            "edit form opened via Repair does not mark the offending position")
+    require("wbContentLintEdit" in repair, "wbContentLintEdit JS config missing")
+    require('"firstLine":1' in repair and '"lastLine":3' in repair,
+            "wbContentLintEdit line span does not match the offending lines")
+    require("Repair content lint: theme-literal, math-unbalanced" in repair,
+            "Repair edit summary was not prefilled")
+
     anon_view = fetch(anon, page_url)
     require("wb-contentlint-banner" not in anon_view, "anonymous reader must not see the banner")
     require("wbContentLint" not in anon_view, "anonymous reader must not get wbContentLint")

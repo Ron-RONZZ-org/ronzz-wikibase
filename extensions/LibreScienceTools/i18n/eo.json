@@ -1083,6 +1083,8 @@
 	"libresciencetools-contentlint-special-scan-none": "Neniu lastatempe ŝanĝita paĝo havas enhavkontrolajn problemojn.",
 	"libresciencetools-contentlint-special-scan-optedout": "$1 lastatempe ŝanĝita(j) paĝo(j) ekskluzivis sin per [[Category:noLint]].",
 	"libresciencetools-contentlint-edit": "Redakti ĉi tiun paĝon",
+	"libresciencetools-contentlint-repair": "Riparigi",
+	"libresciencetools-contentlint-repair-summary": "Riparigi enhavkontrolon: $1",
 	"libresciencetools-contentlint-error-oneof": "Aldonu ĝuste unu el page, revid aŭ text.",
 	"libresciencetools-contentlint-error-missingtitle": "La paĝo ne ekzistas.",
 	"libresciencetools-contentlint-error-notwikitext": "La paĝenhavo ne estas vikiteksto.",

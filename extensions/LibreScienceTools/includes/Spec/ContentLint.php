@@ -29,6 +29,11 @@ namespace LibreScienceTools\Spec;
  * `[[Category:noLint|sortkey]]`; the category name is matched
  * case-insensitively, a leading colon `:Category:noLint` is NOT an opt-out).
  *
+ * Every problem carries its byte offset and token length (`offset`, `length`)
+ * plus the offending token's byte span inside the excerpt
+ * (`highlightStart`, `highlightLength`) so reports can mark the exact
+ * position; `column` is a 1-based character column (UTF-8 aware).
+ *
  * @license GPL-2.0-or-later
  */
 final class ContentLint {
@@ -114,6 +119,7 @@ final class ContentLint {
 					self::RULE_MATH_UNBALANCED,
 					$wikitext,
 					$offset,
+					strlen( (string)$unbalanced['delimiter'] ),
 					$isEnv ? 'contentlint-math-env-unclosed' : 'contentlint-math-unclosed',
 					$isEnv
 						? [ (string)$unbalanced['delimiter'] ]
@@ -132,6 +138,7 @@ final class ContentLint {
 						self::RULE_THEME_LITERAL,
 						$wikitext,
 						$attribute['valueOffset'] + $literal['offset'],
+						strlen( $literal['text'] ),
 						'contentlint-theme-literal',
 						[ $literal['text'], 'bgcolor' ]
 					);
@@ -146,6 +153,7 @@ final class ContentLint {
 						self::RULE_STYLE_IMPORTANT,
 						$wikitext,
 						$attribute['valueOffset'] + $declaration['valueOffset'] + $m[0][1],
+						strlen( $m[0][0] ),
 						'contentlint-style-important',
 						[ $declaration['property'] ]
 					);
@@ -162,6 +170,7 @@ final class ContentLint {
 						self::RULE_THEME_LITERAL,
 						$wikitext,
 						$attribute['valueOffset'] + $declaration['valueOffset'] + $literal['offset'],
+						strlen( $literal['text'] ),
 						'contentlint-theme-literal',
 						[ $literal['text'], $declaration['property'] ]
 					);
@@ -184,9 +193,15 @@ final class ContentLint {
 	/**
 	 * Build one problem record anchored at $offset.
 	 *
+	 * $length is the byte length of the offending token (the delimiter, the
+	 * colour literal, the !important match); it is reported as `length` and
+	 * located inside the excerpt as `highlightStart`/`highlightLength` so the
+	 * report can mark the exact position.
+	 *
 	 * @param string $rule
 	 * @param string $wikitext
 	 * @param int $offset
+	 * @param int $length
 	 * @param string $messageKey
 	 * @param string[] $messageParams
 	 * @return array<string,mixed>
@@ -195,10 +210,12 @@ final class ContentLint {
 		string $rule,
 		string $wikitext,
 		int $offset,
+		int $length,
 		string $messageKey,
 		array $messageParams
 	): array {
-		[ $line, $column, $excerpt ] = self::locate( $wikitext, $offset );
+		[ $line, $column, $excerpt, $highlightStart, $highlightLength ] =
+			self::locate( $wikitext, $offset, $length );
 		$hintKey = null;
 		if ( $rule === self::RULE_THEME_LITERAL ) {
 			$hintKey = 'contentlint-theme-literal-hint';
@@ -212,7 +229,11 @@ final class ContentLint {
 			'severity' => 'warning',
 			'line' => $line,
 			'column' => $column,
+			'offset' => $offset,
+			'length' => $length,
 			'excerpt' => $excerpt,
+			'highlightStart' => $highlightStart,
+			'highlightLength' => $highlightLength,
 			'messageKey' => $messageKey,
 			'messageParams' => $messageParams,
 			'hintKey' => $hintKey,
@@ -223,12 +244,13 @@ final class ContentLint {
 	}
 
 	/**
-	 * 1-based line, 1-based column and a trimmed ≤160-char excerpt of the
-	 * line around $offset.
+	 * 1-based line, 1-based CHARACTER column (UTF-8 aware), a trimmed
+	 * ≤160-character excerpt of the line around $offset and the offending
+	 * token's byte span inside that excerpt.
 	 *
-	 * @return array{0:int,1:int,2:string}
+	 * @return array{0:int,1:int,2:string,3:int,4:int}
 	 */
-	private static function locate( string $wikitext, int $offset ): array {
+	private static function locate( string $wikitext, int $offset, int $length = 0 ): array {
 		$offset = max( 0, min( $offset, strlen( $wikitext ) ) );
 		$line = substr_count( substr( $wikitext, 0, $offset ), "\n" ) + 1;
 		$nl = strrpos( substr( $wikitext, 0, $offset ), "\n" );
@@ -237,29 +259,54 @@ final class ContentLint {
 		$lineText = $lineEnd === false
 			? substr( $wikitext, $lineStart )
 			: substr( $wikitext, $lineStart, $lineEnd - $lineStart );
-		$column = $offset - $lineStart + 1;
+		$column = mb_strlen( substr( $wikitext, $lineStart, $offset - $lineStart ), 'UTF-8' ) + 1;
 
 		$trimmedStart = strlen( $lineText ) - strlen( ltrim( $lineText ) );
 		$trimmed = trim( $lineText );
-		$relative = max( 0, $offset - $lineStart - $trimmedStart );
-		$excerpt = self::excerptWindow( $trimmed, $relative );
-		return [ $line, $column, $excerpt ];
+		$relative = max( 0, min( $offset - $lineStart - $trimmedStart, strlen( $trimmed ) ) );
+		$tokenLength = max( 0, min( $length, strlen( $trimmed ) - $relative ) );
+		[ $excerpt, $highlightStart, $highlightLength ] =
+			self::excerptWindow( $trimmed, $relative, $tokenLength );
+		return [ $line, $column, $excerpt, $highlightStart, $highlightLength ];
 	}
 
 	/**
-	 * A ≤160-character window of $line centred on $relative, with an ellipsis
-	 * where the line was cut.
+	 * A ≤160-character window of $line centred on the offending token
+	 * ($relative, $tokenLength in byte offsets), with an ellipsis where the
+	 * line was cut. Returns the excerpt and the token's byte span inside it
+	 * (clipped to the window; the window widens when the token itself is
+	 * longer than the default width). Window edges never split a UTF-8
+	 * character.
+	 *
+	 * @return array{0:string,1:int,2:int}
 	 */
-	private static function excerptWindow( string $line, int $relative, int $width = 160 ): string {
-		if ( strlen( $line ) <= $width ) {
-			return $line;
+	private static function excerptWindow(
+		string $line,
+		int $relative,
+		int $tokenLength = 0,
+		int $width = 160
+	): array {
+		$len = strlen( $line );
+		if ( $len <= $width ) {
+			return [ $line, $relative, $tokenLength ];
 		}
-		$half = intdiv( $width, 2 );
-		$start = max( 0, $relative - $half );
-		$end = min( strlen( $line ), $start + $width );
-		$start = max( 0, $end - $width );
+		$needed = max( $width, $tokenLength + 2 );
+		$start = max( 0, $relative - intdiv( max( 0, $needed - $tokenLength ), 2 ) );
+		$end = min( $len, $start + $needed );
+		$start = max( 0, $end - $needed );
+		// Do not cut a multibyte character at either window edge.
+		while ( $start > 0 && $start < $len && ( ord( $line[$start] ) & 0xC0 ) === 0x80 ) {
+			$start++;
+		}
+		while ( $end < $len && $end > $start && ( ord( $line[$end] ) & 0xC0 ) === 0x80 ) {
+			$end--;
+		}
+		$prefix = $start > 0 ? '…' : '';
+		$suffix = $end < $len ? '…' : '';
 		$window = substr( $line, $start, $end - $start );
-		return ( $start > 0 ? '…' : '' ) . $window . ( $end < strlen( $line ) ? '…' : '' );
+		$highlightStart = strlen( $prefix ) + max( 0, $relative - $start );
+		$highlightLength = max( 0, min( $tokenLength, $end - $relative ) );
+		return [ $prefix . $window . $suffix, $highlightStart, $highlightLength ];
 	}
 
 	private static function lineOf( string $wikitext, int $offset ): int {
