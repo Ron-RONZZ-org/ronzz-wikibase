@@ -152,7 +152,7 @@ class BackfillAbstractStatements extends Maintenance {
 			] )
 			->orderBy( 'page_title' )
 			->caller( __METHOD__ )
-			->fetchResult();
+			->fetchResultSet();
 		$titles = [];
 		foreach ( $res as $row ) {
 			$title = Title::makeTitleSafe( NS_SOURCE, (string)$row->page_title );
@@ -266,12 +266,22 @@ class BackfillAbstractStatements extends Maintenance {
 	 * else the page content language.
 	 */
 	private function statementLanguage( Item $item, Title $title ): string {
-		$labels = $item->getLabels()->toArray();
-		foreach ( $labels as $language => $_ ) {
-			if ( is_string( $language ) && $language !== '' ) {
+		foreach ( $item->getLabels() as $term ) {
+			$language = $term->getLanguageCode();
+			if ( $language !== '' ) {
 				return $language;
 			}
 		}
 		return $title->getPageLanguage()->getCode();
 	}
+
+	private function maintUser(): User {
+		$name = (string)$this->getOption( 'user', '' );
+		if ( $name !== '' ) {
+			return User::newFromName( $name ) ?? User::newSystemUser( 'Maintenance script', [ 'steal' ] );
+		}
+		return User::newSystemUser( 'Maintenance script', [ 'steal' ] );
+	}
 }
+
+return BackfillAbstractStatements::class;
