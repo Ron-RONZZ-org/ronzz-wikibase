@@ -6,6 +6,7 @@ namespace LibreScienceTools\ParserFunctions;
 
 use LibreScienceTools\LibreScienceToolsConfig;
 use LibreScienceTools\Spec\AbstractValue;
+use LibreScienceTools\Spec\ContentProvenance;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use Wikibase\DataModel\Entity\EntityId;
@@ -32,9 +33,6 @@ final class SourceAbstract {
 
 	/** Site id of the local sitelink group (also hardcoded in Hooks.php). */
 	private const SITE_ID = 'wikibase';
-
-	/** Provider keys whose attribution message exists (the fetch layer's). */
-	private const KNOWN_SOURCES = [ 'openalex', 'crossref', 'wikipedia', 'site' ];
 
 	/**
 	 * @param LibreScienceToolsConfig $config injected via the hook closure
@@ -94,16 +92,37 @@ final class SourceAbstract {
 					. htmlspecialchars( $label, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
 					. '</div>';
 			}
-			$source = trim( (string)( $row['source'] ?? '' ) );
-			if ( $source !== '' && in_array( $source, self::KNOWN_SOURCES, true ) ) {
-				$html .= '<div class="wb-source-abstract-source"><i>'
-					. htmlspecialchars(
-						wfMessage( 'libresciencetools-content-from-' . $source )
-							->inLanguage( $parser->getTargetLanguage() )->text(),
+			$source = trim( (string)( $row['provenance'] ?? '' ) );
+			$desc = ContentProvenance::describe( $source );
+			if ( $desc !== null ) {
+				$lang = $parser->getTargetLanguage();
+				if ( $desc['type'] === 'known' ) {
+					$line = htmlspecialchars(
+						wfMessage( 'libresciencetools-content-from-' . $desc['value'] )
+							->inLanguage( $lang )->text(),
 						ENT_QUOTES | ENT_HTML5,
 						'UTF-8'
-					)
-					. '</i></div>';
+					);
+				} elseif ( $desc['type'] === 'url' ) {
+					$url = $desc['value'];
+					$link = \MediaWiki\Html\Html::element(
+						'a',
+						[ 'href' => $url, 'rel' => 'nofollow', 'target' => '_blank' ],
+						$url
+					);
+					$line = str_replace(
+						'$1',
+						$link,
+						wfMessage( 'libresciencetools-content-from-url' )->inLanguage( $lang )->text()
+					);
+				} else {
+					$line = str_replace(
+						'$1',
+						htmlspecialchars( $desc['value'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+						wfMessage( 'libresciencetools-content-from-other' )->inLanguage( $lang )->text()
+					);
+				}
+				$html .= '<div class="wb-source-abstract-source"><i>' . $line . '</i></div>';
 			}
 			$html .= '<div class="wb-source-abstract-text">'
 				. $parser->recursiveTagParse( $text )

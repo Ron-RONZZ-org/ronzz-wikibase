@@ -36,17 +36,18 @@ queryable, not language-tagged, and not visible on the item.
    `buildItem()` writes one monolingual claim per language with the
    `content source` qualifier, and `applyUpdate()` replaces PER LANGUAGE (a
    listed language is replaced — a blank text clears it — an unlisted language
-   is kept; the qualifier is preserved when the text is unchanged; a
+   is kept; the row's provenance is authoritative (a blank provenance removes
+   the qualifier — see `docs/decisions/source-single-form-step.md`); a
    present-but-empty list clears every abstract statement).
 5. **Forms**: `Special:AddSource` review/manual forms gain a language-text
-   cloner (`Fields/TranslationCloner`, subfields `language` + `text`) for the
-   three classes; `Special:UpdateSource` prefills the rows
-   (`recordFromItem` reads the statements) and rebuilds them with the
-   qualifier preserved (`addExtraUpdateStatements`). The scholarly-article
-   content step keeps its systematic `Abstract` textarea and edits the
-   source-language row (`SpecialAddSource::applyContentFields`). The fetched
-   provider rides `contentSources['abstract']` and is stamped on the rows in
-   `flowRecord()`.
+   cloner (`Fields/TranslationCloner`, subfields `language` + `text` +
+   `provenanceKind` / `provenanceDetail`, the editable provenance) for the
+   three classes; `Special:UpdateSource`
+   prefills the rows and provenance (`recordFromItem` reads the statements)
+   and rebuilds them (`addExtraUpdateStatements`). The former scholarly-article
+   content-step abstract textarea is REMOVED — the cloner is the only
+   abstract surface (`docs/decisions/source-single-form-step.md`); the
+   abstract fetch prefills the cloner row directly.
 6. **Render**: new `{{#source-abstract:}}` parser function
    (`ParserFunctions/SourceAbstract`, magic word `source-abstract`,
    en/fr/eo) renders each language block (wikitext-parsed, with the language

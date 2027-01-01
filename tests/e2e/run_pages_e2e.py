@@ -487,12 +487,6 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
     Collective:, issue follow-up) redirect through the complete/<id> finalize
     round-trip to the classic page, whose wikibase_item page property maps it
     back to the item."""
-    if "/manual/content" in url:
-        # Book/scholarlyArticle route manual creates through the systematic
-        # abstract/summary step; submit it (blank is allowed) before
-        # resolving the created item.
-        token = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token, "wpSubmit": "1"})
     m = re.search(r"/wiki/Item:(Q\d+)$", url)
     if m:
         qid = m.group(1)
@@ -529,7 +523,9 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
             delay = min(delay * 2, 15.0)
         raise FlowError(f"{special} page {page_title} has no wikibase_item "
                         f"(finalize step did not map the sitelink)")
-    raise FlowError(f"{special} did not redirect to an item or classic page: {url} {find_error(body)}")
+    snippet = " ".join(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style).*?</\1>", " ", body, flags=re.S)).split())
+    raise FlowError(f"{special} did not redirect to an item or classic page: {url} "
+                    f"{find_error(body)} | {snippet[:600]}")
 
 
 # ------------------------------------------------------------- page flows
@@ -1219,13 +1215,8 @@ def flow_source_class_first(op, base: str, api: str, class_key: str, search_fiel
     if review_extra:
         review.update(review_extra)
     url, body = page_post(op, url, review)
-    # Issue follow-up: when the harvest fetched page content (abstract/
-    # keywords/intro/plot/…), the review submit routes to the CONTENT step —
-    # submit it too (the contributor confirms the fetched prose).
-    m = re.search(rf"/wiki/Special:AddSource/{class_key}/{token}/review/{index}/content$", url)
-    if m:
-        token4 = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token4, "wpSubmit": "1"})
+    if "/content" in url:
+        raise FlowError(f"AddSource/{class_key} review still routed to a content step: {url}")
     return flow_final_item(op, base, api, url, body, f"AddSource/{class_key}")
 
 
@@ -1238,10 +1229,7 @@ def flow_source_class_manual(op, base: str, api: str, class_key: str, fields: di
     post.update(fields)
     url, body = page_post(op, url, post)
     if "/manual/content" in url:
-        # scholarlyArticle/book carry the systematic abstract/summary step;
-        # submitting it (even blank) finishes the create.
-        token2 = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token2, "wpSubmit": "1"})
+        raise FlowError(f"AddSource/{class_key}/manual still routed to a content step: {url}")
     return flow_final_item(op, base, api, url, body, f"AddSource/{class_key}/manual")
 
 
@@ -1250,10 +1238,11 @@ def input_value(body: str, field: str) -> str:
     inputs render with SINGLE-quoted attributes ('name=... value=...') while
     plain hidden inputs use double quotes — match either quote style and
     either attribute order."""
+    field_re = re.escape(field)
     for quote in ('"', "'"):
         for pattern in (
-            r"name=" + quote + field + quote + r"[^>]*\bvalue=" + quote + r"([^" + quote + r"]*)" + quote,
-            r"\bvalue=" + quote + r"([^" + quote + r"]*)" + quote + r"[^>]*name=" + quote + field + quote,
+            r"name=" + quote + field_re + quote + r"[^>]*\bvalue=" + quote + r"([^" + quote + r"]*)" + quote,
+            r"\bvalue=" + quote + r"([^" + quote + r"]*)" + quote + r"[^>]*name=" + quote + field_re + quote,
         ):
             m = re.search(pattern, body)
             if m:
@@ -1265,9 +1254,10 @@ def textarea_value(body: str, field: str) -> str:
     """Content of a <textarea name="wp<FieldName>"> — OOUI php-mode renders
     textarea content BETWEEN the tags (a value attribute does not exist), so
     input_value() cannot read it. Match either attribute quote style."""
+    field_re = re.escape(field)
     for quote in ('"', "'"):
         m = re.search(
-            r"<textarea[^>]*name=" + quote + field + quote + r"[^>]*>(.*?)</textarea>",
+            r"<textarea[^>]*name=" + quote + field_re + quote + r"[^>]*>(.*?)</textarea>",
             body, re.S)
         if m:
             return m.group(1)
@@ -2459,25 +2449,8 @@ def flow_source_url_entry(op, base: str, api: str, class_key: str, url: str,
     # acknowledge ("No — create the item anyway") and continue.
     if re.search(r"/duplicate/Q\d+$", url_page):
         url_page, body = page_post(op, url_page, {"wpEditToken": edit_token(body)})
-    # The fetched intro (site description) is reviewed on the content step
-    # (/manual/content?token= — the redirect renders as
-    # /w/index.php?title=Special:.../manual/content&token=) — submit it too.
-    if re.search(r"Special:AddSource/" + class_key + r"/manual/content[^'\"]*token=", url_page):
-        token3 = edit_token(body)
-        url_page, body = page_post(op, url_page, {"wpEditToken": token3, "wpSubmit": "1"})
-        # Duplication guard (create gate) on the content step's submit —
-        # acknowledge and continue.
-        if re.search(r"/duplicate/Q\d+$", url_page):
-            url_page, body = page_post(op, url_page, {"wpEditToken": edit_token(body)})
-        # Debug aid: surface the content-step response when the creation did
-        # not complete (the form re-renders without a redirect).
-        if not re.search(r"/wiki/(?:Item:Q\d+|Source:[^?#]+)$", url_page):
-            text = re.sub(r"<script.*?</script>", "", body, flags=re.S)
-            text = re.sub(r"<[^>]+>", " ", text)
-            text = re.sub(r"\s+", " ", text)
-            i = text.lower().find("expired")
-            snippet = text[max(0, i - 200):i + 200] if i >= 0 else text[-600:]
-            raise FlowError(f"content-step submit did not complete: {url_page}\n{snippet}")
+    if "/manual/content" in url_page:
+        raise FlowError(f"AddSource/{class_key} manual still routed to a content step: {url_page}")
     return flow_final_item(op, base, api, url_page, body, f"AddSource/{class_key} (URL entry)")
 
 
@@ -2680,10 +2653,8 @@ def flow_source_webpage_parent_match(op, base: str, api: str,
         "wpSubmit": "1",
     }
     url, body = page_post(op, manual_url, fields)
-    # The fetched intro (site description) is reviewed on the content step.
-    if re.search(r"Special:AddSource/webpage/manual/content[^'\"]*token=", url):
-        token3 = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token3, "wpSubmit": "1"})
+    if "/manual/content" in url:
+        raise FlowError(f"AddSource/webpage manual still routed to a content step: {url}")
     webpage_qid = flow_final_item(op, base, api, url, body,
                                   "AddSource/webpage (parent inference)")
     return webpage_qid, parent
@@ -2766,12 +2737,6 @@ def flow_source_webpage_parent_subdomain(op, base: str, api: str,
         "wpSubmit": "1",
     }
     url, body = page_post(op, manual_url, fields)
-    # The subdomain does not resolve, so no page content was fetched — the
-    # content review step never appears; handle it anyway if the stack
-    # resolved scifa.example.org somehow (the host match still fired).
-    if re.search(r"Special:AddSource/webpage/manual/content[^'\"]*token=", url):
-        token3 = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token3, "wpSubmit": "1"})
     webpage_qid = flow_final_item(op, base, api, url, body,
                                   "AddSource/webpage (subdomain parent inference)")
     return webpage_qid, parent
@@ -2793,36 +2758,79 @@ def page_wikitext(op, api: str, title: str) -> str:
 
 def flow_source_manual_prose_step(op, base: str, api: str, class_key: str,
                                   field: str, heading: str, text: str) -> str:
-    """The content step is systematic for scholarlyArticle/book: a manual
-    create with NO fetched content still routes to the abstract/summary step,
+    """The page-prose fields live on the MAIN manual form (one form step, no
+    content step): a manual book create carries its Summary textarea there,
     and the submitted prose lands on the Source: page."""
     label = f"Page-flow E2E manual {heading.lower()} {int(time.time())}"
     url, body = page_get(op, base, f"/wiki/Special:AddSource/{class_key}/manual")
+    if f"wp{field.removeprefix('wp')}" not in body:
+        raise FlowError(f"{class_key} manual form missing the {field} textarea")
     token = edit_token(body)
     url, body = page_post(op, url, {
-        "wptitle": label, "wpEditToken": token, "wpSubmit": "1",
-    })
-    if "/manual/content" not in url:
-        raise FlowError(f"{class_key}/manual did not route to the systematic content step: {url} {find_error(body)}")
-    if f"mw-input-{field}" not in body:
-        raise FlowError(f"{class_key} content step missing the {field} textarea")
-    token2 = edit_token(body)
-    url, body = page_post(op, url, {
-        field: text, "wpEditToken": token2, "wpSubmit": "1",
+        "wptitle": label, field: text, "wpEditToken": token, "wpSubmit": "1",
     })
     if "/manual/content" in url:
-        print("DEBUG content submit still on step:", find_error(body)[:800])
+        raise FlowError(f"{class_key}/manual still routed to a content step: {url}")
     qid = flow_final_item(op, base, api, url, body, f"AddSource/{class_key}/manual ({heading})")
     r = api_call(op, api, {"action": "wbgetentities", "ids": qid, "props": "sitelinks", "format": "json"})
     title = (r.get("entities", {}).get(qid, {}).get("sitelinks", {}).get("wikibase", {}).get("title", ""))
     if not title:
         raise FlowError(f"{qid} has no classic page sitelink")
     page = page_wikitext(op, api, title)
-    if heading == "Abstract":
-        assert_abstract_migrated(op, api, qid, page, title, text)
-    elif f"== {heading} ==" not in page or text not in page:
+    if f"== {heading} ==" not in page or text not in page:
         print("DEBUG wikitext:", page[:1500])
-        raise FlowError(f"{title} missing the systematic == {heading} == section")
+        raise FlowError(f"{title} missing the == {heading} == section")
+    return qid
+
+
+def flow_source_manual_abstract_cloner(op, base: str, api: str) -> str:
+    """Scholarly-article manual form: the abstract cloner (language + text +
+    provenance) and keywords + provenance live on the main form; submitting
+    creates directly (no content step) and writes the abstract statement +
+    page sections."""
+    label = f"Page-flow E2E manual abstract {int(time.time())}"
+    abstract_text = "E2E manual cloner abstract."
+    url, body = page_get(op, base, "/wiki/Special:AddSource/scholarlyArticle/manual")
+    for expected in ("wpabstract[0][text]", "wpabstract[0][provenanceKind]",
+                     "wpkeywords", "wpkeywordsProvenanceKind",
+                     "wb-abstract-fetch-button"):
+        if expected not in body:
+            raise FlowError(f"scholarlyArticle manual form missing {expected}")
+    token = edit_token(body)
+    url, body = page_post(op, url, {
+        "wptitle": label,
+        "wpabstract[0][language]": "en",
+        "wpabstract[0][text]": abstract_text,
+        "wpabstract[0][provenanceKind]": "url",
+        "wpabstract[0][provenanceDetail]": "https://example.org/e2e-abstract",
+        "wpkeywords": "alpha, beta",
+        "wpkeywordsProvenanceKind": "openalex",
+        "wpEditToken": token,
+        "wpSubmit": "1",
+    })
+    if "/manual/content" in url:
+        raise FlowError(f"scholarlyArticle manual still routed to a content step: {url}")
+    qid = flow_final_item(op, base, api, url, body, "AddSource/scholarlyArticle/manual (abstract cloner)")
+    r = api_call(op, api, {"action": "wbgetentities", "ids": qid, "props": "sitelinks", "format": "json"})
+    title = (r.get("entities", {}).get(qid, {}).get("sitelinks", {}).get("wikibase", {}).get("title", ""))
+    if not title:
+        raise FlowError(f"{qid} has no classic page sitelink")
+    page = page_wikitext(op, api, title)
+    assert_abstract_migrated(op, api, qid, page, title, abstract_text)
+    if "== Key words ==" not in page or "alpha, beta" not in page:
+        raise FlowError(f"{title} missing the Key words page section")
+    if "OpenAlex" not in page:
+        raise FlowError(f"{title} missing the keywords provenance attribution")
+    # The abstract statement carries the content source qualifier (the URL).
+    abstract_prop = resolve_label(op, api, "abstract", "property")
+    prov_prop = resolve_label(op, api, "content source", "property")
+    claims, _ = entity_claims(op, api, qid)
+    qualifier_values = []
+    for stmt in claims.get(abstract_prop, []):
+        for qual in stmt.get("qualifiers", {}).get(prov_prop, []):
+            qualifier_values.append(qual.get("datavalue", {}).get("value"))
+    if "https://example.org/e2e-abstract" not in qualifier_values:
+        raise FlowError(f"{qid} abstract content source qualifier missing the URL ({qualifier_values!r})")
     return qid
 
 
@@ -2853,16 +2861,14 @@ def flow_addsource_api_prose(op, base: str, api: str, class_key: str,
 
 def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
                              license_qid: str = "") -> str:
-    """Scholarly-article fetched-content review step (issue follow-up):
-    review → /review/<i>/content with the abstract/keywords textareas →
-    create. Requires the OpenAlex harvest to have found content (live
-    external authority — re-run on timeout per the E2E conventions).
+    """Scholarly-article single-form review step: the review form carries the
+    abstract cloner (language + text + provenance), keywords + provenance and
+    the Fetch abstract button; submitting creates the item directly (no
+    content step). Requires the OpenAlex harvest to have found content
+    (fixture replay).
 
-    When license_qid is given, the review step also sets the access field to
-    mode=file with a local upload (issue report): the browser file cannot be
-    re-posted on the content step — the submit must keep the file uploaded on
-    the record-review step instead of failing with "Select a file to
-    upload." (the bug 6 regression)."""
+    When license_qid is given, the review step also uploads a local access
+    file (mode=file) — one submit, no second step to carry it over."""
     url, body = page_get(op, base, "/wiki/Special:AddSource")
     token = edit_token(body)
     url, body = page_post(op, url, {"wpclass": "scholarlyArticle", "wpEditToken": token, "wpSubmit": "1"})
@@ -2885,23 +2891,31 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
         raise FlowError(f"scholarlyArticle select did not redirect to review: {url} {find_error(body)}")
 
     # SpecialAddSource overrides the base execute() with its own class-scoped
-    # routing, so it must register the shared Add* modules itself. Without
-    # them the server-rendered autofill-confirm banner's [Yes]/[No] buttons
-    # (entityconfirm.js) and the URL/multi-language controls are dead.
-    for module in ("entityconfirm", "uploadmeta", "languagemulti"):
+    # routing, so it must register the shared Add* modules itself.
+    for module in ("entityconfirm", "uploadmeta", "languagemulti", "provenance", "abstractfetch"):
         if f"ext.libreScienceTools.{module}" not in body:
             raise FlowError(
                 f"AddSource review page does not load ext.libreScienceTools.{module} "
                 f"(the shared Add* modules are missing after the execute() override)")
+    for expected in ("wpabstract[0][text]", "wpabstract[0][provenanceKind]",
+                     "wpkeywords", "wpkeywordsProvenanceKind",
+                     "wb-abstract-fetch-button"):
+        if expected not in body:
+            raise FlowError(f"scholarlyArticle review form missing {expected}")
+    # The OpenAlex harvest (fixture replay) prefilled the abstract cloner.
+    prefilled_abstract = textarea_value(body, "wpabstract[0][text]").strip()
+    if prefilled_abstract == "":
+        raise FlowError("scholarlyArticle review form did not prefill the harvested abstract")
 
     # Review (with the required author) + — when a license is given — the
-    # access field in file mode with a local PDF upload (bug 6 regression).
+    # access field in file mode with a local image upload.
     token3 = edit_token(body)
     review = {"wpauthors": author_qid, "wpEditToken": token3, "wpSubmit": "1"}
-    # The abstract is a language+text row list now: the review form carries
-    # the cloner, and the content step edits the source-language row.
     review["wpabstract[0][language]"] = "en"
-    review["wpabstract[0][text]"] = "E2E content-step abstract."
+    review["wpabstract[0][text]"] = "E2E review-step abstract."
+    review["wpabstract[0][provenanceKind]"] = "crossref"
+    review["wpkeywords"] = "e2e, keywords"
+    review["wpkeywordsProvenanceKind"] = "openalex"
     files = {}
     if license_qid:
         png = base64.b64decode(
@@ -2914,58 +2928,48 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
         url, body = page_post_multipart(op, url, review, files)
     else:
         url, body = page_post(op, url, review)
-    m = re.search(rf"/wiki/Special:AddSource/scholarlyArticle/{token}/review/{index}/content$", url)
-    if not m:
-        raise FlowError(f"scholarlyArticle review did not route to the content step: {url} {find_error(body)}")
-    if "mw-input-wpabstract" not in body or "mw-input-wpkeywords" not in body:
-        raise FlowError("content step missing the abstract/keywords textareas")
-
-    # The content step's abstract textarea is prefilled from the review row.
-    prefilled_abstract = textarea_value(body, "wpabstract").strip()
-    if prefilled_abstract != "E2E content-step abstract.":
-        raise FlowError(
-            f"content step abstract textarea not prefilled from the review rows (got {prefilled_abstract!r})")
-    # The content step re-runs beforeCreate WITHOUT the browser file — the
-    # access file must survive from the record-review step (bug 6: it used
-    # to abort with "Select a file to upload."). The submit must succeed.
-    token4 = edit_token(body)
-    url, body = page_post(op, url, {
-        "wpabstract": "E2E content-step abstract.",
-        "wpEditToken": token4, "wpSubmit": "1",
-    })
-    if license_qid and "Select a file to upload" in body:
-        raise FlowError("content-step submit failed: the access file was not carried over "
-                        "from the record-review step ('Select a file to upload.')")
-    qid = flow_final_item(op, base, api, url, body, "AddSource/scholarlyArticle (content step)")
-    # The Source: page must carry the Abstract section (dynamic sections).
-    # The revision read can lag the page-property mapping by a beat — retry
-    # like flow_final_item does. Capture the FULL prefixed title (the
-    # namespace is part of the page name — a bare title resolves to NS 0).
+    if "/content" in url:
+        raise FlowError(f"scholarlyArticle review still routed to a content step: {url}")
+    qid = flow_final_item(op, base, api, url, body, "AddSource/scholarlyArticle (review step)")
+    # The Source: page must carry the Abstract + Key words sections.
     m = re.search(r"/wiki/(Source:[^?#]+)", url)
     if m:
         page_title = urllib.parse.unquote(m.group(1)).replace("_", " ")
         content = ""
-        r2 = {}
         for attempt in range(15):
             r = api_call(op, api, {"action": "query", "titles": page_title, "prop": "revisions",
                                    "rvprop": "content", "format": "json"})
             for p in r.get("query", {}).get("pages", {}).values():
                 content = p.get("revisions", [{}])[0].get("*", "")
-            if "== Abstract ==" in content:
+            if "== Abstract ==" in content and "== Key words ==" in content:
                 break
-            # Fallback read path: action=parse returns the wikitext of the
-            # current revision regardless of the revisions-module state.
             if content == "":
                 r2 = api_call(op, api, {"action": "parse", "page": page_title,
                                         "prop": "wikitext", "format": "json"})
                 content = r2.get("parse", {}).get("wikitext", {}).get("*", "")
-                if "== Abstract ==" in content:
+                if "== Abstract ==" in content and "== Key words ==" in content:
                     break
             time.sleep(2)
-        if "== Abstract ==" not in content:
-            raise FlowError(f"{page_title} has no == Abstract == section "
-                            f"(url={url!r}, content={content[:120]!r})")
+        if "== Abstract ==" not in content or "== Key words ==" not in content:
+            raise FlowError(f"{page_title} missing the Abstract/Key words sections "
+                            f"(url={url!r}, content={content[:160]!r})")
+    texts = abstract_statement_texts(op, api, qid)
+    if "E2E review-step abstract." not in texts:
+        raise FlowError(f"{qid} abstract statement missing the review-step text (got {texts!r})")
     return qid
+
+
+def flow_sourceabstract_api(op, api: str, doi: str) -> None:
+    """The Fetch abstract button's API: action=sourceabstract returns the
+    best-effort abstract + keywords + provider for a DOI (fixture replay)."""
+    r = api_call(op, api, {
+        "action": "sourceabstract", "doi": doi, "format": "json",
+    })
+    if r.get("error"):
+        raise FlowError(f"sourceabstract API rejected: {r['error']}")
+    data = r.get("sourceabstract") or {}
+    if not data.get("abstract") or not data.get("source"):
+        raise FlowError(f"sourceabstract returned no abstract/provider: {data!r}")
 
 
 def flow_fictional_character(op, base: str, api: str) -> str:
@@ -3049,11 +3053,7 @@ def flow_source_book_access_file(op, base: str, api: str, label: str,
         "wpaccessFile": (filename, content, ctype),
     })
     if "/manual/content" in url:
-        # Book/scholarlyArticle carry the systematic abstract/summary step;
-        # the access file already uploaded on the manual step must survive
-        # the content-step beforeCreate (the token record carries it).
-        token2 = edit_token(body)
-        url, body = page_post(op, url, {"wpEditToken": token2, "wpSubmit": "1"})
+        raise FlowError(f"AddSource/book manual still routed to a content step: {url}")
     qid = flow_final_item(op, base, api, url, body, "AddSource/book/manual (access file)")
     return qid
 
@@ -7598,42 +7598,43 @@ def main() -> int:
         print(f"[ok] AddSource/website URL entry -> {website_url_item}: "
               f"metadata autofill + website class")
 
-        # 2l. Scholarly-article content step (issue follow-up): review routes
-        #     to /review/<i>/content with the fetched abstract/keywords
-        #     textareas; the Source: page carries == Abstract ==. A DIFFERENT
-        #     DOI than flow 2a so create-or-skip creates a fresh item+page
-        #     (reusing 2a's page would read a possibly fetch-less skeleton).
-        #     The access field is set to mode=file at the review step — the
-        #     content step must keep the uploaded file instead of failing
-        #     with "Select a file to upload." (bug 6 regression).
+        # 2l. Scholarly-article single-form review step: the review form
+        #     carries the abstract cloner (language + text + provenance),
+        #     keywords + provenance and the Fetch abstract button; submitting
+        #     creates directly (no content step). The Source: page carries the
+        #     Abstract (parser function) + Key words sections. A DIFFERENT
+        #     DOI than flow 2a so create-or-skip creates a fresh item+page.
         content_access_license = create_api_item(
             op, api, f"Page-flow E2E content license {int(time.time())}")
         article_item = track(flow_source_content_step(
             op, base, api, "10.1038/35057062", person, content_access_license))
         claims, _ = entity_claims(op, api, article_item)
         assert first_value(claims, resolve("license", "property")) == content_access_license, \
-            f"{article_item} access license statement missing after the content step"
+            f"{article_item} access license statement missing after the review step"
         file_val = first_value(claims, resolve("file", "property"))
         assert file_val and "File:" in str(file_val), \
-            f"{article_item} access file statement missing after the content step ({file_val!r})"
-        print(f"[ok] AddSource/scholarlyArticle content step -> {article_item}: "
-              f"abstract/keywords reviewed + access file carried over the content step")
+            f"{article_item} access file statement missing after the review step ({file_val!r})"
+        flow_sourceabstract_api(op, api, "10.1038/35057062")
+        print(f"[ok] AddSource/scholarlyArticle review step -> {article_item}: "
+              f"abstract cloner + keywords on the main form + fetch-abstract API")
 
-        # 2l-bis. Systematic abstract/summary step (no fetched content) +
+        # 2l-bis. Page-prose fields on the main form (no content step) +
         #        API/MCP page-prose parity.
-        track(flow_source_manual_prose_step(
-            op, base, api, "scholarlyArticle", "wpabstract", "Abstract",
-            "E2E systematic abstract text."))
+        track(flow_source_manual_abstract_cloner(op, base, api))
         track(flow_source_manual_prose_step(
             op, base, api, "book", "wpsummary", "Summary",
-            "E2E systematic summary text."))
+            "E2E manual summary text."))
         track(flow_addsource_api_prose(
             op, base, api, "scholarly-article", {"abstract": "E2E API abstract."},
             "Abstract", "E2E API abstract."))
         track(flow_addsource_api_prose(
             op, base, api, "book", {"bookSummary": "E2E API summary."},
             "Summary", "E2E API summary."))
-        print("[ok] AddSource abstract/summary: systematic manual step + API page-prose parity")
+        track(flow_addsource_api_prose(
+            op, base, api, "scholarly-article",
+            {"keywords": "api, keywords", "keywordsProvenance": "openalex"},
+            "Key words", "api, keywords"))
+        print("[ok] AddSource abstract/keywords: single manual form + API page-prose parity")
 
         # 2m. Special:AddFictionalCharacter (issue follow-up): Wikidata
         #     search; label auto-generates with the "(fictional character)"

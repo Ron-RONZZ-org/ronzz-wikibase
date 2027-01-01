@@ -172,6 +172,12 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 		// The parent-field "Create it now" dialog (an iframe running the
 		// real AddSource/AddCollective flow); a no-op without the link.
 		$this->getOutput()->addModules( 'ext.libreScienceTools.parentdialog' );
+		// The provenance kind/detail toggle for the abstract cloner rows and
+		// the content prose fields; a no-op without the fields.
+		$this->getOutput()->addModules( 'ext.libreScienceTools.provenance' );
+		// The "Fetch abstract" button (DOI / OpenAlex id autofill); a no-op
+		// without the button.
+		$this->getOutput()->addModules( 'ext.libreScienceTools.abstractfetch' );
 	}
 
 	public function execute( $subPage ) {
@@ -199,19 +205,10 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 			return;
 		}
 		if ( $first === 'manual' ) {
-			if ( ( $parts[1] ?? '' ) === 'content' ) {
-				$this->executeManualContent();
-				return;
-			}
 			$this->executeManual();
 			return;
 		}
 		if ( ( $parts[1] ?? '' ) === 'review' && ( $parts[2] ?? '' ) !== '' ) {
-			if ( ( $parts[3] ?? '' ) === 'content' ) {
-				// Fetched-content review step: /<token>/review/<i>/content.
-				$this->executeContent( $first, (int)$parts[2] );
-				return;
-			}
 			$this->executeReview( $first, (int)$parts[2] );
 			return;
 		}
@@ -787,9 +784,8 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 
 	/**
 	 * Applies the user's hand-edits to the harvested record, validates it,
-	 * then either routes to the fetched-content review step (when the record
-	 * carries page content — abstract/keywords/intro/plot/lyrics/…) or
-	 * creates the item directly (issue #12 + follow-up).
+	 * then creates the item directly (one form step — the page prose fields
+	 * live on this review form, there is no separate content step).
 	 *
 	 * @param array<string,mixed> $data
 	 * @param array<int,array<string,mixed>> $records
@@ -823,9 +819,16 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 		$record['additionalStatements'] = is_array( $data['additionalStatements'] ?? null )
 			? $data['additionalStatements']
 			: [];
-		// Validate now so errors surface on the RECORD form, not on the
-		// content step. Side effects (file uploads) are idempotent — the
-		// final creation re-runs beforeCreate without duplicating them.
+		$provenanceError = \LibreScienceTools\Spec\ContentProvenance::applyFormFields(
+			$record,
+			$this->contentProvenanceKeys()
+		);
+		if ( $provenanceError !== null ) {
+			return $provenanceError;
+		}
+		// Validate now so errors surface on the form. Side effects (file
+		// uploads) are idempotent — the final creation re-runs beforeCreate
+		// without duplicating them.
 		$beforeError = $this->beforeCreate( $record );
 		if ( $beforeError !== null ) {
 			return $beforeError;
@@ -834,116 +837,6 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 		$records[$index] = $record;
 		$this->setTokenValue( $token, '', $records );
 
-		if ( $this->recordHasContent( $record ) ) {
-			$this->getOutput()->redirect(
-				$this->stepTitle( $token . '/review/' . $index . '/content' )->getFullURL()
-			);
-			return true;
-		}
-		return $this->createItemAndRedirect( $record, $classItemId, $token );
-	}
-
-	// ------------------------------------------------------------- content step
-	// Fetched page content (abstract/keywords/intro/plot/lyrics/…) is
-	// reviewed on its OWN step after the record review — the record form
-	// stays about facts, the content form about prose. The step is skipped
-	// entirely when nothing was fetched (no blank forms, no clutter).
-
-	/**
-	 * Editable content-field specs for the content review step: one
-	 * MULTI-LINE textarea per fetched content key. The default has no
-	 * content fields; subclasses declare their page-content keys (e.g.
-	 * Special:AddSource per source class, Special:AddPerson biography).
-	 *
-	 * @param array<string,mixed> $record
-	 * @return array<string,mixed> fieldname => descriptor
-	 */
-	protected function contentFieldSpecs( array $record ): array {
-		return [];
-	}
-
-	/** @return string[] content field names (record keys) */
-	protected function contentKeys(): array {
-		return array_keys( $this->contentFieldSpecs( [] ) );
-	}
-
-	/** Whether the record carries any page content for the content step. */
-	protected function recordHasContent( array $record ): bool {
-		foreach ( $this->contentKeys() as $key ) {
-			if ( !empty( $record[$key] ) ) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Overwrites the record's content fields from the content-step POST.
-	 * Cleared fields become '' → the page section is omitted.
-	 *
-	 * @param array<string,mixed> $record
-	 * @param array<string,mixed> $data
-	 * @return array<string,mixed>
-	 */
-	protected function applyContentFields( array $record, array $data ): array {
-		foreach ( $this->contentFieldSpecs( $record ) as $name => $_ ) {
-			if ( !array_key_exists( $name, $data ) ) {
-				continue;
-			}
-			$value = is_array( $data[$name] ) ? '' : trim( (string)$data[$name] );
-			$record[$name] = $value;
-		}
-		return $record;
-	}
-
-	/** The content-step page title (AddSource overrides it per class). */
-	protected function contentStepTitle(): \Message {
-		return $this->msg( 'libresciencetools-content-review-title' );
-	}
-
-	/** The content-step legend (AddSource overrides it per class). */
-	protected function contentStepLegend(): \Message {
-		return $this->msg( 'libresciencetools-content-review-legend' );
-	}
-
-	protected function executeContent( string $token, int $index ): void {
-		$records = $this->loadTokenRecords( $token );
-		$record = $records[$index] ?? null;
-		if ( $record === null || !is_array( $record ) ) {
-			$this->showExpired();
-			return;
-		}
-		$this->getOutput()->setPageTitle( $this->contentStepTitle()->text() );
-		$fields = $this->applyRequestPrefill( $this->contentFieldSpecs( $record ) + $this->classFieldSpec( $record ) );
-
-		$form = HTMLForm::factory( 'ooui', $fields, $this->getContext() );
-		$form->setTitle( $this->stepTitle( $token . '/review/' . $index . '/content' ) )
-			->setSubmitTextMsg( 'libresciencetools-extselect-create' )
-			->setSubmitCallback( fn ( array $data ) => $this->onContentSubmit( $data, $token, $index, $records ) )
-			->setSubmitID( 'wb-ext-add-content' )
-			->setWrapperLegendMsg( $this->contentStepLegend() );
-		$this->showForm( $form );
-	}
-
-	/**
-	 * @param array<string,mixed> $data
-	 * @param array<int,array<string,mixed>> $records
-	 * @return bool|string
-	 */
-	public function onContentSubmit( array $data, string $token, int $index, array $records ) {
-		$record = $records[$index] ?? null;
-		if ( $record === null || !is_array( $record ) ) {
-			return $this->msg( 'libresciencetools-extselect-expired' )->text();
-		}
-		$record = $this->applyContentFields( $record, $data );
-		$classItemId = (string)( $data['class'] ?? ( $this->defaultClassItemId( $record ) ?? '' ) );
-		if ( $classItemId === '' ) {
-			return $this->msg( 'libresciencetools-extselect-classrequired' )->text();
-		}
-		$beforeError = $this->beforeCreate( $record );
-		if ( $beforeError !== null ) {
-			return $beforeError;
-		}
 		return $this->createItemAndRedirect( $record, $classItemId, $token );
 	}
 
@@ -1629,9 +1522,7 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 
 	/**
 	 * Creates the item from blank (no external record): no import reference.
-	 * When the record carries page content (e.g. the website/webpage
-	 * URL-first flow's fetched intro/keywords), routes through the content
-	 * review step first.
+	 * Page prose (intro/summary/keywords/…) is entered on this same form.
 	 *
 	 * @param array<string,mixed> $data
 	 * @return bool|string
@@ -1650,6 +1541,7 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 			return $this->msg( 'libresciencetools-extselect-classrequired' )->text();
 		}
 		$record = [];
+		$contentKeys = $this->contentProvenanceKeys();
 		foreach ( $this->manualFieldSpecs() as $name => $_ ) {
 			if ( !array_key_exists( $name, $data ) ) {
 				continue;
@@ -1661,7 +1553,7 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 				continue;
 			}
 			$value = trim( (string)$data[$name] );
-			if ( $value === '' ) {
+			if ( $value === '' && !in_array( $name, $contentKeys, true ) ) {
 				continue;
 			}
 			$record[$name] = ( $name === 'issuedYear' ) ? (int)$value : $value;
@@ -1669,83 +1561,50 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 		$record['additionalStatements'] = is_array( $data['additionalStatements'] ?? null )
 			? $data['additionalStatements']
 			: [];
-		// URL-first flow content (website/webpage): the fetched intro and
-		// keywords ride along for the content review step.
+		// URL-first flow content (website/webpage): when the form did not
+		// submit a content prose field at all (an API-style POST / a test that
+		// posts only the required fields), carry the fetched metadata. A
+		// browser submits the prefilled content fields (possibly empty after
+		// the contributor cleared them), so an explicit clear is respected.
 		$urlMeta = $this->manualUrlMeta();
-		foreach ( $this->contentKeys() as $key ) {
-			if ( empty( $record[$key] ) && !empty( $urlMeta[$key] ) ) {
-				$record[$key] = (string)$urlMeta[$key];
-				$record['contentSources'][$key] = 'site';
+		$url = trim( (string)( $urlMeta['url'] ?? '' ) );
+		foreach ( $contentKeys as $key ) {
+			if ( array_key_exists( $key, $record ) || empty( $urlMeta[$key] ) ) {
+				continue;
 			}
+			$record[$key] = (string)$urlMeta[$key];
+			if ( $url !== '' ) {
+				$record['contentSources'][$key] = $url;
+			}
+		}
+		$provenanceError = \LibreScienceTools\Spec\ContentProvenance::applyFormFields(
+			$record,
+			$this->contentProvenanceKeys()
+		);
+		if ( $provenanceError !== null ) {
+			return $provenanceError;
 		}
 		$beforeError = $this->beforeCreate( $record );
 		if ( $beforeError !== null ) {
 			return $beforeError;
-		}
-		if ( $this->recordHasContent( $record ) ) {
-			$token = \MWCryptRand::generateHex( 16 );
-			$this->setTokenValue( $token, '', [ $record ] );
-			$this->setTokenValue( $token, ':class', $classItemId );
-			$this->getOutput()->redirect(
-				$this->stepTitle( 'manual/content' )->getFullURL( [ 'token' => $token ] )
-			);
-			return true;
 		}
 		return $this->createItemAndRedirect( $record, $classItemId, '' );
 	}
 
 	/**
-	 * Content review step for the manual path (/manual/content?token=): the
-	 * record assembled by onManualSubmit (stored under the token) is edited
-	 * field by field before creation.
+	 * Content field keys whose `<key>ProvenanceKind` / `<key>ProvenanceDetail`
+	 * form fields are applied onto record['contentSources'] (overridden by
+	 * the AddSource / AddPerson forms; empty for other flows).
+	 *
+	 * @return string[]
 	 */
-	protected function executeManualContent(): void {
-		$token = $this->getRequest()->getVal( 'token' );
-		$records = $this->loadTokenRecords( $token );
-		$record = $records[0] ?? null;
-		if ( $record === null || !is_array( $record ) ) {
-			$this->showExpired();
-			return;
-		}
-		$this->getOutput()->setPageTitle( $this->contentStepTitle()->text() );
-		$fields = $this->applyRequestPrefill( $this->contentFieldSpecs( $record ) + $this->classFieldSpec( $record ) );
-
-		$form = HTMLForm::factory( 'ooui', $fields, $this->getContext() );
-		// The token lives in the QUERY (the manual path is /manual/content,
-		// unlike the review path where it is in the subpage) — set the form
-		// action so the POST keeps it.
-		$form->setAction( $this->stepTitle( 'manual/content' )->getFullURL( [ 'token' => $token ] ) )
-			->setSubmitTextMsg( 'libresciencetools-extselect-create' )
-			->setSubmitCallback( [ $this, 'onManualContentSubmit' ] )
-			->setSubmitID( 'wb-ext-add-content' )
-			->setWrapperLegendMsg( $this->contentStepLegend() );
-		$this->showForm( $form );
+	protected function contentProvenanceKeys(): array {
+		return [];
 	}
 
-	/**
-	 * @param array<string,mixed> $data
-	 * @return bool|string
-	 */
-	public function onManualContentSubmit( array $data ) {
-		$token = $this->getRequest()->getVal( 'token' );
-		$records = $this->loadTokenRecords( $token );
-		$record = $records[0] ?? null;
-		if ( $record === null || !is_array( $record ) ) {
-			return $this->msg( 'libresciencetools-extselect-expired' )->text();
-		}
-		$record = $this->applyContentFields( $record, $data );
-		$classItemId = (string)( $data['class'] ?? '' );
-		if ( $classItemId === '' ) {
-			$classItemId = (string)$this->getTokenValue( $token, ':class' );
-		}
-		if ( $classItemId === '' ) {
-			return $this->msg( 'libresciencetools-extselect-classrequired' )->text();
-		}
-		$beforeError = $this->beforeCreate( $record );
-		if ( $beforeError !== null ) {
-			return $beforeError;
-		}
-		return $this->createItemAndRedirect( $record, $classItemId, $token );
+	/** Whether this is an Update* flow (blank no-clobber semantics). */
+	protected function isUpdateFlow(): bool {
+		return false;
 	}
 
 	/**
@@ -2025,11 +1884,30 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 	 * @param array<string,mixed> $record
 	 */
 	protected function attributed( array $record, string $key, string $content ): string {
-		$source = $record['contentSources'][$key] ?? null;
-		if ( $source === null ) {
+		$source = trim( (string)( $record['contentSources'][$key] ?? '' ) );
+		$desc = \LibreScienceTools\Spec\ContentProvenance::describe( $source );
+		if ( $desc === null ) {
 			return $content;
 		}
-		return "''" . $this->msg( 'libresciencetools-content-from-' . $source )->text() . "''\n\n" . $content;
+		if ( $desc['type'] === 'known' ) {
+			$line = $this->msg( 'libresciencetools-content-from-' . $desc['value'] )->text();
+		} elseif ( $desc['type'] === 'url' ) {
+			$url = $desc['value'];
+			$line = str_replace(
+				'$1',
+				'[' . $url . ' ' . $url . ']',
+				$this->msg( 'libresciencetools-content-from-url' )->inContentLanguage()->text()
+			);
+		} else {
+			$line = str_replace(
+				'$1',
+				'<nowiki>'
+					. htmlspecialchars( $desc['value'], ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+					. '</nowiki>',
+				$this->msg( 'libresciencetools-content-from-other' )->inContentLanguage()->text()
+			);
+		}
+		return "''" . $line . "''\n\n" . $content;
 	}
 
 	/**

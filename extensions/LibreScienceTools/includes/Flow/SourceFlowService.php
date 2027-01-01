@@ -17,6 +17,7 @@ use LibreScienceTools\PropertyIdFactory;
 use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\AccessFileRequest;
 use LibreScienceTools\Spec\AbstractValue;
+use LibreScienceTools\Spec\ContentProvenance;
 use LibreScienceTools\Spec\AdditionalStatements;
 use LibreScienceTools\Spec\EntityLabelText;
 use LibreScienceTools\Spec\GroupMembers;
@@ -88,6 +89,10 @@ final class SourceFlowService {
 		// `summary` before prepare/page creation. The browser form already
 		// uses `summary` directly for the page body.
 		'summary',
+		// Page-prose provenance map (content key => provenance), fed by the
+		// browser forms and ApiAddSource's keywordsProvenance; never a
+		// statement.
+		'contentSources',
 	];
 
 	/**
@@ -189,9 +194,9 @@ final class SourceFlowService {
 			return "labelLanguage \"{$labelLanguage}\" is not a valid language code.";
 		}
 
-		// The abstract: normalized to {language, text} rows (the flat string
-		// shorthand is stored in the source language). Written one
-		// monolingual-text statement per language — the statement is the
+		// The abstract: normalized to {language, text, provenance} rows (the
+		// flat string shorthand is stored in the source language). Written
+		// one monolingual-text statement per language — the statement is the
 		// storage, the Source: page section renders it.
 		if ( array_key_exists( 'abstract', $record ) ) {
 			$abstractRows = AbstractValue::normalize(
@@ -202,6 +207,15 @@ final class SourceFlowService {
 				return $abstractRows;
 			}
 			$record['abstract'] = $abstractRows;
+		}
+
+		// The keywords provenance (page prose attribution, like `keywords`):
+		// a known provider key, an http(s) URL, or a short free text.
+		if ( array_key_exists( 'keywordsProvenance', $record ) ) {
+			$provenance = trim( (string)$record['keywordsProvenance'] );
+			if ( !ContentProvenance::isValid( $provenance ) ) {
+				return "keywordsProvenance \"{$provenance}\" is not a valid provenance value.";
+			}
 		}
 
 		foreach ( [ 'url', 'accessUrl' ] as $urlField ) {
@@ -727,10 +741,11 @@ final class SourceFlowService {
 	 * Replace the abstract statements for the languages the rows name, one
 	 * language at a time: a listed language with text is replaced, a listed
 	 * language with a blank text is removed, and a language the rows do not
-	 * name keeps its statement. The provenance qualifier is preserved when
-	 * the text is unchanged and the row carries no source of its own.
+	 * name keeps its statement. The row's provenance is authoritative: a
+	 * blank provenance writes the statement WITHOUT the qualifier (it never
+	 * carries a previous qualifier over).
 	 *
-	 * @param array<int,array{language:string,text:string,source?:string}> $rows
+	 * @param array<int,array{language:string,text:string,provenance?:string}> $rows
 	 */
 	private function applyAbstractUpdate(
 		Item $item,
@@ -739,10 +754,6 @@ final class SourceFlowService {
 		?string $sourcePropertyId
 	): void {
 		$property = PropertyIdFactory::create( $propertyId );
-		$old = [];
-		foreach ( AbstractValue::rowsFromItem( $item, $propertyId, $sourcePropertyId ) as $row ) {
-			$old[strtolower( $row['language'] )] = $row;
-		}
 		$targets = [];
 		foreach ( $rows as $row ) {
 			$code = strtolower( trim( (string)( $row['language'] ?? '' ) ) );
@@ -777,13 +788,10 @@ final class SourceFlowService {
 			if ( $text === '' ) {
 				continue; // an explicit clear
 			}
-			$source = trim( (string)( $row['source'] ?? '' ) );
-			if ( $source === '' && isset( $old[$code] ) && trim( $old[$code]['text'] ) === $text ) {
-				$source = $old[$code]['source'];
-			}
+			$provenance = trim( (string)( $row['provenance'] ?? '' ) );
 			AbstractValue::addStatements(
 				$item,
-				[ [ 'language' => $row['language'], 'text' => $text, 'source' => $source ] ],
+				[ [ 'language' => $row['language'], 'text' => $text, 'provenance' => $provenance ] ],
 				$propertyId,
 				$sourcePropertyId
 			);

@@ -12,8 +12,9 @@ namespace LibreScienceTools\Spec;
  * intro, law clause) while the item carries the queryable facts. Sections are
  * rendered only when the record carries their content — no blank scaffolds.
  * An optional attribution line ("from wikipedia") is written above a fetched
- * block when `contentSources[key]` is present; API/MCP callers that supply
- * prose without a provenance source simply get the text.
+ * block when `contentSources[key]` is present (Spec\ContentProvenance: a
+ * known provider key, an http(s) URL, or a short free text); API/MCP callers
+ * that supply prose without a provenance source simply get the text.
  *
  * Pure: the caller supplies the template and a message lookup, so the same
  * body is unit-testable without MediaWiki.
@@ -38,7 +39,8 @@ final class SourcePageSkeleton {
 	 * @param string $classKey form class key (scholarlyArticle, book, …)
 	 * @param array<string,mixed> $record
 	 * @param string $template the classic page template (without braces)
-	 * @param callable(string):string $message message lookup (e.g. wfMessage()->text())
+	 * @param callable(string):string $message message lookup (returns the
+	 *   raw message template; a `$1` placeholder is substituted in place)
 	 * @param string $pendingComment optional pending-marker comment text
 	 */
 	public static function render(
@@ -106,11 +108,29 @@ final class SourcePageSkeleton {
 	 * @param callable(string):string $message
 	 */
 	private static function attributed( array $record, string $key, string $content, callable $message ): string {
-		$source = $record['contentSources'][$key] ?? null;
-		if ( $source === null ) {
+		$source = trim( (string)( $record['contentSources'][$key] ?? '' ) );
+		$desc = ContentProvenance::describe( $source );
+		if ( $desc === null ) {
 			return $content;
 		}
-		return "''" . $message( 'libresciencetools-content-from-' . $source ) . "''\n\n" . $content;
+		if ( $desc['type'] === 'known' ) {
+			$line = $message( 'libresciencetools-content-from-' . $desc['value'] );
+		} elseif ( $desc['type'] === 'url' ) {
+			$url = $desc['value'];
+			$line = str_replace(
+				'$1',
+				'[' . $url . ' ' . $url . ']',
+				$message( 'libresciencetools-content-from-url' )
+			);
+		} else {
+			$text = htmlspecialchars( $desc['value'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$line = str_replace(
+				'$1',
+				'<nowiki>' . $text . '</nowiki>',
+				$message( 'libresciencetools-content-from-other' )
+			);
+		}
+		return "''" . $line . "''\n\n" . $content;
 	}
 
 	/**
