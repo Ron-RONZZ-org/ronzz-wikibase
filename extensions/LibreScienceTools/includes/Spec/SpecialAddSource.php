@@ -1276,6 +1276,10 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 				return [ 'wikidata' => 'wikidataId' ];
 			case 'conferencePaper':
 				return [ 'wikidata' => 'wikidataId', 'doi' => 'doi', 'openalex' => 'openalexId' ];
+			case 'bookExcerpt':
+				// A chapter carries its own DOI (e.g. a numbered
+				// book-chapter record); the parent book keeps its ISBN.
+				return [ 'doi' => 'doi' ];
 			case 'newspaperArticle':
 			case 'magazineArticle':
 			case 'report':

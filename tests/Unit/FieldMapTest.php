@@ -146,6 +146,19 @@ class FieldMapTest extends TestCase {
 		$this->assertSame( [ 'title' ], SourceFieldMap::requiredOnCreate( 'text' ) );
 	}
 
+	public function testSourceBookExcerptExposesDoi(): void {
+		// A book chapter carries its own DOI (the parent book keeps its ISBN):
+		// the chapter record's DOI must be a field of the class, exposed by the
+		// contract like on a scholarly article.
+		$this->assertTrue( SourceFieldMap::acceptsField( 'book-excerpt', 'doi' ) );
+		$this->assertContains( 'doi', SourceFieldMap::fieldsForClass( 'book-excerpt' ) );
+		$schemas = SourceFieldMap::fieldSchemas();
+		$this->assertArrayHasKey( 'doi', $schemas );
+		$this->assertStringContainsString( 'book-excerpt', (string)$schemas['doi']['description'] );
+		// Required fields stay untouched: the DOI is optional metadata.
+		$this->assertSame( [ 'title', 'parent' ], SourceFieldMap::requiredOnCreate( 'book-excerpt' ) );
+	}
+
 	public function testSourceTableOfContentsField(): void {
 		// Long-content source classes expose the optional multiline table of
 		// contents field; short/structured classes do not.

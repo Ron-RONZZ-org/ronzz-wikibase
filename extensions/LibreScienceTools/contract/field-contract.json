@@ -336,7 +336,7 @@
                 },
                 "doi": {
                     "type": "string",
-                    "description": "DOI (scholarly-article, conference-paper)."
+                    "description": "DOI (scholarly-article, conference-paper, book-excerpt)."
                 },
                 "openalexWorkId": {
                     "type": "string",
@@ -1049,6 +1049,9 @@
                         },
                         "year": {
                             "$ref": "#/$defs/year"
+                        },
+                        "doi": {
+                            "$ref": "#/$defs/doi"
                         },
                         "accessUrl": {
                             "$ref": "#/$defs/accessUrl"
