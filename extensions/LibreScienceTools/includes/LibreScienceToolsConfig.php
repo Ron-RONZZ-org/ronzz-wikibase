@@ -660,6 +660,8 @@ class LibreScienceToolsConfig {
 			// The work's abstract (monolingualtext, one claim per language)
 			// and the provider qualifier for a fetched abstract.
 			'abstract', 'contentSource',
+			// The editors of a collective work / book chapter.
+			'editors',
 		] );
 	}
 

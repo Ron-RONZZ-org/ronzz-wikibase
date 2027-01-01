@@ -2558,7 +2558,10 @@ abstract class SpecialAddExternalEntity extends SpecialPage {
 				array_unique( $result['collectiveIds'] )
 			);
 		}
-		$target = $prefix === 'author' ? 'authors' : 'members';
+		$target = \LibreScienceTools\Flow\PersonPanel::targetField( $prefix );
+		if ( $target === null ) {
+			return $this->msg( 'libresciencetools-personpanel-error-names-missing' )->text();
+		}
 		$ids = ItemIdList::split( (string)( $record[$target] ?? '' ) );
 		foreach ( $result['ids'] as $id ) {
 			if ( !in_array( $id, $ids, true ) ) {

@@ -1838,6 +1838,28 @@ by re-vendoring the matching MW release.
   vocabulary/seed/config-map change; deploy = extension rsync + php-fpm
   restart + parser-cache purge.
 
+- **Source editor field + person resolution (ADR
+  `docs/decisions/source-editor-field.md`, Jan 2027)**: new wikibase-item
+  property **`editor(s)`** (fr *éditeur(s)*, eo *redaktisto(j)*; align P98;
+  `sourceProperties.editors`), exposed on `book` and `book-excerpt`
+  (`SourceFieldMap` ALL_FIELDS/ENTITY_FIELDS/CLASS_FIELDS, schema = comma
+  item ids). `SourceFlowService` writes one statement per editor and
+  validates them with the generalised `validateAgentField` (shared with
+  authors). `Special:AddSource` gains an editors person panel
+  (`Fields/PersonPanelFields`, prefix `editor`, target `editors`) +
+  agent-class combobox; `Flow/PersonPanel::targetField()` centralises the
+  prefix→field map; `Special:UpdateSource` prefills the ids.
+  `action=addsource` accepts `editorNames`/`editorNameFormat`/
+  `editorDecisions`/`editorDetails`/`editorUpdateExisting`; the read-only
+  resolver is **`action=personresolve`** (`Api/ApiPersonResolve`, result key
+  `personresolve`) with `authorresolve` kept as a legacy alias
+  (`Api/ApiAuthorResolve`). Citation: `citation-property-map.json` gains
+  `editor` → `editor(s)`, `citation-source-type-map.json` maps
+  `book excerpt` → `chapter`; `StatementToCslConverter::addNameList`
+  generalises the author loader (CSL `editor`); `BibtexSerializer` emits
+  `editor = {…}`, `RisSerializer` `A2  - …`. Tests: flow/converter/formatter
+  units + E2E book-excerpt editors. Deploy = property import + re-seed +
+  extension rsync + `importCitationMap.php --force` + parser-cache purge.
 - **Source abstract as a monolingual-text statement (ADR
   `docs/decisions/source-abstract-statement.md`, Jan 2027)**: the scholarly
   abstract is no longer page prose. New monolingual-text property

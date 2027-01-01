@@ -313,6 +313,9 @@ SOURCE_PROPERTY_KINDS = {
     # The provider a fetched abstract was taken from (a qualifier on the
     # abstract statement).
     "content source": "contentSource",
+    # The editors of a collective work / book chapter (one item statement per
+    # editor, P98-aligned).
+    "editor(s)": "editors",
 }
 
 # Issue #26: FOSS software properties (Special:AddSoftware statements).

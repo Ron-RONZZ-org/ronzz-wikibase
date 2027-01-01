@@ -178,7 +178,8 @@ class StatementToCslConverter {
 			}
 		}
 
-		$this->addAuthor( $item, $csl, $preferredLanguage );
+		$this->addNameList( $item, $csl, 'author', $preferredLanguage );
+		$this->addNameList( $item, $csl, 'editor', $preferredLanguage );
 		$this->addFromStatement( $item, 'issued', static function ( $value ) {
 			if ( !$value instanceof TimeValue ) {
 				return [ 'literal' => (string)$value ];
@@ -334,8 +335,13 @@ class StatementToCslConverter {
 	 *
 	 * @param array<string,mixed> $csl
 	 */
-	private function addAuthor( Item $item, array &$csl, ?string $preferredLanguage ): void {
-		$propertyId = $this->propertyMap->getPropertyForField( 'author' );
+	private function addNameList(
+		Item $item,
+		array &$csl,
+		string $cslField,
+		?string $preferredLanguage
+	): void {
+		$propertyId = $this->propertyMap->getPropertyForField( $cslField );
 		if ( $propertyId === null ) {
 			return;
 		}
@@ -374,7 +380,7 @@ class StatementToCslConverter {
 			}
 		}
 		if ( $names !== [] ) {
-			$csl['author'] = $names;
+			$csl[$cslField] = $names;
 		}
 	}
 

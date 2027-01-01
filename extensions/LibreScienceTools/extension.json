@@ -266,6 +266,12 @@
 				"LibreScienceTools.AuthoritySearch"
 			]
 		},
+		"personresolve": {
+			"class": "LibreScienceTools\\Api\\ApiPersonResolve",
+			"services": [
+				"LibreScienceTools.AuthorResolver"
+			]
+		},
 		"authorresolve": {
 			"class": "LibreScienceTools\\Api\\ApiAuthorResolve",
 			"services": [

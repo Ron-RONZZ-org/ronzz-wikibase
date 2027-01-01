@@ -239,6 +239,10 @@
                     "type": "string",
                     "description": "Comma/semicolon-separated item IDs of the authors or creators (agent-class items, e.g. Q6 person items). Prefer authorNames for a pasted author list."
                 },
+                "editors": {
+                    "type": "string",
+                    "description": "Comma/semicolon-separated item IDs of the editors of a collective work or book chapter (agent-class items, e.g. Person items); one statement per editor. Accepted for book and book-excerpt. Prefer editorNames for a pasted editor list."
+                },
                 "publisher": {
                     "type": "string",
                     "pattern": "^[Qq][1-9]\\d*$",
@@ -482,6 +486,9 @@
                         },
                         "authors": {
                             "$ref": "#/$defs/authors"
+                        },
+                        "editors": {
+                            "$ref": "#/$defs/editors"
                         },
                         "publisher": {
                             "$ref": "#/$defs/publisher"
@@ -1057,6 +1064,9 @@
                         },
                         "authors": {
                             "$ref": "#/$defs/authors"
+                        },
+                        "editors": {
+                            "$ref": "#/$defs/editors"
                         },
                         "pages": {
                             "$ref": "#/$defs/pages"

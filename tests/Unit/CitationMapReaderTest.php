@@ -26,10 +26,11 @@ class CitationMapReaderTest extends TestCase {
 	public function testBundledPropertyMapParses(): void {
 		$map = $this->reader->readPropertyMap( self::EXT . '/manifests/citation-property-map.json' );
 		$this->assertSame(
-			[ 'author', 'container-title', 'issued', 'URL' ],
+			[ 'author', 'editor', 'container-title', 'issued', 'URL' ],
 			array_keys( $map )
 		);
 		$this->assertSame( 'attributed to', $map['author'] );
+		$this->assertSame( 'editor(s)', $map['editor'] );
 		$this->assertSame( 'source', $map['container-title'] );
 		$this->assertSame( 'date', $map['issued'] );
 		$this->assertSame( 'source URL', $map['URL'] );
@@ -56,6 +57,8 @@ class CitationMapReaderTest extends TestCase {
 			self::EXT . '/manifests/citation-source-type-map.json'
 		);
 		$this->assertSame( 'article-journal', $map['scholarly article'] );
+		// A book excerpt is a chapter of its parent book.
+		$this->assertSame( 'chapter', $map['book excerpt'] );
 	}
 
 	public function testUnknownCslFieldThrows(): void {

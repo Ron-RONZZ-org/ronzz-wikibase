@@ -1383,6 +1383,12 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		if ( $this->classExposesAbstract() ) {
 			$fields += $this->abstractFieldSpec( $record );
 		}
+		// The editors of a collective work / book chapter (book and
+		// book-excerpt): the same person-name panel as the authors, writing
+		// the `editors` field.
+		if ( $this->classExposesEditors() ) {
+			$fields += $this->editorsFieldSpec( $record );
+		}
 
 		switch ( $this->currentClassKey ) {
 			case 'book':
@@ -1827,6 +1833,50 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 			SourceFieldMap::apiKey( (string)$this->currentClassKey ),
 			'abstract'
 		);
+	}
+
+	/** Whether the class's contract exposes the editors field. */
+	private function classExposesEditors(): bool {
+		return SourceFieldMap::acceptsField(
+			SourceFieldMap::apiKey( (string)$this->currentClassKey ),
+			'editors'
+		);
+	}
+
+	/**
+	 * The editors field: the same person-name panel as the authors, writing
+	 * into `editors` (each confirmed editor becomes one statement). An
+	 * entity combobox over agent-class items stays for direct Q-ids.
+	 *
+	 * @param array<string,mixed> $record
+	 * @return array<string,mixed>
+	 */
+	private function editorsFieldSpec( array $record ): array {
+		$fields = \LibreScienceTools\Fields\PersonPanelFields::spec(
+			'editor',
+			'editor',
+			'wpeditors',
+			[
+				'names' => 'libresciencetools-source-field-editornames',
+				'namesHelp' => 'libresciencetools-source-field-editornames-help',
+				'search' => 'libresciencetools-source-field-editorsearch',
+			],
+			$this->getContext(),
+			$record
+		);
+		$fields += $this->entityComboboxField(
+			'editors',
+			'libresciencetools-source-field-editors',
+			$this->agentClassIds(),
+			true,
+			[
+				'default' => (string)( $record['editors'] ?? '' ),
+				'help-message' => 'libresciencetools-source-field-editors-help',
+				'required' => false,
+				'cssclass' => 'wb-entity-combobox wb-entity-combobox-multi',
+			]
+		);
+		return $fields;
 	}
 
 	/**
@@ -2592,6 +2642,10 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		if ( $error !== null ) {
 			return $error;
 		}
+		$error = $this->applyPersonPanel( 'editor', $record, false );
+		if ( $error !== null ) {
+			return $error;
+		}
 		$error = $this->expandAuthorGroups( $record );
 		if ( $error !== null ) {
 			return $error;
@@ -3245,6 +3299,10 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 		if ( $error !== null ) {
 			throw new \RuntimeException( $error );
 		}
+		$error = $this->applyPersonPanel( 'editor', $record, true );
+		if ( $error !== null ) {
+			throw new \RuntimeException( $error );
+		}
 		$error = $this->expandAuthorGroups( $record );
 		if ( $error !== null ) {
 			throw new \RuntimeException( $error );
@@ -3254,6 +3312,10 @@ class SpecialAddSource extends SpecialAddExternalEntity {
 
 	protected function manualCreate( string $label, string $classItemId, array $record, bool $forceCreate = false ): string {
 		$error = $this->applyPersonPanel( 'author', $record, true );
+		if ( $error !== null ) {
+			throw new \RuntimeException( $error );
+		}
+		$error = $this->applyPersonPanel( 'editor', $record, true );
 		if ( $error !== null ) {
 			throw new \RuntimeException( $error );
 		}
