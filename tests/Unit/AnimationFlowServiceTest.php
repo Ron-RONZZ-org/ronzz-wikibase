@@ -98,4 +98,33 @@ class AnimationFlowServiceTest extends TestCase {
 		);
 	}
 
+
+	public function testCaptionWithLanguageIsAccepted(): void {
+		$this->assertNull( $this->service()->validate( [
+			'page' => 'X',
+			'content' => '<html></html>',
+			'caption' => 'A $\\tau$ [[Link]]',
+			'captionLang' => 'fr',
+		], true ) );
+	}
+
+	public function testCaptionLanguageCodeIsValidated(): void {
+		$this->assertStringContainsString(
+			'language code',
+			(string)$this->service()->validate( [
+				'page' => 'X',
+				'content' => '<html></html>',
+				'caption' => 'x',
+				'captionLang' => 'Not A Lang',
+			], true )
+		);
+	}
+
+	public function testCaptionLanguageClearSyntaxIsAccepted(): void {
+		$this->assertNull( $this->service()->validate(
+			[ 'page' => 'X' ],
+			false,
+			[ 'caption:fr' ]
+		) );
+	}
 }

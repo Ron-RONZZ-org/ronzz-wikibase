@@ -10,6 +10,7 @@ use LibreScienceTools\Spec\StatementSnapshot;
 use MediaWiki\Extension\Animations\Flow\AnimationFlowService;
 use MediaWiki\Extension\Animations\Flow\AnimationItemWriter;
 use MediaWiki\HTMLForm\HTMLForm;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 
@@ -102,7 +103,28 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 	private function fields( array $record, bool $creating, $item ): array {
 		$agentClasses = array_values( $this->config->agentClasses() );
 		$sourceClasses = array_values( $this->config->sourceClasses() );
+		$languageNames = MediaWikiServices::getInstance()->getLanguageNameUtils()->getLanguageNames();
+		$contentLang = MediaWikiServices::getInstance()->getContentLanguage()->getCode();
+		$captions = $item instanceof \Wikibase\DataModel\Entity\Item
+			? $this->writer->captionsForItem( $item )
+			: [];
+		$captionLang = array_key_exists( $contentLang, $captions ) || $captions === []
+			? $contentLang
+			: (string)array_key_first( $captions );
 		$fields = [
+			'captionLang' => [
+				'type' => 'select',
+				'label-message' => 'libresciencetools-updateanimationinfo-captionlang',
+				'options' => $languageNames,
+				'default' => $captionLang,
+			],
+			'caption' => [
+				'type' => 'textarea',
+				'rows' => 3,
+				'label-message' => 'libresciencetools-updateanimationinfo-caption',
+				'help-message' => 'libresciencetools-updateanimationinfo-caption-help',
+				'default' => (string)( $captions[$captionLang] ?? '' ),
+			],
 			'description' => [
 				'type' => 'textarea',
 				'rows' => 3,
@@ -194,6 +216,7 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 			'license' => $imageProps['license'] ?? null,
 			'licenseInfo' => $imageProps['imageLicenseInfo'] ?? null,
 			'topic' => $this->config->topicPropertyId(),
+			'caption' => $imageProps['caption'] ?? $this->config->captionPropertyId(),
 		] );
 	}
 
@@ -215,6 +238,15 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 				$record[$field] = $value;
 			}
 		}
+		$captionLang = trim( (string)( $data['captionLang'] ?? '' ) );
+		if ( preg_match( '/^[a-z][a-z0-9-]{0,15}$/', $captionLang ) !== 1 ) {
+			$captionLang = MediaWikiServices::getInstance()->getContentLanguage()->getCode();
+		}
+		$captionText = (string)( $data['caption'] ?? '' );
+		if ( trim( $captionText ) !== '' ) {
+			$record['caption'] = $captionText;
+			$record['captionLang'] = $captionLang;
+		}
 		// The FORM field is named authorEntity (the Update* form vocabulary);
 		// the flow/API field is attributedTo.
 		$authorEntity = trim( (string)( $data['authorEntity'] ?? '' ) );
@@ -234,9 +266,16 @@ class SpecialUpdateAnimationInfo extends SpecialPage {
 			$clearFields = StatementSnapshot::clearProperties(
 				$item,
 				$snapshot,
-				static fn ( string $field ): bool => array_key_exists( $field, $data )
+				static fn ( string $field ): bool => $field !== 'caption'
+					&& array_key_exists( $field, $data )
 					&& trim( (string)$data[$field] ) === ''
 			);
+			if ( trim( $captionText ) === '' ) {
+				$captions = $this->writer->captionsForItem( $item );
+				if ( array_key_exists( $captionLang, $captions ) ) {
+					$clearFields[] = 'caption:' . $captionLang;
+				}
+			}
 			$clearFields = array_map(
 				static fn ( string $field ): string => $field === 'authorEntity' ? 'attributedTo' : $field,
 				$clearFields

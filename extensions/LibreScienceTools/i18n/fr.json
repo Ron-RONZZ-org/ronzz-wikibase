@@ -1037,5 +1037,8 @@
 	"libresciencetools-llmcontext-header-validity-noexpiry": "Lien d’accès valable $1.",
 	"libresciencetools-llmcontext-header-scope": "Ce jeton ne donne accès en lecture qu’à cette ressource.",
 	"libresciencetools-llmcontext-header-examples": "Exemples :",
-	"libresciencetools-llmcontext-header-example": "  curl '$1'"
+	"libresciencetools-llmcontext-header-example": "  curl '$1'",
+	"libresciencetools-updateanimationinfo-caption": "Légende (wikitexte)",
+	"libresciencetools-updateanimationinfo-captionlang": "Langue de la légende",
+	"libresciencetools-updateanimationinfo-caption-help": "Légende en wikitexte affichée sous l'intégration et sur la page Animation: ; la mathématique $…$/$$…$$, les liens et [[File:…]] sont rendus. Laisser vide pour effacer la légende dans la langue sélectionnée."
 }

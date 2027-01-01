@@ -276,7 +276,18 @@ class LibreScienceToolsConfig {
 		if ( isset( $this->optionalStringMap( 'imageProperties' )['rightsBasis'] ) ) {
 			$ids['rightsBasis'] = $this->optionalStringMap( 'imageProperties' )['rightsBasis'];
 		}
+		if ( isset( $this->optionalStringMap( 'imageProperties' )['caption'] ) ) {
+			$ids['caption'] = $this->optionalStringMap( 'imageProperties' )['caption'];
+		}
 		return $ids;
+	}
+
+	/**
+	 * The media caption property (monolingualtext wikitext, one claim per
+	 * language). Null when the instance was seeded without it.
+	 */
+	public function captionPropertyId(): ?string {
+		return $this->optionalStringMap( 'imageProperties' )['caption'] ?? null;
 	}
 
 	/**

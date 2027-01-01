@@ -30,6 +30,15 @@
 	color: var(--color-subtle, #54595d);
 }
 
+.animation-caption-text {
+	display: block;
+	margin-bottom: 0.25em;
+}
+
+.animation-caption-text p {
+	margin: 0.25em 0;
+}
+
 .animation-caption-desc::before {
 	content: "\2014\00a0";
 }

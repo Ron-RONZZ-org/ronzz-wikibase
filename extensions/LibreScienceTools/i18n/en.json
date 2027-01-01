@@ -1070,5 +1070,8 @@
 	"libresciencetools-llmcontext-header-validity-noexpiry": "Access link valid for $1.",
 	"libresciencetools-llmcontext-header-scope": "This token grants read access to this resource only.",
 	"libresciencetools-llmcontext-header-examples": "Examples:",
-	"libresciencetools-llmcontext-header-example": "  curl '$1'"
+	"libresciencetools-llmcontext-header-example": "  curl '$1'",
+	"libresciencetools-updateanimationinfo-caption": "Caption (wikitext)",
+	"libresciencetools-updateanimationinfo-captionlang": "Caption language",
+	"libresciencetools-updateanimationinfo-caption-help": "Wikitext caption shown under the embed and on the Animation: page; $…$/$$…$$ math, links and [[File:…]] are rendered. Leave blank to clear the caption in the selected language."
 }

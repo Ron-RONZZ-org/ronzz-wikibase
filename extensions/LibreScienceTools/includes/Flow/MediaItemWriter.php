@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace LibreScienceTools\Flow;
 
+use DataValues\MonolingualTextValue;
 use DataValues\StringValue;
 use DataValues\TimeValue;
 use LibreScienceTools\LibreScienceToolsConfig;
@@ -155,7 +156,46 @@ class MediaItemWriter {
 			'license' => (string)( $this->entityIds( $item, $props['license'] ?? null )[0] ?? '' ),
 			'licenseInfo' => $this->firstString( $item, $props['imageLicenseInfo'] ?? null ),
 			'topic' => implode( ', ', $this->entityIds( $item, $this->config->topicPropertyId() ) ),
+			'caption' => (string)( $this->captionsForItem( $item )['en'] ?? ( array_values( $this->captionsForItem( $item ) )[0] ?? '' ) ),
+			'captionLang' => array_key_exists( 'en', $this->captionsForItem( $item ) ) ? 'en' : (string)( array_key_first( $this->captionsForItem( $item ) ) ?? '' ),
 		];
+	}
+
+	/**
+	 * The item's caption claims as language => wikitext.
+	 *
+	 * @return array<string,string>
+	 */
+	public function captionsForItem( Item $item ): array {
+		$propertyId = $this->config->captionPropertyId();
+		if ( $propertyId === null ) {
+			return [];
+		}
+		$out = [];
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			if ( !$snak instanceof PropertyValueSnak ) {
+				continue;
+			}
+			$value = $snak->getDataValue();
+			if ( $value instanceof MonolingualTextValue ) {
+				$out[$value->getLanguageCode()] = $value->getText();
+			}
+		}
+		return $out;
+	}
+
+	private function removeCaptionLanguage( Item $item, string $propertyId, string $lang ): void {
+		foreach ( $item->getStatements()->getByPropertyId( PropertyIdFactory::create( $propertyId ) ) as $statement ) {
+			$snak = $statement->getMainSnak();
+			$value = $snak instanceof PropertyValueSnak ? $snak->getDataValue() : null;
+			if ( $value instanceof MonolingualTextValue && $value->getLanguageCode() === $lang ) {
+				$guid = $statement->getGuid();
+				if ( $guid !== null ) {
+					$item->getStatements()->removeStatementsWithGuid( $guid );
+				}
+			}
+		}
 	}
 
 	/**
@@ -186,6 +226,22 @@ class MediaItemWriter {
 	private function applyFacts( Item $item, array $record, bool $replace, array $clearFields ): void {
 		$props = $this->config->imagePropertyIds();
 		$provenance = $this->config->provenancePropertyIds();
+		$captionProp = $this->config->captionPropertyId();
+		if ( $captionProp !== null ) {
+			foreach ( $clearFields as $clearField ) {
+				if ( $clearField === 'caption' ) {
+					$this->removeStatements( $item, $captionProp );
+				} elseif ( str_starts_with( $clearField, 'caption:' ) ) {
+					$this->removeCaptionLanguage( $item, $captionProp, substr( $clearField, 8 ) );
+				}
+			}
+			$caption = (string)( $record['caption'] ?? '' );
+			if ( trim( $caption ) !== '' ) {
+				$lang = trim( (string)( $record['captionLang'] ?? '' ) ) ?: 'en';
+				$this->removeCaptionLanguage( $item, $captionProp, $lang );
+				$this->addStatement( $item, $captionProp, new MonolingualTextValue( $lang, $caption ) );
+			}
+		}
 		$facts = [
 			'attributedTo' => [
 				$provenance['attributedTo'] ?? null,

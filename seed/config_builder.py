@@ -420,6 +420,7 @@ IMAGE_PROPERTY_KINDS = {
     "image source": "imageSource",
     "additional license information": "imageLicenseInfo",
     "rights basis": "rightsBasis",
+    "caption": "caption",
 }
 
 # The rights-basis preseed vocabulary: label -> semantic key. The keys are

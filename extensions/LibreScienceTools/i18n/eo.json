@@ -1037,5 +1037,8 @@
 	"libresciencetools-llmcontext-header-validity-noexpiry": "Alira ligilo valida dum $1.",
 	"libresciencetools-llmcontext-header-scope": "Ĉi tiu ĵetono donas legrajton nur al ĉi tiu rimedo.",
 	"libresciencetools-llmcontext-header-examples": "Ekzemploj:",
-	"libresciencetools-llmcontext-header-example": "  curl '$1'"
+	"libresciencetools-llmcontext-header-example": "  curl '$1'",
+	"libresciencetools-updateanimationinfo-caption": "Subskribo (vikiteksto)",
+	"libresciencetools-updateanimationinfo-captionlang": "Subskriba lingvo",
+	"libresciencetools-updateanimationinfo-caption-help": "Vikiteksta subskribo montrata sub la enigo kaj sur la Animation:-paĝo; $…$/$$…$$ matematiko, ligiloj kaj [[File:…]] estas montrataj. Lasu malplena por forigi la subskribon en la elektita lingvo."
 }
