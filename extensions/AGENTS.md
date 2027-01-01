@@ -2779,7 +2779,7 @@ by re-vendoring the matching MW release.
   rsync + php-fpm + message/objectcache purge.
 
 - **Reusable `GeoGebra:` pages + `{{#geogebra:}}` (2026-12)**: a page in the
-  `GeoGebra:` namespace (2022; `Geogebra:` alias; content model `text`) holds
+  `GeoGebra:` namespace (2022; `Geogebra:` alias; content model `wikitext`) holds
   raw commands. `{{#geogebra:Page|width=|height=|app=|view=|command=|commands=}}`
   reads the page, serves it through `Special:GeoGebraCommands/<page>?rev=<id>`
   (text/plain, CORS for the player origin, revision-pinned, noindex) and emits
@@ -2889,7 +2889,7 @@ by re-vendoring the matching MW release.
 
 - **JS/SVG animations as content** (`extensions/Animations/`, a standalone
   house extension): an animation is a **complete HTML document living on a wiki
-  page** in the `Animation:` namespace (NS 2020, content model `text` so the
+  page** in the `Animation:` namespace (NS 2020, content model `wikitext` so the
   wikitext parser never touches its `<script>`/`<style>`). Adding an animation
   is therefore a page edit — **never a code change and never a deploy**. The
   article embeds it with `{{#animation:PolymerBasics/Newman}}`; the parser
@@ -3331,7 +3331,7 @@ by re-vendoring the matching MW release.
   `bgcolor` not wrapped in `var(`; masked blocks skipped), `style-important`.
   Opt-out `[[Category:noLint]]`. `Lint\ContentLintService` is the MW glue
   (delims from `$wgSmjExtraInlineMath`/`$wgSmjDisplayMath`/`$wgSmjDirectMathJax`,
-  `isEligibleTitle` = content model `text`, namespace filter
+  `isEligibleTitle` = content model `wikitext`, namespace filter
   `$wgLibreScienceToolsContentLintNamespaces` (default all), message rendering,
   banner/worklist HTML).
 - **Surfaces**: `Hooks::wireEditFormContentLint` (edit-form warning box from

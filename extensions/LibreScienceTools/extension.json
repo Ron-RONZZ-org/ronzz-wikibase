@@ -84,7 +84,7 @@
 		},
 		"LibreScienceToolsContentLintNamespaces": {
 			"value": [],
-			"description": "Namespaces included in the content lint; empty means every namespace whose pages are wikitext (content model text)."
+			"description": "Namespaces included in the content lint; empty means every namespace whose pages are wikitext (content model wikitext)."
 		}
 	},
 	"ServiceWiringFiles": [

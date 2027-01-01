@@ -67,7 +67,7 @@ class ContentLintService {
 		if ( $title->isSpecialPage() || $title->isExternal() || !$title->canExist() ) {
 			return false;
 		}
-		if ( $title->getContentModel() !== 'text' ) {
+		if ( $title->getContentModel() !== 'wikitext' ) {
 			return false;
 		}
 		$namespaces = MediaWikiServices::getInstance()->getMainConfig()

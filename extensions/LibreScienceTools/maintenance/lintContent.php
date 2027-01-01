@@ -7,9 +7,7 @@ namespace LibreScienceTools\Maintenance;
 
 use LibreScienceTools\Lint\ContentLintService;
 use MediaWiki\Maintenance\Maintenance;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
-use Wikimedia\Rdbms\IDatabase;
 
 /**
  * Sweep the wiki with the content lint (same rules as action=wbcontentlint
@@ -45,12 +43,11 @@ class LintContent extends Maintenance {
 		$limit = (int)$this->getOption( 'limit', '0' );
 		$jsonPath = $this->getOption( 'json' );
 
-		$services = MediaWikiServices::getInstance();
 		$dbr = $this->getDB( DB_REPLICA );
 		$query = $dbr->newSelectQueryBuilder()
 			->select( [ 'page_namespace', 'page_title' ] )
 			->from( 'page' )
-			->where( [ 'page_content_model' => 'text' ] )
+			->where( [ 'page_content_model' => 'wikitext' ] )
 			->orderBy( [ 'page_namespace', 'page_title' ] )
 			->caller( __METHOD__ );
 		if ( $namespace !== null ) {

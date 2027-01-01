@@ -85,7 +85,7 @@ diagnostics).
 
 ### Scope and configuration
 
-Every wikitext page (content model `text`) in every namespace — articles,
+Every wikitext page (content model `wikitext`) in every namespace — articles,
 `Template:`, `Help:`, `User:`, `Category:`, talk namespaces, `MediaWiki:`
 wikitext — excluding CSS/JS/JSON pages by content model.
 `$wgLibreScienceToolsContentLintNamespaces` (default `[]` = all) restricts to
