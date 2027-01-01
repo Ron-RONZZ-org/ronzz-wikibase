@@ -2171,7 +2171,9 @@ class Hooks {
 		if ( $revision === null ) {
 			return;
 		}
-		$content = $revision->getContent( RevisionRecord::FOR_PUBLIC );
+		// RevisionRecord::getContent() takes the SLOT ROLE first (SlotRecord::MAIN),
+		// then the audience — passing FOR_PUBLIC as the role throws "No such slot: 1".
+		$content = $revision->getContent( \MediaWiki\Revision\SlotRecord::MAIN, RevisionRecord::FOR_PUBLIC );
 		if ( !$content instanceof \MediaWiki\Content\TextContent ) {
 			return;
 		}

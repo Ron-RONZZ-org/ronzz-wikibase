@@ -10,6 +10,7 @@ use MediaWiki\Content\TextContent;
 use MediaWiki\Language\RawMessage;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Revision\RevisionRecord;
+use MediaWiki\Revision\SlotRecord;
 use MediaWiki\Title\Title;
 
 /**
@@ -66,7 +67,9 @@ class ApiContentLint extends ApiBase {
 			) {
 				$this->dieWithError( 'apierror-permissiondenied-generic', 'permissiondenied' );
 			}
-			$content = $revision->getContent( RevisionRecord::FOR_PUBLIC, $this->getAuthority() );
+			$content = $revision->getContent(
+				SlotRecord::MAIN, RevisionRecord::FOR_PUBLIC, $this->getAuthority()
+			);
 			if ( !$content instanceof TextContent ) {
 				$this->dieWithError(
 					new RawMessage( wfMessage( 'libresciencetools-contentlint-error-notwikitext' )->text() ),
