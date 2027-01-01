@@ -425,6 +425,129 @@ final class ProviderClientTest extends TestCase {
 		$this->assertSame( [], $result->warnings );
 	}
 
+	public function testInitialsQueryAsksBothSpellingsAndEnrichesFromWikidata(): void {
+		$http = new FakeHttpClient();
+		// The specific full-name follow-up route is registered FIRST: the
+		// generic Wikidata route below would otherwise swallow it.
+		$http->onJson( 'search=Richard+C.+Atkinson', [
+			'search' => [ [ 'id' => 'Q503888', 'label' => 'Richard C. Atkinson', 'description' => 'American psychologist' ] ],
+		] );
+		$http->onJson( 'action=wbsearchentities', [ 'search' => [] ] );
+		$http->onJson( '/authors', [
+			'results' => [
+				[ 'id' => 'https://openalex.org/A1', 'display_name' => 'R.C. Atkinson' ],
+				[ 'id' => 'https://openalex.org/A2', 'display_name' => 'Richard C. Atkinson' ],
+				[ 'id' => 'https://openalex.org/A3', 'display_name' => 'Roger Atkinson' ],
+			],
+		] );
+		$http->onJson( 'expanded-search', [ 'expanded-result' => [] ] );
+		$wikidata = new WikidataPersonProvider( $http );
+		$client = new ProviderClient(
+			[ $wikidata, new OpenAlexProvider( $http ), new OrcidProvider( $http ) ],
+			[],
+			[],
+			[],
+			[],
+			[],
+			$wikidata
+		);
+
+		$result = $client->searchPersons( 'R.C. Atkinson' );
+
+		// Both initials spellings reached the author search.
+		$authorSearches = [];
+		$entitySearches = [];
+		foreach ( $http->calls as $call ) {
+			if ( str_contains( $call['url'], '/authors' ) ) {
+				$authorSearches[] = $call['params']['search'] ?? '';
+			}
+			if ( str_contains( $call['url'], 'action=wbsearchentities' ) ) {
+				$entitySearches[] = $call['params']['search'] ?? '';
+			}
+		}
+		$this->assertContains( 'R.C. Atkinson', $authorSearches );
+		$this->assertContains( 'R. C. Atkinson', $authorSearches );
+
+		// Wikidata was re-asked with the compatible full name only — never
+		// with a name whose initials do not fit ("Roger Atkinson").
+		$this->assertContains( 'Richard C. Atkinson', $entitySearches );
+		$this->assertNotContains( 'Roger Atkinson', $entitySearches );
+
+		// The Wikidata record is merged into the matching OpenAlex one: one
+		// candidate carries both authority ids.
+		$richard = null;
+		foreach ( $result->records as $record ) {
+			if ( $record->label === 'Richard C. Atkinson' ) {
+				$richard = $record;
+			}
+		}
+		$this->assertNotNull( $richard );
+		$this->assertSame( 'Q503888', $richard->wikidataId );
+		$this->assertStringContainsString( 'A2', (string)$richard->openalexId );
+
+		// Ranking: the initials stub first, the full name next, the
+		// different given name last.
+		$labels = array_map( static fn ( $r ): string => $r->label, $result->records );
+		$this->assertSame( 'R.C. Atkinson', $labels[0] );
+		$this->assertSame( 'Richard C. Atkinson', $labels[1] );
+		$this->assertSame( 'Roger Atkinson', $labels[2] );
+		$this->assertSame( [], $result->warnings );
+	}
+
+	public function testWikidataFollowUpFailureBecomesAWarning(): void {
+		$http = new FakeHttpClient();
+		$http->onError( 'search=Richard+C.+Atkinson', 'wikidata timeout' );
+		$http->onJson( 'action=wbsearchentities', [ 'search' => [] ] );
+		$http->onJson( '/authors', [
+			'results' => [ [ 'id' => 'https://openalex.org/A2', 'display_name' => 'Richard C. Atkinson' ] ],
+		] );
+		$http->onJson( 'expanded-search', [ 'expanded-result' => [] ] );
+		$wikidata = new WikidataPersonProvider( $http );
+		$client = new ProviderClient(
+			[ $wikidata, new OpenAlexProvider( $http ), new OrcidProvider( $http ) ],
+			[], [], [], [], [],
+			$wikidata
+		);
+
+		$result = $client->searchPersons( 'R.C. Atkinson' );
+
+		$this->assertCount( 1, $result->records );
+		$this->assertNotEmpty(
+			array_filter( $result->warnings, static fn ( string $w ): bool => str_contains( $w, 'wikidata' ) )
+		);
+	}
+
+	public function testRecordsSharingAnAuthorityIdMergeInsteadOfDroppingIds(): void {
+		$http = new FakeHttpClient();
+		$http->onJson( 'action=wbsearchentities', [ 'search' => [] ] );
+		$http->onJson( '/authors', [
+			'results' => [
+				[
+					'id' => 'https://openalex.org/A9',
+					'display_name' => 'Ada Lovelace',
+					'ids' => [ 'orcid' => 'https://orcid.org/0000-0001' ],
+				],
+			],
+		] );
+		$http->onJson( 'expanded-search', [
+			'expanded-result' => [ [
+				'orcid-id' => '0000-0001',
+				'given-names' => 'Ada',
+				'family-names' => 'Lovelace',
+			] ],
+		] );
+		$client = new ProviderClient(
+			[ new WikidataPersonProvider( $http ), new OpenAlexProvider( $http ), new OrcidProvider( $http ) ],
+			[], [], [], [], []
+		);
+
+		$result = $client->searchPersons( 'Ada Lovelace' );
+
+		$this->assertCount( 1, $result->records );
+		$this->assertSame( '0000-0001', $result->records[0]->orcid );
+		$this->assertStringContainsString( 'A9', (string)$result->records[0]->openalexId );
+	}
+
 	public function testHarvestSoftwareHitsTheWikidataHub(): void {
 		$http = new FakeHttpClient();
 		$http->onJson( 'action=wbgetentities', [

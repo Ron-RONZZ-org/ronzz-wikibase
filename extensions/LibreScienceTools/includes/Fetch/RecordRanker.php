@@ -102,8 +102,11 @@ final class RecordRanker {
 		}
 		$present = 0;
 		foreach ( $queryTokens as $token ) {
-			if ( in_array( $token, $titleTokens, true ) ) {
-				$present++;
+			foreach ( $titleTokens as $titleToken ) {
+				if ( self::tokensMatch( $titleToken, $token ) ) {
+					$present++;
+					break;
+				}
 			}
 		}
 		if ( $present === count( $queryTokens ) ) {
@@ -111,6 +114,26 @@ final class RecordRanker {
 		}
 		// Partial matches rank by how many query tokens they contain.
 		return $present > 0 ? 50 + ( count( $queryTokens ) - $present ) : 1000;
+	}
+
+	/**
+	 * Whether a title token answers a query token: the same word, or an
+	 * initial — a single letter matches the word it opens ("r" ↔ "richard"),
+	 * the initials spelling a caller types ("R.C. Atkinson" vs "Richard C.
+	 * Atkinson"). Only years and other non-letter tokens are compared whole.
+	 */
+	private static function tokensMatch( string $titleToken, string $queryToken ): bool {
+		if ( $titleToken === $queryToken ) {
+			return true;
+		}
+		return self::initialOf( $titleToken, $queryToken ) || self::initialOf( $queryToken, $titleToken );
+	}
+
+	private static function initialOf( string $initial, string $word ): bool {
+		return mb_strlen( $initial ) === 1
+			&& mb_strlen( $word ) > 1
+			&& mb_substr( $word, 0, 1 ) === $initial
+			&& ctype_alpha( $initial );
 	}
 
 	/**
@@ -125,7 +148,7 @@ final class RecordRanker {
 		foreach ( $needles as $needle ) {
 			$found = false;
 			for ( ; $cursor < $total; $cursor++ ) {
-				if ( $haystack[$cursor] === $needle ) {
+				if ( self::tokensMatch( $haystack[$cursor], $needle ) ) {
 					$cursor++;
 					$found = true;
 					break;

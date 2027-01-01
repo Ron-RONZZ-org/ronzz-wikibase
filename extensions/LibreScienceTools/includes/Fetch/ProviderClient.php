@@ -37,6 +37,9 @@ class ProviderClient {
 
 	private const RESULT_CAP = 10;
 
+	/** How many full-name spellings an initials query may re-ask Wikidata for. */
+	private const WIKIDATA_INITIALS_FOLLOWUPS = 3;
+
 	/** @var PersonProvider[] */
 	private array $personNameProviders;
 
@@ -145,13 +148,107 @@ class ProviderClient {
 	}
 
 	public function searchPersons( string $name ): ProviderResult {
-		return $this->searchCascade(
-			$this->personNameProviders,
-			static fn ( PersonProvider $p, string $q ) => $p->searchByName( $q ),
-			$name,
-			fn ( array $records ) => $this->dedupePersons( $records ),
-			static fn ( $record ): string => $record->label
+		$records = [];
+		$warnings = [];
+		foreach ( self::personQueryVariants( $name ) as $query ) {
+			// The per-variant cascade result is merged, deduped and ranked
+			// below, once, over every spelling tried.
+			$result = $this->searchCascade(
+				$this->personNameProviders,
+				static fn ( PersonProvider $p, string $q ) => $p->searchByName( $q ),
+				$query,
+				static fn ( array $r ): array => $r,
+				null
+			);
+			$records = array_merge( $records, $result->records );
+			$warnings = array_merge( $warnings, $result->warnings );
+		}
+		$records = $this->enrichPersonsFromWikidata( $records, $name, $warnings );
+		$merged = $this->dedupePersons( $records );
+		$merged = RecordRanker::rank( $merged, $name, static fn ( $record ): string => $record->label );
+		return new ProviderResult(
+			array_slice( $merged, 0, self::RESULT_CAP ),
+			array_values( array_unique( $warnings ) )
 		);
+	}
+
+	/**
+	 * The spellings of a person name worth asking the providers for: the
+	 * caller's text, plus the spaced-initials spelling when it carries
+	 * compact initials ("R.C." → "R. C."). Providers index the two
+	 * differently (OpenAlex answers a different author list for each), so
+	 * both are queried and the results merged.
+	 *
+	 * @return string[]
+	 */
+	private static function personQueryVariants( string $name ): array {
+		$variants = [ $name ];
+		$spaced = preg_replace_callback(
+			'/\b\p{Lu}(?:\.\p{Lu})+\./u',
+			static fn ( array $m ): string => str_replace( '.', '. ', $m[0] ),
+			$name
+		);
+		if ( is_string( $spaced ) ) {
+			$spaced = trim( (string)preg_replace( '/\s+/u', ' ', $spaced ) );
+			if ( $spaced !== $name ) {
+				$variants[] = $spaced;
+			}
+		}
+		return $variants;
+	}
+
+	/**
+	 * Wikidata is the hub (authority ids, description), but its entity
+	 * search does not answer an initials query: "R.C. Atkinson" finds no item
+	 * while "Richard C. Atkinson" finds Q503888. When the query is an
+	 * initials form, re-ask Wikidata with the full names already seen among
+	 * the results and add whatever Wikidata records come back — extra
+	 * candidates only; the caller still picks (an initial is ambiguous).
+	 *
+	 * @param PersonRecord[] $records
+	 * @param string[] $warnings appended to, when the hub lookup fails
+	 * @return PersonRecord[]
+	 */
+	private function enrichPersonsFromWikidata( array $records, string $query, array &$warnings ): array {
+		if ( $this->wikidataPerson === null || !PersonNameShape::isInitialsQuery( $query ) ) {
+			return $records;
+		}
+		// Labels Wikidata already answered for: no second lookup needed.
+		$answered = [];
+		foreach ( $records as $record ) {
+			if ( $record->wikidataId !== null ) {
+				$answered[ RecordRanker::normalize( $record->label ) ] = true;
+			}
+		}
+		$labels = [];
+		foreach ( $records as $record ) {
+			$norm = RecordRanker::normalize( $record->label );
+			if ( isset( $answered[$norm] ) || isset( $labels[$norm] ) ) {
+				continue;
+			}
+			if ( PersonNameShape::isFullName( $record->label )
+				&& PersonNameShape::matchesInitials( $record->label, $query )
+			) {
+				$labels[$norm] = $record->label;
+			}
+		}
+		$tried = 0;
+		foreach ( $labels as $label ) {
+			if ( $tried >= self::WIKIDATA_INITIALS_FOLLOWUPS ) {
+				break;
+			}
+			$tried++;
+			try {
+				foreach ( $this->wikidataPerson->searchByName( $label ) as $found ) {
+					if ( $found->wikidataId !== null ) {
+						$records[] = $found;
+					}
+				}
+			} catch ( ProviderException $e ) {
+				$warnings[] = 'wikidata: ' . $e->getMessage();
+			}
+		}
+		return $records;
 	}
 
 	/**
@@ -530,17 +627,105 @@ class ProviderClient {
 	 * @return PersonRecord[]
 	 */
 	private function dedupePersons( array $records ): array {
-		$seen = [];
+		// The same person is often seen through several providers (Wikidata
+		// by label, OpenAlex by author id, ORCID by iD). Records that share
+		// any authority id — or a normalized label — collapse into ONE
+		// candidate that keeps every id found, instead of the first record
+		// dropping the others' ids.
 		$out = [];
+		$keyToIndex = [];
 		foreach ( $records as $record ) {
-			$key = $record->wikidataId ?? $record->orcid ?? strtolower( trim( $record->label ) );
-			if ( isset( $seen[$key] ) ) {
-				continue;
+			$hit = null;
+			foreach ( self::personIdentityKeys( $record ) as $key ) {
+				if ( isset( $keyToIndex[$key] ) ) {
+					$hit = $keyToIndex[$key];
+					break;
+				}
 			}
-			$seen[$key] = true;
-			$out[] = $record;
+			if ( $hit === null ) {
+				$hit = count( $out );
+				$out[] = $record;
+			} else {
+				$out[$hit] = self::mergePersonRecords( $out[$hit], $record );
+			}
+			foreach ( self::personIdentityKeys( $out[$hit] ) as $key ) {
+				$keyToIndex[$key] = $hit;
+			}
 		}
 		return $out;
+	}
+
+	/**
+	 * @return string[] the keys a person record can be matched on
+	 */
+	private static function personIdentityKeys( PersonRecord $record ): array {
+		$keys = [];
+		$ids = [
+			'w' => $record->wikidataId,
+			'o' => $record->orcid,
+			'v' => $record->viafId,
+			'i' => $record->isni,
+			'a' => $record->openalexId,
+		];
+		foreach ( $ids as $prefix => $value ) {
+			if ( $value !== null && $value !== '' ) {
+				$keys[] = $prefix . ':' . strtolower( $value );
+			}
+		}
+		$label = RecordRanker::normalize( $record->label );
+		if ( $label !== '' ) {
+			$keys[] = 'n:' . $label;
+		}
+		return $keys;
+	}
+
+	/**
+	 * Combine two records of the same person: the richer one (Wikidata id,
+	 * then a full given name over an initials stub) supplies the display
+	 * fields, the other fills the gaps, and both keep their authority ids.
+	 */
+	private static function mergePersonRecords( PersonRecord $a, PersonRecord $b ): PersonRecord {
+		$base = self::personRichness( $b ) > self::personRichness( $a ) ? $b : $a;
+		$other = $base === $a ? $b : $a;
+		$pick = static fn ( ?string $x, ?string $y ): ?string => ( $x !== null && $x !== '' ) ? $x : $y;
+		return new PersonRecord(
+			label: $base->label,
+			description: $pick( $base->description, $other->description ),
+			givenName: $pick( $base->givenName, $other->givenName ),
+			familyName: $pick( $base->familyName, $other->familyName ),
+			orcid: $pick( $base->orcid, $other->orcid ),
+			viafId: $pick( $base->viafId, $other->viafId ),
+			isni: $pick( $base->isni, $other->isni ),
+			openalexId: $pick( $base->openalexId, $other->openalexId ),
+			dateOfBirth: $pick( $base->dateOfBirth, $other->dateOfBirth ),
+			placeOfBirth: $pick( $base->placeOfBirth, $other->placeOfBirth ),
+			dateOfDeath: $pick( $base->dateOfDeath, $other->dateOfDeath ),
+			placeOfDeath: $pick( $base->placeOfDeath, $other->placeOfDeath ),
+			wikidataId: $pick( $base->wikidataId, $other->wikidataId ),
+			appearsInIds: array_values( array_unique( array_merge( $base->appearsInIds, $other->appearsInIds ) ) ),
+			aliases: array_values( array_unique( array_merge( $base->aliases, $other->aliases ) ) ),
+			provider: $base->provider,
+			providerId: $base->providerId,
+			enwikiTitle: $pick( $base->enwikiTitle, $other->enwikiTitle )
+		);
+	}
+
+	/** Bigger is the better display record (Wikidata wins, then a full given name). */
+	private static function personRichness( PersonRecord $record ): int {
+		$score = 0;
+		if ( $record->wikidataId !== null ) {
+			$score += 100;
+		}
+		if ( PersonNameShape::isFullName( $record->label ) ) {
+			$score += 10;
+		}
+		foreach ( [ $record->description, $record->givenName, $record->familyName,
+			$record->orcid, $record->viafId, $record->isni, $record->openalexId ] as $field ) {
+			if ( $field !== null && $field !== '' ) {
+				$score += 1;
+			}
+		}
+		return $score;
 	}
 
 	/**
