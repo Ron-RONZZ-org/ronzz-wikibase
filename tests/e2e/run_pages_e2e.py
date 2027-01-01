@@ -1238,10 +1238,11 @@ def input_value(body: str, field: str) -> str:
     inputs render with SINGLE-quoted attributes ('name=... value=...') while
     plain hidden inputs use double quotes — match either quote style and
     either attribute order."""
+    field_re = re.escape(field)
     for quote in ('"', "'"):
         for pattern in (
-            r"name=" + quote + field + quote + r"[^>]*\bvalue=" + quote + r"([^" + quote + r"]*)" + quote,
-            r"\bvalue=" + quote + r"([^" + quote + r"]*)" + quote + r"[^>]*name=" + quote + field + quote,
+            r"name=" + quote + field_re + quote + r"[^>]*\bvalue=" + quote + r"([^" + quote + r"]*)" + quote,
+            r"\bvalue=" + quote + r"([^" + quote + r"]*)" + quote + r"[^>]*name=" + quote + field_re + quote,
         ):
             m = re.search(pattern, body)
             if m:
@@ -1253,9 +1254,10 @@ def textarea_value(body: str, field: str) -> str:
     """Content of a <textarea name="wp<FieldName>"> — OOUI php-mode renders
     textarea content BETWEEN the tags (a value attribute does not exist), so
     input_value() cannot read it. Match either attribute quote style."""
+    field_re = re.escape(field)
     for quote in ('"', "'"):
         m = re.search(
-            r"<textarea[^>]*name=" + quote + field + quote + r"[^>]*>(.*?)</textarea>",
+            r"<textarea[^>]*name=" + quote + field_re + quote + r"[^>]*>(.*?)</textarea>",
             body, re.S)
         if m:
             return m.group(1)
@@ -2903,9 +2905,7 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
     # The OpenAlex harvest (fixture replay) prefilled the abstract cloner.
     prefilled_abstract = textarea_value(body, "wpabstract[0][text]").strip()
     if prefilled_abstract == "":
-        idx = body.find("wpabstract[0][text]")
-        diag = body[max(0, idx - 250):idx + 500] if idx >= 0 else body[:800]
-        raise FlowError("scholarlyArticle review form did not prefill the harvested abstract: " + diag)
+        raise FlowError("scholarlyArticle review form did not prefill the harvested abstract")
 
     # Review (with the required author) + — when a license is given — the
     # access field in file mode with a local image upload.
