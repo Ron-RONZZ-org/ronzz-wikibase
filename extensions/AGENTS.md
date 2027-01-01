@@ -418,7 +418,10 @@ by re-vendoring the matching MW release.
   `Special:AddCollective` a `Collective:` page (Template:Collective),
   `Special:AddSource` a `Source:` page with a per-class template
   (Book/ScholarlyArticle/Website/Song/Film/Video/YouTubeChannel/
-  YouTubeVideo/Webpage). **bookExcerpt creates NO page** (part of a book).
+  YouTubeVideo/Webpage/BookExcerpt). **bookExcerpt gets a `Source:` page too**
+  (Template:BookExcerpt) since 2027-01 — it was previously page-less ("part
+  of a book"), which left book excerpts without an item-backed prose mention
+  (LW8); the page links the parent book through `part of`.
   Namespaces Person (2010/2011), Source (2012/2013), Collective (2014/2015),
   Software (2016/2017 — the non-FOSS software pages, see the FOSS:/Software:
   split bullet) in dev config + production LocalSettings. **Classic-page
@@ -2561,6 +2564,18 @@ by re-vendoring the matching MW release.
   `Family (Year)`, two or three `Family1-Family2[-Family3] (Year)`, four or
   more `Family1 et al. (Year)` (`formatFamilies()`). This keeps a 20-author
   clinical report from flooding the page.
+- **Source link snippets in action=addsource (2027-01)**: every
+  `action=addsource` outcome (create, update, duplicate refusal, collision,
+  collision reuse) now carries a `links` block built by
+  `Spec\SourceLinkSnippets` (pure; `Spec\SourceLinkResolver` supplies the
+  sitelink title, canonical URLs and `AuthorYearMention::caption()`):
+  `qid`, `sourcePage`, `mention` (`[[Source:<page title>|name-author]]`),
+  `mentionPlain`, `authorYear` (omitted when the item has no author/year),
+  `cite` (`<ref>{{#cite:Q…}}</ref>`), `pageUrl` (canonical URL of the
+  `Source:` page) and `itemUrl`. The update outcome also returns `pageTitle`
+  (create-only before), resolved through `Spec\ItemPageTitle`. The MCP
+  `source-add` tool forwards `links`; the LW8 rule in the wiki style guide
+  makes the author-year mention the way prose refers to a source.
 - **Search-first author creation + content/upload author panels (Nov 2026,
   ADR `docs/decisions/nov-2026-author-panel-search-first.md`)**: the
   AddSource author/member create dialog now opens the REAL

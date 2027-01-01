@@ -138,6 +138,29 @@ class SourceFlowServiceTest extends TestCase {
 		return new SourceFlowService( $this->makeConfig(), $this->makeLookup(), $message );
 	}
 
+	// ------------------------------------------------------------- classic page
+
+	public function testEverySourceClassGetsAClassicPage(): void {
+		if ( !defined( 'NS_SOURCE' ) ) {
+			define( 'NS_SOURCE', 2012 );
+		}
+		$service = $this->makeService();
+		// book-excerpt is a part of a book, yet it gets its own Source: page
+		// so the excerpt can be mentioned in prose with the author-year marker.
+		$excerpt = $service->pageSpecFor( 'book-excerpt' );
+		$this->assertNotNull( $excerpt );
+		$this->assertSame( 'BookExcerpt', $excerpt->template );
+		$this->assertSame( 2012, $excerpt->namespace );
+
+		$classFields = ( new \ReflectionClass( SourceFieldMap::class ) )->getConstant( 'CLASS_FIELDS' );
+		foreach ( array_keys( $classFields ) as $classKey ) {
+			$this->assertNotNull(
+				$service->pageSpecFor( $classKey ),
+				$classKey . ' has no Source: page template'
+			);
+		}
+	}
+
 	// ------------------------------------------------------------- validation
 
 	public function testAbstractIsAStatementAndBookSummaryStaysPageProse(): void {

@@ -124,6 +124,10 @@
       "path": "Template/Book.wiki"
     },
     {
+      "title": "Template:BookExcerpt",
+      "path": "Template/BookExcerpt.wiki"
+    },
+    {
       "title": "Template:Cc-by-4.0",
       "path": "Template/Cc-by-4.0.wiki"
     },
@@ -378,6 +382,10 @@
     {
       "title": "Template:Song",
       "path": "Template/Song.wiki"
+    },
+    {
+      "title": "Template:Style layer",
+      "path": "Template/Style layer.wiki"
     },
     {
       "title": "Template:Text",

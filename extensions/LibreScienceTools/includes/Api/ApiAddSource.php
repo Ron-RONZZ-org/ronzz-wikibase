@@ -15,9 +15,11 @@ use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\AuthorNameList;
 use LibreScienceTools\Spec\CollisionFinder;
 use LibreScienceTools\Spec\ItemLabelLookup;
+use LibreScienceTools\Spec\ItemPageTitle;
 use LibreScienceTools\Spec\LabelSanitizer;
 use LibreScienceTools\Spec\LabelSuffix;
 use LibreScienceTools\Spec\PageTitle;
+use LibreScienceTools\Spec\SourceLinkResolver;
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Language\RawMessage;
 use Wikibase\DataModel\Entity\Item;
@@ -255,6 +257,7 @@ class ApiAddSource extends ApiBase {
 						'duplicateOf' => $duplicate['itemId'],
 						'duplicateLabel' => $duplicate['label'],
 						'match' => $duplicate['match'],
+						'links' => SourceLinkResolver::forItem( $duplicate['itemId'], $this->config ),
 					] );
 					return;
 				}
@@ -272,6 +275,7 @@ class ApiAddSource extends ApiBase {
 						'collisionLabel' => $collision['label'],
 						'currentSitelink' => $collision['currentSitelink'],
 						'targetTitle' => $collision['targetTitle'],
+						'links' => SourceLinkResolver::forItem( $collision['itemId'], $this->config ),
 					] );
 					return;
 				}
@@ -332,6 +336,7 @@ class ApiAddSource extends ApiBase {
 			if ( $accessResult !== null ) {
 				$result['accessFile'] = $accessResult;
 			}
+			$result['links'] = SourceLinkResolver::forItem( $itemId, $this->config );
 		} else {
 			$entity = WikibaseRepo::getEntityLookup()->getEntity( new ItemId( $qid ) );
 			if ( !$entity instanceof Item ) {
@@ -362,16 +367,24 @@ class ApiAddSource extends ApiBase {
 				$this->config,
 				$user
 			);
+			$entitySerial = $entity->getId()->getSerialization();
 			$result = [
-				'entityId' => $entity->getId()->getSerialization(),
+				'entityId' => $entitySerial,
 				'entityType' => 'item',
 				'latestRevisionId' => $revision->getRevisionId(),
 				'updated' => '1',
 				'label' => self::labelText( $entity ),
 			];
+			// The sitelinked classic page (its title is unchanged by an
+			// update, but machine clients need it to write mentions).
+			$pageTitle = ItemPageTitle::forItem( $entitySerial );
+			if ( $pageTitle !== null ) {
+				$result['pageTitle'] = $pageTitle->getPrefixedText();
+			}
 			if ( $accessResult !== null ) {
 				$result['accessFile'] = $accessResult;
 			}
+			$result['links'] = SourceLinkResolver::forItem( $entitySerial, $this->config );
 			$invalidParents = $previousParents;
 			if ( !empty( $record['parent'] ) ) {
 				$invalidParents[] = $record['parent'];
@@ -506,6 +519,7 @@ class ApiAddSource extends ApiBase {
 				$result['pageTitle'] = $pageTitle;
 			}
 		}
+		$result['links'] = SourceLinkResolver::forItem( $result['entityId'], $this->config );
 		$this->getResult()->addValue( null, 'source', $result );
 	}
 

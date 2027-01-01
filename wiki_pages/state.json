@@ -150,6 +150,11 @@
       "sha256": "c7896be13d752465e976d36f41ca43bddae18fbac00687a2d7050ab4c110282d",
       "synced_at": "2026-12-27T20:29:28+00:00"
     },
+    "Template:BookExcerpt": {
+      "revid": 48956,
+      "sha256": "cb532771c7c099546b89a0cf02c523ba3321167da521a264a33f814e69ca47b1",
+      "synced_at": "2027-01-01T13:19:52+00:00"
+    },
     "Template:Cc-by-4.0": {
       "revid": 752,
       "sha256": "79059cbf267c4bd8af5f65c63859be4da2d2eee6dec6455628991847b3b96782",
@@ -470,6 +475,11 @@
       "sha256": "9c3a6b57f36741f3e30d409cf614026c01ec94100a56191eadc205af94a878b8",
       "synced_at": "2026-11-21T11:08:01+00:00"
     },
+    "Template:Style layer": {
+      "revid": 48955,
+      "sha256": "faed6c8355186e8c5b04616a791698872aebfee74c169a45428486fb9dea2af2",
+      "synced_at": "2027-01-01T13:19:52+00:00"
+    },
     "Template:Text": {
       "revid": 26982,
       "sha256": "07cf9ccb0bf6721189b6cba682d73c7d0afd625e621232c0ff5b057c8c66439d",
@@ -521,6 +531,6 @@
       "synced_at": "2026-12-27T20:29:33+00:00"
     }
   },
-  "updated": "2027-01-01T08:11:54+00:00",
+  "updated": "2027-01-01T13:19:52+00:00",
   "version": 1
 }
