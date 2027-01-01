@@ -17,11 +17,11 @@ final class AbstractValueTest extends TestCase {
 
 	public function testFlatStringIsShorthandForTheDefaultLanguage(): void {
 		$this->assertSame(
-			[ [ 'language' => 'en', 'text' => 'The abstract.', 'source' => '' ] ],
+			[ [ 'language' => 'en', 'text' => 'The abstract.', 'provenance' => '' ] ],
 			AbstractValue::normalize( 'The abstract.', 'en' )
 		);
 		$this->assertSame(
-			[ [ 'language' => 'fr', 'text' => 'Le résumé.', 'source' => '' ] ],
+			[ [ 'language' => 'fr', 'text' => 'Le résumé.', 'provenance' => '' ] ],
 			AbstractValue::normalize( '  Le résumé.  ', 'fr' )
 		);
 	}
@@ -57,7 +57,7 @@ final class AbstractValueTest extends TestCase {
 
 	public function testBlankTextWithALanguageIsAClearInstruction(): void {
 		$rows = AbstractValue::normalize( [ [ 'language' => 'fr', 'text' => '' ] ], 'en' );
-		$this->assertSame( [ [ 'language' => 'fr', 'text' => '', 'source' => '' ] ], $rows );
+		$this->assertSame( [ [ 'language' => 'fr', 'text' => '', 'provenance' => '' ] ], $rows );
 	}
 
 	public function testRejectsInvalidLanguageDuplicatesAndOrphanText(): void {
@@ -77,7 +77,40 @@ final class AbstractValueTest extends TestCase {
 			AbstractValue::normalize( [ [ 'language' => '', 'text' => 'Orphan' ] ], 'en' )
 		);
 		$this->assertIsString(
-			AbstractValue::normalize( [ [ 'language' => 'en', 'text' => 'X', 'source' => 'bad source!' ] ], 'en' )
+			AbstractValue::normalize( [ [ 'language' => 'en', 'text' => 'X', 'provenance' => "bad\nsource" ] ], 'en' )
+		);
+		// The HTMLForm cloner's kind+detail pair is composed and validated.
+		$composed = AbstractValue::normalize(
+			[ [
+				'language' => 'en',
+				'text' => 'X',
+				'provenanceKind' => 'url',
+				'provenanceDetail' => 'https://example.org/paper',
+			] ],
+			'en'
+		);
+		$this->assertSame( 'https://example.org/paper', $composed[0]['provenance'] );
+		$this->assertIsString(
+			AbstractValue::normalize(
+				[ [
+					'language' => 'en',
+					'text' => 'X',
+					'provenanceKind' => 'url',
+					'provenanceDetail' => 'not a url',
+				] ],
+				'en'
+			)
+		);
+		$this->assertIsString(
+			AbstractValue::normalize(
+				[ [
+					'language' => 'en',
+					'text' => 'X',
+					'provenanceKind' => 'other',
+					'provenanceDetail' => 'https://example.org/a',
+				] ],
+				'en'
+			)
 		);
 	}
 

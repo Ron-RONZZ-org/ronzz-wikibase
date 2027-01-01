@@ -14,6 +14,7 @@ use LibreScienceTools\Pdf\PdfTextExtractor;
 use LibreScienceTools\Spec\AccessEntries;
 use LibreScienceTools\Spec\AuthorNameList;
 use LibreScienceTools\Spec\CollisionFinder;
+use LibreScienceTools\Spec\ContentProvenance;
 use LibreScienceTools\Spec\ItemLabelLookup;
 use LibreScienceTools\Spec\ItemPageTitle;
 use LibreScienceTools\Spec\LabelSanitizer;
@@ -108,6 +109,22 @@ class ApiAddSource extends ApiBase {
 		if ( isset( $record['bookSummary'] ) ) {
 			$record['summary'] = $record['bookSummary'];
 			unset( $record['bookSummary'] );
+		}
+		// The keywords provenance is the page-prose attribution line (a
+		// contentSources entry the page creator reads) — not a flow field.
+		if ( isset( $record['keywordsProvenance'] ) ) {
+			$provenance = trim( (string)$record['keywordsProvenance'] );
+			unset( $record['keywordsProvenance'] );
+			if ( !ContentProvenance::isValid( $provenance ) ) {
+				$this->dieWithError(
+					new RawMessage( "keywordsProvenance \"{$provenance}\" is not a valid provenance value." ),
+					'invalid_input'
+				);
+			}
+			if ( $provenance !== '' ) {
+				$record['contentSources'] = $record['contentSources'] ?? [];
+				$record['contentSources']['keywords'] = $provenance;
+			}
 		}
 
 		$user = $this->getUser();

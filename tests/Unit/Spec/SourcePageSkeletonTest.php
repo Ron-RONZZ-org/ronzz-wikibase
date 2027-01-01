@@ -77,6 +77,33 @@ final class SourcePageSkeletonTest extends TestCase {
 		);
 	}
 
+	public function testAttributionLineRendersAUrlAndFreeTextProvenance(): void {
+		// Simulate the real message templates (the `$1` placeholder).
+		$templates = static function ( string $key ): string {
+			if ( in_array( $key, [ 'libresciencetools-content-from-url', 'libresciencetools-content-from-other' ], true ) ) {
+				return 'from $1:';
+			}
+			return $key;
+		};
+		$url = SourcePageSkeleton::render(
+			'book',
+			[ 'summary' => 'Text.', 'contentSources' => [ 'summary' => 'https://example.org/book' ] ],
+			'Book',
+			$templates
+		);
+		$this->assertStringContainsString(
+			"''from [https://example.org/book https://example.org/book]:''",
+			$url
+		);
+		$text = SourcePageSkeleton::render(
+			'book',
+			[ 'summary' => 'Text.', 'contentSources' => [ 'summary' => 'publisher website' ] ],
+			'Book',
+			$templates
+		);
+		$this->assertStringContainsString( "''from <nowiki>publisher website</nowiki>:''", $text );
+	}
+
 	public function testLawUsesTheContentParserFunction(): void {
 		$html = SourcePageSkeleton::render( 'law', [], '', $this->message() );
 		$this->assertStringContainsString( '{{Law}}', $html );

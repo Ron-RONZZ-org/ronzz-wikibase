@@ -146,6 +146,17 @@ class FieldMapTest extends TestCase {
 		$this->assertSame( [ 'title' ], SourceFieldMap::requiredOnCreate( 'text' ) );
 	}
 
+	public function testKeywordsAreExposedAsAPageProseApiField(): void {
+		foreach ( [ 'scholarly-article', 'book', 'webpage', 'video', 'youtube-video' ] as $classKey ) {
+			$this->assertContains( 'keywords', SourceFieldMap::fieldsForClass( $classKey ), $classKey );
+			$this->assertContains( 'keywordsProvenance', SourceFieldMap::fieldsForClass( $classKey ), $classKey );
+		}
+		$this->assertNotContains( 'keywords', SourceFieldMap::fieldsForClass( 'song' ) );
+		$schemas = SourceFieldMap::fieldSchemas();
+		$this->assertArrayHasKey( 'keywords', $schemas );
+		$this->assertArrayHasKey( 'keywordsProvenance', $schemas );
+	}
+
 	public function testSourceBookExcerptExposesDoi(): void {
 		// A book chapter carries its own DOI (the parent book keeps its ISBN):
 		// the chapter record's DOI must be a field of the class, exposed by the

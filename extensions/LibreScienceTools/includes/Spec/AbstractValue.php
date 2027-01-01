@@ -17,10 +17,10 @@ use Wikibase\DataModel\Statement\Statement;
 /**
  * The source-abstract vocabulary: one monolingual-text statement per language
  * on the `abstract` property, with an optional `content source` qualifier
- * recording the provider a fetched abstract came from (openalex, crossref,
- * wikipedia).
+ * recording the PROVENANCE an abstract came from (a known provider key, a
+ * URL, or a short free text — see Spec\ContentProvenance).
  *
- * A record's `abstract` value is a list of `{language, text}` rows (the
+ * A record's `abstract` value is a list of `{language, text, provenance}` rows (the
  * update contract: a listed language is replaced — a blank text clears it —
  * and an unlisted language is kept). A flat string is shorthand for one row
  * in the source language: the primary `language` field when it is a single
@@ -39,16 +39,13 @@ final class AbstractValue {
 	/** A BCP-47-ish language code. */
 	private const LANGUAGE_PATTERN = '/^[a-z]{2,8}(?:-[a-z0-9]{2,8})*$/i';
 
-	/** A provider key (openalex, crossref, wikipedia, …). */
-	private const SOURCE_PATTERN = '/^[a-z0-9][a-z0-9_-]*$/i';
-
 	/**
 	 * Normalize a submitted abstract value into rows.
 	 *
 	 * @param mixed $raw a flat string (shorthand), a JSON array string, or a
 	 *   list of rows (the HTMLForm cloner submits an array)
 	 * @param string $defaultLanguage the language a flat string is stored under
-	 * @return array<int,array{language:string,text:string,source:string}>|string
+	 * @return array<int,array{language:string,text:string,provenance:string}>|string
 	 *   rows (raw text, not yet escaped), or an error string
 	 */
 	public static function normalize( $raw, string $defaultLanguage ) {
@@ -71,14 +68,14 @@ final class AbstractValue {
 					return [ [
 						'language' => $defaultLanguage,
 						'text' => $value,
-						'source' => '',
+						'provenance' => '',
 					] ];
 				}
 			} else {
 				return [ [
 					'language' => $defaultLanguage,
 					'text' => $value,
-					'source' => '',
+					'provenance' => '',
 				] ];
 			}
 		}
@@ -93,7 +90,6 @@ final class AbstractValue {
 			}
 			$language = trim( (string)( $row['language'] ?? '' ) );
 			$text = trim( (string)( $row['text'] ?? '' ) );
-			$source = trim( (string)( $row['source'] ?? '' ) );
 			if ( $language === '' && $text === '' ) {
 				continue; // an untouched cloner row
 			}
@@ -108,13 +104,27 @@ final class AbstractValue {
 				return "duplicate abstract language \"{$language}\".";
 			}
 			$seen[$key] = true;
-			if ( $source !== '' && preg_match( self::SOURCE_PATTERN, $source ) !== 1 ) {
-				return "abstract source \"{$source}\" is not a valid provider key.";
+			// The provenance: the HTMLForm cloner submits provenanceKind /
+			// provenanceDetail per row; API callers pass the composed
+			// `provenance` value directly.
+			if ( array_key_exists( 'provenanceKind', $row ) || array_key_exists( 'provenanceDetail', $row ) ) {
+				[ $provenance, $provError ] = ContentProvenance::compose(
+					(string)( $row['provenanceKind'] ?? '' ),
+					(string)( $row['provenanceDetail'] ?? '' )
+				);
+				if ( $provError !== null ) {
+					return "abstract provenance: {$provError}";
+				}
+			} else {
+				$provenance = trim( (string)( $row['provenance'] ?? '' ) );
+				if ( !ContentProvenance::isValid( $provenance ) ) {
+					return "abstract provenance \"{$provenance}\" is not valid.";
+				}
 			}
 			$out[] = [
 				'language' => $language,
 				'text' => $text,
-				'source' => $source,
+				'provenance' => $provenance,
 			];
 		}
 		return $out;
@@ -146,7 +156,7 @@ final class AbstractValue {
 	/**
 	 * The abstract rows stored on an item, in statement order, text decoded.
 	 *
-	 * @return array<int,array{language:string,text:string,source:string}>
+	 * @return array<int,array{language:string,text:string,provenance:string}>
 	 */
 	public static function rowsFromItem(
 		Item $item,
@@ -158,7 +168,7 @@ final class AbstractValue {
 
 	/**
 	 * @param iterable<Statement> $statements
-	 * @return array<int,array{language:string,text:string,source:string}>
+	 * @return array<int,array{language:string,text:string,provenance:string}>
 	 */
 	public static function rowsFromStatements(
 		iterable $statements,
@@ -181,7 +191,7 @@ final class AbstractValue {
 			if ( !$value instanceof MonolingualTextValue ) {
 				continue;
 			}
-			$source = '';
+			$provenance = '';
 			if ( $sourcePropertyId !== null ) {
 				$sourceId = PropertyIdFactory::create( $sourcePropertyId )->getSerialization();
 				foreach ( $statement->getQualifiers() as $qualifier ) {
@@ -193,14 +203,14 @@ final class AbstractValue {
 					}
 					$qualifierValue = $qualifier->getDataValue();
 					if ( $qualifierValue instanceof StringValue ) {
-						$source = (string)$qualifierValue->getValue();
+						$provenance = (string)$qualifierValue->getValue();
 					}
 				}
 			}
 			$rows[] = [
 				'language' => (string)$value->getLanguageCode(),
 				'text' => PayloadCodec::decode( (string)$value->getText() ),
-				'source' => $source,
+				'provenance' => $provenance,
 			];
 		}
 		return $rows;
@@ -210,7 +220,7 @@ final class AbstractValue {
 	 * Append statements for the non-empty rows (replace-by-language callers
 	 * remove the target languages first).
 	 *
-	 * @param array<int,array{language:string,text:string,source?:string}> $rows
+	 * @param array<int,array{language:string,text:string,provenance?:string}> $rows
 	 * @param GuidGenerator|null $guidGenerator when given (and the item has an
 	 *   id), statements carry a freshly generated GUID
 	 */
@@ -240,10 +250,10 @@ final class AbstractValue {
 					? $guidGenerator->newGuid( $item->getId() )
 					: null
 			);
-			$source = trim( (string)( $row['source'] ?? '' ) );
-			if ( $source !== '' && $sourceProperty !== null ) {
+			$provenance = trim( (string)( $row['provenance'] ?? '' ) );
+			if ( $provenance !== '' && $sourceProperty !== null ) {
 				$statement->setQualifiers( new SnakList( [
-					new PropertyValueSnak( $sourceProperty, new StringValue( $source ) ),
+					new PropertyValueSnak( $sourceProperty, new StringValue( $provenance ) ),
 				] ) );
 			}
 			$item->getStatements()->addStatement( $statement );

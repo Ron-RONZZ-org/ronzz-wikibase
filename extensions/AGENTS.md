@@ -907,11 +907,9 @@ by re-vendoring the matching MW release.
   section-based Source classes, a heading-less intro for
   website/youtubeChannel (`pageSkeleton` contract, E2E-asserted).
 - **Systematic abstract/summary + API page-prose parity (ADR
-  `docs/decisions/addsource-abstract-summary.md`)**: the content step is
-  NOT skippable for `scholarlyArticle`/`book` — a manual create with no
-  fetched prose still routes to `/manual/content`, titled **Abstract** /
-  **Summary** with a legend asking the contributor to write it (no
-  optional/Add wording). The prose stays page-side; the shared
+  `docs/decisions/addsource-abstract-summary.md`; the content step was
+  later REMOVED by `docs/decisions/source-single-form-step.md`)**: the
+  prose stays page-side; the shared
   `Spec\SourcePageSkeleton` owns the class→section map and is used by both
   `SpecialAddSource::pageSkeleton` (with the pending marker + message
   lookup) and `ClassicPageCreator` (API/MCP create). The API fields are
@@ -1868,21 +1866,21 @@ by re-vendoring the matching MW release.
   abstract is no longer page prose. New monolingual-text property
   **`abstract`** (fr *résumé*, eo *resumo*; `sourceProperties.abstract`) —
   one statement per language — plus the string qualifier property
-  **`content source`** (`sourceProperties.contentSource`, the provider a
-  fetched abstract came from: openalex/crossref/wikipedia/site). `abstract`
+  **`content source`** (`sourceProperties.contentSource`). `abstract`
   is exposed for scholarly-article, conference-paper and book-excerpt
   (`SourceFieldMap` schema: flat string shorthand in the source language —
   the `language` field when one BCP-47 code, else `labelLanguage` — or a
-  `{language, text}` row list); `Spec/AbstractValue` normalizes and reads
-  the rows, `SourceFlowService` writes one claim per language (escape-at-rest
-  `PayloadCodec`, qualifier attached) and `applyUpdate` replaces PER LANGUAGE
-  (listed language replaced, blank text clears it, unlisted kept, qualifier
-  preserved when the text is unchanged). The AddSource review/manual form
-  carries a language+text cloner (`Fields/TranslationCloner`, subfields
-  `language`/`text`) for the three classes; the scholarly-article content
-  step keeps its systematic `Abstract` textarea but edits the source-language
-  row (`applyContentFields`); UpdateSource prefills the rows and rebuilds
-  them with the qualifier. New `{{#source-abstract:}}` parser function (magic
+  `{language, text, provenance}` row list); `Spec/AbstractValue` normalizes
+  and reads the rows, `SourceFlowService` writes one claim per language
+  (escape-at-rest `PayloadCodec`, qualifier attached) and `applyUpdate`
+  replaces PER LANGUAGE (listed language replaced, blank text clears it,
+  unlisted kept). The AddSource review/manual form carries a language+text
+  cloner (`Fields/TranslationCloner`, subfields `language`/`text` +
+  `provenanceKind`/`provenanceDetail`) for the three classes — the ONLY
+  abstract surface (the content-step textarea was removed, see
+  `docs/decisions/source-single-form-step.md`). UpdateSource prefills the
+  rows and provenance and rebuilds them (a blank provenance removes the
+  qualifier). New `{{#source-abstract:}}` parser function (magic
   word `source-abstract`, en/fr/eo; `ParserFunctions/SourceAbstract`) renders
   the blocks + attribution line; `SourcePageSkeleton` writes
   `== Abstract ==\n\n{{#source-abstract:}}`. Backfill:
@@ -1890,6 +1888,34 @@ by re-vendoring the matching MW release.
   `--page=`, `--verify`, idempotent; `Spec/AbstractSection`). Deploy =
   property import + re-seed + extension rsync + parser-cache purge + the
   backfill run.
+- **One form step + editable provenance + fetch-abstract button (ADR
+  `docs/decisions/source-single-form-step.md`, Jan 2027)**: the separate
+  content review step is REMOVED from every Add* flow (`/review/<i>/content`,
+  `/manual/content` routes and their machinery deleted). Page prose lives
+  on the main review/manual form: `Spec\ContentFieldMap` (class→keys) +
+  `Fields\ContentProseFields` (textarea + provenance controls); classes:
+  scholarlyArticle keywords; book summary+keywords; song intro+lyrics; film
+  intro+plot; webpage summary+keywords; website/youtubeChannel intro;
+  video/youtubeVideo keywords; Person biography (Update* forms do not edit
+  page prose). Webpage summary comes from the URL-first `description`
+  (blank stays blank). `Spec\ContentProvenance` is the ONE provenance rule:
+  known provider keys (openalex/crossref/wikipedia; legacy `site` read),
+  an http(s) URL, or a short single-line free text; forms collect a kind
+  select (none/OpenAlex/Crossref/Wikipedia/URL/other) + detail text;
+  labels "Abstract provenance" / "<Field> provenance"; the abstract row key
+  is `provenance` (qualifier `content source`); a blank provenance on update
+  REMOVES the qualifier (no preservation fallback); attribution rendering
+  links URLs and escapes free text. The pick-time OpenAlex/Crossref fetch
+  still prefills; a DOI/OpenAlex id typed for the first time on the form
+  reveals a **Fetch abstract** button (`resources/abstractfetch.js`) that
+  calls the new login-gated read-only `action=sourceabstract`
+  (`Api\ApiSourceAbstract` → ProviderClient) and fills the cloner row +
+  keywords + provenance. API: `keywords` + `keywordsProvenance` fields
+  (page prose) for scholarly-article, book, webpage, video, youtube-video;
+  contract re-emitted + MCP pinned copy refreshed. `resources/provenance.js`
+  toggles cloner-row provenance details. Deploy = extension rsync +
+  php-fpm restart + message/objectcache purge + parser-cache purge (no
+  vocabulary/seed change).
 - **Source table of contents (ADR `docs/decisions/source-table-of-contents.md`)**:
   the new **`table of contents`** string property (fr *table des matières*,
   eo *enhavtabelo*; `sourceProperties.tableOfContents`, re-seed required) is

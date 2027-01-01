@@ -196,7 +196,7 @@ class SourceFlowServiceTest extends TestCase {
 			'abstract' => 'Le résumé.',
 		];
 		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
-		$this->assertSame( [ [ 'language' => 'fr', 'text' => 'Le résumé.', 'source' => '' ] ], $record['abstract'] );
+		$this->assertSame( [ [ 'language' => 'fr', 'text' => 'Le résumé.', 'provenance' => '' ] ], $record['abstract'] );
 	}
 
 	public function testAbstractAcceptsMultipleLanguagesAndRejectsDuplicates(): void {
@@ -294,7 +294,7 @@ class SourceFlowServiceTest extends TestCase {
 		$record = [
 			'title' => 'A Paper',
 			'authors' => 'Q6',
-			'abstract' => [ [ 'language' => 'en', 'text' => 'Fetched.', 'source' => 'openalex' ] ],
+			'abstract' => [ [ 'language' => 'en', 'text' => 'Fetched.', 'provenance' => 'openalex' ] ],
 		];
 		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
 		$item = $service->buildItem( 'scholarly-article', $record );
@@ -305,6 +305,73 @@ class SourceFlowServiceTest extends TestCase {
 		$this->assertCount( 1, $qualifiers );
 		$this->assertSame( 'P73', $qualifiers[0]->getPropertyId()->getSerialization() );
 		$this->assertSame( 'openalex', $qualifiers[0]->getDataValue()->getValue() );
+	}
+
+	public function testAbstractRowKindDetailIsComposed(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [ [
+				'language' => 'en',
+				'text' => 'From a page.',
+				'provenanceKind' => 'url',
+				'provenanceDetail' => 'https://example.org/paper',
+			] ],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
+		$this->assertSame(
+			'https://example.org/paper',
+			$record['abstract'][0]['provenance']
+		);
+		$item = $service->buildItem( 'scholarly-article', $record );
+		$statement = iterator_to_array(
+			$item->getStatements()->getByPropertyId( new PropertyId( 'P72' ) )
+		)[0];
+		$qualifier = iterator_to_array( $statement->getQualifiers() )[0];
+		$this->assertSame( 'https://example.org/paper', $qualifier->getDataValue()->getValue() );
+	}
+
+	public function testAbstractUpdateBlankProvenanceRemovesTheQualifier(): void {
+		$service = $this->makeService();
+		$created = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'abstract' => [ [ 'language' => 'en', 'text' => 'Fetched.', 'provenance' => 'openalex' ] ],
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $created, true ) );
+		$item = $service->buildItem( 'scholarly-article', $created );
+		$item->setId( new ItemId( 'Q100' ) );
+
+		$update = [ 'abstract' => [ [ 'language' => 'en', 'text' => 'Fetched.', 'provenance' => '' ] ] ];
+		$this->assertNull( $service->prepare( 'scholarly-article', $update, false ) );
+		$service->applyUpdate( 'scholarly-article', $item, $update );
+		$statement = iterator_to_array(
+			$item->getStatements()->getByPropertyId( new PropertyId( 'P72' ) )
+		)[0];
+		$this->assertCount( 0, iterator_to_array( $statement->getQualifiers() ) );
+	}
+
+	public function testKeywordsProvenanceIsAcceptedAndValidated(): void {
+		$service = $this->makeService();
+		$record = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'keywords' => 'alpha, beta',
+			'keywordsProvenance' => 'openalex',
+		];
+		$this->assertNull( $service->prepare( 'scholarly-article', $record, true ) );
+		// keywords is page prose, not a statement.
+		$this->assertArrayNotHasKey( 'P72', $service->statementSpecs( 'scholarly-article', $record ) );
+		$bad = [
+			'title' => 'A Paper',
+			'authors' => 'Q6',
+			'keywords' => 'alpha',
+			'keywordsProvenance' => "bad\nprovenance",
+		];
+		$error = $service->prepare( 'scholarly-article', $bad, true );
+		$this->assertIsString( $error );
+		$this->assertStringContainsString( 'keywordsProvenance', $error );
 	}
 
 	public function testEditorsAreWrittenOneStatementPerEditor(): void {

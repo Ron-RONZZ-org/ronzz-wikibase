@@ -1,5 +1,12 @@
 # Decision: systematic abstract/summary step on AddSource + API/MCP parity
 
+> **Superseded in part (Jan 2027)** — `docs/decisions/source-single-form-step.md`:
+> the separate content review step is removed; page prose (summary,
+> keywords, intro, lyrics, plot, biography) lives on the main review/manual
+> form, and the abstract is a statement (see
+> `docs/decisions/source-abstract-statement.md`). The systematic
+> summary/abstract content-step routing described below no longer exists.
+
 - **Status**: Accepted (Nov 2026)
 - **Scope**: `Special:AddSource` (scholarlyArticle/book), `action=addsource`,
   the MediaWiki MCP `embeddable-add-citation-source` tool

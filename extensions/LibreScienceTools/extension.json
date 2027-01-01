@@ -287,6 +287,12 @@
 		"uploadmeta": {
 			"class": "LibreScienceTools\\Api\\ApiUploadMeta"
 		},
+		"sourceabstract": {
+			"class": "LibreScienceTools\\Api\\ApiSourceAbstract",
+			"services": [
+				"LibreScienceTools.ProviderClient"
+			]
+		},
 		"imagefacts": {
 			"class": "LibreScienceTools\\Api\\ApiImageFacts",
 			"services": [
@@ -529,6 +535,39 @@
 		"ext.libreScienceTools.sourcetoc": {
 			"styles": [
 				"sourcetoc.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.provenance": {
+			"scripts": [
+				"provenance.js"
+			],
+			"dependencies": [
+				"oojs-ui"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
+		"ext.libreScienceTools.abstractfetch": {
+			"scripts": [
+				"abstractfetch.js"
+			],
+			"dependencies": [
+				"mediawiki.api",
+				"oojs-ui"
+			],
+			"messages": [
+				"libresciencetools-abstractfetch-button",
+				"libresciencetools-abstractfetch-fetching",
+				"libresciencetools-abstractfetch-empty",
+				"libresciencetools-abstractfetch-done",
+				"libresciencetools-abstractfetch-failed",
+				"libresciencetools-abstractfetch-overwrite"
 			],
 			"targets": [
 				"desktop",
