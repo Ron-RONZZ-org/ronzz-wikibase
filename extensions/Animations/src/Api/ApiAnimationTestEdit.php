@@ -214,7 +214,7 @@ class ApiAnimationTestEdit extends ApiBase {
 	}
 
 	public function mustBePosted() {
-		return false;
+		return $this->getRequest()->getVal( 'operation', 'get' ) !== 'get';
 	}
 
 }
