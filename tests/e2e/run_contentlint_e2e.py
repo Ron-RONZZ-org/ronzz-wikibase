@@ -124,6 +124,7 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     # 1. API page mode: two problems with lines and excerpts.
     res = api_call(op, api, {
         "action": "wbcontentlint", "page": title, "format": "json",
+        "formatversion": "2",
     })
     payload = res.get("wbcontentlint")
     require(isinstance(payload, dict), f"wbcontentlint payload missing: {res}")
@@ -141,6 +142,7 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
         "action": "wbcontentlint",
         "text": '<div style="color:red">x</div>',
         "format": "json",
+        "formatversion": "2",
     })
     payload = res.get("wbcontentlint", {})
     require(len(payload.get("problems", [])) == 1, f"text mode expected one problem: {payload}")
@@ -173,7 +175,10 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
     parsed = api_call(op, api, {
         "action": "parse", "page": title, "prop": "categories", "format": "json",
     })
-    cats = [c.get("*", "") for c in parsed.get("parse", {}).get("categories", [])]
+    cats = [
+        c.get("*", "") or c.get("category", "")
+        for c in parsed.get("parse", {}).get("categories", [])
+    ]
     require("Pages with lint problems" in cats,
             f"tracking category missing from parsed categories: {cats}")
 
@@ -182,12 +187,14 @@ def check(op, anon, base: str, api: str, title: str, noisy_text: str) -> None:
               "contentlint e2e: opt out")
     res = api_call(op, api, {
         "action": "wbcontentlint", "page": title, "format": "json",
+        "formatversion": "2",
     })
     payload = res.get("wbcontentlint", {})
     require(payload.get("optedOut") is True, f"optedOut not reported: {payload}")
     require(payload.get("problems") == [], f"opted-out page must not report problems: {payload}")
     res = api_call(op, api, {
         "action": "wbcontentlint", "page": title, "raw": "1", "format": "json",
+        "formatversion": "2",
     })
     raw_payload = res.get("wbcontentlint", {})
     require(len(raw_payload.get("problems", [])) >= 2,
