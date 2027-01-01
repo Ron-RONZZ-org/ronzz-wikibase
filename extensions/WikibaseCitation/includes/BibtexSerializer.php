@@ -62,6 +62,15 @@ class BibtexSerializer {
 				$fields['author'] = implode( ' and ', $names );
 			}
 		}
+		if ( isset( $csl['editor'] ) && is_array( $csl['editor'] ) ) {
+			$names = [];
+			foreach ( $csl['editor'] as $editor ) {
+				$names[] = $this->formatName( $editor );
+			}
+			if ( $names !== [] ) {
+				$fields['editor'] = implode( ' and ', $names );
+			}
+		}
 		$this->addText( $fields, 'title', $csl['title'] ?? null );
 		$containerField = $entryType === 'inproceedings' || $entryType === 'incollection'
 			? 'booktitle'

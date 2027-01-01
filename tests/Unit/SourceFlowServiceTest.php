@@ -53,6 +53,7 @@ class SourceFlowServiceTest extends TestCase {
 			'tableOfContents' => 'P71',
 			'abstract' => 'P72',
 			'contentSource' => 'P73',
+			'editors' => 'P74',
 		],
 		'translation' => 'P70',
 		'provenance' => [ 'attributedTo' => 'P6', 'date' => 'P8' ],
@@ -83,6 +84,10 @@ class SourceFlowServiceTest extends TestCase {
 						return $item;
 					case 'Q6':
 						$item->setLabel( 'en', 'Ada Lovelace' );
+						$add( 'P1', new EntityIdValue( new ItemId( 'Q6' ) ) ); // person
+						return $item;
+					case 'Q61':
+						$item->setLabel( 'en', 'Grace Hopper' );
 						$add( 'P1', new EntityIdValue( new ItemId( 'Q6' ) ) ); // person
 						return $item;
 					case 'Q8':
@@ -277,6 +282,42 @@ class SourceFlowServiceTest extends TestCase {
 		$this->assertCount( 1, $qualifiers );
 		$this->assertSame( 'P73', $qualifiers[0]->getPropertyId()->getSerialization() );
 		$this->assertSame( 'openalex', $qualifiers[0]->getDataValue()->getValue() );
+	}
+
+	public function testEditorsAreWrittenOneStatementPerEditor(): void {
+		$service = $this->makeService();
+		$record = [ 'title' => 'A Book', 'editors' => 'Q6, Q61' ];
+		$this->assertNull( $service->prepare( 'book', $record, true ) );
+		$item = $service->buildItem( 'book', $record );
+		$statements = iterator_to_array(
+			$item->getStatements()->getByPropertyId( new PropertyId( 'P74' ) )
+		);
+		$this->assertCount( 2, $statements );
+		$value = $statements[0]->getMainSnak()->getDataValue();
+		$this->assertInstanceOf( EntityIdValue::class, $value );
+		$this->assertSame( 'Q6', $value->getEntityId()->getSerialization() );
+		$this->assertSame(
+			'Q61',
+			$statements[1]->getMainSnak()->getDataValue()->getEntityId()->getSerialization()
+		);
+	}
+
+	public function testEditorsRejectNonAgentItemsAndAreOptional(): void {
+		$service = $this->makeService();
+		// Blank editors are fine (the field is optional).
+		$record = [ 'title' => 'A Book' ];
+		$this->assertNull( $service->prepare( 'book', $record, true ) );
+		// Q8 is a book item, not an agent-class item.
+		$bad = [ 'title' => 'A Book', 'editors' => 'Q8' ];
+		$error = $service->prepare( 'book', $bad, true );
+		$this->assertIsString( $error );
+		$this->assertStringContainsString( 'editor "Q8" is not an agent-class item', $error );
+	}
+
+	public function testEditorsExposureIsBookAndBookExcerptOnly(): void {
+		$this->assertTrue( SourceFieldMap::acceptsField( 'book', 'editors' ) );
+		$this->assertTrue( SourceFieldMap::acceptsField( 'book-excerpt', 'editors' ) );
+		$this->assertFalse( SourceFieldMap::acceptsField( 'scholarly-article', 'editors' ) );
 	}
 
 	public function testAbstractIsExposedOnTheNewClasses(): void {

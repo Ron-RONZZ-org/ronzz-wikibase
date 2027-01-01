@@ -56,6 +56,7 @@ final class SourceFlowService {
 	public const ERROR_PARENT_CLASS = 'parent "%s" is not an item of class %s.';
 	public const ERROR_PARENT_MISSING = 'parent "%s" does not exist.';
 	public const ERROR_AUTHOR_CLASS = 'author "%s" is not an agent-class item.';
+	public const ERROR_EDITOR_CLASS = 'editor "%s" is not an agent-class item.';
 	public const ERROR_REFERENCE_REQUIRED = 'referenceCode is required when creating a legal provision.';
 	public const ERROR_CONTENT_REQUIRED = 'content is required when creating a legal provision.';
 
@@ -237,6 +238,10 @@ final class SourceFlowService {
 		}
 
 		$error = $this->validateAuthors( $classKey, $record, $creating );
+		if ( $error !== null ) {
+			return $error;
+		}
+		$error = $this->validateAgentField( $classKey, $record, 'editors', 'editor' );
 		if ( $error !== null ) {
 			return $error;
 		}
@@ -484,6 +489,15 @@ final class SourceFlowService {
 		if ( $authorIds !== [] && $attributedTo !== null ) {
 			foreach ( $authorIds as $authorId ) {
 				$specs[$attributedTo][] = new EntityIdValue( new ItemId( $authorId ) );
+			}
+		}
+
+		$editorIds = ItemIdList::split( (string)( $record['editors'] ?? '' ) );
+		if ( $editorIds !== [] && isset( $props['editors'] ) ) {
+			foreach ( $editorIds as $editorId ) {
+				if ( preg_match( '/^Q[1-9]\d*$/', $editorId ) === 1 ) {
+					$specs[$props['editors']][] = new EntityIdValue( new ItemId( $editorId ) );
+				}
 			}
 		}
 
@@ -981,28 +995,35 @@ final class SourceFlowService {
 	}
 
 	private function validateAuthors( string $classKey, array &$record, bool $creating ): ?string {
-		// Classes that do not expose authors (the legal texts: the court /
-		// jurisdiction carry the attribution) never validate one.
-		if ( !SourceFieldMap::acceptsField( $classKey, 'authors' ) ) {
+		return $this->validateAgentField( $classKey, $record, 'authors', 'author' );
+	}
+
+	/**
+	 * Validate a comma-separated list of agent-class item ids (authors or
+	 * editors): every supplied id must be an existing agent-class item. The
+	 * field is optional — a blank value validates nothing (an empty list is
+	 * legitimate and a blank update keeps the existing statements).
+	 *
+	 * @param array<string,mixed> $record
+	 */
+	private function validateAgentField( string $classKey, array $record, string $field, string $label ): ?string {
+		if ( !SourceFieldMap::acceptsField( $classKey, $field ) ) {
 			return null;
 		}
-		// Authors are optional (title is the only required field): an empty
-		// list is legitimate, and a blank update keeps the existing
-		// statements. Only the ids actually provided are validated.
-		if ( empty( $record['authors'] ) ) {
+		if ( empty( $record[$field] ) ) {
 			return null;
 		}
 		$agentIds = array_values( $this->config->agentClasses() );
-		foreach ( ItemIdList::split( (string)$record['authors'] ) as $authorId ) {
-			if ( preg_match( '/^Q[1-9]\d*$/', $authorId ) !== 1 ) {
-				return "author \"{$authorId}\" is not an item ID.";
+		foreach ( ItemIdList::split( (string)$record[$field] ) as $id ) {
+			if ( preg_match( '/^Q[1-9]\d*$/', $id ) !== 1 ) {
+				return "{$label} \"{$id}\" is not an item ID.";
 			}
-			$author = $this->lookup->getEntity( new ItemId( $authorId ) );
-			if ( !$author instanceof Item ) {
-				return "author \"{$authorId}\" does not exist.";
+			$entity = $this->lookup->getEntity( new ItemId( $id ) );
+			if ( !$entity instanceof Item ) {
+				return "{$label} \"{$id}\" does not exist.";
 			}
-			if ( !$this->itemHasClass( $author, $agentIds ) ) {
-				return sprintf( self::ERROR_AUTHOR_CLASS, $authorId );
+			if ( !$this->itemHasClass( $entity, $agentIds ) ) {
+				return sprintf( $field === 'editors' ? self::ERROR_EDITOR_CLASS : self::ERROR_AUTHOR_CLASS, $id );
 			}
 		}
 		return null;

@@ -6873,8 +6873,11 @@ def main() -> int:
         excerpt_label = f"Page-flow E2E book excerpt {int(time.time())}"
         excerpt = track(flow_source_class_manual(op, base, api, "bookExcerpt", {
             "wptitle": excerpt_label, "wpparent": book,
-            "wppages": "12-30", "wpvolume": "2"}))
+            "wppages": "12-30", "wpvolume": "2",
+            "wpeditors": book_author}))
         claims, _ = entity_claims(op, api, excerpt)
+        assert first_value(claims, resolve("editor(s)", "property")) == book_author, \
+            f"{excerpt} editor statement missing (the editors field on book-excerpt)" 
         assert first_value(claims, instance_of) == book_excerpt_class, \
             f"{excerpt} instance-of != book excerpt ({first_value(claims, instance_of)})"
         assert first_value(claims, part_of_prop) == book, \

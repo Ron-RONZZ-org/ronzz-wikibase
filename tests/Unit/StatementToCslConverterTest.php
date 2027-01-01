@@ -32,6 +32,7 @@ class StatementToCslConverterTest extends TestCase {
 			public function getPropertyForField( string $field ): ?string {
 				return [
 					'author' => 'P6',
+					'editor' => 'P30',
 					'container-title' => 'P8',
 					'issued' => 'P9',
 					'URL' => 'P7',
@@ -61,6 +62,7 @@ class StatementToCslConverterTest extends TestCase {
 				return [
 					'Q20' => 'book',
 					'Q21' => 'article-journal',
+					'Q23' => 'chapter',
 				][$classId] ?? null;
 			}
 		};
@@ -185,6 +187,25 @@ class StatementToCslConverterTest extends TestCase {
 					);
 					return $item;
 				}
+				if ( $entityId->getSerialization() === 'Q72' ) {
+					// A book excerpt: class Q23 (chapter), part-of (P27) to the
+					// parent book Q20, one editor (P30) and a page range.
+					$item = new Item( new ItemId( 'Q72' ) );
+					$item->setLabel( 'en', 'A chapter' );
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P31' ), new EntityIdValue( new ItemId( 'Q23' ) ) )
+					);
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P27' ), new EntityIdValue( new ItemId( 'Q20' ) ) )
+					);
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P30' ), new EntityIdValue( new ItemId( 'Q10' ) ) )
+					);
+					$item->getStatements()->addNewStatement(
+						new PropertyValueSnak( new PropertyId( 'P23' ), new StringValue( '89-195' ) )
+					);
+					return $item;
+				}
 				if ( $entityId->getSerialization() === 'Q60' ) {
 					// A SELF-cited book whose label carries the AddSource
 					// class-disambiguation suffix: the citation must strip the
@@ -201,7 +222,7 @@ class StatementToCslConverterTest extends TestCase {
 			}
 
 			public function hasEntity( EntityId $entityId ) {
-				return in_array( $entityId->getSerialization(), [ 'Q10', 'Q11', 'Q12', 'Q20', 'Q30', 'Q40', 'Q41', 'Q50', 'Q60', 'Q70', 'Q71' ], true );
+				return in_array( $entityId->getSerialization(), [ 'Q10', 'Q11', 'Q12', 'Q20', 'Q30', 'Q40', 'Q41', 'Q50', 'Q60', 'Q70', 'Q71', 'Q72' ], true );
 			}
 		};
 	}
@@ -353,6 +374,24 @@ class StatementToCslConverterTest extends TestCase {
 		], $csl['author'] );
 	}
 
+	public function testEditorStatementsMapToCslEditor(): void {
+		$converter = new StatementToCslConverter(
+			$this->makeEntityLookup(),
+			$this->makeMapLookup(),
+			new CslTypeMapper( $this->makeMapLookup() ),
+			'P31'
+		);
+		$item = $this->makeItem();
+		$item->getStatements()->addNewStatement(
+			new PropertyValueSnak( new PropertyId( 'P30' ), new EntityIdValue( new ItemId( 'Q10' ) ) )
+		);
+		$csl = $converter->toCslJson( $item );
+		// The editor list uses the same name objects as the authors, in the
+		// item's stored statement order.
+		$this->assertSame( [ [ 'given' => 'Ada', 'family' => 'Lovelace' ] ], $csl['editor'] );
+		$this->assertSame( $csl['author'], $csl['editor'] );
+	}
+
 	public function testTypeFollowsSourceClassAndSourceFieldsAreResolved(): void {
 		$converter = new StatementToCslConverter(
 			$this->makeEntityLookup(),
@@ -439,6 +478,28 @@ class StatementToCslConverterTest extends TestCase {
 
 		$this->assertSame( 'article', $csl['type'] );
 		$this->assertSame( 'mediawiki.org', $csl['container-title'] );
+	}
+
+	public function testBookExcerptIsAChapterOfItsParentBookWithEditors(): void {
+		$converter = new StatementToCslConverter(
+			$this->makeEntityLookup(),
+			$this->makeMapLookup(),
+			new CslTypeMapper( $this->makeMapLookup() ),
+			'P31',
+			[ 'Q23' ],   // book-excerpt class is a source class
+			'P27'        // `part of` property id
+		);
+		$chapter = $this->makeEntityLookup()->getEntity( new ItemId( 'Q72' ) );
+		$this->assertInstanceOf( Item::class, $chapter );
+
+		$csl = $converter->toCslJson( $chapter, 'en' );
+
+		$this->assertSame( 'chapter', $csl['type'] );
+		// The container title comes from the parent book's label (the
+		// part-of target), in the preferred language.
+		$this->assertSame( 'Notes by the Translator', $csl['container-title'] );
+		$this->assertSame( [ [ 'given' => 'Ada', 'family' => 'Lovelace' ] ], $csl['editor'] );
+		$this->assertSame( '89-195', $csl['page'] );
 	}
 
 	public function testMissingContainerTitleIsOmittedForNonBookSources(): void {

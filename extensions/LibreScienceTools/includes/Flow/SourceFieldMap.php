@@ -65,6 +65,10 @@ final class SourceFieldMap {
 		'title',
 		'description',
 		'authors',
+		// The editors of a collective work / book chapter: one item-typed
+		// statement per editor (P98-aligned), accepted for book and
+		// book-excerpt.
+		'editors',
 		'publisher',
 		'journal',
 		'volume',
@@ -160,13 +164,13 @@ final class SourceFieldMap {
 	}
 
 	/** Fields whose value is an entity id (Q-number), never a bare string. */
-	private const ENTITY_FIELDS = [ 'authors', 'publisher', 'journal', 'parent', 'court' ];
+	private const ENTITY_FIELDS = [ 'authors', 'editors', 'publisher', 'journal', 'parent', 'court' ];
 
 	/** The fields each class exposes. Kept in step with the Special:AddSource
 	 *  review form: every class has an authors field (required except for
 	 *  book-excerpt), child classes carry parent, website carries no year. */
 	private const CLASS_FIELDS = [
-		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary', 'tableOfContents' ],
+		'book' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'editors', 'publisher', 'pages', 'year', 'isbn', 'accessUrl', 'wikidataId', 'bookSummary', 'tableOfContents' ],
 		'scholarly-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'journal', 'publisher', 'volume', 'issue', 'pages', 'year', 'doi', 'accessUrl', 'wikidataId', 'openalexWorkId', 'pubmedId', 'abstract', 'tableOfContents' ],
 		'website' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'wikidataId' ],
 		'webpage' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'url', 'year', 'parent', 'wikidataId' ],
@@ -175,7 +179,7 @@ final class SourceFieldMap {
 		'video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'tableOfContents' ],
 		'youtube-channel' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'url', 'youtubeChannelId' ],
 		'youtube-video' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'year', 'duration', 'url', 'youtubeVideoId', 'parent', 'tableOfContents' ],
-		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'pages', 'volume', 'chapters', 'year', 'doi', 'accessUrl', 'parent', 'tableOfContents', 'abstract' ],
+		'book-excerpt' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'editors', 'pages', 'volume', 'chapters', 'year', 'doi', 'accessUrl', 'parent', 'tableOfContents', 'abstract' ],
 		// Zotero/CSL-aligned batch. authors is omitted where it is not
 		// meaningful (legal texts) — requiredOnCreate follows the exposure.
 		'newspaper-article' => [ 'title', 'description', 'language', 'additionalLanguages', 'otherLanguage', 'labelLanguage', 'authors', 'publisher', 'pages', 'year', 'url', 'accessUrl', 'wikidataId' ],
@@ -318,6 +322,10 @@ final class SourceFieldMap {
 			'authors' => [
 				'type' => 'string',
 				'description' => 'Comma/semicolon-separated item IDs of the authors or creators (agent-class items, e.g. Q6 person items). Prefer authorNames for a pasted author list.',
+			],
+			'editors' => [
+				'type' => 'string',
+				'description' => 'Comma/semicolon-separated item IDs of the editors of a collective work or book chapter (agent-class items, e.g. Person items); one statement per editor. Accepted for book and book-excerpt. Prefer editorNames for a pasted editor list.',
 			],
 			'publisher' => [
 				'type' => 'string',

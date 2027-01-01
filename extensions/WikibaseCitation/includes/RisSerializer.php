@@ -60,6 +60,11 @@ class RisSerializer {
 				$lines[] = 'AU  - ' . $this->formatName( $author );
 			}
 		}
+		if ( isset( $csl['editor'] ) && is_array( $csl['editor'] ) ) {
+			foreach ( $csl['editor'] as $editor ) {
+				$lines[] = 'A2  - ' . $this->formatName( $editor );
+			}
+		}
 		if ( isset( $csl['title'] ) && $csl['title'] !== '' ) {
 			$lines[] = 'TI  - ' . (string)$csl['title'];
 		}

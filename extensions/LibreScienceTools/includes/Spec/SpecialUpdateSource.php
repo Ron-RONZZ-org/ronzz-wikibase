@@ -250,6 +250,10 @@ class SpecialUpdateSource extends SpecialAddSource {
 				$item,
 				$this->config->provenancePropertyIds()['attributedTo'] ?? null
 			) ),
+			'editors' => implode( ', ', $this->entityIdsForProperty(
+				$item,
+				$this->config->sourcePropertyIds()['editors'] ?? null
+			) ),
 		];
 
 		$citation = $this->config->citationMetadataPropertyIds();

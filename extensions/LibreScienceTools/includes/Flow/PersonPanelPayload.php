@@ -100,7 +100,10 @@ final class PersonPanelPayload {
 		if ( $result['error'] !== null ) {
 			return [ 'error' => $result['error'] ];
 		}
-		$target = $prefix === 'author' ? 'authors' : 'members';
+		$target = PersonPanel::targetField( $prefix );
+		if ( $target === null ) {
+			return [ 'error' => "unknown person-panel prefix {$prefix}." ];
+		}
 		$ids = ItemIdList::split( (string)( $record[$target] ?? '' ) );
 		foreach ( $result['ids'] as $id ) {
 			if ( !in_array( $id, $ids, true ) ) {

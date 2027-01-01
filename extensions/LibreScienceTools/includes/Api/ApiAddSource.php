@@ -134,6 +134,30 @@ class ApiAddSource extends ApiBase {
 			$authorResult = $authorPayload['result'];
 		}
 
+		$editorResult = null;
+		$editorPayload = $this->personPanelPayload->process(
+			'editor',
+			$params,
+			$record,
+			$user,
+			$summary,
+			(string)( $params['labelLanguage'] ?? 'en' )
+		);
+		if ( is_array( $editorPayload ) && isset( $editorPayload['error'] ) ) {
+			$this->dieWithError( new RawMessage( (string)$editorPayload['error'] ), 'invalid_editors' );
+		}
+		if ( is_array( $editorPayload ) && isset( $editorPayload['resolution'] ) ) {
+			$this->getResult()->addValue( null, 'source', [
+				'editorConfirmationRequired' => '1',
+				'editorResolution' => $editorPayload['resolution'],
+				'editorWarnings' => $editorPayload['warnings'],
+			] );
+			return;
+		}
+		if ( is_array( $editorPayload ) && isset( $editorPayload['result'] ) ) {
+			$editorResult = $editorPayload['result'];
+		}
+
 		$error = $this->flow->prepare( $classKey, $record, $creating );
 		if ( $error !== null ) {
 			$this->dieWithError( new RawMessage( $error ), 'invalid_input' );
@@ -359,6 +383,9 @@ class ApiAddSource extends ApiBase {
 
 		if ( $authorResult !== null ) {
 			$result['authors'] = $authorResult;
+		}
+		if ( $editorResult !== null ) {
+			$result['editors'] = $editorResult;
 		}
 		$this->getResult()->addValue( null, 'source', $result );
 	}
@@ -634,6 +661,36 @@ class ApiAddSource extends ApiBase {
 				self::PARAM_MAX_BYTES => 50000,
 			],
 			'authorUpdateExisting' => [
+				self::PARAM_TYPE => 'boolean',
+				self::PARAM_REQUIRED => false,
+			],
+			// Batch editor resolution: the same person panel, second field
+			// (book and book-excerpt).
+			'editorNames' => [
+				self::PARAM_TYPE => 'string',
+				self::PARAM_REQUIRED => false,
+				self::PARAM_MAX_BYTES => 2000,
+			],
+			'editorNameFormat' => [
+				self::PARAM_TYPE => [
+					AuthorNameList::FORMAT_AUTO,
+					AuthorNameList::FORMAT_COMMA,
+					AuthorNameList::FORMAT_SEMICOLON,
+					AuthorNameList::FORMAT_SINGLE,
+				],
+				self::PARAM_DFLT => AuthorNameList::FORMAT_AUTO,
+			],
+			'editorDecisions' => [
+				self::PARAM_TYPE => 'string',
+				self::PARAM_REQUIRED => false,
+				self::PARAM_MAX_BYTES => 50000,
+			],
+			'editorDetails' => [
+				self::PARAM_TYPE => 'string',
+				self::PARAM_REQUIRED => false,
+				self::PARAM_MAX_BYTES => 50000,
+			],
+			'editorUpdateExisting' => [
 				self::PARAM_TYPE => 'boolean',
 				self::PARAM_REQUIRED => false,
 			],

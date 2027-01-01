@@ -41,6 +41,19 @@ final class PersonPanel {
 	}
 
 	/**
+	 * The record field a person-panel prefix writes its confirmed ids into.
+	 * One mapping for the browser forms and the API payload, so a new panel
+	 * (editors) cannot drift.
+	 */
+	public static function targetField( string $prefix ): ?string {
+		return [
+			'author' => 'authors',
+			'member' => 'members',
+			'editor' => 'editors',
+		][$prefix] ?? null;
+	}
+
+	/**
 	 * Read the panel fields out of $input and, when committing, create the
 	 * decided entities.
 	 *

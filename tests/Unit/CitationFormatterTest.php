@@ -69,6 +69,39 @@ class CitationFormatterTest extends TestCase {
 		);
 	}
 
+	public function testChapterWithEditorsRendersApaAndBibtex(): void {
+		// The Atkinson & Shiffrin chapter case: a book chapter with editors,
+		// authors and a page range.
+		$csl = [
+			'type' => 'chapter',
+			'title' => 'Human memory: A proposed system and its control processes',
+			'container-title' => 'The psychology of learning and motivation',
+			'author' => [
+				[ 'given' => 'R. C.', 'family' => 'Atkinson' ],
+				[ 'given' => 'R. M.', 'family' => 'Shiffrin' ],
+			],
+			'editor' => [
+				[ 'given' => 'K. W.', 'family' => 'Spence' ],
+				[ 'given' => 'J. T.', 'family' => 'Spence' ],
+			],
+			'page' => '89-195',
+			'issued' => [ 'date-parts' => [ [ 1968 ] ] ],
+			'publisher' => 'Academic Press',
+		];
+		$apa = $this->formatter->format( $csl, 'apa', 'text' );
+		$this->assertStringContainsString( 'In K. W. Spence & J. T. Spence (Eds.),', $apa );
+		$this->assertStringContainsString( 'Atkinson', $apa );
+		$this->assertStringContainsString( 'Shiffrin', $apa );
+
+		$bibtex = $this->formatter->format( $csl, 'bibtex' );
+		$this->assertStringStartsWith( '@incollection{', $bibtex );
+		$this->assertStringContainsString( 'editor = {Spence, K. W. and Spence, J. T.}', $bibtex );
+
+		$ris = $this->formatter->format( $csl, 'ris' );
+		$this->assertStringContainsString( "TY  - CHAP", $ris );
+		$this->assertStringContainsString( "A2  - Spence, K. W.", $ris );
+	}
+
 	public function testVancouverStyleRenders(): void {
 		$out = $this->formatter->format( $this->sampleCsl(), 'vancouver', 'text' );
 		$this->assertStringContainsString( 'Lovelace', $out );
