@@ -210,11 +210,11 @@ class ApiAnimationTestEdit extends ApiBase {
 	}
 
 	public function needsToken() {
-		return 'csrf';
+		return $this->getRequest()->getVal( 'operation', 'get' ) === 'get' ? false : 'csrf';
 	}
 
 	public function mustBePosted() {
-		return true;
+		return false;
 	}
 
 }
