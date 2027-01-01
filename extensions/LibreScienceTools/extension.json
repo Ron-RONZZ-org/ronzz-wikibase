@@ -82,6 +82,14 @@
 			"value": "replay",
 			"description": "Fixture mode when LibreScienceToolsFetchFixtureDirectory is set: 'replay' serves recorded responses and throws loudly on a missing fixture; 'record' delegates live and stores every response in fetch-fixtures.json."
 		},
+		"LibreScienceToolsHttpFixtureDirectory": {
+			"value": "",
+			"description": "Directory holding http-fixtures.json for the dev/CI MediaWiki HttpRequestFactory replay seam (PageMetadataFetcher, UploadFromUrl, any PHP outbound fetch). Empty (default, production) = live HTTP. Dev/CI sets this (dev/config/Extensions.php) and wires FixtureHttpRequestFactory through the MediaWikiServices hook."
+		},
+		"LibreScienceToolsHttpFixtureMode": {
+			"value": "replay",
+			"description": "Fixture mode when LibreScienceToolsHttpFixtureDirectory is set: 'replay' serves recorded HTTP responses and throws FixtureMissingException on a missing fixture; 'record' performs the live request and stores the response (status/headers/body or transport error) in http-fixtures.json."
+		},
 		"LibreScienceToolsContentLintNamespaces": {
 			"value": [],
 			"description": "Namespaces included in the content lint; empty means every namespace whose pages are wikitext (content model wikitext)."
