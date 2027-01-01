@@ -221,9 +221,14 @@ final class Hooks {
 			$frameUrl, $width, $height, $sandbox,
 			$description !== null ? $caption . ' — ' . $description : $caption
 		) );
-		$captionHtml = Html::element( 'span', [ 'class' => 'animation-caption-title' ], $caption );
-		if ( $description !== null ) {
-			$captionHtml .= ' ' . Html::element( 'span', [ 'class' => 'animation-caption-desc' ], $description );
+		$parsedCaption = AnimationCaption::html( $title, $parser );
+		if ( $parsedCaption !== null ) {
+			$captionHtml = Html::rawElement( 'div', [ 'class' => 'animation-caption-text' ], $parsedCaption );
+		} else {
+			$captionHtml = Html::element( 'span', [ 'class' => 'animation-caption-title' ], $caption );
+			if ( $description !== null ) {
+				$captionHtml .= ' ' . Html::element( 'span', [ 'class' => 'animation-caption-desc' ], $description );
+			}
 		}
 		$fullSizeUrl = $frameUrl . ( str_contains( $frameUrl, '?' ) ? '&' : '?' ) . 'full=1';
 		$captionHtml .= ' ' . Html::rawElement( 'span', [ 'class' => 'animation-caption-actions' ],
@@ -242,7 +247,7 @@ final class Hooks {
 		$html = Html::rawElement( 'div', [
 			'class' => 'animation-embed',
 			'style' => DocumentEmbed::containerStyle( $width ),
-		], $iframe . Html::rawElement( 'p', [ 'class' => 'animation-caption' ], $captionHtml ) );
+		], $iframe . Html::rawElement( 'div', [ 'class' => 'animation-caption' ], $captionHtml ) );
 		$parser->getOutput()->addModuleStyles( [ 'ext.animations' ] );
 		$parser->getOutput()->addTemplate( $title, $title->getArticleID(), $revision->getId() );
 		return [ $html, 'noparse' => true, 'isHTML' => true ];
