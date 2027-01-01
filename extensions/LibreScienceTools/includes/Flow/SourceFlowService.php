@@ -545,8 +545,10 @@ final class SourceFlowService {
 	}
 
 	/**
-	 * The classic Source: page spec for a class, or null when the class
-	 * creates no page (book-excerpt is part of its book).
+	 * The classic Source: page spec for a class, or null when the class key
+	 * is unknown or has no page template. Every source class has a page —
+	 * book-excerpt included (its page shows the parent book via `part of`
+	 * and lets prose mention the excerpt with the author-year marker).
 	 */
 	public function pageSpecFor( string $classKey ): ?ClassicPageSpec {
 		if ( !defined( 'NS_SOURCE' ) ) {
@@ -555,6 +557,7 @@ final class SourceFlowService {
 		$formKey = SourceFieldMap::formKey( $classKey );
 		$templates = [
 			'book' => 'Book',
+			'bookExcerpt' => 'BookExcerpt',
 			'scholarlyArticle' => 'ScholarlyArticle',
 			'website' => 'Website',
 			'song' => 'Song',

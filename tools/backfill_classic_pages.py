@@ -38,8 +38,10 @@ Usage:
 The ns-map keys are the instance's class item ids (resolve them on-wiki or
 from the seed output): person → Person:+Template:Person, collective →
 Collective:+Template:Collective, the source classes → Source:+per-class
-templates (Book/ScholarlyArticle/Website/Song/Film/Video/YouTubeChannel/
-YouTubeVideo/Webpage), software → FOSS:+FOSS-Infobox. Since the FOSS: vs
+templates (Book/BookExcerpt/ScholarlyArticle/Website/Song/Film/Video/
+YouTubeChannel/YouTubeVideo/Webpage), software → FOSS:+FOSS-Infobox.
+Book excerpts gained a Source: page (Template:BookExcerpt) in 2027-01; use
+the tool to heal excerpts created before that. Since the FOSS: vs
 Software: split (the license decides the page kind), a software entry may
 use the special form {"software": true} — the tool then resolves the
 namespace per item from the license statements: pass --license-property
