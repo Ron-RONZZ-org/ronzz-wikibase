@@ -4763,6 +4763,21 @@ def _resolve_item(op, api: str, page_title: str, timeout: float = 60.0) -> str:
                       f"the item sitelinked to {page_title!r}")
 
 
+def _wait_label_searchable(op, api: str, label: str, qid: str, timeout: float = 60.0) -> None:
+    """Wait until a freshly created item's label term is visible to the
+    label search the duplicate guards use.
+
+    The item sitelink is written synchronously with the page save
+    (PageItemCreator), but the term-store row (wbt_*) lands via a deferred
+    update and can lag the save response — the collision/duplicate-guard
+    flows then miss the freshly created item and create a duplicate instead
+    of warning (2027-01-01 CI flake in flow_collision_api, passed on retry).
+    Wait on the term becoming searchable before asserting collision."""
+    wait_until(
+        lambda: resolve_label(op, api, label, "item") == qid,
+        timeout, f"the label term {label!r} of {qid} to be searchable")
+
+
 def flow_move_over_item_merge(op, base: str, api: str, instance_of: str,
                               class_item: str) -> str:
     """Moving a Main-namespace page OVER an existing page that has its own
@@ -4937,6 +4952,7 @@ def flow_collision_browser(op, base: str, api: str, class_item: str,
     main_page = label
     _create_main_page(op, api, main_page, f"Collision fixture {ts}", token)
     old_qid = _resolve_item(op, api, label)
+    _wait_label_searchable(op, api, label, old_qid)
     if main_page not in CREATED_CLASSIC_PAGES:
         CREATED_CLASSIC_PAGES.append(main_page)
 
@@ -4990,6 +5006,7 @@ def flow_collision_api(op, api: str, class_item: str) -> tuple[str, str]:
     main_page = label
     _create_main_page(op, api, main_page, f"Collision API fixture {ts}", token)
     old_qid = _resolve_item(op, api, label)
+    _wait_label_searchable(op, api, label, old_qid)
     if main_page not in CREATED_CLASSIC_PAGES:
         CREATED_CLASSIC_PAGES.append(main_page)
 
