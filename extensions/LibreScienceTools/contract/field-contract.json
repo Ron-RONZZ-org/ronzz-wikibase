@@ -2860,6 +2860,16 @@
                 "topic": {
                     "type": "string",
                     "description": "Comma/semicolon-separated item IDs for the topic the animation is about."
+                },
+                "caption": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Wikitext caption for the embed and the Animation: page ($\u2026$/$$\u2026$$ math, links, [[File:\u2026]] allowed); one claim per language."
+                },
+                "captionLang": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,15}$",
+                    "description": "Language code for caption (e.g. en, fr, eo); defaults to the page content language."
                 }
             },
             "kinds": {
@@ -2897,6 +2907,12 @@
                         },
                         "topic": {
                             "$ref": "#/$defs/topic"
+                        },
+                        "caption": {
+                            "$ref": "#/$defs/caption"
+                        },
+                        "captionLang": {
+                            "$ref": "#/$defs/captionLang"
                         }
                     },
                     "create": {
@@ -2915,7 +2931,9 @@
                 "year",
                 "license",
                 "licenseInfo",
-                "topic"
+                "topic",
+                "caption",
+                "captionLang"
             ]
         },
         "lego": {
