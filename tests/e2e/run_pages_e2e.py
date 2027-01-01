@@ -2903,7 +2903,9 @@ def flow_source_content_step(op, base: str, api: str, doi: str, author_qid: str,
     # The OpenAlex harvest (fixture replay) prefilled the abstract cloner.
     prefilled_abstract = textarea_value(body, "wpabstract[0][text]").strip()
     if prefilled_abstract == "":
-        raise FlowError("scholarlyArticle review form did not prefill the harvested abstract")
+        idx = body.find("wpabstract[0][text]")
+        diag = body[max(0, idx - 250):idx + 500] if idx >= 0 else body[:800]
+        raise FlowError("scholarlyArticle review form did not prefill the harvested abstract: " + diag)
 
     # Review (with the required author) + — when a license is given — the
     # access field in file mode with a local image upload.
