@@ -128,6 +128,31 @@ def api_call(op, api: str, params: dict, post: bool = False) -> dict:
         return json.load(resp)
 
 
+def wait_until(probe, timeout: float, what: str,
+               initial_delay: float = 0.25, max_delay: float = 5.0):
+    """Poll ``probe()`` until it returns a truthy value or ``timeout`` passes.
+
+    The shared bounded wait for eventually-consistent server state (deferred
+    updates, jobqueue work, sitelink rows). Early polls are rapid (a sub-second
+    dev lag is not padded with sleeps) and the delay doubles up to
+    ``max_delay`` so a genuinely slow wait does not hammer the API. Returns
+    the truthy value on success; raises FlowError naming ``what`` was expected
+    when the deadline passes (the timeout is a test bug or a real lag — never
+    a reason to rerun the job blindly: the caller narrows the wait or the
+    producer is fixed).
+    """
+    deadline = time.time() + timeout
+    delay = initial_delay
+    while True:
+        value = probe()
+        if value:
+            return value
+        if time.time() >= deadline:
+            raise FlowError(f"timed out after {timeout:.0f}s waiting for {what}")
+        time.sleep(delay)
+        delay = min(delay * 2, max_delay)
+
+
 def login(op, api: str, user: str, password: str) -> None:
     lt = api_call(op, api, {"action": "query", "meta": "tokens", "type": "login", "format": "json"})
     token = lt["query"]["tokens"]["logintoken"]
@@ -308,9 +333,26 @@ def find_error(body: str) -> str:
 
 
 def resolve_label(op, api: str, label: str, entity_type: str) -> str | None:
-    """Exact-label resolution (wbsearchentities ranks fuzzy hits first and
-    returns the label in the display language — compare the match text)."""
+    """Exact-label resolution.
+
+    Items resolve through the house `action=entitysearch` (EntityTermSearch:
+    case-INSENSITIVE CONTAINS over the term store — the same engine the Add*
+    comboboxes use). Upstream `wbsearchentities` is prefix-only over a
+    case-sensitive VARBINARY term store, so a label differing in case or
+    mid-word match never resolved there. Properties keep `wbsearchentities`
+    (EntityTermSearch indexes item terms only; the vocabulary properties are
+    seeded once and static, so the prefix search is not a flake source).
+    """
     wanted = label.strip().lower()
+    if entity_type == "item":
+        r = api_call(op, api, {
+            "action": "entitysearch", "search": label, "language": "en",
+            "limit": 5, "format": "json",
+        })
+        for hit in r.get("search", []):
+            if str(hit.get("label", "")).strip().lower() == wanted:
+                return hit.get("id")
+        return None
     r = api_call(op, api, {
         "action": "wbsearchentities", "search": label, "language": "en",
         "type": entity_type, "limit": 5, "format": "json",
@@ -513,22 +555,22 @@ def flow_final_item(op, base: str, api: str, url: str, body: str, special: str) 
         # a regression", repo AGENTS.md). Retry for up to ~6 min with a
         # quick early poll that backs off to 15 s, so the suite is green on
         # both and does not idle 15 s on a sub-second dev lag.
-        deadline = time.time() + 360
-        delay = 0.25
-        while True:
+        def page_item():
             r = api_call(op, api, {"action": "query", "titles": page_title,
                                    "prop": "pageprops", "format": "json"})
             for page in r.get("query", {}).get("pages", {}).values():
                 qid = page.get("pageprops", {}).get("wikibase_item")
                 if qid:
-                    assert_claim_ids(op, api, qid, special)
                     return qid
-            if time.time() >= deadline:
-                break
-            time.sleep(delay)
-            delay = min(delay * 2, 15.0)
-        raise FlowError(f"{special} page {page_title} has no wikibase_item "
-                        f"(finalize step did not map the sitelink)")
+            return None
+
+        qid = wait_until(
+            page_item, 360.0,
+            f"{special} page {page_title} to have a wikibase_item "
+            f"(finalize step did not map the sitelink)",
+            max_delay=15.0)
+        assert_claim_ids(op, api, qid, special)
+        return qid
     raise FlowError(f"{special} did not redirect to an item or classic page: {url} {find_error(body)}")
 
 
@@ -3610,12 +3652,13 @@ def assert_semantic_image_item(op, base: str, api: str, consumer_qid: str, label
     assert first_value(claims, info_prop) is None, \
         f"{consumer_qid} must NOT carry an additional-license-info statement (the file owns it)"
 
-    # The image item: label = the dashed file name sans extension.
-    r = api_call(op, api, {"action": "wbsearchentities", "search": image_item_label,
-                           "language": "en", "type": "item", "limit": 1, "format": "json"})
-    image_qid = r.get("search", [{}])[0].get("id") if r.get("search") else None
-    if not image_qid:
-        raise FlowError(f"no image item created for {image_item_label!r}")
+    # The image item: label = the dashed file name sans extension, sitelinked
+    # to the File page. Resolve through the sitelink (authoritative), waited
+    # for — not a one-shot label search (the item/term writes can lag the
+    # upload response by a beat).
+    image_qid = wait_until(
+        lambda: (item_for_page(op, api, file_title) or {}).get("id"),
+        60.0, f"the image item sitelinked to {file_title!r} ({image_item_label!r})")
     claims, _ = entity_claims(op, api, image_qid)
     assert first_value(claims, resolve("instance of", "property")) == resolve("image", "item"), \
         f"{image_qid} instance-of != image class"
@@ -4275,13 +4318,13 @@ def flow_upload_special_item(op, base: str, api: str, license_qid: str) -> str:
     if "/wiki/File:" not in url and "File:" not in body:
         raise FlowError(f"Special:Upload did not land on the File page: {url} {find_error(body)}")
 
-    # The image item: label = the file name without extension.
+    # The image item: label = the file name without extension, sitelinked to
+    # the File page. Resolve through the sitelink (authoritative), waited
+    # for — not a one-shot label search.
     item_label = dest
-    r = api_call(op, api, {"action": "wbsearchentities", "search": item_label,
-                           "language": "en", "type": "item", "limit": 1, "format": "json"})
-    qid = r.get("search", [{}])[0].get("id") if r.get("search") else None
-    if not qid:
-        raise FlowError(f"Special:Upload created no image item for {item_label!r}")
+    qid = wait_until(
+        lambda: (item_for_page(op, api, f"File:{dest}.png") or {}).get("id"),
+        60.0, f"the image item sitelinked to File:{dest}.png ({item_label!r})")
     claims, _ = entity_claims(op, api, qid)
     # instance of -> the image class, image -> the File: URL, license +
     # author + license info statements, sitelinked to the File page.
@@ -4703,13 +4746,21 @@ def _delete_api_page(op, api: str, title: str, token: str, reason: str) -> None:
         raise FlowError(f"could not delete {title}: {r}")
 
 
-def _resolve_item(op, api: str, label: str, attempts: int = 20) -> str:
-    for _ in range(attempts):
-        qid = resolve_label(op, api, label, "item")
-        if qid:
-            return qid
-        time.sleep(1)
-    raise FlowError(f"could not resolve the item for label {label!r}")
+def _resolve_item(op, api: str, page_title: str, timeout: float = 60.0) -> str:
+    """The item sitelinked to a Main-namespace page, waited for via the
+    sitelink table (wbgetentities by title), NOT the search/term store.
+
+    PageSaveComplete creates the item synchronously, but the sitelink row /
+    secondary data can lag the page save by a beat on a loaded runner, and
+    the term store's label row can lag longer still — the old fixed 20 x 1 s
+    `wbsearchentities` poll flaked on exactly that (2027-01-01). The sitelink
+    is the authoritative link the flow asserts on, so wait on it directly.
+    """
+    def probe():
+        entity = item_for_page(op, api, page_title)
+        return entity.get("id") if entity else None
+    return wait_until(probe, timeout,
+                      f"the item sitelinked to {page_title!r}")
 
 
 def flow_move_over_item_merge(op, base: str, api: str, instance_of: str,
@@ -5290,12 +5341,10 @@ def flow_quotation(op, base: str, api: str, label: str, payload: str, person_qid
     m = re.search(r"/wiki/Item:(Q\d+)$", url)
     if m:
         return m.group(1)
-    for _ in range(10):
-        qid = resolve_label(op, api, label, "item")
-        if qid:
-            return qid
-        time.sleep(2)
-    raise FlowError(f"Special:AddQuotation did not redirect to an item: {url} {find_error(body)}")
+    return wait_until(
+        lambda: resolve_label(op, api, label, "item"),
+        60.0, f"the Special:AddQuotation item {label!r} "
+              f"(no Item: redirect; last response: {find_error(body)})")
 
 
 def flow_quotation_translation(op, base: str, api: str, person_qid: str) -> str:
