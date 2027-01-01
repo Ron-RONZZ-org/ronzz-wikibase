@@ -19,8 +19,12 @@ does cover it).
 - **`tools/ci_scope.py`** — classifies a PR's changed files for the GitHub
   Actions change-scope gate (`docs` / `unit-only` / `runtime`; unknown paths
   default to `runtime`) and emits `unit=` / `integration=` booleans for
-  `$GITHUB_OUTPUT`. Used by both CI jobs' "Detect change scope" step; unit
-  tests in `tools/tests/test_ci_scope.py`. See root AGENTS.md CI section.
+  `$GITHUB_OUTPUT`. `--delta FILE` (the `previous-head...HEAD` diff of a PR
+  synchronize whose previous head was green) adds the incremental-delta
+  shortcut: a docs-only/unit-only delta drops `integration`
+  (`incremental=true`, `delta_scope=…`) while `unit` keeps the PR's own
+  scope. Used by both CI jobs' "Detect change scope" step; unit tests in
+  `tools/tests/test_ci_scope.py`. See root AGENTS.md CI section.
 - **`tools/ci_e2e_runner.py`** — the catalogue-driven E2E runner for the CI
   integration job: reads `tests/e2e/ci-suites.json` (ordered suite keys,
   names, shell commands) and runs each suite in order with an in-job single
