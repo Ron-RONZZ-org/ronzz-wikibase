@@ -11,6 +11,7 @@ use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentEmbed;
 use MediaWiki\Extension\RawHtmlSandboxRenderer\DocumentMetadata;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\WikiPageFactory;
+use MediaWiki\Revision\SlotRecord;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 
@@ -75,7 +76,7 @@ class AnimationTestService {
 		if ( $revision === null || $revision->getPageId() !== $page->getId() ) {
 			return [ 'pass' => false, 'error' => 'page revision not found' ];
 		}
-		$content = $revision->getContent();
+		$content = $revision->getContent( SlotRecord::MAIN );
 		if ( !$content instanceof TextContent || !DocumentMetadata::looksLikeHtml( $content->getText() ) ) {
 			return [ 'pass' => false, 'error' => 'page is not an HTML animation document' ];
 		}
