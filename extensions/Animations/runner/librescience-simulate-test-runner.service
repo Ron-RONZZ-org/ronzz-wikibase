@@ -1,0 +1,21 @@
+[Unit]
+Description=Libre Science Simulate test runner (Playwright) for Animation: pages
+After=network.target
+
+[Service]
+Type=simple
+User=ronzz
+WorkingDirectory=/opt/opencode/sw/simulate-test-runner
+Environment=HOST=127.0.0.1
+Environment=PORT=8099
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/opencode/sw/simulate-test-runner
+
+[Install]
+WantedBy=multi-user.target
