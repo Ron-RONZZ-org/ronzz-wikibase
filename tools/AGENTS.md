@@ -25,6 +25,18 @@ does cover it).
   (`incremental=true`, `delta_scope=…`) while `unit` keeps the PR's own
   scope. Used by both CI jobs' "Detect change scope" step; unit tests in
   `tools/tests/test_ci_scope.py`. See root AGENTS.md CI section.
+- **`tools/ci_retry.py`** — transient-infrastructure retry helper for CI
+  setup commands: streams the command's output; retries up to `--attempts`
+  (default 3) with exponential backoff (`--delay`, default 5 s) **only** for
+  failures matching a curated transient-infra signature (DNS, connection
+  timeout/reset, TLS handshake, 429/5xx, apt/apk/composer/npm/git fetch
+  failures); deterministic failures fail on attempt 1. `--retry-all` retries
+  any failure of a pure idempotent fetch step. A pass on retry emits
+  `::warning title=CI RETRY::` + a `$GITHUB_STEP_SUMMARY` line; exhausted
+  attempts emit `::error title=CI RETRY::`. Used by `ci.yml` around the
+  network-bearing setup steps only (never tests/seed/fixtures); unit tests in
+  `tools/tests/test_ci_retry.py` (including the ci.yml wiring drift check).
+  See root AGENTS.md CI section.
 - **`tools/ci_e2e_runner.py`** — the catalogue-driven E2E runner for the CI
   integration job: reads `tests/e2e/ci-suites.json` (ordered suite keys,
   names, shell commands) and runs each suite in order with an in-job single

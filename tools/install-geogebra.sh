@@ -82,7 +82,8 @@ trap 'rm -f "$tmp"' EXIT
 download_bundle() {
 	# Force IPv4: a preferred-but-unreachable AAAA record caused connect
 	# timeouts on the runners.
-	curl -4 -fsSL --retry 3 --retry-delay 5 --connect-timeout 60 -o "$tmp" "$1"
+	# --retry-all-errors also covers DNS-resolution/connection failures.
+	curl -4 -fsSL --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 60 -o "$tmp" "$1"
 }
 
 if ! download_bundle "$BUNDLE_MIRROR_URL" && ! download_bundle "$BUNDLE_URL"; then
