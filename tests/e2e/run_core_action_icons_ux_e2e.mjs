@@ -133,11 +133,31 @@ async function checkMathMenu(page) {
 	const state = await page.evaluate(() => {
 		const katex = document.querySelector('#mw-content-text .katex');
 		const rect = katex ? katex.getBoundingClientRect() : null;
+		window.__ctxEvents = [];
+		document.addEventListener('contextmenu', (e) => {
+			const t = e.target;
+			window.__ctxEvents.push({
+				tag: t && (t.tagName || t.nodeName),
+				cls: t && typeof t.className === 'string' ? t.className : '',
+				closest: !!(t && t.closest && t.closest('.katex')),
+				inContent: !!(t && t.closest && t.closest('#mw-content-text'))
+			});
+		}, true);
 		return {
 			katex: !!katex,
 			annotation: !!(katex && katex.querySelector('annotation')),
 			rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null,
-			menu: mw.loader.getState('ext.libreScienceTools.mathmenu')
+			menu: mw.loader.getState('ext.libreScienceTools.mathmenu'),
+			synthetic: (() => {
+				if (!katex) return false;
+				document.querySelectorAll('.wb-mathmenu').forEach((n) => n.remove());
+				katex.dispatchEvent(new MouseEvent('contextmenu', {
+					bubbles: true, cancelable: true, clientX: 10, clientY: 10
+				}));
+				const opened = !!document.querySelector('.wb-mathmenu');
+				document.querySelectorAll('.wb-mathmenu').forEach((n) => n.remove());
+				return opened;
+			})()
 		};
 	});
 	if (!state.katex) {
@@ -156,6 +176,7 @@ async function checkMathMenu(page) {
 				menuCount: document.querySelectorAll('.wb-mathmenu').length,
 				hit: hit ? (hit.className || hit.tagName) : null,
 				hitInKatex: !!(hit && hit.closest && hit.closest('.katex')),
+				events: window.__ctxEvents,
 				rootClass: document.documentElement.className
 			};
 		});
