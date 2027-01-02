@@ -1823,7 +1823,9 @@
 			],
 			"dependencies": [
 				"mediawiki.util",
-				"ext.libreScienceTools.contentlayout"
+				"ext.libreScienceTools.contentlayout",
+				"mediawiki.notification",
+				"ext.libreScienceTools.icons"
 			],
 			"messages": [
 				"libresciencetools-media-fullscreen-hint",
@@ -1832,7 +1834,12 @@
 				"libresciencetools-mediaviewer-next",
 				"libresciencetools-mediaviewer-attribution",
 				"libresciencetools-mediaviewer-licensing",
-				"libresciencetools-mediaviewer-filepage"
+				"libresciencetools-mediaviewer-filepage",
+				"libresciencetools-mediaviewer-attribution-required",
+				"libresciencetools-mediaviewer-attribution-optional",
+				"libresciencetools-mediaviewer-license-warning",
+				"libresciencetools-mediaviewer-copy-attribution",
+				"libresciencetools-gadget-copied"
 			],
 			"targets": [
 				"desktop",

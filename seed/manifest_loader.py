@@ -117,7 +117,9 @@ def load_preseed(path: str | Path) -> list[dict[str, Any]]:
     split on Special:AddSoftware); the `open` flag marks the software-license
     rows that qualify as open licences (they grant the reuse of the work —
     Creative Commons licences, public domain, and every FOSS licence — and
-    are additionally classified `instance of open licence`)."""
+    are additionally classified `instance of open licence`); the
+    `attribution` flag marks the rows whose licence requires attributing the
+    author (the `need attribution` string marker statement, value "yes")."""
     rows = _read_rows(path)
     result = []
     seen = set()
@@ -138,6 +140,8 @@ def load_preseed(path: str | Path) -> list[dict[str, Any]]:
                 "descriptions": _terms(row, "description"),
                 "foss": row.get("foss", "").strip().lower() in {"1", "true", "yes", "y"},
                 "open": row.get("open", "").strip().lower() in {"1", "true", "yes", "y"},
+                "attribution": row.get("attribution", "").strip().lower()
+                in {"1", "true", "yes", "y"},
             }
         )
     return result

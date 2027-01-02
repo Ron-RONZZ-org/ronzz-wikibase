@@ -201,6 +201,53 @@
 	height: 1.1em;
 }
 
+.wb-mv-info-requirement {
+	margin-bottom: 0.5em;
+	font-weight: 600;
+}
+
+.wb-mv-info-requirement-required {
+	color: #fc3;
+}
+
+/* Red warning banner for proprietary / unknown licences. The viewer chrome
+ * is intentionally dark regardless of the wiki theme. */
+.wb-mv-info-warning {
+	margin-bottom: 0.5em;
+	padding: 0.5em 0.65em;
+	border: 1px solid #d73333;
+	border-radius: 3px;
+	background: rgba( 215, 51, 51, 0.2 );
+	color: #ffd7d7;
+	line-height: 1.4;
+}
+
+.wb-mv-info-attribution {
+	display: flex;
+	align-items: center;
+	gap: 0.25em;
+	margin-bottom: 0.25em;
+}
+
+.wb-mv-info-attribution-label {
+	font-weight: 600;
+}
+
+.wb-mv-info-copy {
+	width: 1.9em;
+	height: 1.9em;
+}
+
+.wb-mv-info-copy .wb-icon {
+	width: 1.15em;
+	height: 1.15em;
+}
+
+.wb-mv-info-copy[disabled] {
+	opacity: 0.4;
+	cursor: default;
+}
+
 .wb-mv-info-credit {
 	margin-bottom: 0.5em;
 	line-height: 1.5;

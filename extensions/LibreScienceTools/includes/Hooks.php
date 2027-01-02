@@ -1813,6 +1813,12 @@ class Hooks {
 				// placed in ONE paragraph below the table by mediaopen.js
 				// instead of inside each cell.
 				'tableCredit' => $credits['table'],
+				// Attribution statement of the fullscreen viewer's card:
+				// `required` / `optional` (Spec\AttributionRequirement).
+				'attribution' => $credits['attribution'],
+				// Red warning banner: no licence recorded, or none of the
+				// recorded licences is an open licence.
+				'licenseWarning' => $credits['licenseWarning'] ? '1' : '',
 				// An internal-use file's media is login-gated; the module
 				// skips its open link for anonymous readers.
 				'internal' => \LibreScienceTools\Spec\InternalFile::isInternal( $fileTitle ) ? '1' : '',

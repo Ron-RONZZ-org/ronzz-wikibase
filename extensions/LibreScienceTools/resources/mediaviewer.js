@@ -67,6 +67,55 @@
 		}
 	}
 
+	/** Copy `text`, resolving true on success and false on failure. */
+	function copyText( text ) {
+		return new Promise( function ( resolve ) {
+			var done = function ( ok ) {
+				if ( ok ) {
+					mw.notify( mw.msg( 'libresciencetools-gadget-copied' ) );
+				}
+				resolve( ok );
+			};
+			if ( navigator.clipboard && navigator.clipboard.writeText ) {
+				navigator.clipboard.writeText( text ).then(
+					function () { done( true ); },
+					function () { done( fallbackCopy( text ) ); }
+				);
+				return;
+			}
+			done( fallbackCopy( text ) );
+		} );
+	}
+
+	/** @return {boolean} whether the legacy copy command reported success */
+	function fallbackCopy( text ) {
+		var ta = document.createElement( 'textarea' );
+		ta.value = text;
+		ta.style.position = 'fixed';
+		ta.style.opacity = '0';
+		document.body.appendChild( ta );
+		ta.select();
+		var ok = false;
+		try {
+			ok = document.execCommand( 'copy' );
+		} catch ( e ) {
+			ok = false;
+		} finally {
+			document.body.removeChild( ta );
+		}
+		return ok;
+	}
+
+	/** The plain-text attribution line of a credit HTML fragment. */
+	function creditPlainText( creditHtml ) {
+		if ( !creditHtml ) {
+			return '';
+		}
+		return $.trim(
+			$( '<div>' ).html( creditHtml ).text().replace( /\s+/g, ' ' )
+		);
+	}
+
 	/** URL/dbkey comparison form (spaces and underscores collapse). */
 	function normalize( value ) {
 		var text = String( value || '' );
@@ -158,6 +207,10 @@
 			filename: file ? String( file.name ).replace( /_/g, ' ' ) : filenameFromUrl( pageUrl ),
 			captionHtml: captionEl ? captionEl.innerHTML : '',
 			creditHtml: file ? ( file.credit || '' ) : '',
+			attribution: file && file.attribution ? file.attribution : 'required',
+			licenseWarning: file
+				? ( file.licenseWarning === '1' || file.licenseWarning === true )
+				: true,
 			alt: image.getAttribute( 'alt' ) || '',
 			imageEl: image
 		};
@@ -236,6 +289,24 @@
 			} )
 			.addClass( 'wb-mv-btn wb-mv-info-close' )
 			.append( $( '<span>' ).addClass( 'wb-icon wb-icon-close' ).attr( 'aria-hidden', 'true' ) );
+		var $infoRequirement = $( '<div>' ).addClass( 'wb-mv-info-requirement' );
+		var $infoWarning = $( '<div>' ).addClass( 'wb-mv-info-warning' )
+			.attr( 'role', 'note' )
+			.text( mw.msg( 'libresciencetools-mediaviewer-license-warning' ) );
+		var $infoAttributionRow = $( '<div>' ).addClass( 'wb-mv-info-attribution' );
+		var $infoCopy = $( '<button>' )
+			.attr( {
+				type: 'button',
+				'aria-label': mw.msg( 'libresciencetools-mediaviewer-copy-attribution' ),
+				title: mw.msg( 'libresciencetools-mediaviewer-copy-attribution' )
+			} )
+			.addClass( 'wb-mv-btn wb-mv-info-copy' )
+			.append( $( '<span>' ).addClass( 'wb-icon wb-icon-copy' ).attr( 'aria-hidden', 'true' ) );
+		$infoAttributionRow.append(
+			$( '<span>' ).addClass( 'wb-mv-info-attribution-label' )
+				.text( mw.msg( 'libresciencetools-mediaviewer-attribution' ) ),
+			$infoCopy
+		);
 		var $infoCredit = $( '<div>' ).addClass( 'wb-mv-info-credit' );
 		var $licensing = $( '<a>' ).addClass( 'wb-mv-info-link' )
 			.text( mw.msg( 'libresciencetools-mediaviewer-licensing' ) );
@@ -247,6 +318,9 @@
 		$infoHead.append( $infoClose );
 		$info.append(
 			$infoHead,
+			$infoRequirement,
+			$infoWarning,
+			$infoAttributionRow,
 			$infoCredit,
 			$( '<div>' ).addClass( 'wb-mv-info-links' ).append( $licensing, $filepage )
 		);
@@ -261,7 +335,10 @@
 			$prev: $prev,
 			$next: $next,
 			$info: $info,
+			$infoRequirement: $infoRequirement,
+			$infoWarning: $infoWarning,
 			$infoCredit: $infoCredit,
+			$infoCopy: $infoCopy,
 			$licensing: $licensing,
 			$filepage: $filepage,
 			$close: $close,
@@ -291,6 +368,16 @@
 		}
 		ui.$caption.toggle( !!item.captionHtml || !!item.creditHtml );
 
+		ui.$infoRequirement
+			.text( mw.msg(
+				item.attribution === 'optional'
+					? 'libresciencetools-mediaviewer-attribution-optional'
+					: 'libresciencetools-mediaviewer-attribution-required'
+			) )
+			.toggleClass( 'wb-mv-info-requirement-required', item.attribution !== 'optional' );
+		ui.$infoWarning.toggle( !!item.licenseWarning );
+		var plainAttribution = creditPlainText( item.creditHtml );
+		ui.$infoCopy.prop( 'disabled', plainAttribution === '' );
 		ui.$infoCredit.html( item.creditHtml );
 		ui.$licensing.attr( 'href', item.pageUrl + '#Licensing' );
 		ui.$filepage.attr( 'href', item.pageUrl );
@@ -413,6 +500,14 @@
 			cleanup();
 		} );
 		ui.$infoClose.on( 'click', hideInfo );
+		ui.$infoCopy.on( 'click', function ( e ) {
+			e.preventDefault();
+			var item = state && state.items[ state.index ];
+			var text = item ? creditPlainText( item.creditHtml ) : '';
+			if ( text !== '' ) {
+				copyText( text );
+			}
+		} );
 		ui.$prev.on( 'click', function () {
 			go( -1 );
 		} );

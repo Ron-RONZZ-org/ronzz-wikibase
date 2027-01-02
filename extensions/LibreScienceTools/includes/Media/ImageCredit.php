@@ -6,10 +6,12 @@ namespace LibreScienceTools\Media;
 
 use DataValues\StringValue;
 use LibreScienceTools\LibreScienceToolsConfig;
+use LibreScienceTools\Spec\AttributionRequirement;
 use LibreScienceTools\Spec\EntityLabelText;
 use LibreScienceTools\Spec\ImageCredit as ImageCreditSpec;
 use LibreScienceTools\Spec\ItemPageTitle;
 use LibreScienceTools\Spec\LatestRevision;
+use LibreScienceTools\SourceText\OpenLicenceCheck;
 use MediaWiki\FileRepo\File\File;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
@@ -154,21 +156,27 @@ final class ImageCredit {
 	}
 
 	/**
-	 * Both credit shapes for one file, resolved once:
+	 * Both credit shapes for one file plus the attribution state, resolved
+	 * once:
 	 *
 	 *  - `credit` — the caption/captionless line (author · licence · source),
 	 *    unchanged;
 	 *  - `table` — the wikitable line, placed in one paragraph below the
-	 *    table (file · author · source · licence).
+	 *    table (file · author · source · licence);
+	 *  - `attribution` — `required` / `optional` (see
+	 *    Spec\AttributionRequirement);
+	 *  - `licenseWarning` — true when no licence is recorded or none of the
+	 *    recorded licences is an open licence (Proprietary / All rights
+	 *    reserved / unknown).
 	 *
 	 * The table line leads with a link to the File: page because the reader
 	 * no longer reaches it by clicking the image (the click opens the
 	 * fullscreen viewer).
 	 *
-	 * @return array{credit:string,table:string}
+	 * @return array{credit:string,table:string,attribution:string,licenseWarning:bool}
 	 */
 	public static function creditLinesFor( Title $fileTitle, Parser $parser ): array {
-		$empty = [ 'credit' => '', 'table' => '' ];
+		$empty = [ 'credit' => '', 'table' => '' ] + AttributionRequirement::resolve( [] );
 		$itemId = self::itemIdForFile( $fileTitle );
 		if ( $itemId === null ) {
 			return $empty;
@@ -227,9 +235,50 @@ final class ImageCredit {
 		if ( $credit === '' && $table === '' ) {
 			return $empty;
 		}
+		$requirement = AttributionRequirement::resolve(
+			self::licenceAttributionFlags( $item, $props, $config )
+		);
 		$parser->getOutput()->addModuleStyles( [ 'ext.libreScienceTools.imagecredit' ] );
 		self::registerCacheDependency( $parser, $itemId );
-		return [ 'credit' => $credit, 'table' => $table ];
+		return [
+			'credit' => $credit,
+			'table' => $table,
+			'attribution' => $requirement['attribution'],
+			'licenseWarning' => $requirement['licenseWarning'],
+		];
+	}
+
+	/**
+	 * One flag pair per licence item recorded on the image item: whether its
+	 * `need attribution` marker is set, and whether it is an open licence.
+	 * Consumed by Spec\AttributionRequirement (pure rule).
+	 *
+	 * @param Item $item the image item
+	 * @param array<string,string> $props image property ids
+	 * @return array<int,array{needAttribution:bool,open:bool}>
+	 */
+	private static function licenceAttributionFlags( Item $item, array $props, LibreScienceToolsConfig $config ): array {
+		$needPropertyId = $config->needAttributionPropertyId();
+		$flags = [];
+		foreach ( self::entityIds( $item, $props['license'] ?? null ) as $licenceId ) {
+			$needAttribution = false;
+			if ( $needPropertyId !== null && $needPropertyId !== '' ) {
+				$licenceItem = self::itemLookup( new ItemId( $licenceId ) );
+				if ( $licenceItem instanceof Item ) {
+					foreach ( self::stringValues( $licenceItem, $needPropertyId ) as $value ) {
+						if ( in_array( strtolower( trim( $value ) ), [ 'yes', '1', 'true' ], true ) ) {
+							$needAttribution = true;
+							break;
+						}
+					}
+				}
+			}
+			$flags[] = [
+				'needAttribution' => $needAttribution,
+				'open' => OpenLicenceCheck::isOpen( $licenceId, $config ),
+			];
+		}
+		return $flags;
 	}
 
 	/**

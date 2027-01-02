@@ -581,6 +581,16 @@ class LibreScienceToolsConfig {
 	}
 
 	/**
+	 * The `need attribution` string marker property (value "yes") on licence
+	 * items whose licence requires attributing the author. Nullable: absent
+	 * on instances seeded before this property existed (every licence item
+	 * then reads as not requiring attribution).
+	 */
+	public function needAttributionPropertyId(): ?string {
+		return $this->optionalString( 'needAttributionProperty' );
+	}
+
+	/**
 	 * The open-licence class item id of the instance (`open licence`, the
 	 * class every open licence is `instance of`), default `Q5265`
 	 * (`Spec\OpenLicence::RESOLVED_CLASS_ID`) — the LLM-context companion's
