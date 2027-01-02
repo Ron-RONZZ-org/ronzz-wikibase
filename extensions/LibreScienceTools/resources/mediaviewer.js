@@ -111,9 +111,7 @@
 		if ( !creditHtml ) {
 			return '';
 		}
-		return $.trim(
-			$( '<div>' ).html( creditHtml ).text().replace( /\s+/g, ' ' )
-		);
+		return $( '<div>' ).html( creditHtml ).text().replace( /\s+/g, ' ' ).trim();
 	}
 
 	/** URL/dbkey comparison form (spaces and underscores collapse). */
