@@ -128,6 +128,41 @@ const EXPECTED_ICONS = {
 	'#t-info': 'info'
 };
 
+/** Right-click the first KaTeX formula and report whether the menu opened. */
+async function checkMathMenu(page) {
+	const state = await page.evaluate(() => {
+		const katex = document.querySelector('#mw-content-text .katex');
+		const rect = katex ? katex.getBoundingClientRect() : null;
+		return {
+			katex: !!katex,
+			annotation: !!(katex && katex.querySelector('annotation')),
+			rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null,
+			menu: mw.loader.getState('ext.libreScienceTools.mathmenu')
+		};
+	});
+	if (!state.katex) {
+		return { ok: false, reason: 'no .katex element', state };
+	}
+	await page.locator('#mw-content-text .katex').first().click({ button: 'right' });
+	try {
+		await page.waitForSelector('.wb-mathmenu', { timeout: 4000 });
+		return { ok: true, state };
+	} catch (e) {
+		const after = await page.evaluate(() => {
+			const k = document.querySelector('#mw-content-text .katex');
+			const r = k ? k.getBoundingClientRect() : null;
+			const hit = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+			return {
+				menuCount: document.querySelectorAll('.wb-mathmenu').length,
+				hit: hit ? (hit.className || hit.tagName) : null,
+				hitInKatex: !!(hit && hit.closest && hit.closest('.katex')),
+				rootClass: document.documentElement.className
+			};
+		});
+		return { ok: false, reason: String(e), state, after };
+	}
+}
+
 async function main() {
 	const stamp = Date.now();
 	const title = `Core Action Icons UX ${stamp}`;
@@ -163,7 +198,9 @@ async function main() {
 			throw new Error('could not obtain a CSRF token after login');
 		}
 
-		const edit = await createPage(page, token, title, 'Core action icons UX scratch.');
+		const edit = await createPage(
+			page, token, title, 'Core action icons UX scratch. Inline: $e^{i\\pi}+1=0$'
+		);
 		if (edit.edit?.result !== 'Success') {
 			throw new Error(`could not create ${title}: ${JSON.stringify(edit)}`);
 		}
@@ -319,6 +356,34 @@ async function main() {
 			}
 			console.log('[ok] the scoped stylesheet ships the dormant/alternate selectors and excludes Watch');
 		}
+
+		// Math right-click menu regression guard: the page-actions module must
+		// not disturb the KaTeX context menu on the same page (or in an
+		// anonymous context, where the tab set differs).
+		await page.waitForSelector('#mw-content-text .katex', { timeout: 15000 });
+		const mathMenuOk = await checkMathMenu(page);
+		if (!mathMenuOk.ok) {
+			failures.push(`logged-in KaTeX right-click menu failed: ${JSON.stringify(mathMenuOk)}`);
+		} else {
+			console.log('[ok] KaTeX right-click menu still opens (logged-in)');
+		}
+		const anonContext = await browser.newContext();
+		const anonPage = await anonContext.newPage();
+		anonPage.setDefaultTimeout(60000);
+		anonPage.on('pageerror', (err) => pageErrors.push(`anon: ${String(err)}`));
+		await anonPage.goto(
+			`${BASE_URL}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+			{ waitUntil: 'domcontentloaded' }
+		);
+		await dismissCookieNotice(anonPage);
+		await anonPage.waitForSelector('#mw-content-text .katex', { timeout: 15000 });
+		const anonMathMenuOk = await checkMathMenu(anonPage);
+		if (!anonMathMenuOk.ok) {
+			failures.push(`anonymous KaTeX right-click menu failed: ${JSON.stringify(anonMathMenuOk)}`);
+		} else {
+			console.log('[ok] KaTeX right-click menu still opens (anonymous)');
+		}
+		await anonContext.close();
 	} finally {
 		try {
 			if (!KEEP && token) {
