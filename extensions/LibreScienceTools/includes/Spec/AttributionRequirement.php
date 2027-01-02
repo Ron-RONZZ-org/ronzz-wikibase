@@ -15,13 +15,13 @@ namespace LibreScienceTools\Spec;
  * and open-licence status and delegates here.
  *
  * Rules:
- *  - no licence recorded            → required + warning;
- *  - any licence marked required    → required;
- *  - all recorded licences optional → optional;
- *  - warning                        → no licence recorded, or none of the
- *                                     recorded licences is an open licence
- *                                     (covers Proprietary / All rights
- *                                     reserved).
+ *  - optional  → an open licence is recorded and none of the recorded
+ *                licences carries the `need attribution` marker;
+ *  - required  → otherwise: no licence recorded, no open licence among the
+ *                recorded licences (Proprietary / All rights reserved /
+ *                unknown), or any licence marked `need attribution`;
+ *  - warning   → no licence recorded, or none of the recorded licences is an
+ *                open licence (the same closed/unknown case).
  *
  * @license GPL-2.0-or-later
  */
@@ -43,19 +43,21 @@ final class AttributionRequirement {
 	 */
 	public static function resolve( array $licences ): array {
 		$hasLicence = $licences !== [];
-		$required = !$hasLicence;
 		$anyOpen = false;
+		$anyNeedAttribution = false;
 		foreach ( $licences as $licence ) {
 			if ( !empty( $licence['needAttribution'] ) ) {
-				$required = true;
+				$anyNeedAttribution = true;
 			}
 			if ( !empty( $licence['open'] ) ) {
 				$anyOpen = true;
 			}
 		}
+		$warning = !$hasLicence || !$anyOpen;
+		$required = $warning || $anyNeedAttribution;
 		return [
 			'attribution' => $required ? self::REQUIRED : self::OPTIONAL,
-			'licenseWarning' => !$hasLicence || !$anyOpen,
+			'licenseWarning' => $warning,
 		];
 	}
 }

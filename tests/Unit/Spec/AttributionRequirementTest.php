@@ -60,10 +60,10 @@ final class AttributionRequirementTest extends TestCase {
 		);
 	}
 
-	public function testClosedLicenceWithoutAttributionIsOptionalButWarns(): void {
+	public function testClosedLicenceWithoutAttributionIsStillRequiredWithWarning(): void {
 		$this->assertSame(
 			[
-				'attribution' => AttributionRequirement::OPTIONAL,
+				'attribution' => AttributionRequirement::REQUIRED,
 				'licenseWarning' => true,
 			],
 			AttributionRequirement::resolve( [

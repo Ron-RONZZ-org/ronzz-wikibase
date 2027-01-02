@@ -71,10 +71,11 @@ proprietary/unknown licences.
   `LibreScienceToolsConfig::needAttributionPropertyId()` reads it.
 - `Spec\AttributionRequirement::resolve()` (pure) computes
   `required`/`optional` and `licenseWarning`:
-  - no licence recorded → required + warning;
-  - any licence flagged `need attribution` → required;
-  - otherwise → optional;
-  - warning → no licence recorded or none of the licences is an open licence.
+  - optional → an open licence is recorded and none is flagged
+    `need attribution`;
+  - required → otherwise (no licence, no open licence, or any flagged);
+  - warning → no licence recorded or none of the licences is an open licence
+    (so the warning always accompanies the required statement).
 - `Media\ImageCredit::creditLinesFor()` resolves each licence item's marker
   and open-licence status and `Hooks::wireEmbeddedMediaOpenLinks()` adds
   `attribution` and `licenseWarning` to the `wbEmbeddedFiles` map.
