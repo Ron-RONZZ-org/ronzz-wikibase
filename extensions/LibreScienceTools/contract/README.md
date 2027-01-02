@@ -67,11 +67,13 @@ no shape adapter anywhere.
 | `validation-report.schema.json` | generated | The report shape emitted by the extractor **and** the wiki. |
 | `dataset-store-fields.json` | generated | Manifest path → SQL `table.column`, `requiredFor`, and the wiki-generated fields. |
 | `dataset-manifest.example.json` | **hand-written** | The golden manifest fixture; validated by every consumer's tests. |
+| `dataset-conformance.json` | **hand-written** | The cross-language behavioural conformance corpus: patched examples with the expected Schema / wiki-validator / client-pre-check outcomes. |
 | `dataset-envelope.example.json` | generated | The manifest example wrapped with a report and a path. |
 | `../sql/dataset-schema.sql` | generated | The MySQL DDL (`wb_dataset_*` tables). |
 
-`contract/dataset-manifest.example.json` is the only hand-maintained contract
-artifact. Every generated file is a projection of
+`contract/dataset-manifest.example.json` and
+`contract/dataset-conformance.json` are the only hand-maintained contract
+artifacts. Every generated file is a projection of
 `includes/Spec/DatasetSchema.php` (manifest) and `includes/Spec/DatasetSqlSchema.php`
 (DDL); editing a generated file by hand is a bug.
 
@@ -159,26 +161,51 @@ Both the extractor and the wiki emit:
 `size-limit`). The extractor's report is advisory; the wiki re-validates and
 returns its own report in the same shape.
 
+## Conformance corpus
+
+`dataset-conformance.json` is the behavioural spec of the manifest contract:
+a list of cases, each patching `dataset-manifest.example.json` with the RFC
+6902 `add` / `remove` / `replace` subset and declaring the expected outcome of
+every layer —
+
+| Field | Asserted by |
+|---|---|
+| `schema` (`valid` / `invalid`) | the JSON Schema 2020-12 check in the consumers (`ajv` in mediawiki-mcp-server, `jsonschema` in pdf-figures-mcp) |
+| `wiki_validate` / `wiki_apply` (`ok` / `errors`) | the wiki-side `DatasetManifestValidator` dry run and apply mode (`tests/Unit/DatasetConformanceTest` in this repo) |
+| `client_apply` (`ok` / `errors`) | the mediawiki-mcp-server client pre-check: schema valid **and** every `requiredFor: ["apply"]` path satisfied |
+| `wiki_errors` / `client_errors` (string tokens) | a check/message in the respective layer's error output must contain each token |
+
+The corpus is the single behavioural contract shared by three languages: the
+PHP validator (`DatasetConformanceTest`), the TypeScript client
+(`tests/tools/extensions/dataset/dataset-contract.test.ts` in
+mediawiki-mcp-server) and the weekly live-contract check
+(`scripts/check-live-dataset-contract.mjs`, which runs the pinned copy against
+the **live** manifest schema and fails when the upstream corpus changed).
+
+Adding a rule to `DatasetSchema` or the validator means adding a case here.
+
 ## Pinning
 
-The generated files + the example are pinned **verbatim** in:
+The dataset contract is fetched **live** (`action=libresciencetools-dataset-contract`)
+by the running clients; the committed files are test fixtures:
 
-- `mediawiki-mcp-server` → `src/wikis/extensions/libresciencetools/contract/`
-  (with `scripts/gen-dataset-contract.cjs` projecting the field map to
-  TypeScript; `preflight` regenerates and diffs).
-- `ronzz-pdf-figures-mcp` → `contract/`
-  (`tests/test_manifest_contract.py` validates the example and the builder
-  output with `jsonschema`).
+- `mediawiki-mcp-server` → `tests/fixtures/dataset-contract/` (generated
+  schemas, store fields, the example and `dataset-conformance.json`). Its
+  weekly live-contract check compares the pinned conformance corpus with the
+  upstream copy in this repo and runs it against the live contract.
+- `ronzz-pdf-figures-mcp` → `contract/` (`tests/test_manifest_contract.py`
+  validates the example and the builder output with `jsonschema`;
+  `tools/check_live_contract.py` compares the snapshot with the live
+  contract).
 
-Refresh both after a change here:
+Refresh the fixtures after a change here:
 
 ```sh
-# mediawiki-mcp-server
+# mediawiki-mcp-server (test fixtures)
 cp <ronzz-wikibase>/extensions/LibreScienceTools/contract/dataset-*.json \
-   <mediawiki-mcp-server>/src/wikis/extensions/libresciencetools/contract/
-npm run gen:dataset-contract
+   <mediawiki-mcp-server>/tests/fixtures/dataset-contract/
 
-# pdf-figures-mcp
+# pdf-figures-mcp (snapshot)
 cp <ronzz-wikibase>/extensions/LibreScienceTools/contract/dataset-*.json \
    <pdf-figures-mcp>/contract/
 ```

@@ -1,0 +1,171 @@
+{
+  "corpus_version": 1,
+  "manifest_version": "1.0",
+  "description": "Behavioural conformance cases for the curated-dataset manifest contract. Each case patches contract/dataset-manifest.example.json with RFC 6902 add/remove/replace operations and declares the expected outcomes: JSON Schema 2020-12 (schema), the wiki-side DatasetManifestValidator dry run and apply mode (wiki_validate, wiki_apply), and the MCP client's apply pre-check (client_apply: schema valid and every requiredFor=apply path satisfied). The wiki (PHPUnit), mediawiki-mcp-server (Ajv/vitest) and the weekly live-contract check all run this file, so the three implementations cannot drift apart silently.",
+  "base": "dataset-manifest.example.json",
+  "cases": [
+    {
+      "name": "golden-example",
+      "description": "The committed golden example validates everywhere.",
+      "schema": "valid",
+      "wiki_validate": "ok",
+      "wiki_apply": "ok",
+      "client_apply": "ok",
+      "wiki_errors": [],
+      "client_errors": []
+    },
+    {
+      "name": "omitted-optional-arrays",
+      "description": "Omitting the optional footnotes and their footnote_keys references is valid: an item-scoped required leaf inside an optional array never demands a non-empty array.",
+      "patch": [
+        { "op": "remove", "path": "/tables/0/footnotes" },
+        { "op": "replace", "path": "/tables/0/observations/0/footnote_keys", "value": [] },
+        { "op": "replace", "path": "/tables/0/observations/2/footnote_keys", "value": [] }
+      ],
+      "schema": "valid",
+      "wiki_validate": "ok",
+      "wiki_apply": "ok",
+      "client_apply": "ok",
+      "wiki_errors": [],
+      "client_errors": []
+    },
+    {
+      "name": "empty-optional-footnotes",
+      "description": "An empty footnotes array is valid (no minItems on optional arrays).",
+      "patch": [
+        { "op": "replace", "path": "/tables/0/footnotes", "value": [] },
+        { "op": "replace", "path": "/tables/0/observations/0/footnote_keys", "value": [] },
+        { "op": "replace", "path": "/tables/0/observations/2/footnote_keys", "value": [] }
+      ],
+      "schema": "valid",
+      "wiki_validate": "ok",
+      "wiki_apply": "ok",
+      "client_apply": "ok",
+      "wiki_errors": [],
+      "client_errors": []
+    },
+    {
+      "name": "footnote-item-requires-its-fields",
+      "description": "An existing footnote item must still carry its required footnote_key.",
+      "patch": [{ "op": "remove", "path": "/tables/0/footnotes/0/footnote_key" }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["footnote_key"],
+      "client_errors": ["footnote_key"]
+    },
+    {
+      "name": "empty-tables",
+      "description": "tables is a required array and carries minItems: 1.",
+      "patch": [{ "op": "replace", "path": "/tables", "value": [] }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["tables"],
+      "client_errors": ["tables"]
+    },
+    {
+      "name": "empty-columns",
+      "description": "columns is a required array of a table and carries minItems: 1.",
+      "patch": [{ "op": "replace", "path": "/tables/0/columns", "value": [] }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["columns"],
+      "client_errors": ["columns"]
+    },
+    {
+      "name": "empty-observations",
+      "description": "observations is a required array of a table and carries minItems: 1.",
+      "patch": [{ "op": "replace", "path": "/tables/0/observations", "value": [] }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["observations"],
+      "client_errors": ["observations"]
+    },
+    {
+      "name": "unknown-table-field",
+      "description": "additionalProperties: false rejects an unlisted field inside a table.",
+      "patch": [{ "op": "add", "path": "/tables/0/extra", "value": true }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["extra"],
+      "client_errors": ["extra"]
+    },
+    {
+      "name": "missing-dataset-title",
+      "description": "dataset.title is a required dataset field.",
+      "patch": [{ "op": "remove", "path": "/dataset/title" }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["title"],
+      "client_errors": ["title"]
+    },
+    {
+      "name": "missing-apply-only-field",
+      "description": "pdf_sha1 is required for apply only: the manifest still validates (dry run) but apply fails — the wiki validator in apply mode and the client's apply pre-check both reject it.",
+      "patch": [{ "op": "remove", "path": "/tables/0/pdf_sha1" }],
+      "schema": "valid",
+      "wiki_validate": "ok",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["pdf_sha1"],
+      "client_errors": ["pdf_sha1"]
+    },
+    {
+      "name": "method-not-in-enum",
+      "description": "method must be one of the contract enum values.",
+      "patch": [{ "op": "replace", "path": "/tables/0/method", "value": "scanned-text" }],
+      "schema": "invalid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "errors",
+      "wiki_errors": ["method"],
+      "client_errors": ["method"]
+    },
+    {
+      "name": "duplicate-column-key",
+      "description": "Duplicate column_key values are a wiki-side semantic error that JSON Schema cannot express; the client pre-check cannot see it and lets the wiki reject it.",
+      "patch": [{ "op": "replace", "path": "/tables/0/columns/1/column_key", "value": "d" }],
+      "schema": "valid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "ok",
+      "wiki_errors": ["duplicate column_key"],
+      "client_errors": []
+    },
+    {
+      "name": "unknown-footnote-key",
+      "description": "An observation referencing an undefined footnote_key is a referential-integrity error.",
+      "patch": [
+        { "op": "replace", "path": "/tables/0/observations/0/footnote_keys", "value": ["fn404"] }
+      ],
+      "schema": "valid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "ok",
+      "wiki_errors": ["fn404"],
+      "client_errors": []
+    },
+    {
+      "name": "value-rule-requires-typed-value",
+      "description": "A float column observation must carry value_float; JSON Schema leaves the typed value optional (nullable), the wiki validator enforces the value rule.",
+      "patch": [{ "op": "remove", "path": "/tables/0/observations/0/value_float" }],
+      "schema": "valid",
+      "wiki_validate": "errors",
+      "wiki_apply": "errors",
+      "client_apply": "ok",
+      "wiki_errors": ["value_float"],
+      "client_errors": []
+    }
+  ]
+}
