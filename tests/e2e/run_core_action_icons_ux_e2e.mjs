@@ -128,81 +128,38 @@ const EXPECTED_ICONS = {
 	'#t-info': 'info'
 };
 
-/** Right-click the first KaTeX formula and report whether the menu opened. */
+/**
+ * Right-click the visual center of the first KaTeX formula and report whether
+ * the math menu opened. The explicit center position avoids Playwright's
+ * first-content-quad point, which for `.katex` can be the clipped 1x1
+ * `.katex-mathml` box (outside the formula).
+ */
 async function checkMathMenu(page) {
+	const locator = page.locator('#mw-content-text .katex').first();
 	const state = await page.evaluate(() => {
 		const katex = document.querySelector('#mw-content-text .katex');
-		const rect = katex ? katex.getBoundingClientRect() : null;
-		window.__ctxEvents = [];
-		document.addEventListener('contextmenu', (e) => {
-			const t = e.target;
-			const q = katex ? katex.getBoundingClientRect() : null;
-			window.__ctxEvents.push({
-				clientX: e.clientX,
-				clientY: e.clientY,
-				katexRect: q ? { x: q.x, y: q.y, w: q.width, h: q.height } : null,
-				at: document.elementsFromPoint(e.clientX, e.clientY)
-					.slice(0, 3)
-					.map((n) => `${n.tagName}.${typeof n.className === 'string' ? n.className : ''}`),
-				tag: t && (t.tagName || t.nodeName),
-				cls: t && typeof t.className === 'string' ? t.className : '',
-				closest: !!(t && t.closest && t.closest('.katex')),
-				inContent: !!(t && t.closest && t.closest('#mw-content-text'))
-			});
-		}, true);
-		const katexStyle = katex ? getComputedStyle(katex) : null;
-		const mathml = katex ? katex.querySelector('.katex-mathml') : null;
-		const mathmlStyle = mathml ? getComputedStyle(mathml) : null;
-		const allRules = [];
-		for (const sheet of Array.from(document.styleSheets)) {
-			try {
-				allRules.push(Array.from(sheet.cssRules).map((r) => r.cssText).join('\n'));
-			} catch (e) { /* cross-origin */ }
-		}
-		const cssText = allRules.join('\n');
 		return {
 			katex: !!katex,
 			annotation: !!(katex && katex.querySelector('annotation')),
-			rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null,
-			clientRects: katex ? Array.from(katex.getClientRects()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })) : [],
-			katexFont: katexStyle ? katexStyle.fontFamily : null,
-			mathmlPosition: mathmlStyle ? mathmlStyle.position : null,
-			hasKatexCss: cssText.includes('.katex-mathml'),
-			hasMathmenuCss: cssText.includes('.wb-mathmenu'),
-			menu: mw.loader.getState('ext.libreScienceTools.mathmenu'),
-			synthetic: (() => {
-				if (!katex) return false;
-				document.querySelectorAll('.wb-mathmenu').forEach((n) => n.remove());
-				katex.dispatchEvent(new MouseEvent('contextmenu', {
-					bubbles: true, cancelable: true, clientX: 10, clientY: 10
-				}));
-				const opened = !!document.querySelector('.wb-mathmenu');
-				document.querySelectorAll('.wb-mathmenu').forEach((n) => n.remove());
-				return opened;
-			})()
+			menu: mw.loader.getState('ext.libreScienceTools.mathmenu')
 		};
 	});
 	if (!state.katex) {
 		return { ok: false, reason: 'no .katex element', state };
 	}
-	await page.locator('#mw-content-text .katex').first().click({ button: 'right' });
+	const box = await locator.boundingBox();
+	if (!box) {
+		return { ok: false, reason: 'no bounding box', state };
+	}
+	await locator.click({
+		button: 'right',
+		position: { x: box.width / 2, y: box.height / 2 }
+	});
 	try {
 		await page.waitForSelector('.wb-mathmenu', { timeout: 4000 });
 		return { ok: true, state };
 	} catch (e) {
-		const after = await page.evaluate(() => {
-			const k = document.querySelector('#mw-content-text .katex');
-			const r = k ? k.getBoundingClientRect() : null;
-			const hit = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
-			return {
-				menuCount: document.querySelectorAll('.wb-mathmenu').length,
-				hit: hit ? (hit.className || hit.tagName) : null,
-				hitInKatex: !!(hit && hit.closest && hit.closest('.katex')),
-				events: window.__ctxEvents,
-				rootClass: document.documentElement.className
-			};
-		});
-		return { ok: false, reason: String(e), state, after };
+		return { ok: false, reason: String(e), state };
 	}
 }
 
