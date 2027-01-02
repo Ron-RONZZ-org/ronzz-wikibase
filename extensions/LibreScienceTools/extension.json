@@ -819,6 +819,15 @@
 				"mobile"
 			]
 		},
+		"ext.libreScienceTools.icons": {
+			"styles": [
+				"icons.css"
+			],
+			"targets": [
+				"desktop",
+				"mobile"
+			]
+		},
 		"ext.libreScienceTools.toolbar": {
 			"scripts": [
 				"toolbar.js"
