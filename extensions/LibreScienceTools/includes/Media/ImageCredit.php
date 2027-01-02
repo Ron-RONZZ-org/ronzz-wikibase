@@ -207,6 +207,7 @@ final class ImageCredit {
 
 		$licenses = self::entityLinks( $item, $props['license'] ?? null, $linkRenderer );
 		$licensePart = $licenses !== [] ? implode( ', ', $licenses ) : '';
+		$licenseIds = self::entityIds( $item, $props['license'] ?? null );
 
 		$sources = self::entityLinks( $item, $provenance['source'] ?? null, $linkRenderer );
 		if ( $sources === [] ) {
@@ -239,10 +240,20 @@ final class ImageCredit {
 			return $empty;
 		}
 		$requirement = AttributionRequirement::resolve(
-			self::licenceAttributionFlags( $item, $props, $config )
+			self::licenceAttributionFlags( $licenseIds, $config )
 		);
 		$parser->getOutput()->addModuleStyles( [ 'ext.libreScienceTools.imagecredit' ] );
+		// The credit line and attribution state follow the image item AND its
+		// licence items (their label, open-licence class and `need
+		// attribution` marker), so depend on both.
 		self::registerCacheDependency( $parser, $itemId );
+		foreach ( $licenseIds as $licenceId ) {
+			try {
+				self::registerCacheDependency( $parser, new ItemId( $licenceId ) );
+			} catch ( \Throwable $e ) {
+				continue;
+			}
+		}
 		return [
 			'credit' => $credit,
 			'table' => $table,
@@ -256,14 +267,13 @@ final class ImageCredit {
 	 * `need attribution` marker is set, and whether it is an open licence.
 	 * Consumed by Spec\AttributionRequirement (pure rule).
 	 *
-	 * @param Item $item the image item
-	 * @param array<string,string> $props image property ids
+	 * @param string[] $licenceIds the licence item ids on the image item
 	 * @return array<int,array{needAttribution:bool,open:bool}>
 	 */
-	private static function licenceAttributionFlags( Item $item, array $props, LibreScienceToolsConfig $config ): array {
+	private static function licenceAttributionFlags( array $licenceIds, LibreScienceToolsConfig $config ): array {
 		$needPropertyId = $config->needAttributionPropertyId();
 		$flags = [];
-		foreach ( self::entityIds( $item, $props['license'] ?? null ) as $licenceId ) {
+		foreach ( $licenceIds as $licenceId ) {
 			$flags[] = [
 				'needAttribution' => self::licenceNeedAttribution( $licenceId, $needPropertyId ),
 				'open' => OpenLicenceCheck::isOpen( $licenceId, $config ),
