@@ -5,7 +5,8 @@
 Developer tooling for ronzz-wikibase: the language-manifest generator
 (Pygments-derived language items), the live fetch-layer smoke test, the
 `owui-writer/` deploy kit (Open WebUI wiki writer — MCP endpoint + least-privilege
-bot), and the syntaxhighlight `copy` standardizer/auditor. Small helpers that
+bot), and the syntaxhighlight `copy` standardizer/auditor, and the pre-deploy snapshot
+helper. Small helpers that
 feed the D1 manifests, prove the integration layer end-to-end, wire the wiki
 into the LLM writing studio, or keep the wiki content conformant.
 
@@ -99,6 +100,15 @@ does cover it).
   (stdlib only; the core tarball is extracted with python3's built-in
   bz2/tarfile, so no `tar`/`bzip2` binary is needed). Bump the pinned version
   + core sha256 together when updating Pyodide.
+- **`tools/backup.sh`** — consistent pre-deploy snapshot of a deployed wiki
+  directory: rsyncs SOURCE into a temporary staging directory, then tars the
+  staging copy (`<name>-<UTC timestamp>.tgz` under `/tmp`, or `--out DIR`),
+  verifies the archive and prints `SNAPSHOT=<path>`. The tar reads the stable
+  copy, so a deploy rsync running in parallel can no longer produce a partial
+  archive (the 2027-01-02 race). `--exclude PATTERN` (repeatable) leaves a
+  subtree out. Run it BEFORE the deploy rsync and delete the tarball once the
+  deployment is verified; the routine whole-server backup stays the OCI
+  boot-volume policy. Requires `rsync` and `tar`.
 - **`tools/add-copy-to-syntaxhighlight.py`** — enforces the wiki content
   standard that every *block-mode* `<syntaxhighlight lang="...">` carries the
   `copy` attribute (copy button; `Help:Contributing/code` house rule). `inline`
