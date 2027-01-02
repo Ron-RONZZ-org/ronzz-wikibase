@@ -61,6 +61,9 @@ final class ImageCredit {
 	/** @var array<string,Title|null> request-local Item: title cache */
 	private static array $itemTitleCache = [];
 
+	/** @var array<string,bool> request-local `need attribution` marker cache (licence qid|property id) */
+	private static array $needAttributionCache = [];
+
 	/**
 	 * @param mixed $skin unused
 	 * @param mixed $title LinkTarget/Title of the File: page
@@ -261,24 +264,39 @@ final class ImageCredit {
 		$needPropertyId = $config->needAttributionPropertyId();
 		$flags = [];
 		foreach ( self::entityIds( $item, $props['license'] ?? null ) as $licenceId ) {
-			$needAttribution = false;
-			if ( $needPropertyId !== null && $needPropertyId !== '' ) {
-				$licenceItem = self::itemLookup( new ItemId( $licenceId ) );
-				if ( $licenceItem instanceof Item ) {
-					foreach ( self::stringValues( $licenceItem, $needPropertyId ) as $value ) {
-						if ( in_array( strtolower( trim( $value ) ), [ 'yes', '1', 'true' ], true ) ) {
-							$needAttribution = true;
-							break;
-						}
-					}
-				}
-			}
 			$flags[] = [
-				'needAttribution' => $needAttribution,
+				'needAttribution' => self::licenceNeedAttribution( $licenceId, $needPropertyId ),
 				'open' => OpenLicenceCheck::isOpen( $licenceId, $config ),
 			];
 		}
 		return $flags;
+	}
+
+	/**
+	 * Whether a licence item carries the `need attribution` marker (string
+	 * value yes / 1 / true). Cached per request — a licence repeats across
+	 * the page's thumbnails.
+	 */
+	private static function licenceNeedAttribution( string $licenceId, ?string $propertyId ): bool {
+		if ( $propertyId === null || $propertyId === '' ) {
+			return false;
+		}
+		$key = $licenceId . '|' . $propertyId;
+		if ( array_key_exists( $key, self::$needAttributionCache ) ) {
+			return self::$needAttributionCache[$key];
+		}
+		$need = false;
+		$licenceItem = self::itemLookup( new ItemId( $licenceId ) );
+		if ( $licenceItem instanceof Item ) {
+			foreach ( self::stringValues( $licenceItem, $propertyId ) as $value ) {
+				if ( in_array( strtolower( trim( $value ) ), [ 'yes', '1', 'true' ], true ) ) {
+					$need = true;
+					break;
+				}
+			}
+		}
+		self::$needAttributionCache[$key] = $need;
+		return $need;
 	}
 
 	/**
