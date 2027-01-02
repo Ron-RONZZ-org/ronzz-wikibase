@@ -266,7 +266,10 @@ class SeedOrchestrator:
         page. Software-license rows flagged `open` are ALSO classified
         `instance of` the open licence class: that class is what the
         LLM-context gate reads to tell whether a licence item is an open
-        licence (reuse of the work granted). Idempotent: exact-en-label
+        licence (reuse of the work granted). Software-license rows flagged
+        `attribution` get the `need attribution` string marker claim (value
+        "yes") — the attribution requirement the viewer's attribution card
+        reads. Idempotent: exact-en-label
         skip, same contract as every phase; the extra class claims are
         added to EXISTING items too (add_claims skips claims already
         present, so re-running converges).

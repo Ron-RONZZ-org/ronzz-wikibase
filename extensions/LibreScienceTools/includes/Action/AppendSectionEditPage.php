@@ -28,23 +28,29 @@ use MediaWiki\Title\Title;
  *    starts blank (the contributor types only the new block);
  *  - `toEditContent()` assembles the page the editor diffs and saves — the
  *    current wikitext with the typed block appended to the page end, or to
- *    the end of the target section. The PREVIEW deliberately sees only the
- *    typed block (the section being added), matching core's section editor.
+ *    the end (below) / start (above) of the target section. The PREVIEW
+ *    deliberately sees only the typed block (the section being added),
+ *    matching core's section editor.
  *
  * The target section rides the `wbsection` request parameter (not core's
  * `section`, which must stay empty so `EditPage` treats this as a whole-page
- * edit); `getActionURL()` carries it across the POST.
+ * edit) and the placement rides `wbplacement` (`below` default, `above`);
+ * `getActionURL()` carries both across the POST.
  *
  * @license GPL-2.0-or-later
  */
 class AppendSectionEditPage extends EditPage {
 
-	/** The section to append BELOW (0 = the end of the page). */
+	/** The section to target (0 = the page end). */
 	private int $targetSection;
 
-	public function __construct( Article $article, int $targetSection ) {
+	/** Placement relative to the target section: `below` or `above`. */
+	private string $placement;
+
+	public function __construct( Article $article, int $targetSection, string $placement = 'below' ) {
 		parent::__construct( $article );
 		$this->targetSection = max( 0, $targetSection );
+		$this->placement = $this->targetSection > 0 && $placement === 'above' ? 'above' : 'below';
 	}
 
 	/**
@@ -114,20 +120,27 @@ class AppendSectionEditPage extends EditPage {
 		$params = [ 'action' => 'appendsection' ];
 		if ( $this->targetSection > 0 ) {
 			$params['wbsection'] = (string)$this->targetSection;
+			if ( $this->placement === 'above' ) {
+				$params['wbplacement'] = 'above';
+			}
 		}
 		return $title->getLocalURL( $params );
 	}
 
-	/** Label the flow "Add section" / "Add section below" instead of "Editing". */
+	/**
+	 * Label the flow "Add section" / "Add section below" / "Add section
+	 * above" instead of "Editing".
+	 */
 	public function setHeaders() {
 		parent::setHeaders();
+		$key = 'libresciencetools-appendsection-title';
+		if ( $this->targetSection > 0 ) {
+			$key = $this->placement === 'above'
+				? 'libresciencetools-appendsection-above-title'
+				: 'libresciencetools-appendsection-below-title';
+		}
 		$this->getContext()->getOutput()->setPageTitleMsg(
-			$this->getContext()->msg(
-				$this->targetSection > 0
-					? 'libresciencetools-appendsection-below-title'
-					: 'libresciencetools-appendsection-title',
-				$this->getTitle()->getPrefixedText()
-			)
+			$this->getContext()->msg( $key, $this->getTitle()->getPrefixedText() )
 		);
 	}
 
@@ -207,10 +220,10 @@ class AppendSectionEditPage extends EditPage {
 	}
 
 	/**
-	 * The new full-page wikitext: append to the page end, or to the end of
-	 * the target section (below its heading and any nested subsections). A
-	 * target section that vanished while the form was open (a racing edit)
-	 * degrades to a page-end append, with a warning.
+	 * The new full-page wikitext: append to the page end, or to the end
+	 * (below) / start (above) of the target section. A target section that
+	 * vanished while the form was open (a racing edit) degrades to a page-end
+	 * append, with a warning.
 	 */
 	private function assemble( TextContent $current, string $added ): string {
 		if ( $this->targetSection <= 0 || !$this->getArticle()->getPage()->supportsSections() ) {
@@ -227,10 +240,10 @@ class AppendSectionEditPage extends EditPage {
 			);
 			return AppendSectionText::append( $current->getText(), $added );
 		}
-		$with = ContentHandler::makeContent(
-			AppendSectionText::append( $section->getText(), $added ),
-			$this->getTitle()
-		);
+		$sectionText = $this->placement === 'above'
+			? AppendSectionText::prepend( $section->getText(), $added )
+			: AppendSectionText::append( $section->getText(), $added );
+		$with = ContentHandler::makeContent( $sectionText, $this->getTitle() );
 		$replaced = $current->replaceSection( $this->targetSection, $with );
 		if ( !$replaced instanceof TextContent ) {
 			return AppendSectionText::append( $current->getText(), $added );

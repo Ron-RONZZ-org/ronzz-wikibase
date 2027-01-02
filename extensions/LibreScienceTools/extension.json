@@ -1364,12 +1364,13 @@
 				"sectionactions.js"
 			],
 			"styles": [
-				"gadget.css"
+				"sectionactions.css"
 			],
 			"dependencies": [
 				"mediawiki.notification",
 				"mediawiki.util",
-				"ext.libreScienceTools.mentioncontext",
+				"ext.libreScienceTools.icons",
+				"ext.libreScienceTools.llmcontext",
 				"ext.libreScienceTools.toolbarbutton"
 			],
 			"messages": [
@@ -1381,7 +1382,16 @@
 				"libresciencetools-section-addbelow-hint",
 				"libresciencetools-section-delete",
 				"libresciencetools-section-delete-hint",
-				"libresciencetools-gadget-copied"
+				"libresciencetools-gadget-copied",
+				"libresciencetools-section-edit-hint",
+				"libresciencetools-section-copy-menu-hint",
+				"libresciencetools-section-add-menu-hint",
+				"libresciencetools-section-addabove",
+				"libresciencetools-section-addabove-hint",
+				"libresciencetools-contentpage-llmcontext",
+				"libresciencetools-llmcontext-link",
+				"libresciencetools-llmcontext-fulltext",
+				"libresciencetools-llmcontext-snippet"
 			],
 			"targets": [
 				"desktop",

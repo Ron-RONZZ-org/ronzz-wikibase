@@ -1,0 +1,93 @@
+/*
+ * Per-section icon controls (resources/sectionactions.js).
+ *
+ * Icon-only buttons inside each heading's .mw-editsection; the glyphs are
+ * Codex masks (resources/icons.css) painted with the host's currentColor,
+ * coloured from Codex theme tokens so they follow the Vector 2022 Light/Dark
+ * theme. The dropdown menus use theme-token backgrounds/borders.
+ */
+
+.wb-section-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.1em;
+	margin-inline-start: 0.35em;
+	vertical-align: middle;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.wb-section-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.7em;
+	height: 1.7em;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	border-radius: 2px;
+	background: transparent;
+	color: var(--color-progressive, #3366cc);
+	cursor: pointer;
+	/* Vector 2022's .mw-editsection sets line-height: 0; an inline-flex
+	 * button inherits it and collapses to zero height. Give the control its
+	 * own line box. */
+	line-height: normal;
+	text-decoration: none;
+}
+
+.wb-section-icon-btn:hover,
+.wb-section-icon-btn:focus-visible,
+.wb-section-icon-btn[aria-expanded="true"] {
+	background: var(--background-color-interactive-subtle, #eaecf0);
+}
+
+.wb-section-icon-btn .wb-icon {
+	width: 1.15em;
+	height: 1.15em;
+}
+
+.wb-section-menu {
+	position: fixed;
+	z-index: 1000;
+	min-width: 12em;
+	padding: 0.25em 0;
+	border: 1px solid var(--border-color-base, #a2a9b1);
+	border-radius: 2px;
+	background: var(--background-color-base, #ffffff);
+	box-shadow: var( --box-shadow-drop-medium, 0 2px 6px rgba( 0, 0, 0, 0.2 ) );
+	font-size: 0.875rem;
+	font-weight: normal;
+	line-height: 1.3;
+	color: var(--color-base, #202122);
+	text-align: left;
+}
+
+.wb-section-menu-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75em;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.45em 0.8em;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.wb-section-menu-item:hover,
+.wb-section-menu-item:focus-visible {
+	background: var(--background-color-interactive-subtle, #eaecf0);
+	text-decoration: none;
+}
+
+.wb-section-menu-caret {
+	margin-inline-start: 0.5em;
+	color: var(--color-subtle, #54595d);
+	font-size: 0.85em;
+}

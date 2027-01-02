@@ -845,8 +845,9 @@ class Hooks {
 	 * resources/sectionreturn.js can point the Cancel link (and the Read tab)
 	 * back at that section. Covers:
 	 *  - a core section edit (`action=edit&section=N`),
-	 *  - "Add section below" (`action=appendsection&wbsection=N` — the target
-	 *    section, where the new block is being inserted),
+	 *  - "Add section below" / "Add section above" (`action=appendsection&
+	 *    wbsection=N` — the target section, where the new block is being
+	 *    inserted at its end or start),
 	 *  - the page-level "Add section" (`action=appendsection`, no wbsection —
 	 *    the page end, approximated by the last existing heading).
 	 *
@@ -1954,6 +1955,14 @@ class Hooks {
 		$out->addJsConfigVars(
 			'wbReferenceSnippetCapitalized',
 			\LibreScienceTools\Spec\MentionSnippet::capitalizedFromPrefixedTitle( $prefixed, $isMain )
+		);
+		// Per-section "Copy LLM context": the page's expanded-wikitext URL;
+		// sectionactions.js appends `&section=<n>` so the copied context is
+		// that section's content (also on Source: pages, whose page-level
+		// LLM context points at the raw source file instead).
+		$out->addJsConfigVars(
+			'wbSectionLLMContextUrl',
+			$title->getFullURL( [ 'action' => 'raw', 'templates' => 'expand' ] )
 		);
 		$out->addModules( 'ext.libreScienceTools.sectionactions' );
 	}

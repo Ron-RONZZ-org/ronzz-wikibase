@@ -36,4 +36,24 @@ final class AppendSectionText {
 		// is exactly one blank line, regardless of how the page ended.
 		return rtrim( $current ) . "\n\n" . $added;
 	}
+
+	/**
+	 * Prepend the contributor's wikitext to the START of a target section
+	 * (the "Add section above" flow): the new block becomes its own section
+	 * before the existing section heading, separated by a blank line.
+	 *
+	 * @param string $current the target section's current wikitext (heading included)
+	 * @param string $added the text to insert above (trimmed)
+	 * @return string the new section wikitext
+	 */
+	public static function prepend( string $current, string $added ): string {
+		$added = trim( $added );
+		if ( $added === '' ) {
+			return $current;
+		}
+		if ( trim( $current ) === '' ) {
+			return $added;
+		}
+		return $added . "\n\n" . ltrim( $current );
+	}
 }

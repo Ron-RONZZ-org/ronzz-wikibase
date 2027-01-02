@@ -74,6 +74,33 @@
 	}
 
 	/**
+	 * Copy one of the three LLM-context options for a fully resolved target
+	 * URL (token already appended). Shared with the per-section "Copy LLM
+	 * context" flyout (resources/sectionactions.js).
+	 *
+	 * @param {string} key 'link' | 'fulltext' | 'snippet'
+	 * @param {string} url the target URL
+	 */
+	function copyOption( key, url ) {
+		if ( key === 'snippet' ) {
+			return copyText( citationPrefix() + 'Reference: ' + url );
+		}
+		if ( key === 'fulltext' ) {
+			return fetchText( url ).then( copyText ).catch( function ( err ) {
+				mw.notify(
+					mw.msg(
+						err && err.message === 'HTTP 403'
+							? 'libresciencetools-llmcontext-forbidden'
+							: 'libresciencetools-llmcontext-failed'
+					),
+					{ type: 'error' }
+				);
+			} );
+		}
+		return copyText( url );
+	}
+
+	/**
 	 * The access token minted for an access-gated resource (empty when the
 	 * resource is public). The token is valid for any part of the same
 	 * resource until it expires.
@@ -269,22 +296,7 @@
 					return;
 				}
 				closeActive();
-				if ( option.key === 'link' ) {
-					copyText( target );
-				} else if ( option.key === 'snippet' ) {
-					copyText( citationPrefix() + 'Reference: ' + target );
-				} else {
-					fetchText( target ).then( copyText ).catch( function ( err ) {
-						mw.notify(
-							mw.msg(
-								err && err.message === 'HTTP 403'
-									? 'libresciencetools-llmcontext-forbidden'
-									: 'libresciencetools-llmcontext-failed'
-							),
-							{ type: 'error' }
-						);
-					} );
-				}
+				copyOption( option.key, target );
 			} );
 			$content.append( button.$element );
 		} );
@@ -323,6 +335,12 @@
 			.on( 'click', function () { openMenu( $( this ), url ); } );
 		toolbar.add( $toolbar, $button, toolbar.ORDER.llmContext );
 	}
+
+	mw.libreScienceTools = mw.libreScienceTools || {};
+	mw.libreScienceTools.llmContext = {
+		copyOption: copyOption,
+		withToken: withToken
+	};
 
 	function init() {
 		var url = mw.config.get( 'wbLLMContextUrl' );

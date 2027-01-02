@@ -8,10 +8,11 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the ResourceLoader dependency wiring that is invisible to the
- * server-rendered HTML: sectionactions.js uses mw.libreScienceTools.mentionContext
- * (right-click menu), so the module must declare mentioncontext as a
- * dependency or the controls silently fail on pages that do not load
- * contentpagetoolbar (User:, Help:, …).
+ * server-rendered HTML: the section icon toolbar reuses the shared
+ * llm-context option copier (`ext.libreScienceTools.llmcontext`) and the
+ * Codex icon masks (`ext.libreScienceTools.icons`), so those modules must be
+ * declared dependencies; the copy-mention right-click menu stays on the
+ * page-level title toolbar only (contentpagetoolbar keeps mentioncontext).
  *
  * @license GPL-2.0-or-later
  */
@@ -27,13 +28,20 @@ final class ResourceModuleDependenciesTest extends TestCase {
 		return $data['ResourceModules'];
 	}
 
-	public function testSectionActionsDependsOnMentionContext(): void {
+	public function testSectionActionsDependsOnIconsAndLlmContext(): void {
 		$modules = $this->modules();
 		$this->assertArrayHasKey( 'ext.libreScienceTools.sectionactions', $modules );
-		$this->assertContains(
-			'ext.libreScienceTools.mentioncontext',
-			$modules['ext.libreScienceTools.sectionactions']['dependencies']
-		);
+		$deps = $modules['ext.libreScienceTools.sectionactions']['dependencies'];
+		$this->assertContains( 'ext.libreScienceTools.icons', $deps );
+		$this->assertContains( 'ext.libreScienceTools.llmcontext', $deps );
+		$this->assertNotContains( 'ext.libreScienceTools.mentioncontext', $deps );
+	}
+
+	public function testMediaViewerDependsOnIconsAndNotification(): void {
+		$modules = $this->modules();
+		$deps = $modules['ext.libreScienceTools.mediaviewer']['dependencies'];
+		$this->assertContains( 'ext.libreScienceTools.icons', $deps );
+		$this->assertContains( 'mediawiki.notification', $deps );
 	}
 
 	public function testContentFormPreviewUsesSharedAttributionModule(): void {
