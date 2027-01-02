@@ -101,7 +101,9 @@ proprietary/unknown licences.
   pencil, View history → history, Watch → star/unstar, Move → move, Delete →
   trash, Protect → lock/unlock, What links here → link, Related changes →
   recent-changes, Printable version → printer, Page information → info, Cite
-  this page → reference) is a follow-up.
+  this page → reference) is implemented as a follow-up in
+  `core-action-icons.md` (Watch stays core Vector's star; Cite this page is a
+  dormant selector).
 
 ## References
 

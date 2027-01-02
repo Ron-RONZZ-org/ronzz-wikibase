@@ -50,6 +50,13 @@ does cover it).
   expiries (run in the unit job). Unit tests:
   `tools/tests/test_ci_e2e_runner.py` (includes the ci.yml `only` choices ↔
   catalogue drift check). See root AGENTS.md CI section.
+- **`tools/build_icon_masks.py`** — generates
+  `extensions/LibreScienceTools/resources/icons.css` (Codex icon-mask classes
+  + `--wb-icon-*` custom properties) from the vendored
+  `resources/codex-icons/images/*.svg` files according to the `ICONS`
+  manifest (class suffix, SVG stem, optional RTL SVG stem, flip-in-RTL flag).
+  `--check` verifies the committed stylesheet is current (CI runs it in the
+  unit job; `tools/tests/test_build_icon_masks.py` locks the parity).
 - **`tools/generate_language_manifest.py`** — dumps the installed Pygments
   lexers (`pygmentize -L lexers`), keeps a curated default subset of
   well-known languages, and writes the human-review manifest

@@ -114,7 +114,11 @@ deployed, how to operate it, and why it is designed the way it is.
   agents), and `section-icon-toolbar-and-attribution-popup.md` (Codex-icon
   section toolbars + section LLM-context flyout + add-above; the
   `need attribution` licence marker and the viewer's attribution statement,
-  copy button and proprietary-licence warning banner).
+  copy button and proprietary-licence warning banner), and
+  `core-action-icons.md` (icon-only core page-action/tools controls on
+  Vector 2022 — Codex masks keyed on the stable core link ids, label-text
+  hover tooltips, the Watch star untouched, the generated `icons.css`
+  manifest, and the dormant Cite-this-page selector).
 
 ## Constraints and Invariants
 

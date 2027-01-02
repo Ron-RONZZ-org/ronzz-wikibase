@@ -828,6 +828,20 @@
 				"mobile"
 			]
 		},
+		"ext.libreScienceTools.pageactions": {
+			"scripts": [
+				"pageactions.js"
+			],
+			"styles": [
+				"pageactions.css"
+			],
+			"dependencies": [
+				"ext.libreScienceTools.icons"
+			],
+			"targets": [
+				"desktop"
+			]
+		},
 		"ext.libreScienceTools.toolbar": {
 			"scripts": [
 				"toolbar.js"

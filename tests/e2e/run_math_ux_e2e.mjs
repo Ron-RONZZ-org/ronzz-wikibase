@@ -172,6 +172,24 @@ function pageUrl(title) {
 	return `${BASE_URL}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 }
 
+/**
+ * Right-click the visual center of the first KaTeX formula. `locator.click()`
+ * without `position` derives its point from the element's first content quad,
+ * which is KaTeX's clipped 1x1 `.katex-mathml` box — the click then lands
+ * outside the formula and the context menu never opens.
+ */
+async function rightClickFirstKatex(page) {
+	const locator = page.locator('#mw-content-text .katex').first();
+	const box = await locator.boundingBox();
+	if (!box) {
+		throw new Error('first KaTeX formula has no bounding box');
+	}
+	await locator.click({
+		button: 'right',
+		position: { x: box.width / 2, y: box.height / 2 }
+	});
+}
+
 async function main() {
 	const stamp = Date.now();
 	const katexTitle = `Math UX KaTeX ${stamp}`;
@@ -277,8 +295,7 @@ async function main() {
 		}
 
 		// Right-click menu: Copy TeX code + Show TeX code.
-		const firstKatex = page.locator('#mw-content-text .katex').first();
-		await firstKatex.click({ button: 'right' });
+		await rightClickFirstKatex(page);
 		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
 		const menuLabels = await page.evaluate(() => ({
 			copy: mw.msg('libresciencetools-mathmenu-copy-tex'),
@@ -291,7 +308,7 @@ async function main() {
 		} else {
 			console.log('[ok] KaTeX right-click Copy TeX code copies the TeX source');
 		}
-		await firstKatex.click({ button: 'right' });
+		await rightClickFirstKatex(page);
 		await page.waitForSelector('.wb-mathmenu', { timeout: 10000 });
 		await page.getByRole('menuitem', { name: menuLabels.show }).click();
 		await page.waitForSelector('.wb-mathmodal .wb-mathmenu-tex', { timeout: 10000 });

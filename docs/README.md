@@ -68,7 +68,8 @@ moved to `librescience.org` on Dec 17 2026 (the legacy host
   from inline citations, media URL cache-busting, File page bulk version
   delete, LLM context toolbar + recursive citation expansion, dual-track
   KaTeX/MathJax rendering, cookie consent notice, interactive SVG figures,
-  named-section transclusion via LabeledSectionTransclusion)
+  named-section transclusion via LabeledSectionTransclusion, icon-only core
+  page-action/tools controls on Vector 2022)
 - `docs/contribution-guide.md` — pointer to the on-wiki `Help:Contributing` family
 - Editor-facing rules live on-wiki at `Help:Contributing` (public)
 

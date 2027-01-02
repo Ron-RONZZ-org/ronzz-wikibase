@@ -1005,6 +1005,12 @@ class Hooks {
 		// and the Appearance-panel toggle module on the Vector skins.
 		self::wireMathRenderer( $out, $skin );
 
+		// Core page-action / tools links as icon-only Codex-mask controls on
+		// Vector 2022 (Edit, View history, Move, Delete, Protect, What links
+		// here, Related changes, Printable version, Page information, Cite
+		// this page; the core Watch star stays untouched).
+		self::wireCoreActionIcons( $out, $skin );
+
 		// Content-page layout: wikitable horizontal scrolling, float clearing
 		// (a tall image must not overlap the next section), the figure width
 		// constraint (a long caption/credit line must not widen a 250 px
@@ -1610,6 +1616,32 @@ class Hooks {
 		}
 		$out->addJsConfigVars( 'wbMathRenderer', self::resolveMathRendererPreference() );
 		$out->addModules( 'ext.libreScienceTools.mathrenderer' );
+	}
+
+	/**
+	 * Core page-action / tools links as icon-only Codex-mask controls on
+	 * Vector 2022 (see resources/pageactions.css). The stylesheet targets the
+	 * stable core link ids (Edit / View source, View history, Move, Delete,
+	 * Protect / Unprotect, What links here, Related changes, Printable
+	 * version, Page information, Cite this page — the last is a dormant
+	 * selector because CiteThisPage is not enabled; the house "Copy citation"
+	 * title-toolbar button already covers citation copying). The small
+	 * pageactions.js promotes the label text into the hover `title` where
+	 * core has none (the More-menu mirrors) and adds the root scoping class,
+	 * so a JS failure keeps the plain text labels. The core Watch star is
+	 * left untouched (Vector already renders it as an icon).
+	 */
+	private static function wireCoreActionIcons(
+		OutputPage $out,
+		$skin
+	): void {
+		$skinName = is_object( $skin ) && method_exists( $skin, 'getSkinName' )
+			? $skin->getSkinName()
+			: '';
+		if ( $skinName !== 'vector-2022' ) {
+			return;
+		}
+		$out->addModules( 'ext.libreScienceTools.pageactions' );
 	}
 
 	/**
