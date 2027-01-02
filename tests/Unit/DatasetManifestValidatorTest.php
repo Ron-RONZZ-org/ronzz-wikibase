@@ -98,6 +98,56 @@ class DatasetManifestValidatorTest extends TestCase {
 		$this->assertTrue( $this->hasCheck( $report, 'pdf_sha1' ) );
 	}
 
+	public function testEmptyFootnotesArrayIsValid(): void {
+		$manifest = $this->example();
+		$manifest['tables'][0]['footnotes'] = [];
+		foreach ( $manifest['tables'][0]['observations'] as $i => $obs ) {
+			$manifest['tables'][0]['observations'][$i]['footnote_keys'] = [];
+		}
+		$report = ( new DatasetManifestValidator() )->validate( $manifest, false );
+		$this->assertSame( 'ok', $report['status'], json_encode( $report['checks'] ) );
+	}
+
+	public function testOmittedFootnotesAndExtractionRunsAreValid(): void {
+		$manifest = $this->example();
+		unset( $manifest['tables'][0]['footnotes'], $manifest['tables'][0]['extraction_runs'] );
+		foreach ( $manifest['tables'][0]['observations'] as $i => $obs ) {
+			$manifest['tables'][0]['observations'][$i]['footnote_keys'] = [];
+		}
+		$report = ( new DatasetManifestValidator() )->validate( $manifest, true );
+		$this->assertSame( 'ok', $report['status'], json_encode( $report['checks'] ) );
+	}
+
+	public function testFootnoteItemStillRequiresItsFields(): void {
+		$manifest = $this->example();
+		unset( $manifest['tables'][0]['footnotes'][0]['footnote_key'] );
+		$report = ( new DatasetManifestValidator() )->validate( $manifest, false );
+		$this->assertSame( 'errors', $report['status'] );
+		$this->assertTrue( $this->hasCheck( $report, 'footnote_key' ) );
+	}
+
+	public function testRequiredArraysMustBePresentAndNonEmpty(): void {
+		$cases = [
+			'tables' => static function ( array $manifest ): array {
+				$manifest['tables'] = [];
+				return $manifest;
+			},
+			'columns' => static function ( array $manifest ): array {
+				$manifest['tables'][0]['columns'] = [];
+				return $manifest;
+			},
+			'observations' => static function ( array $manifest ): array {
+				$manifest['tables'][0]['observations'] = [];
+				return $manifest;
+			},
+		];
+		foreach ( $cases as $needle => $mutate ) {
+			$report = ( new DatasetManifestValidator() )->validate( $mutate( $this->example() ), false );
+			$this->assertSame( 'errors', $report['status'], $needle );
+			$this->assertTrue( $this->hasCheck( $report, $needle ), $needle );
+		}
+	}
+
 	public function testCellCap(): void {
 		$manifest = $this->example();
 		$table = &$manifest['tables'][0];

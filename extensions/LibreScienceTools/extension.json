@@ -382,6 +382,9 @@
 		"libresciencetools-contract": {
 			"class": "LibreScienceTools\\Api\\ApiLibreScienceToolsContract"
 		},
+		"libresciencetools-dataset-contract": {
+			"class": "LibreScienceTools\\Api\\ApiDatasetContract"
+		},
 		"llmcontext": {
 			"class": "LibreScienceTools\\Api\\ApiLlmContext",
 			"services": [

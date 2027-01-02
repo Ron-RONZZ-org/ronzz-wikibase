@@ -182,6 +182,18 @@ def main() -> int:
     })
     print(f"  imageinfo: {json.dumps(info)[:1000]}")
 
+    contract = api_call(op, args.api_url, {
+        "action": "libresciencetools-dataset-contract", "format": "json",
+    })
+    payload = contract.get("libresciencetoolsdatasetcontract", {})
+    if payload.get("version") != "1.0" or not isinstance(payload.get("hash"), str):
+        raise E2EError(f"contract endpoint returned no version/hash: {json.dumps(contract)[:2000]}")
+    served = payload.get("contract") or {}
+    for key in ("manifest_schema", "envelope_schema", "validation_report_schema", "store_fields"):
+        if key not in served:
+            raise E2EError(f"dataset contract payload is missing {key}")
+    print(f"  contract: version {payload['version']} hash {payload['hash'][:12]}…")
+
     manifest = dataset_manifest(dataset_id, pdf_file, pdf_sha1)
     encoded = json.dumps(manifest)
 
@@ -197,6 +209,22 @@ def main() -> int:
     if report.get("status") not in {"ok", "warnings"}:
         raise E2EError(f"dry-run failed: {json.dumps(dry)[:4000]}")
     print(f"  dry-run: {report.get('status')}")
+
+    no_notes = json.loads(encoded)
+    no_notes["tables"][0]["footnotes"] = []
+    for obs in no_notes["tables"][0]["observations"]:
+        obs["footnote_keys"] = []
+    no_notes_dry = api_call(
+        op,
+        args.api_url,
+        {"action": "datasetupsert", "manifest": json.dumps(no_notes), "dryrun": "1",
+         "token": token, "format": "json"},
+        post=True,
+    )
+    no_notes_report = no_notes_dry.get("datasetupsert", {})
+    if no_notes_report.get("status") not in {"ok", "warnings"}:
+        raise E2EError(f"empty-footnotes dry-run failed: {json.dumps(no_notes_dry)[:4000]}")
+    print("  dry-run without footnotes: ok")
 
     applied = api_call(
         op,
@@ -221,6 +249,17 @@ def main() -> int:
     if len(rows) != 4:
         raise E2EError(f"expected 4 observation rows, got {len(rows)}: {query}")
     print(f"  query: {len(rows)} rows")
+
+    csv_query = api_call(
+        op,
+        args.api_url,
+        {"action": "datasetquery", "dataset_id": dataset_id, "limit": "50", "output": "csv",
+         "format": "json"},
+    )
+    csv_text = csv_query.get("datasetquery", {}).get("csv", "")
+    if not csv_text.startswith("table_id,"):
+        raise E2EError(f"output=csv returned no CSV header: {json.dumps(csv_query)[:2000]}")
+    print("  query output=csv: ok")
 
     page = api_call(
         op,
