@@ -75,7 +75,11 @@ self-verification (the production safety net).
   (`instance of free software license`, drives the `FOSS:`/`Software:` page
   split); `open` marks the licences that grant reuse of the work — the CC
   line (incl. BY-NC/BY-ND), GNU FDL, Unlicense, public domain and every FOSS
-  licence (`instance of open licence`, read by the LLM-context gate). A FOSS
-  licence is always `open`; a new licence row must set both columns. A new
-  preseed class needs a matching row in `manifests/classes.csv`.
+  licence (`instance of open licence`, read by the LLM-context gate);
+  `attribution` marks the licences that require attributing the author (the
+  `need attribution` string marker statement, value `yes`; Proprietary and
+  All rights reserved are flagged too, and a missing licence is treated as
+  required at read time). A FOSS licence is always `open`; a new licence row
+  must set all three columns. A new preseed class needs a matching row in
+  `manifests/classes.csv`.
 - Entity IDs are opaque `[A-Z]\d+` — the seed never invents slugs.
