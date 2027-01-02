@@ -37,6 +37,16 @@ final class ResourceModuleDependenciesTest extends TestCase {
 		$this->assertNotContains( 'ext.libreScienceTools.mentioncontext', $deps );
 	}
 
+	public function testPageActionsDependsOnIcons(): void {
+		$modules = $this->modules();
+		$this->assertArrayHasKey( 'ext.libreScienceTools.pageactions', $modules );
+		$module = $modules['ext.libreScienceTools.pageactions'];
+		$this->assertContains( 'ext.libreScienceTools.icons', $module['dependencies'] );
+		$this->assertSame( [ 'pageactions.js' ], $module['scripts'] );
+		$this->assertSame( [ 'pageactions.css' ], $module['styles'] );
+		$this->assertSame( [ 'desktop' ], $module['targets'] );
+	}
+
 	public function testMediaViewerDependsOnIconsAndNotification(): void {
 		$modules = $this->modules();
 		$deps = $modules['ext.libreScienceTools.mediaviewer']['dependencies'];

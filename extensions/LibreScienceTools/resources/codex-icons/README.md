@@ -19,12 +19,21 @@ contributors (see `LICENSE`).
 
 ## Using an icon
 
-`resources/icons.css` exposes CSS-mask classes (`.wb-icon-edit`, `.wb-icon-copy`,
-…) generated from the vendored SVG paths. A mask is painted with
-`background-color: currentColor`, so the glyph follows the active Codex theme
-(Light/Dark) automatically — use a colour token on the host element.
+`resources/icons.css` is **generated** by `tools/build_icon_masks.py` from the
+vendored `images/*.svg` files. It exposes for every manifest icon:
 
-To add another icon, copy its `d` path from `images/<name>.svg` (or
-`codex-icons.json`) into a new `.wb-icon-<name>` rule in `icons.css`, encoding
-the SVG as a `data:image/svg+xml,…` mask-image (both `-webkit-mask-image` and
-`mask-image`). Never connect to a CDN at runtime.
+- a `:root` custom property `--wb-icon-<name>` holding the percent-encoded SVG
+  data URI (usable by pseudo-element masks such as `pageactions.css`), and
+- a `.wb-icon-<name>` CSS-mask class applying that variable (used by the
+  section toolbar, media viewer, etc.).
+
+A mask is painted with `background-color: currentColor`, so the glyph follows
+the active Codex theme (Light/Dark) automatically — use a colour token on the
+host element.
+
+To add another icon, add an entry to the `ICONS` manifest in
+`tools/build_icon_masks.py` (class suffix, SVG stem, optional RTL SVG stem,
+flip-in-RTL flag) and run `python3 tools/build_icon_masks.py`;
+`python3 tools/build_icon_masks.py --check` verifies the committed file is
+current (CI runs it). Do not edit `icons.css` by hand. Never connect to a CDN
+at runtime.

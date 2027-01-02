@@ -5,7 +5,29 @@
  * follows the active Codex theme (Vector 2022 Light/Dark). Host surfaces set
  * a Codex colour token (e.g. var(--color-progressive, #36c)); the masks
  * themselves carry no colour.
+ *
+ * GENERATED FILE — edit the manifest in tools/build_icon_masks.py (or the
+ * vendored SVGs) and run: python3 tools/build_icon_masks.py
+ * (`--check` verifies the committed file is current).
  */
+
+:root {
+	--wb-icon-edit: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m15.4.4%204.2%204.2-3.2%203.2-4.2-4.2zM10.8%205%2015%209.2l-8.6%208.6-4.5%201.5-1.2-1.2%201.5-4.5z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-copy: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%2019H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-add: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%209h7v2h-7v7H9v-7H2V9h7V2h2z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-trash: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%200a3%203%200%200%201%203%203v1h5v2h-2v14H4V6H2V4h5V3a3%203%200%200%201%203-3M6%2018h8V6H6zm4-16a1%201%200%200%200-1%201v1h2V3a1%201%200%200%200-1-1%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-history: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%201a9%209%200%201%201%200%2018v-2a7%207%200%201%200-4-1.257V13h2.001L8%2018l-1%201H2v-2l2.346-.001A8.97%208.97%200%200%201%201%2010a9%209%200%200%201%209-9%22%2F%3E%3Cpath%20d%3D%22M11%2010h3v2H9V5h2z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-move: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%203.5V4h-2v5h5V7h.5l3%203-3%203H16v-2h-5v5h2v.5l-3%203-3-3V16h2v-5H4v2h-.5l-3-3%203-3H4v2h5V4H7v-.5l3-3z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-lock: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%2015H9v-3h2z%22%2F%3E%3Cpath%20d%3D%22M10%201a4%204%200%200%201%204%204v3h3v11H3V8h3V5a4%204%200%200%201%204-4M5%2017h10v-7H5zm5-14a2%202%200%200%200-2%202v3h4V5a2%202%200%200%200-2-2%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-unlock: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%2015H9v-3h2z%22%2F%3E%3Cpath%20d%3D%22M10%201a4%204%200%200%201%204%204v3h3v11H3V8h9V5a2%202%200%201%200-4%200v.5H6V5a4%204%200%200%201%204-4M5%2017h10v-7H5z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-link: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M5.862%207.453a4.353%204.353%200%200%201%206.167-.01l.707.706-1.414%201.414-.707-.707a2.355%202.355%200%200%200-3.335.005L4.354%2011.81a2.725%202.725%200%200%200%203.842%203.868l.046-.046.715-.7%201.4%201.43-.715.698-.046.046A4.727%204.727%200%200%201%202.934%2010.4z%22%2F%3E%3Cpath%20d%3D%22M10.405%202.894a4.726%204.726%200%200%201%206.662%206.707l-2.928%202.947a4.354%204.354%200%200%201-6.167.01l-.707-.707%201.414-1.415.707.707c.921.921%202.416.92%203.334-.004l2.928-2.948a2.727%202.727%200%200%200-3.843-3.868l-.761.746-1.4-1.428.713-.7z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-recentchanges: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m16.594%2012.402-5.376%205.376-.096.04-1.768.706-.65-.65.707-1.768.04-.095%205.375-5.376zM7%2017.01%201%2017v-2l6%20.01zM12%2011H1V9h11zm7.422-1.426-1.414%201.414-1.768-1.767%201.414-1.414zM19%205H1V3h18z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-recentchanges-rtl: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m8.162%2012.403-5.376%205.375-.096.04-1.767.706-.65-.65.706-1.768.04-.095%205.376-5.376zM19%2017H9v-2h10zm0-6h-6V9h6zm-8.01-1.426-1.414%201.414L7.81%209.221l1.414-1.414zM19%205H1V3h18z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-printer: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M17%205a2%202%200%200%201%202%202v9h-3v4H4v-4H1V7a2%202%200%200%201%202-2zM6%2018h8V9H6zM16%207a1%201%200%201%200%200%202%201%201%200%200%200%200-2m-1-4H5V0h10z%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-info: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%2013h1v2H8v-2h1v-2H8V9h3zm0-6H9V5h2z%22%2F%3E%3Cpath%20d%3D%22M10%201a9%209%200%201%201%200%2018%209%209%200%200%201%200-18m0%202a7%207%200%201%200%200%2014%207%207%200%200%200%200-14%22%2F%3E%20%3C%2Fsvg%3E" );
+	--wb-icon-reference: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M18%2020H2V0h16zM4%2018h12V2h-2v10h-.914L12%2011l-1.086%201H10V2H4z%22%2F%3E%20%3C%2Fsvg%3E" );
+}
+
 .wb-icon {
 	display: inline-block;
 	width: 1.25em;
@@ -21,21 +43,76 @@
 }
 
 .wb-icon-edit {
-	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m15.4.4%204.2%204.2-3.2%203.2-4.2-4.2zM10.8%205%2015%209.2l-8.6%208.6-4.5%201.5-1.2-1.2%201.5-4.5z%22%2F%3E%20%3C%2Fsvg%3E" );
-	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m15.4.4%204.2%204.2-3.2%203.2-4.2-4.2zM10.8%205%2015%209.2l-8.6%208.6-4.5%201.5-1.2-1.2%201.5-4.5z%22%2F%3E%20%3C%2Fsvg%3E" );
+	-webkit-mask-image: var( --wb-icon-edit );
+	mask-image: var( --wb-icon-edit );
 }
 
 .wb-icon-copy {
-	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%2019H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z%22%2F%3E%20%3C%2Fsvg%3E" );
-	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%2019H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z%22%2F%3E%20%3C%2Fsvg%3E" );
+	-webkit-mask-image: var( --wb-icon-copy );
+	mask-image: var( --wb-icon-copy );
 }
 
 .wb-icon-add {
-	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%209h7v2h-7v7H9v-7H2V9h7V2h2z%22%2F%3E%20%3C%2Fsvg%3E" );
-	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%209h7v2h-7v7H9v-7H2V9h7V2h2z%22%2F%3E%20%3C%2Fsvg%3E" );
+	-webkit-mask-image: var( --wb-icon-add );
+	mask-image: var( --wb-icon-add );
 }
 
 .wb-icon-trash {
-	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%200a3%203%200%200%201%203%203v1h5v2h-2v14H4V6H2V4h5V3a3%203%200%200%201%203-3M6%2018h8V6H6zm4-16a1%201%200%200%200-1%201v1h2V3a1%201%200%200%200-1-1%22%2F%3E%20%3C%2Fsvg%3E" );
-	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%200a3%203%200%200%201%203%203v1h5v2h-2v14H4V6H2V4h5V3a3%203%200%200%201%203-3M6%2018h8V6H6zm4-16a1%201%200%200%200-1%201v1h2V3a1%201%200%200%200-1-1%22%2F%3E%20%3C%2Fsvg%3E" );
+	-webkit-mask-image: var( --wb-icon-trash );
+	mask-image: var( --wb-icon-trash );
+}
+
+.wb-icon-history {
+	-webkit-mask-image: var( --wb-icon-history );
+	mask-image: var( --wb-icon-history );
+}
+
+.wb-icon-move {
+	-webkit-mask-image: var( --wb-icon-move );
+	mask-image: var( --wb-icon-move );
+}
+
+.wb-icon-lock {
+	-webkit-mask-image: var( --wb-icon-lock );
+	mask-image: var( --wb-icon-lock );
+}
+
+.wb-icon-unlock {
+	-webkit-mask-image: var( --wb-icon-unlock );
+	mask-image: var( --wb-icon-unlock );
+}
+
+.wb-icon-link {
+	-webkit-mask-image: var( --wb-icon-link );
+	mask-image: var( --wb-icon-link );
+}
+
+.wb-icon-recentchanges {
+	-webkit-mask-image: var( --wb-icon-recentchanges );
+	mask-image: var( --wb-icon-recentchanges );
+}
+
+.wb-icon-printer {
+	-webkit-mask-image: var( --wb-icon-printer );
+	mask-image: var( --wb-icon-printer );
+}
+
+.wb-icon-info {
+	-webkit-mask-image: var( --wb-icon-info );
+	mask-image: var( --wb-icon-info );
+}
+
+.wb-icon-reference {
+	-webkit-mask-image: var( --wb-icon-reference );
+	mask-image: var( --wb-icon-reference );
+}
+
+[dir="rtl"] .wb-icon-recentchanges {
+	-webkit-mask-image: var( --wb-icon-recentchanges-rtl );
+	mask-image: var( --wb-icon-recentchanges-rtl );
+}
+
+[dir="rtl"] .wb-icon-copy,
+[dir="rtl"] .wb-icon-reference {
+	transform: scaleX( -1 );
 }

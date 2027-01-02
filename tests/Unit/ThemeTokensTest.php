@@ -30,6 +30,7 @@ final class ThemeTokensTest extends TestCase {
 	private const AUDITED_FILES = [
 		'extensions/LibreScienceTools/resources/embed.css',
 		'extensions/LibreScienceTools/resources/icons.css',
+		'extensions/LibreScienceTools/resources/pageactions.css',
 		'extensions/LibreScienceTools/resources/sectionactions.css',
 		'extensions/LibreScienceTools/resources/gadget.css',
 		'extensions/LibreScienceTools/resources/uploadmeta.css',

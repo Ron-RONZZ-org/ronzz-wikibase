@@ -120,6 +120,7 @@ on:
           - llm_context_ux
           - copyurl_ux
           - findreplace_ux
+          - core_action_icons_ux
 
 # The integration job runs a full wikibase-docker stack (MW 1.46 + WDQS) —
 # 16 GB runners, so Blazegraph is affordable. Only one stack run at a time.
@@ -232,6 +233,10 @@ jobs:
       - name: Tools unit tests
         if: steps.changes.outputs.unit == 'true'
         run: python3 -m unittest discover -s tools/tests
+
+      - name: Icon mask generator freshness
+        if: steps.changes.outputs.unit == 'true'
+        run: python3 tools/build_icon_masks.py --check
 
       - name: Validate the E2E suite catalogue + quarantine register
         if: steps.changes.outputs.unit == 'true'
