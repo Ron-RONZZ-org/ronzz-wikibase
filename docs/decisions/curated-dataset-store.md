@@ -174,21 +174,29 @@ mediawiki-mcp-server embeddable-dataset-upsert   (thin client)
 api.php?action=datasetupsert          (authoritative validate/apply)
 ```
 
-- **Canonical definition**: `extensions/EmbeddableContent/includes/Spec/DatasetSchema.php` (manifest fields) + `Spec/DatasetSqlSchema.php` (DDL).
-  `maintenance/emitDatasetContract.php` emits:
+- **Canonical definition**: `extensions/LibreScienceTools/includes/Spec/DatasetSchema.php` (manifest fields) + `Spec/DatasetSqlSchema.php` (DDL).
+  `DatasetSchema::contractDocument()` is the served payload and
+  `maintenance/emitDatasetContract.php` writes the same document to:
   - `contract/dataset-manifest.schema.json`
   - `contract/dataset-envelope.schema.json`
   - `contract/validation-report.schema.json`
   - `contract/dataset-store-fields.json` (manifest path → SQL column,
-    `requiredFor: validate|apply`, and the wiki-generated fields)
+    `requiredFor: validate|apply`, `itemScoped` for array-item fields, and the
+    wiki-generated fields)
   - `sql/dataset-schema.sql` (the `wb_dataset_*` DDL)
   - `contract/dataset-envelope.example.json` (wraps the hand-written
     `dataset-manifest.example.json`).
-- **Pinned copies**: `mediawiki-mcp-server` and `ronzz-pdf-figures-mcp` copy
-  the generated files + the golden example verbatim. The MCP server projects
-  the field map to TypeScript (`npm run gen:dataset-contract`); the extractor's
-  `pdf_figures.manifest` builder and `tests/test_manifest_contract.py` validate
-  against the same schemas. CI fails on drift.
+- **Live contract**: `action=libresciencetools-dataset-contract` serves
+  `{version, hash, contract}` (the contract document above) read-only.
+  `mediawiki-mcp-server` fetches it live with a last-known-good cache (same
+  mechanism as the field contract). `ronzz-pdf-figures-mcp` keeps a snapshot
+  refreshed from the emitted files and a scheduled live check; its
+  `pdf_figures.manifest` builder and tests validate against it.
+- **Required semantics**: `required`/`apply` apply to each object that exists
+  along the path; a required field inside an array item never implies a
+  non-empty array. Required arrays (`tables`, `columns`, `observations`) carry
+  their own `required` + `minItems: 1` in the schema; optional arrays
+  (`footnotes`, `extraction_runs`, `panels`) may be empty or omitted.
 - **The extractor returns the envelope**, not a separate shape:
   `{ manifest, validation_report, manifest_path }`. `embeddable-dataset-upsert` accepts
   the envelope, a bare manifest, or a path to either. No adapter.
@@ -274,9 +282,9 @@ from the manifest, not a return to Cargo.
   list with backlinks.
 - `#dataset-provenance` reads `data_tables` + `extraction_runs`.
 - `action=datasetquery` accepts `dataset_id`/`table_id`, column filters,
-  `search`, `order`, `limit`, `offset`, and `format=json|csv`; it applies the
-  access filter (`public` anyone, `registered` logged-in, `internal`
-  deny-by-default until the future mechanism).
+  `search`, `order`, `limit`, `offset`, and `output=json|csv` (not `format`,
+  which MediaWiki core owns); it applies the access filter (`public` anyone,
+  `registered` logged-in, `internal` deny-by-default until the future mechanism).
 - `#dataset-table` / `#dataset-footnotes` / `#dataset-provenance` apply the
   same access filter; an unauthorized `internal` read renders an access
   notice, not data.

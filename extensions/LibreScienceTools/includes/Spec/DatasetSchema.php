@@ -15,10 +15,12 @@ namespace LibreScienceTools\Spec;
  *   - contract/dataset-store-fields.json      (manifest path -> SQL column)
  *   - sql/dataset-schema.sql                  (the MySQL DDL, via DatasetSqlSchema)
  *
- * The MediaWiki MCP server and pdf-figures-mcp pin the emitted files verbatim
- * and validate their own output against them, so the extractor, the MCP client
- * and the wiki API cannot drift. Pure PHP (no MediaWiki runtime) so the
- * contract can be emitted anywhere and tested in the unit job.
+ * The contract is served live to clients through
+ * action=libresciencetools-dataset-contract (DatasetSchema::contractDocument()),
+ * the same document emitDatasetContract.php writes to contract/*.json. The
+ * MediaWiki MCP server fetches it live (last-known-good cache); pdf-figures-mcp
+ * keeps a snapshot refreshed from the emitted files. Pure PHP (no MediaWiki
+ * runtime) so the contract can be emitted anywhere and tested in the unit job.
  *
  * @license GPL-2.0-or-later
  */
@@ -43,8 +45,11 @@ final class DatasetSchema {
 
 	/**
 	 * The flat manifest registry. Paths use `[]` for array items and `.` for
-	 * object members. `required` = required for validate and apply; `apply` =
-	 * required for apply only; `store` = the logical SQL table.column;
+	 * object members. `required` = required for validate and apply (on the
+	 * enclosing object; a required field inside an array item applies to each
+	 * item that is present and never implies a non-empty array — required
+	 * arrays carry their own `required` + `minItems`); `apply` = required for
+	 * apply only; `store` = the logical SQL table.column;
 	 * `generatedIfMissing` = the wiki may derive an ID the caller omitted.
 	 *
 	 * @return array<string,array<string,mixed>>
@@ -58,7 +63,7 @@ final class DatasetSchema {
 				'description' => 'Manifest contract version; a consumer rejects an unknown major.',
 			],
 			'dataset' => [ 'type' => 'object', 'virtual' => true, 'required' => true ],
-			'tables' => [ 'type' => 'array', 'virtual' => true, 'required' => true ],
+			'tables' => [ 'type' => 'array', 'virtual' => true, 'required' => true, 'minItems' => 1 ],
 
 			// --- dataset -------------------------------------------------
 			'dataset.dataset_id' => [
@@ -122,7 +127,7 @@ final class DatasetSchema {
 			'tables[].panels[].description' => [ 'type' => 'string', 'nullable' => true, 'store' => 'panels.description' ],
 
 			// --- columns -------------------------------------------------
-			'tables[].columns' => [ 'type' => 'array', 'virtual' => true, 'required' => true ],
+			'tables[].columns' => [ 'type' => 'array', 'virtual' => true, 'required' => true, 'minItems' => 1 ],
 			'tables[].columns[].panel_key' => [ 'type' => 'string', 'nullable' => true, 'store' => 'data_columns.panel_key' ],
 			'tables[].columns[].column_key' => [ 'type' => 'string', 'required' => true, 'store' => 'data_columns.column_key' ],
 			'tables[].columns[].label' => [ 'type' => 'string', 'required' => true, 'store' => 'data_columns.label' ],
@@ -136,7 +141,7 @@ final class DatasetSchema {
 			'tables[].columns[].column_level' => [ 'type' => 'integer', 'minimum' => 0, 'store' => 'data_columns.column_level' ],
 
 			// --- observations --------------------------------------------
-			'tables[].observations' => [ 'type' => 'array', 'virtual' => true, 'required' => true ],
+			'tables[].observations' => [ 'type' => 'array', 'virtual' => true, 'required' => true, 'minItems' => 1 ],
 			'tables[].observations[].panel_key' => [ 'type' => 'string', 'nullable' => true, 'store' => 'observations.panel_key' ],
 			'tables[].observations[].row_index' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true, 'store' => 'observations.row_index' ],
 			'tables[].observations[].row_key' => [ 'type' => 'string', 'required' => true, 'store' => 'observations.row_key' ],
@@ -248,6 +253,11 @@ final class DatasetSchema {
 					!empty( $spec['required'] ) || !empty( $spec['apply'] ) ? 'apply' : null,
 				] ) ),
 			];
+			if ( str_contains( $path, '[]' ) ) {
+				// Required on every array item that exists; an empty array is
+				// governed by the schema's own required/minItems rules.
+				$entry['itemScoped'] = true;
+			}
 			if ( !empty( $spec['generatedIfMissing'] ) ) {
 				$entry['generatedIfMissing'] = true;
 			}
@@ -306,6 +316,23 @@ final class DatasetSchema {
 		];
 	}
 
+	/**
+	 * The complete dataset contract document: the payload served live by
+	 * action=libresciencetools-dataset-contract and the projection the emitted
+	 * contract/*.json files are written from.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function contractDocument(): array {
+		return [
+			'manifest_version' => self::VERSION,
+			'manifest_schema' => self::manifestSchema(),
+			'envelope_schema' => self::envelopeSchema(),
+			'validation_report_schema' => self::validationReportSchema(),
+			'store_fields' => self::storeFields(),
+		];
+	}
+
 	public static function manifestSchemaJson(): string {
 		return self::json( self::manifestSchema() );
 	}
@@ -342,6 +369,7 @@ final class DatasetSchema {
 		$required = [];
 		$virtual = [];
 		$children = [];
+		$arrayConstraints = [];
 		foreach ( $fields as $path => $spec ) {
 			if ( !str_starts_with( $path, $prefix ) ) {
 				continue;
@@ -363,6 +391,9 @@ final class DatasetSchema {
 					if ( !empty( $spec['required'] ) ) {
 						$virtual[] = $rest;
 					}
+					if ( ( $spec['type'] ?? '' ) === 'array' && isset( $spec['minItems'] ) ) {
+						$arrayConstraints[$rest] = [ 'minItems' => $spec['minItems'] ];
+					}
 					continue;
 				}
 				$properties[$rest] = self::leafSchema( $spec );
@@ -374,7 +405,7 @@ final class DatasetSchema {
 		foreach ( $children as $key => $child ) {
 			$sub = self::objectSchema( $child['prefix'], $fields );
 			$properties[$key] = $child['kind'] === 'array'
-				? [ 'type' => 'array', 'items' => $sub ]
+				? [ 'type' => 'array', 'items' => $sub ] + ( $arrayConstraints[$key] ?? [] )
 				: $sub;
 		}
 		foreach ( $virtual as $name ) {

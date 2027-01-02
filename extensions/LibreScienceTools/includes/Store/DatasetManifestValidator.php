@@ -132,20 +132,8 @@ final class DatasetManifestValidator {
 		}
 
 		foreach ( DatasetSchema::manifestFields() as $path => $spec ) {
-			if ( !empty( $spec['virtual'] ) ) {
-				continue;
-			}
-			$values = $this->valuesAt( $manifest, $path );
 			$required = !empty( $spec['required'] ) || ( $apply && !empty( $spec['apply'] ) );
-			if ( $values === [] ) {
-				if ( $required ) {
-					$add( 'manifest-invalid', 'error', $path, 'required field is missing' );
-				}
-				continue;
-			}
-			foreach ( $values as $node ) {
-				$this->checkValue( $spec, $node['value'], $node['path'], $add );
-			}
+			$this->checkField( $manifest, $path, $spec, $required, $add );
 		}
 
 		$this->checkSemantics( $manifest, $apply, $add );
@@ -359,35 +347,67 @@ final class DatasetManifestValidator {
 	}
 
 	/**
-	 * @param array<string,mixed> $doc
-	 * @return array<int,array{path:string,value:mixed}>
+	 * Validates one manifest field: presence on every enclosing object that
+	 * exists, then the value rules. A required field inside an array item is
+	 * checked per existing item only — it never demands a non-empty array;
+	 * required arrays and containers are their own virtual fields with
+	 * `required` / `minItems`.
+	 *
+	 * @param array<string,mixed> $manifest
+	 * @param array<string,mixed> $spec
 	 */
-	private function valuesAt( array $doc, string $path ): array {
-		$nodes = [ [ 'path' => '', 'value' => $doc ] ];
-		foreach ( explode( '.', $path ) as $part ) {
-			$isArray = str_ends_with( $part, '[]' );
-			$key = $isArray ? substr( $part, 0, -2 ) : $part;
-			$next = [];
-			foreach ( $nodes as $node ) {
-				if ( !is_array( $node['value'] ) || !array_key_exists( $key, $node['value'] ) ) {
-					continue;
-				}
-				$child = $node['value'][$key];
-				$base = $node['path'] === '' ? $key : $node['path'] . '.' . $key;
-				if ( $isArray ) {
-					if ( !is_array( $child ) ) {
-						continue;
+	private function checkField( array $manifest, string $path, array $spec, bool $required, callable $add ): void {
+		$segments = explode( '.', $path );
+		$leaf = (string)array_pop( $segments );
+		$this->eachObjectAt( $manifest, $segments, '',
+			function ( array $object, string $base ) use ( $leaf, $spec, $required, $add ): void {
+				$fieldPath = $base === '' ? $leaf : $base . '.' . $leaf;
+				if ( !array_key_exists( $leaf, $object ) ) {
+					if ( $required ) {
+						$add( 'manifest-invalid', 'error', $fieldPath, 'required field is missing' );
 					}
-					foreach ( $child as $i => $item ) {
-						$next[] = [ 'path' => $base . '[' . $i . ']', 'value' => $item ];
-					}
-				} else {
-					$next[] = [ 'path' => $base, 'value' => $child ];
+					return;
 				}
+				$this->checkValue( $spec, $object[$leaf], $fieldPath, $add );
+			} );
+	}
+
+	/**
+	 * Calls `$cb` for every object reachable at `$segments` below `$node`.
+	 * `[]` segments iterate array items; a missing branch is skipped (the
+	 * owning container's own field check reports it when it is required).
+	 *
+	 * @param mixed $node
+	 * @param list<string> $segments
+	 */
+	private function eachObjectAt( $node, array $segments, string $path, callable $cb ): void {
+		if ( $segments === [] ) {
+			if ( is_array( $node ) ) {
+				$cb( $node, $path );
 			}
-			$nodes = $next;
+			return;
 		}
-		return $nodes;
+		if ( !is_array( $node ) ) {
+			return;
+		}
+		$segment = (string)array_shift( $segments );
+		$isArray = str_ends_with( $segment, '[]' );
+		$key = $isArray ? substr( $segment, 0, -2 ) : $segment;
+		if ( !array_key_exists( $key, $node ) ) {
+			return;
+		}
+		$child = $node[$key];
+		$base = $path === '' ? $key : $path . '.' . $key;
+		if ( $isArray ) {
+			if ( !is_array( $child ) ) {
+				return;
+			}
+			foreach ( $child as $index => $item ) {
+				$this->eachObjectAt( $item, $segments, $base . '[' . $index . ']', $cb );
+			}
+			return;
+		}
+		$this->eachObjectAt( $child, $segments, $base, $cb );
 	}
 
 	/**

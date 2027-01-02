@@ -26,11 +26,12 @@ if ( !is_dir( $sqlDir ) ) {
 	mkdir( $sqlDir, 0755, true );
 }
 
+$contractDoc = \LibreScienceTools\Spec\DatasetSchema::contractDocument();
 $files = [
-	'dataset-manifest.schema.json' => \LibreScienceTools\Spec\DatasetSchema::manifestSchemaJson(),
-	'dataset-envelope.schema.json' => \LibreScienceTools\Spec\DatasetSchema::envelopeSchemaJson(),
-	'validation-report.schema.json' => \LibreScienceTools\Spec\DatasetSchema::validationReportSchemaJson(),
-	'dataset-store-fields.json' => \LibreScienceTools\Spec\DatasetSchema::storeFieldsJson(),
+	'dataset-manifest.schema.json' => \LibreScienceTools\Spec\DatasetSchema::json( $contractDoc['manifest_schema'] ),
+	'dataset-envelope.schema.json' => \LibreScienceTools\Spec\DatasetSchema::json( $contractDoc['envelope_schema'] ),
+	'validation-report.schema.json' => \LibreScienceTools\Spec\DatasetSchema::json( $contractDoc['validation_report_schema'] ),
+	'dataset-store-fields.json' => \LibreScienceTools\Spec\DatasetSchema::json( $contractDoc['store_fields'] ),
 ];
 foreach ( $files as $name => $content ) {
 	file_put_contents( $contract . '/' . $name, $content );

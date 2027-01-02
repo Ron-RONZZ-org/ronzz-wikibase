@@ -12,6 +12,10 @@ use MediaWiki\MediaWikiServices;
  * dataset access tier (public / registered / internal deny-by-default) and
  * returns JSON rows or a CSV string.
  *
+ * `output=json|csv` selects the row encoding; the parameter cannot be named
+ * `format` because MediaWiki core owns `format` (the response format) and
+ * rejects `format=csv` with "Must use format=json!".
+ *
  * @license GPL-2.0-or-later
  */
 class ApiDatasetQuery extends ApiBase {
@@ -74,7 +78,7 @@ class ApiDatasetQuery extends ApiBase {
 		if ( $datasets !== null ) {
 			$result['datasets'] = $datasets;
 		}
-		if ( $params['format'] === 'csv' ) {
+		if ( $params['output'] === 'csv' ) {
 			$result['csv'] = $this->csv( $datasets !== null ? $datasets : $rows );
 		}
 		$this->getResult()->addValue( null, 'datasetquery', $result );
@@ -91,7 +95,7 @@ class ApiDatasetQuery extends ApiBase {
 			'limit' => [ self::PARAM_TYPE => 'integer', self::PARAM_DFLT => 500,
 				self::PARAM_MIN => 1, self::PARAM_MAX => 5000 ],
 			'offset' => [ self::PARAM_TYPE => 'integer', self::PARAM_DFLT => 0, self::PARAM_MIN => 0 ],
-			'format' => [ self::PARAM_TYPE => [ 'json', 'csv' ], self::PARAM_DFLT => 'json' ],
+			'output' => [ self::PARAM_TYPE => [ 'json', 'csv' ], self::PARAM_DFLT => 'json' ],
 		];
 	}
 

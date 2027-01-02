@@ -49,6 +49,39 @@ class DatasetSchemaTest extends TestCase {
 		);
 	}
 
+	public function testContractDocumentCarriesTheLivePayload(): void {
+		$document = DatasetSchema::contractDocument();
+		$this->assertSame( DatasetSchema::VERSION, $document['manifest_version'] );
+		$this->assertSame( DatasetSchema::manifestSchemaJson(),
+			DatasetSchema::json( $document['manifest_schema'] ) );
+		$this->assertSame( DatasetSchema::envelopeSchemaJson(),
+			DatasetSchema::json( $document['envelope_schema'] ) );
+		$this->assertSame( DatasetSchema::validationReportSchemaJson(),
+			DatasetSchema::json( $document['validation_report_schema'] ) );
+		$this->assertSame( DatasetSchema::storeFieldsJson(),
+			DatasetSchema::json( $document['store_fields'] ) );
+	}
+
+	public function testRequiredArraysCarryMinItemsAndOptionalArraysDoNot(): void {
+		$schema = DatasetSchema::manifestSchema();
+		$tables = $schema['properties']['tables'];
+		$this->assertSame( 1, $tables['minItems'] );
+		$table = $tables['items'];
+		$this->assertSame( 1, $table['properties']['columns']['minItems'] );
+		$this->assertSame( 1, $table['properties']['observations']['minItems'] );
+		$this->assertNotContains( 'footnotes', $table['required'] );
+		$this->assertNotContains( 'extraction_runs', $table['required'] );
+		$this->assertArrayNotHasKey( 'minItems', $table['properties']['footnotes'] );
+		$this->assertContains( 'footnote_key', $table['properties']['footnotes']['items']['required'] );
+	}
+
+	public function testItemScopedStoreFieldsAreMarked(): void {
+		$store = DatasetSchema::storeFields();
+		$this->assertTrue( $store['fields']['tables[].footnotes[].footnote_key']['itemScoped'] ?? false );
+		$this->assertTrue( $store['fields']['tables[].table_number']['itemScoped'] ?? false );
+		$this->assertArrayNotHasKey( 'itemScoped', $store['fields']['dataset.dataset_id'] );
+	}
+
 	public function testExampleIsVersionedAndCarriesTheCoreObjects(): void {
 		$example = $this->readJson( 'dataset-manifest.example.json' );
 		$this->assertSame( DatasetSchema::VERSION, $example['manifest_version'] );

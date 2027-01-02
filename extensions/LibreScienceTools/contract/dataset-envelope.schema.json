@@ -367,7 +367,8 @@
                                         "datatype",
                                         "role"
                                     ]
-                                }
+                                },
+                                "minItems": 1
                             },
                             "observations": {
                                 "type": "array",
@@ -474,7 +475,8 @@
                                         "row_label",
                                         "column_key"
                                     ]
-                                }
+                                },
+                                "minItems": 1
                             },
                             "footnotes": {
                                 "type": "array",
@@ -621,7 +623,8 @@
                             "columns",
                             "observations"
                         ]
-                    }
+                    },
+                    "minItems": 1
                 }
             },
             "required": [
