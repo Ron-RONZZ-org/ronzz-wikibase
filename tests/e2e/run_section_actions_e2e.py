@@ -287,6 +287,10 @@ def check_initial_controls(op, base: str, title: str) -> None:
     n_second = section_number(html, "Second")
     if n_second <= n_first:
         raise FlowError(f"section numbers not increasing: First={n_first}, Second={n_second}")
+    if "ext.libreScienceTools.sectionactions" not in html:
+        raise FlowError("the section-actions module was not queued")
+    if not js_config_string(html, "wbSectionLLMContextUrl"):
+        raise FlowError("the page lacks the section LLM-context URL config (wbSectionLLMContextUrl)")
     print(f"[ok] section [edit] links carry increasing section numbers ({n_first}, {n_second})")
 
 
@@ -575,6 +579,43 @@ def section_action_flow(op, api: str, base: str, keep: bool) -> None:
                 "'Add section below' did not redirect to the added heading "
                 f"(final url {below_url})")
         print("[ok] Add section below inserts below the section + auto-infers the summary")
+
+        # 4b. Add section above (?action=appendsection&wbsection=<First>&wbplacement=above):
+        #     inserts the typed block BEFORE the target section heading; the
+        #     preview contract stays section-scoped.
+        first = section_number(page_get(op, base, rendered_path(title)), "First")
+        _, above_preview = submit_form(
+            op, base,
+            f"{rendered_path(title)}?action=appendsection&wbsection={first}&wbplacement=above",
+            "wpTextbox1",
+            {"wpTextbox1": "Above preview text.", "wpSummary": "",
+             "wpPreview": "1", "wpDiff": None, "wpSave": None})
+        if "Above preview text." not in above_preview:
+            raise FlowError("'Add section above' preview did not render the typed block")
+        for leaked in ("Lead paragraph.", "== First ==", "One.", "=== Sub ==="):
+            if leaked in above_preview:
+                raise FlowError(
+                    f"'Add section above' preview rendered the whole article (found {leaked!r})")
+        above_url, above_resp = submit_form(
+            op, base,
+            f"{rendered_path(title)}?action=appendsection&wbsection={first}&wbplacement=above",
+            "wpTextbox1", append_save_fields("=== Above ===\n\nAbove body.", ""))
+        text, comment = page_wikitext(op, api, title)
+        above_at = text.find("=== Above ===")
+        first_at = text.find("== First ==")
+        if above_at == -1 or first_at == -1 or not above_at < first_at:
+            raise FlowError(
+                "'Add section above' did not insert above First "
+                f"(final url {above_url}):\n{text!r}\n{response_diagnostic(above_resp)}")
+        if "Above body." not in text[above_at:first_at]:
+            raise FlowError(f"'Add section above' lost the typed body:\n{text!r}")
+        if comment != "/* Above */":
+            raise FlowError(f"auto-summary comment {comment!r} != '/* Above */'")
+        if not above_url.endswith("#Above"):
+            raise FlowError(
+                "'Add section above' did not redirect to the added heading "
+                f"(final url {above_url})")
+        print("[ok] Add section above inserts above the section + auto-infers the summary")
 
         # 5. Delete section (confirmation page shows the text, save removes it).
         second = section_number(page_get(op, base, rendered_path(title)), "Second")

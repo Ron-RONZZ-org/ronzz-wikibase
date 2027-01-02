@@ -111,7 +111,10 @@ deployed, how to operate it, and why it is designed the way it is.
   config and contract-action aliases were removed after the deploy), and
   `llm-context-mcp.md`
   (the shared `LlmContext` module and the `action=llmcontext` API for MCP
-  agents).
+  agents), and `section-icon-toolbar-and-attribution-popup.md` (Codex-icon
+  section toolbars + section LLM-context flyout + add-above; the
+  `need attribution` licence marker and the viewer's attribution statement,
+  copy button and proprietary-licence warning banner).
 
 ## Constraints and Invariants
 

@@ -48,4 +48,26 @@ final class AppendSectionTextTest extends TestCase {
 		$this->assertSame( 'Body.', AppendSectionText::append( 'Body.', '' ) );
 		$this->assertSame( 'Body.', AppendSectionText::append( 'Body.', "  \n " ) );
 	}
+
+	public function testPrependSeparatesWithOneBlankLine(): void {
+		$this->assertSame(
+			"== New ==\n\nNew body.\n\n== Existing ==\nOld body.",
+			AppendSectionText::prepend( "== Existing ==\nOld body.", "== New ==\n\nNew body." )
+		);
+	}
+
+	public function testPrependTrimsTheAddedTextAndLeadingWhitespace(): void {
+		$this->assertSame(
+			"Added.\n\n== Existing ==\nBody.",
+			AppendSectionText::prepend( "\n  == Existing ==\nBody.", "  \n Added. \n" )
+		);
+	}
+
+	public function testPrependIntoEmptySectionIsJustTheAddedText(): void {
+		$this->assertSame( 'Added.', AppendSectionText::prepend( '', 'Added.' ) );
+	}
+
+	public function testPrependBlankAddedTextIsANoOp(): void {
+		$this->assertSame( 'Body.', AppendSectionText::prepend( 'Body.', "  \n " ) );
+	}
 }

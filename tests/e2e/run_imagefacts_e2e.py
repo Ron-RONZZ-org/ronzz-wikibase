@@ -481,6 +481,12 @@ def main() -> int:
                     f"(files={[row.get('name') for row in entries]!r}, wanted={filename!r})")
             if not entry.get("credit") or author_label not in entry["credit"]:
                 raise FlowError("captionless embed carries no credit line")
+            if entry.get("attribution") not in ("required", "optional"):
+                raise FlowError(
+                    f"wbEmbeddedFiles entry lacks a valid attribution state: {entry!r}")
+            if entry.get("licenseWarning") not in ("", "0", "1", None):
+                raise FlowError(
+                    f"wbEmbeddedFiles entry licenseWarning is not a flag: {entry!r}")
             print(f"OK image credit + noCredit + captionless map: {file_title}")
         finally:
             if not args.keep:

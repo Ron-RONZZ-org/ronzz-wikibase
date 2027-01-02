@@ -193,6 +193,45 @@ class ManifestLoaderTest(unittest.TestCase):
                 f"{non_license_class!r} rows must never be open-flagged",
             )
 
+    def test_need_attribution_preseed_flag(self):
+        """The `attribution` flag marks the licence rows that require
+        attributing the author (the `need attribution` string marker). The
+        no-attribution licences (CC0, Unlicense, public domain, 0BSD) are
+        unflagged; the closed licences (Proprietary, All rights reserved) are
+        flagged too. Non-licence rows are never flagged."""
+        rows = manifest_loader.load_preseed(MANIFESTS / "preseed.csv")
+        for row in rows:
+            self.assertIn("attribution", row, f'preseed row {row["labels"]["en"]!r} has no "attribution" flag')
+            self.assertIsInstance(row["attribution"], bool)
+        flagged = {r["labels"]["en"] for r in rows if r["attribution"]}
+        for expected in ["CC BY 4.0", "CC BY-SA 4.0", "CC BY-NC-SA 4.0", "CC BY-NC 4.0",
+                         "CC BY-ND 4.0", "GNU FDL-1.3", "MIT License", "Apache License 2.0",
+                         "Open Database License 1.0", "Proprietary", "All rights reserved"]:
+            self.assertIn(expected, flagged, f"{expected!r} must require attribution")
+        for no_attr in ["CC0 1.0", "The Unlicense", "Public domain",
+                        "Free Public License 1.0.0 (0BSD)"]:
+            self.assertNotIn(no_attr, flagged, f"{no_attr!r} must NOT require attribution")
+        by_class: dict[str, set[str]] = {}
+        for r in rows:
+            by_class.setdefault(r["class_label"], set()).add(r["labels"]["en"])
+        self.assertTrue(flagged <= by_class["software license"])
+
+    def test_need_attribution_config_property_emitted(self):
+        snippet = config_builder.build_config(
+            property_ids={"instance of": "P31", "need attribution": "P77"},
+            class_ids={},
+            lexer_ids={},
+            fallback_languages=["fr", "en", "eo"],
+        )
+        self.assertIn("'needAttributionProperty' => 'P77'", snippet)
+        snippet = config_builder.build_config(
+            property_ids={"instance of": "P31"},
+            class_ids={},
+            lexer_ids={},
+            fallback_languages=["fr", "en", "eo"],
+        )
+        self.assertNotIn("'needAttributionProperty'", snippet)
+
     def test_manifest_languages(self):
         langs = manifest_loader.manifest_languages(MANIFESTS / "properties.csv")
         self.assertEqual(langs, ["fr", "en", "eo"])

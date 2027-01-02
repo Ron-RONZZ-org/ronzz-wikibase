@@ -9,7 +9,9 @@ use MediaWiki\Actions\EditAction;
 /**
  * The "Add section" page action (`?action=appendsection`) on classic wiki
  * pages, and — with a `wbsection=<n>` parameter (the per-heading "Add section
- * below" control) — the same editor targeting one existing section.
+ * below" control) — the same editor targeting one existing section. The
+ * optional `wbplacement=above` parameter (the "Add section above" control)
+ * inserts the typed block BEFORE the target section's heading instead.
  *
  * This is a thin wrapper around core's `EditAction`: it renders the
  * `AppendSectionEditPage` (an `EditPage` subclass), so the flow gets the
@@ -42,7 +44,11 @@ class AppendSectionAction extends EditAction {
 		// on this to set cookie blocks).
 		$out->disableClientCache();
 
-		$editor = new AppendSectionEditPage( $this->getArticle(), $this->targetSection() );
+		$editor = new AppendSectionEditPage(
+			$this->getArticle(),
+			$this->targetSection(),
+			$this->placement()
+		);
 		$editor->setContextTitle( $this->getTitle() );
 		$editor->edit();
 	}
@@ -56,5 +62,15 @@ class AppendSectionAction extends EditAction {
 	 */
 	private function targetSection(): int {
 		return max( 0, $this->getRequest()->getInt( 'wbsection', 0 ) );
+	}
+
+	/**
+	 * Where the new block lands relative to the target section: `below`
+	 * (default) or `above`. Travels in `wbplacement`.
+	 */
+	private function placement(): string {
+		return $this->getRequest()->getVal( 'wbplacement', 'below' ) === 'above'
+			? 'above'
+			: 'below';
 	}
 }

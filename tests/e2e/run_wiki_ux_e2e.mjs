@@ -138,6 +138,31 @@ async function toolbarOrder(page, barSelector, wanted) {
 	);
 }
 
+/** Open a section icon dropdown and click one of its menu items. */
+async function sectionCopy(page, anchor, itemId) {
+	await page.click(`[id="wb-section-copy-${anchor}"]`);
+	await page.waitForSelector(`.wb-section-menu [id="${itemId}"]`, { timeout: 10000 });
+	await page.click(`.wb-section-menu [id="${itemId}"]`);
+}
+
+/** Read the href of a section "Add section above/below" menu item. */
+async function sectionAddHref(page, anchor, placement) {
+	await page.click(`[id="wb-section-add-${anchor}"]`);
+	const itemId = `wb-section-add${placement}-${anchor}`;
+	await page.waitForSelector(`.wb-section-menu [id="${itemId}"]`, { timeout: 10000 });
+	const href = await page.getAttribute(`.wb-section-menu [id="${itemId}"]`, 'href');
+	await page.keyboard.press('Escape');
+	return href;
+}
+
+/** Open the section copy menu and hover the LLM-context item to reveal its flyout. */
+async function sectionLlmSubmenu(page, anchor) {
+	await page.click(`[id="wb-section-copy-${anchor}"]`);
+	await page.waitForSelector(`.wb-section-menu [id="wb-section-copyllm-${anchor}"]`, { timeout: 10000 });
+	await page.hover(`.wb-section-menu [id="wb-section-copyllm-${anchor}"]`);
+	await page.waitForSelector(`.wb-section-menu-sub [id="wb-section-llm-link-${anchor}"]`, { timeout: 10000 });
+}
+
 async function main() {
 	// Pick an existing file for the /File: page checks.
 	const images = await api({ action: 'query', list: 'allimages', ailimit: '1', format: 'json' });
@@ -1143,6 +1168,58 @@ async function main() {
 						failures.push(`clicking a content image did not open the fullscreen viewer (called=${viewer.called}, viewer=${viewer.isViewer}, card=${viewer.hasCard})`);
 					} else {
 						console.log('[ok] clicking a content image opens the fullscreen viewer with its attribution card');
+						// Right click reveals the attribution card: requirement
+						// statement, warning banner when the licence is
+						// proprietary/unknown, and a working Copy attribution
+						// button.
+						await page.evaluate(() => {
+							const root = document.querySelector('.wb-media-viewer');
+							const card = root.querySelector('.wb-mv-info');
+							card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+						});
+						const card = await page.evaluate((wanted) => {
+							const info = document.querySelector('.wb-media-viewer .wb-mv-info');
+							const req = info.querySelector('.wb-mv-info-requirement');
+							const warning = info.querySelector('.wb-mv-info-warning');
+							const copy = info.querySelector('.wb-mv-info-copy');
+							const credit = info.querySelector('.wb-mv-info-credit');
+							const files = mw.config.get('wbEmbeddedFiles') || [];
+							const norm = (v) => String(v || '').replace(/_/g, ' ').toLowerCase();
+							const entry = files.find((f) => norm(f.name) === norm(wanted));
+							return {
+								visible: !info.hidden,
+								requirement: req ? req.textContent.trim() : '',
+								requiredClass: !!(req && req.classList.contains('wb-mv-info-requirement-required')),
+								warningVisible: !!warning && getComputedStyle(warning).display !== 'none',
+								copyDisabled: !!(copy && copy.disabled),
+								copyHasIcon: !!(copy && copy.querySelector('.wb-icon-copy')),
+								creditText: credit ? credit.innerText.replace(/\s+/g, ' ').trim() : '',
+								entry: entry ? { attribution: entry.attribution, warning: entry.licenseWarning } : null,
+							};
+						}, creditFile);
+						if (!card.visible || !card.requirement || !card.copyHasIcon) {
+							failures.push(`attribution card incomplete (${JSON.stringify(card)})`);
+						} else if (card.creditText && card.copyDisabled) {
+							failures.push('attribution card disables Copy attribution although the credit line is present');
+						} else {
+							const wantRequired = card.entry ? card.entry.attribution === 'required' : true;
+							const wantWarning = card.entry ? card.entry.warning === '1' : true;
+							if (card.requiredClass !== wantRequired || card.warningVisible !== wantWarning) {
+								failures.push(`attribution card state mismatch (card=${JSON.stringify(card)}, required=${wantRequired}, warning=${wantWarning})`);
+							} else {
+								console.log('[ok] attribution card shows the requirement statement, warning banner and copy icon');
+							}
+							if (card.creditText) {
+								await page.evaluate(() => navigator.clipboard.writeText(''));
+								await page.click('.wb-media-viewer .wb-mv-info-copy');
+								const copiedAttribution = await page.evaluate(() => navigator.clipboard.readText());
+								if (copiedAttribution !== card.creditText) {
+									failures.push(`Copy attribution copied ${JSON.stringify(copiedAttribution)}, expected ${JSON.stringify(card.creditText)}`);
+								} else {
+									console.log('[ok] Copy attribution copies the plain-text credit line');
+								}
+							}
+						}
 					}
 					await page.keyboard.press('Escape').catch(() => {});
 				}
@@ -1417,7 +1494,7 @@ async function main() {
 		try {
 			await page.goto(`${BASE_URL}/wiki/${encodeURIComponent(sectionTitle.replace(/ /g, '_'))}`,
 				{ waitUntil: 'domcontentloaded', timeout: 60000 });
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-First_section', { timeout: 15000 });
+			await page.waitForSelector('.mw-editsection #wb-section-copy-First_section', { timeout: 15000 });
 			// The append action must survive Vector 2022's add-topic hijack:
 			// it must be the VISIBLE Views-row item (`#ca-appendsection`), not
 			// only the low-resolution More clone (`#ca-more-appendsection`),
@@ -1441,25 +1518,30 @@ async function main() {
 			} else {
 				console.log('[ok] editable content page offers the visible "Add section" action (action=appendsection)');
 			}
-			// The four per-section controls, each inside the [edit] link and
-			// wrapped in its own [ ] bracket pair.
+			// The per-section icon controls: the core [edit] link becomes the
+			// pencil icon, then the copy dropdown, the add-section dropdown
+			// and the delete link; no bracketed text remains.
 			const controls = await page.evaluate(() => {
-				const ids = ['wb-section-copymention-First_section', 'wb-section-copyurl-First_section',
-					'wb-section-addbelow-First_section', 'wb-section-delete-First_section'];
+				const ids = ['wb-section-copy-First_section', 'wb-section-add-First_section',
+					'wb-section-delete-First_section'];
 				const edit = document.querySelector('.mw-editsection');
+				const hasIcon = (name) => !!edit && !!edit.querySelector('.wb-icon-' + name);
 				return {
 					present: !!edit && ids.every((id) => edit.querySelector('#' + id)),
 					brackets: edit ? edit.querySelectorAll('.mw-editsection-bracket').length : 0,
+					icons: ['edit', 'copy', 'add', 'trash'].every(hasIcon),
+					editLinkIcon: !!edit && !!edit.querySelector('a.wb-section-edit .wb-icon-edit'),
+					editHref: !!edit && !!edit.querySelector('a.wb-section-edit[href*="action=edit"]'),
 				};
 			});
-			if (!controls.present) {
-				failures.push('section controls missing: expected copymention/copyurl/addbelow/delete inside the [edit] link');
-			} else if (controls.brackets < 8) {
-				failures.push(`section controls are not bracketed (bracket spans: ${controls.brackets}, expected >= 8)`);
+			if (!controls.present || !controls.icons || !controls.editLinkIcon || !controls.editHref) {
+				failures.push('section icon controls missing: expected pencil edit + copy/add dropdowns + trash delete');
+			} else if (controls.brackets !== 0) {
+				failures.push(`section controls still render bracket spans (${controls.brackets})`);
 			} else {
-				console.log('[ok] section controls render, bracketed (copymention/copyurl/addbelow/delete)');
+				console.log('[ok] section controls render as Codex icon buttons (edit/copy/add/delete)');
 			}
-			await page.click('.mw-editsection #wb-section-copymention-First_section');
+			await sectionCopy(page, 'First_section', 'wb-section-copymention-First_section');
 			const sectionMention = await page.evaluate(() => navigator.clipboard.readText());
 			// Mirror the implementation: the page part is the server-resolved
 			// wbReferenceSnippet (Main-namespace case-normalized).
@@ -1472,7 +1554,7 @@ async function main() {
 			} else {
 				console.log('[ok] section copy-mention copies the [[Page#section| snippet');
 			}
-			await page.click('.mw-editsection #wb-section-copyurl-First_section');
+			await sectionCopy(page, 'First_section', 'wb-section-copyurl-First_section');
 			const sectionUrl = await page.evaluate(() => navigator.clipboard.readText());
 			if (!/^https?:\/\/.+#First_section$/.test(sectionUrl)) {
 				failures.push(`section copy-url copied ${JSON.stringify(sectionUrl)}, expected an absolute URL ending in #First_section`);
@@ -1480,11 +1562,50 @@ async function main() {
 				console.log('[ok] section copy-url copies the absolute section URL');
 			}
 
+			// Section "Copy LLM context" flyout: a second-level menu to the
+			// right of the copy dropdown with the page-level options.
+			await sectionLlmSubmenu(page, 'First_section');
+			const submenuGeometry = await page.evaluate(() => {
+				const menu = document.querySelector('.wb-section-menu');
+				const sub = document.querySelector('.wb-section-menu-sub');
+				if (!menu || !sub) return null;
+				const m = menu.getBoundingClientRect();
+				const s = sub.getBoundingClientRect();
+				return { rightOfMenu: s.left >= m.right - 2, items: sub.querySelectorAll('.wb-section-menu-item').length };
+			});
+			if (!submenuGeometry || !submenuGeometry.rightOfMenu || submenuGeometry.items !== 3) {
+				failures.push(`section LLM context flyout wrong (${JSON.stringify(submenuGeometry)})`);
+			} else {
+				console.log('[ok] section Copy LLM context opens a right-hand flyout with 3 options');
+			}
+			await page.evaluate(() => navigator.clipboard.writeText(''));
+			await page.click('.wb-section-menu-sub [id="wb-section-llm-link-First_section"]');
+			const sectionLlmLink = await page.evaluate(() => navigator.clipboard.readText());
+			if (!/[?&]action=raw&templates=expand&section=1$/.test(sectionLlmLink)) {
+				failures.push(`section LLM link-only copied ${JSON.stringify(sectionLlmLink)}, expected the section's action=raw URL`);
+			} else {
+				console.log('[ok] section LLM link-only copies the section raw URL (&section=1)');
+			}
+			await page.evaluate(() => navigator.clipboard.writeText(''));
+			await sectionLlmSubmenu(page, 'First_section');
+			await page.click('.wb-section-menu-sub [id="wb-section-llm-fulltext-First_section"]');
+			await page.waitForFunction(
+				() => navigator.clipboard.readText().then((t) => t.includes('Body one.')),
+				null,
+				{ timeout: 20000 }
+			).catch(() => {});
+			const sectionLlmText = await page.evaluate(() => navigator.clipboard.readText());
+			if (!sectionLlmText.includes('Body one.') || sectionLlmText.includes('Body two.')) {
+				failures.push(`section LLM full-text copied ${JSON.stringify(sectionLlmText).slice(0, 200)}`);
+			} else {
+				console.log('[ok] section LLM full text fetches that section\'s expanded wikitext only');
+			}
+
 			// Explicit `{{anchor|…}}` (the Permutation#sign_composition case):
 			// the section controls must use the anchor span, not the
 			// unlinkable id MediaWiki generates from the `$x$` heading.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-my_anchor', { timeout: 15000 });
-			await page.click('.mw-editsection #wb-section-copymention-my_anchor');
+			await page.waitForSelector('.mw-editsection #wb-section-copy-my_anchor', { timeout: 15000 });
+			await sectionCopy(page, 'my_anchor', 'wb-section-copymention-my_anchor');
 			const anchorMention = await page.evaluate(() => navigator.clipboard.readText());
 			const expectedAnchorMention = await page.evaluate(() => {
 				const snippet = mw.config.get('wbReferenceSnippet');
@@ -1495,7 +1616,7 @@ async function main() {
 			} else {
 				console.log('[ok] section copy-mention uses the explicit anchor span');
 			}
-			await page.click('.mw-editsection #wb-section-copyurl-my_anchor');
+			await sectionCopy(page, 'my_anchor', 'wb-section-copyurl-my_anchor');
 			const anchorUrl = await page.evaluate(() => navigator.clipboard.readText());
 			if (!/^https?:\/\/.+#my_anchor$/.test(anchorUrl)) {
 				failures.push(`explicit-anchor copy-url copied ${JSON.stringify(anchorUrl)}, expected an absolute URL ending in #my_anchor`);
@@ -1506,7 +1627,7 @@ async function main() {
 			// Automatic anchors: a mixed-math heading WITHOUT an explicit
 			// {{anchor}} gets the server-injected normalised span, and both
 			// copy controls use it.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-Math_heading', { timeout: 15000 });
+			await page.waitForSelector('.mw-editsection #wb-section-copy-Math_heading', { timeout: 15000 });
 			const autoMixed = await page.evaluate(() => {
 				const span = document.querySelector('span.wb-section-auto-anchor#Math_heading');
 				const heading = span ? span.closest('h1,h2,h3,h4,h5,h6') : null;
@@ -1519,7 +1640,7 @@ async function main() {
 			} else {
 				console.log('[ok] mixed-math heading gets the automatic anchor Math_heading');
 			}
-			await page.click('.mw-editsection #wb-section-copymention-Math_heading');
+			await sectionCopy(page, 'Math_heading', 'wb-section-copymention-Math_heading');
 			const autoMention = await page.evaluate(() => navigator.clipboard.readText());
 			const expectedAutoMention = await page.evaluate(() => {
 				const snippet = mw.config.get('wbReferenceSnippet');
@@ -1530,7 +1651,7 @@ async function main() {
 			} else {
 				console.log('[ok] section copy-mention uses the automatic anchor');
 			}
-			await page.click('.mw-editsection #wb-section-copyurl-Math_heading');
+			await sectionCopy(page, 'Math_heading', 'wb-section-copyurl-Math_heading');
 			const autoUrl = await page.evaluate(() => navigator.clipboard.readText());
 			if (!/^https?:\/\/.+#Math_heading$/.test(autoUrl)) {
 				failures.push(`automatic-anchor copy-url copied ${JSON.stringify(autoUrl)}, expected an absolute URL ending in #Math_heading`);
@@ -1552,18 +1673,13 @@ async function main() {
 				failures.push(`the math-only automatic anchor still has an illegal fragment character: ${JSON.stringify(mathOnly.auto)}`);
 			} else {
 				console.log(`[ok] math-only heading keeps the normalised math anchor (${mathOnly.auto})`);
-				const clicked = await page.evaluate((id) => {
-					const button = document.getElementById('wb-section-copymention-' + id);
-					if (!button) {
-						return false;
-					}
-					button.click();
-					return true;
-				}, mathOnly.auto);
-				await page.waitForTimeout(100);
-				if (!clicked) {
-					failures.push(`the math-only heading has no copy-mention control (anchor ${JSON.stringify(mathOnly.auto)})`);
+				const copyButton = await page.$(`[id="wb-section-copy-${mathOnly.auto}"]`);
+				if (!copyButton) {
+					failures.push(`the math-only heading has no copy control (anchor ${JSON.stringify(mathOnly.auto)})`);
 				} else {
+					await page.click(`[id="wb-section-copy-${mathOnly.auto}"]`);
+					await page.waitForSelector(`.wb-section-menu [id="wb-section-copymention-${mathOnly.auto}"]`, { timeout: 10000 });
+					await page.click(`.wb-section-menu [id="wb-section-copymention-${mathOnly.auto}"]`);
 					const mathMention = await page.evaluate(() => navigator.clipboard.readText());
 					const expectedMathMention = await page.evaluate((anchor) => {
 						const snippet = mw.config.get('wbReferenceSnippet');
@@ -1580,9 +1696,9 @@ async function main() {
 			// A heading that cites a source renders `[1]` in its id
 			// (`History[1]`); the automatic anchor must ignore the marker
 			// and stay `History`, so both copy controls link #History.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-History', { timeout: 15000 });
+			await page.waitForSelector('.mw-editsection #wb-section-copy-History', { timeout: 15000 });
 			const cited = await page.evaluate(() => {
-				const button = document.getElementById('wb-section-copymention-History');
+				const button = document.getElementById('wb-section-copy-History');
 				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
 					.find((h) => h.id === 'History[1]');
 				return {
@@ -1594,7 +1710,7 @@ async function main() {
 			if (!cited.button || !cited.heading || !cited.auto) {
 				failures.push('a cited heading did not get the marker-free automatic anchor History');
 			} else {
-				await page.click('.mw-editsection #wb-section-copymention-History');
+				await sectionCopy(page, 'History', 'wb-section-copymention-History');
 				const citedMention = await page.evaluate(() => navigator.clipboard.readText());
 				if (!citedMention.endsWith('#History|')) {
 					failures.push(`cited-heading copy-mention copied ${JSON.stringify(citedMention)}, expected #History|`);
@@ -1605,7 +1721,8 @@ async function main() {
 
 			// A plain heading needs no alias: the generated id is used and no
 			// automatic span is injected.
-			await page.waitForSelector('.mw-editsection #wb-section-copymention-Plain_heading', { timeout: 15000 });			const plain = await page.evaluate(() => {
+			await page.waitForSelector('.mw-editsection #wb-section-copy-Plain_heading', { timeout: 15000 });
+			const plain = await page.evaluate(() => {
 				const heading = [ ...document.querySelectorAll( 'h1,h2,h3,h4,h5,h6' ) ]
 					.find((h) => h.id === 'Plain_heading');
 				return {
@@ -1690,7 +1807,7 @@ async function main() {
 			// "Add section below": insert a block below First section; a blank
 			// Summary auto-infers the comment from the topmost heading.
 			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-			const addBelowHref = await page.getAttribute('.mw-editsection #wb-section-addbelow-First_section', 'href');
+			const addBelowHref = await sectionAddHref(page, 'First_section', 'below');
 			await page.goto(new URL(addBelowHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
 			await page.fill('#wpTextbox1', '=== Added sub ===\n\nSub body.');
@@ -1740,10 +1857,43 @@ async function main() {
 				console.log('[ok] blank Summary auto-infers /* Added sub */');
 			}
 
+			// "Add section above": insert a block before First section; the
+			// menu link carries wbplacement=above and the save inserts the
+			// typed block above the target heading.
+			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			const addAboveHref = await sectionAddHref(page, 'First_section', 'above');
+			if (!addAboveHref.includes('action=appendsection')
+				|| !addAboveHref.includes('wbsection=') || !addAboveHref.includes('wbplacement=above')) {
+				failures.push(`Add section above href wrong: ${JSON.stringify(addAboveHref)}`);
+			}
+			await page.goto(new URL(addAboveHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+			await page.waitForSelector('#wpSave', { timeout: 15000 });
+			await page.fill('#wpTextbox1', '== Added above ==\n\nAbove body.');
+			await page.fill('[name="wpSummary"]', '');
+			await Promise.all([
+				page.waitForNavigation({ waitUntil: 'load', timeout: 60000 }),
+				page.click('#wpSave'),
+			]);
+			await page.waitForSelector('#firstHeading', { timeout: 15000 });
+			bodyText = await page.locator('#mw-content-text').innerText();
+			const aboveAt = bodyText.indexOf('Above body.');
+			const firstAt = bodyText.indexOf('Body one.');
+			if (aboveAt === -1 || firstAt === -1 || !(aboveAt < firstAt)) {
+				failures.push('"Add section above" did not insert above the target section');
+			} else {
+				console.log('[ok] Add section above inserts above the target section');
+			}
+			const addAboveHash = await page.evaluate(() => location.hash);
+			if (addAboveHash !== '#Added_above') {
+				failures.push(`Add section above redirect hash ${JSON.stringify(addAboveHash)} != "#Added_above"`);
+			} else {
+				console.log('[ok] Add section above scrolls to the new section (#Added_above)');
+			}
+
 			// Cancel an "Add section below" edit: the Cancel link returns to
 			// the TARGET section, not the page top.
 			await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-			const addBelowCancelHref = await page.getAttribute('.mw-editsection #wb-section-addbelow-First_section', 'href');
+			const addBelowCancelHref = await sectionAddHref(page, 'First_section', 'below');
 			await page.goto(new URL(addBelowCancelHref, BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
 			await page.waitForSelector('#wpSave', { timeout: 15000 });
 			await page.waitForFunction(() => {

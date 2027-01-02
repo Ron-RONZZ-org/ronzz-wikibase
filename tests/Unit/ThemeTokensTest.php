@@ -29,6 +29,8 @@ final class ThemeTokensTest extends TestCase {
 	/** CSS files whose colours must come from theme tokens. */
 	private const AUDITED_FILES = [
 		'extensions/LibreScienceTools/resources/embed.css',
+		'extensions/LibreScienceTools/resources/icons.css',
+		'extensions/LibreScienceTools/resources/sectionactions.css',
 		'extensions/LibreScienceTools/resources/gadget.css',
 		'extensions/LibreScienceTools/resources/uploadmeta.css',
 		'extensions/LibreScienceTools/resources/uploadform.css',

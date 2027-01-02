@@ -1,28 +1,38 @@
 /**
- * Per-section controls on ordinary content pages, rendered INSIDE each
- * heading's `.mw-editsection` next to the core `[edit]` link, each in its own
- * bracket pair (the `[edit]` style):
+ * Per-section icon controls on classic article pages, rendered INSIDE each
+ * heading's `.mw-editsection`:
  *
- *   [edit] [Copy internal mention] [Copy URL] [Add section below] [Delete section]
+ *   [pencil] [copy ▾] [+ ▾] [trash]
  *
- *   - "Copy internal mention" — copies `[[Page title#section anchor|` (NO
- *     closing brackets — the contributor types the display text themselves);
- *   - "Copy URL" — copies the ABSOLUTE URL of the section;
- *   - "Add section below" — opens the append editor targeting this section
- *     (`?action=appendsection&wbsection=<n>`; the number is read from the
- *     existing `[edit]` link. It rides `wbsection`, not `section`, because
- *     the append editor is core's `EditPage`, whose own `section` parameter
- *     must stay empty);
- *   - "Delete section" — opens the delete confirmation
- *     (`?action=deletesection&section=<n>`).
+ *   - pencil   — the core `[edit]` section link, its bracket text replaced by
+ *                the Codex edit icon (the href/title stay untouched);
+ *   - copy ▾   — opens a dropdown: "Copy internal mention" (copies
+ *                `[[Page title#section anchor|` — NO closing brackets — so
+ *                the contributor types the display text themselves),
+ *                "Copy URL" (the absolute URL of the section) and
+ *                "Copy LLM context" whose hover flyout to the right offers
+ *                the same three options as the page-level Copy LLM context
+ *                function (Link only / Full text / Prompt snippet) targeting
+ *                this section's expanded wikitext (`…&action=raw&
+ *                templates=expand&section=<n>`);
+ *   - + ▾      — opens a dropdown: "Add section above" / "Add section
+ *                below", opening `?action=appendsection&wbsection=<n>`
+ *                (with `wbplacement=above` for the above flow);
+ *   - trash    — opens the delete confirmation
+ *                (`?action=deletesection&section=<n>`).
+ *
+ * The icons are Codex masks (resources/icons.css) painted with currentColor,
+ * so they follow the active theme. The copy/mention right-click "Capitalise
+ * first letter" menu is intentionally NOT attached here: it remains on the
+ * page-level title toolbar only.
  *
  * The page-title part of the mention reuses the server-resolved
  * `wbReferenceSnippet` (`Spec\MentionSnippet`, the same Main-namespace
  * case-normalized `[[Page name]]` the page-level "Copy internal mention"
  * button copies) — this module only strips the closing brackets and inserts
- * the section anchor after a pipe-less `#`. The server sets the config var
- * (and loads this module) on the same content-page branch as the page-level
- * toolbar.
+ * the section anchor after a pipe-less `#`. `wbSectionLLMContextUrl` is the
+ * page's `?action=raw&templates=expand` URL; the section number comes from
+ * the core `[edit]` link's `section=<n>` parameter.
  *
  * The section anchor preference is:
  *   1. an explicit `{{anchor|…}}` target (the contributor's choice);
@@ -31,10 +41,7 @@
  *      (`Spec\HeadingAnchors`, `<span class="wb-section-auto-anchor">`);
  *   3. the heading's own `id`.
  * MediaWiki normalizes all three (spaces → underscores), so they are valid
- * both in a wikitext `#…` fragment and in a URL. A heading whose generated
- * id contains math/formatting characters (`$ \ { } [ ] | < >`) also carries
- * a legacy escaped `<span id>`; the explicit/anchor spans follow it, so the
- * LAST non-automatic empty span is the explicit one.
+ * both in a wikitext `#…` fragment and in a URL.
  */
 ( function () {
 	'use strict';
@@ -194,45 +201,253 @@
 		return isNaN( number ) || number <= 0 ? null : number;
 	}
 
-	/** Wrap one control in its own `[ ]` bracket pair, with a leading space. */
-	function bracketed( $control ) {
-		return $( '<span class="wb-section-action-group"></span>' )
-			.append( document.createTextNode( ' ' ) )
-			.append( $( '<span class="mw-editsection-bracket"></span>' ).text( '[' ) )
-			.append( $control )
-			.append( $( '<span class="mw-editsection-bracket"></span>' ).text( ']' ) );
+	/** The active dropdown menu state, or null. */
+	var openState = null;
+
+	/** Close the open menu (and its submenu), if any. */
+	function closeMenus() {
+		if ( !openState ) {
+			return;
+		}
+		var state = openState;
+		openState = null;
+		window.clearTimeout( state.closeTimer );
+		if ( state.$trigger ) {
+			state.$trigger.attr( 'aria-expanded', 'false' );
+		}
+		$( document ).off( '.wbSectionMenu' );
+		$( window ).off( '.wbSectionMenu' );
+		state.$menu.remove();
+		if ( state.$submenu ) {
+			state.$submenu.remove();
+		}
 	}
 
-	/** One small copy control matching the [edit] link's style. */
-	function makeCopyButton( id, messageKey, hintKey, text, capitalizedText ) {
-		var $button = $( '<button>' )
-			.attr( 'id', id )
-			.attr( 'type', 'button' )
-			.addClass( 'wb-section-action' )
-			.attr( 'title', mw.msg( hintKey ) )
-			.text( mw.msg( messageKey ) )
-			.on( 'click', function ( e ) {
-				e.preventDefault();
-				copyText( text );
+	/** Position a fixed menu at (x, y), clamped to the viewport. */
+	function placeAt( $menu, x, y ) {
+		$menu.css( { left: x, top: y } );
+		var rect = $menu[ 0 ].getBoundingClientRect();
+		var maxX = window.innerWidth - rect.width - 4;
+		var maxY = window.innerHeight - rect.height - 4;
+		$menu.css( {
+			left: Math.max( 4, Math.min( x, maxX ) ),
+			top: Math.max( 4, Math.min( y, maxY ) )
+		} );
+	}
+
+	/** Build one menu item (button or link) and bind its behaviour. */
+	function buildItem( item, state ) {
+		var $el;
+		if ( item.href ) {
+			$el = $( '<a>' ).attr( { href: item.href, role: 'menuitem' } );
+		} else {
+			$el = $( '<button>' ).attr( { type: 'button', role: 'menuitem' } );
+		}
+		$el.addClass( 'wb-section-menu-item' )
+			.attr( 'id', item.id )
+			.text( item.label );
+		if ( item.submenu ) {
+			$el.attr( { 'aria-haspopup': 'true', 'aria-expanded': 'false' } )
+				.append(
+					$( '<span>' ).addClass( 'wb-section-menu-caret' )
+						.attr( 'aria-hidden', 'true' ).text( '▸' )
+				);
+			$el.on( 'mouseenter', function () {
+				clearSubmenuClose( state );
+				openSubmenu( $el, item.submenu, state );
 			} );
-		if ( capitalizedText && mw.libreScienceTools && mw.libreScienceTools.mentionContext ) {
-			mw.libreScienceTools.mentionContext.attach( $button, {
-				plain: function () { return text; },
-				capitalized: function () { return capitalizedText; },
-				copy: copyText
+			$el.on( 'mouseleave', function () {
+				scheduleSubmenuClose( state );
+			} );
+			$el.on( 'click', function ( e ) {
+				e.preventDefault();
+				openSubmenu( $el, item.submenu, state );
+				var $first = state.$submenu
+					? state.$submenu.find( '.wb-section-menu-item' ).first()
+					: null;
+				if ( $first && $first.length ) {
+					$first.trigger( 'focus' );
+				}
+			} );
+			$el.on( 'keydown', function ( e ) {
+				if ( e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight' ) {
+					e.preventDefault();
+					openSubmenu( $el, item.submenu, state );
+					var $first = state.$submenu
+						? state.$submenu.find( '.wb-section-menu-item' ).first()
+						: null;
+					if ( $first && $first.length ) {
+						$first.trigger( 'focus' );
+					}
+				}
+			} );
+		} else if ( item.action ) {
+			$el.on( 'click', function ( e ) {
+				e.preventDefault();
+				closeMenus();
+				item.action();
+			} );
+		} else {
+			$el.on( 'click', function () {
+				closeMenus();
 			} );
 		}
-		return $button;
+		return $el;
 	}
 
-	/** One small navigation control matching the [edit] link's style. */
-	function makeActionLink( id, messageKey, hintKey, href ) {
+	function buildItems( $menu, items, state ) {
+		items.forEach( function ( item ) {
+			$menu.append( buildItem( item, state ) );
+		} );
+	}
+
+	function clearSubmenuClose( state ) {
+		window.clearTimeout( state.closeTimer );
+	}
+
+	function scheduleSubmenuClose( state ) {
+		clearSubmenuClose( state );
+		state.closeTimer = window.setTimeout( function () {
+			closeSubmenu( state );
+		}, 200 );
+	}
+
+	function closeSubmenu( state ) {
+		if ( state.$submenu ) {
+			state.$submenu.remove();
+			state.$submenu = null;
+			state.submenuFor = null;
+			if ( state.$submenuTrigger ) {
+				state.$submenuTrigger.attr( 'aria-expanded', 'false' );
+				state.$submenuTrigger = null;
+			}
+		}
+	}
+
+	function openSubmenu( $item, items, state ) {
+		if ( state.$submenu && state.submenuFor === $item[ 0 ] ) {
+			return;
+		}
+		closeSubmenu( state );
+		var $sub = $( '<div>' ).addClass( 'wb-section-menu wb-section-menu-sub' )
+			.attr( 'role', 'menu' );
+		buildItems( $sub, items, state );
+		$( document.body ).append( $sub );
+		var itemRect = $item[ 0 ].getBoundingClientRect();
+		var menuRect = state.$menu[ 0 ].getBoundingClientRect();
+		placeAt( $sub, menuRect.right + 2, itemRect.top );
+		state.$submenu = $sub;
+		state.submenuFor = $item[ 0 ];
+		state.$submenuTrigger = $item;
+		$item.attr( 'aria-expanded', 'true' );
+		$sub.on( 'mouseenter', function () {
+			clearSubmenuClose( state );
+		} );
+		$sub.on( 'mouseleave', function () {
+			scheduleSubmenuClose( state );
+		} );
+	}
+
+	/**
+	 * Open a dropdown menu below $trigger.
+	 *
+	 * @param {jQuery} $trigger
+	 * @param {Array} items
+	 */
+	function openMenu( $trigger, items ) {
+		if ( openState && openState.trigger === $trigger[ 0 ] ) {
+			closeMenus();
+			return;
+		}
+		closeMenus();
+		var state = {
+			trigger: $trigger[ 0 ],
+			$trigger: $trigger,
+			$menu: null,
+			$submenu: null,
+			submenuFor: null,
+			$submenuTrigger: null,
+			closeTimer: null
+		};
+		var $menu = $( '<div>' ).addClass( 'wb-section-menu' ).attr( 'role', 'menu' );
+		buildItems( $menu, items, state );
+		$( document.body ).append( $menu );
+		var rect = $trigger[ 0 ].getBoundingClientRect();
+		placeAt( $menu, rect.left, rect.bottom + 2 );
+		state.$menu = $menu;
+		openState = state;
+		$trigger.attr( 'aria-expanded', 'true' );
+		$( document ).on( 'mousedown.wbSectionMenu', function ( e ) {
+			var target = e.target;
+			if ( state.$menu[ 0 ].contains( target )
+				|| ( state.$submenu && state.$submenu[ 0 ].contains( target ) )
+				|| $trigger[ 0 ].contains( target )
+			) {
+				return;
+			}
+			closeMenus();
+		} );
+		$( document ).on( 'keydown.wbSectionMenu', function ( e ) {
+			if ( e.key === 'Escape' ) {
+				closeMenus();
+				$trigger.trigger( 'focus' );
+			}
+		} );
+		$( window ).on( 'resize.wbSectionMenu scroll.wbSectionMenu', closeMenus );
+		$menu.find( '.wb-section-menu-item' ).first().trigger( 'focus' );
+	}
+
+	/** The Codex icon span. */
+	function iconSpan( name ) {
+		return $( '<span>' )
+			.addClass( 'wb-icon wb-icon-' + name )
+			.attr( 'aria-hidden', 'true' );
+	}
+
+	/** One icon-only button matching the section toolbar style. */
+	function makeIconButton( id, icon, hintKey ) {
+		return $( '<button>' )
+			.attr( 'id', id )
+			.attr( 'type', 'button' )
+			.attr( 'title', mw.msg( hintKey ) )
+			.attr( 'aria-label', mw.msg( hintKey ) )
+			.addClass( 'wb-section-icon-btn' )
+			.append( iconSpan( icon ) );
+	}
+
+	/** One icon-only navigation link matching the section toolbar style. */
+	function makeIconLink( id, icon, hintKey, href ) {
 		return $( '<a>' )
 			.attr( 'id', id )
 			.attr( 'href', href )
-			.addClass( 'wb-section-action' )
 			.attr( 'title', mw.msg( hintKey ) )
-			.text( mw.msg( messageKey ) );
+			.attr( 'aria-label', mw.msg( hintKey ) )
+			.addClass( 'wb-section-icon-btn' )
+			.append( iconSpan( icon ) );
+	}
+
+	/** Turn the core `[edit]` link into the pencil icon link. */
+	function transformCoreEdit( $edit ) {
+		var $link = $edit.find( 'a' ).first();
+		if ( $link.length ) {
+			$link.addClass( 'wb-section-icon-btn wb-section-edit' )
+				.attr( 'aria-label', mw.msg( 'libresciencetools-section-edit-hint' ) )
+				.empty()
+				.append( iconSpan( 'edit' ) );
+		}
+		$edit.find( '.mw-editsection-bracket' ).remove();
+	}
+
+	/** The section-scoped LLM-context URL for a section number, token included. */
+	function sectionLlmUrl( number ) {
+		var base = mw.config.get( 'wbSectionLLMContextUrl' );
+		if ( !base || number === null
+			|| !mw.libreScienceTools || !mw.libreScienceTools.llmContext
+		) {
+			return null;
+		}
+		var url = base + ( base.indexOf( '?' ) >= 0 ? '&' : '?' ) + 'section=' + number;
+		return mw.libreScienceTools.llmContext.withToken( url );
 	}
 
 	mw.loader.using( [ 'mediawiki.notification', 'mediawiki.util' ] ).then( function () {
@@ -242,8 +457,6 @@
 		}
 		// `[[Page name]]` → `[[Page name` (the mention pipes the anchor in).
 		var linkBase = String( snippet ).replace( /\]\]\s*$/, '' );
-		var capitalizedSnippet = mw.config.get( 'wbReferenceSnippetCapitalized' ) || snippet;
-		var capitalizedLinkBase = String( capitalizedSnippet ).replace( /\]\]\s*$/, '' );
 		var pageName = mw.config.get( 'wgPageName' );
 		var pageUrlBase = location.origin + mw.util.getUrl( pageName );
 
@@ -257,37 +470,110 @@
 			if ( !anchor ) {
 				return;
 			}
-
-			$edit.append( bracketed( makeCopyButton(
-				'wb-section-copymention-' + anchor,
-				'libresciencetools-section-copymention',
-				'libresciencetools-section-copymention-hint',
-				linkBase + '#' + anchor + '|',
-				capitalizedLinkBase + '#' + anchor + '|'
-			) ) );
-			$edit.append( bracketed( makeCopyButton(
-				'wb-section-copyurl-' + anchor,
-				'libresciencetools-section-copyurl',
-				'libresciencetools-section-copyurl-hint',
-				pageUrlBase + '#' + encodeURIComponent( anchor )
-			) ) );
-
 			var number = sectionNumber( $edit );
-			if ( number === null ) {
-				return;
+
+			transformCoreEdit( $edit );
+
+			var $actions = $( '<span class="wb-section-actions"></span>' );
+
+			// Copy dropdown: internal mention / URL / LLM context submenu.
+			var $copy = makeIconButton(
+				'wb-section-copy-' + anchor,
+				'copy',
+				'libresciencetools-section-copy-menu-hint'
+			).attr( 'aria-haspopup', 'true' ).attr( 'aria-expanded', 'false' );
+			$copy.on( 'click', function ( e ) {
+				e.preventDefault();
+				var items = [
+					{
+						id: 'wb-section-copymention-' + anchor,
+						label: mw.msg( 'libresciencetools-section-copymention' ),
+						action: function () {
+							copyText( linkBase + '#' + anchor + '|' );
+						}
+					},
+					{
+						id: 'wb-section-copyurl-' + anchor,
+						label: mw.msg( 'libresciencetools-section-copyurl' ),
+						action: function () {
+							copyText( pageUrlBase + '#' + encodeURIComponent( anchor ) );
+						}
+					}
+				];
+				var llmUrl = sectionLlmUrl( number );
+				if ( llmUrl !== null ) {
+					items.push( {
+						id: 'wb-section-copyllm-' + anchor,
+						label: mw.msg( 'libresciencetools-contentpage-llmcontext' ),
+						submenu: [
+							{
+								id: 'wb-section-llm-link-' + anchor,
+								label: mw.msg( 'libresciencetools-llmcontext-link' ),
+								action: function () {
+									mw.libreScienceTools.llmContext.copyOption( 'link', llmUrl );
+								}
+							},
+							{
+								id: 'wb-section-llm-fulltext-' + anchor,
+								label: mw.msg( 'libresciencetools-llmcontext-fulltext' ),
+								action: function () {
+									mw.libreScienceTools.llmContext.copyOption( 'fulltext', llmUrl );
+								}
+							},
+							{
+								id: 'wb-section-llm-snippet-' + anchor,
+								label: mw.msg( 'libresciencetools-llmcontext-snippet' ),
+								action: function () {
+									mw.libreScienceTools.llmContext.copyOption( 'snippet', llmUrl );
+								}
+							}
+						]
+					} );
+				}
+				openMenu( $copy, items );
+			} );
+			$actions.append( $copy );
+
+			if ( number !== null ) {
+				// Add-section dropdown: above / below.
+				var $add = makeIconButton(
+					'wb-section-add-' + anchor,
+					'add',
+					'libresciencetools-section-add-menu-hint'
+				).attr( 'aria-haspopup', 'true' ).attr( 'aria-expanded', 'false' );
+				$add.on( 'click', function ( e ) {
+					e.preventDefault();
+					openMenu( $add, [
+						{
+							id: 'wb-section-addabove-' + anchor,
+							label: mw.msg( 'libresciencetools-section-addabove' ),
+							href: mw.util.getUrl( pageName, {
+								action: 'appendsection',
+								wbsection: number,
+								wbplacement: 'above'
+							} )
+						},
+						{
+							id: 'wb-section-addbelow-' + anchor,
+							label: mw.msg( 'libresciencetools-section-addbelow' ),
+							href: mw.util.getUrl( pageName, {
+								action: 'appendsection',
+								wbsection: number
+							} )
+						}
+					] );
+				} );
+				$actions.append( $add );
+
+				$actions.append( makeIconLink(
+					'wb-section-delete-' + anchor,
+					'trash',
+					'libresciencetools-section-delete-hint',
+					mw.util.getUrl( pageName, { action: 'deletesection', section: number } )
+				) );
 			}
-			$edit.append( bracketed( makeActionLink(
-				'wb-section-addbelow-' + anchor,
-				'libresciencetools-section-addbelow',
-				'libresciencetools-section-addbelow-hint',
-				mw.util.getUrl( pageName, { action: 'appendsection', wbsection: number } )
-			) ) );
-			$edit.append( bracketed( makeActionLink(
-				'wb-section-delete-' + anchor,
-				'libresciencetools-section-delete',
-				'libresciencetools-section-delete-hint',
-				mw.util.getUrl( pageName, { action: 'deletesection', section: number } )
-			) ) );
+
+			$edit.append( $actions );
 		} );
 	} );
 }() );

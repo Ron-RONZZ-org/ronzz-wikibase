@@ -1,0 +1,41 @@
+/*
+ * Shared Codex icon masks (see resources/codex-icons/README.md).
+ *
+ * Every glyph is a CSS mask painted with the host's currentColor, so the icon
+ * follows the active Codex theme (Vector 2022 Light/Dark). Host surfaces set
+ * a Codex colour token (e.g. var(--color-progressive, #36c)); the masks
+ * themselves carry no colour.
+ */
+.wb-icon {
+	display: inline-block;
+	width: 1.25em;
+	height: 1.25em;
+	vertical-align: middle;
+	background-color: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+
+.wb-icon-edit {
+	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m15.4.4%204.2%204.2-3.2%203.2-4.2-4.2zM10.8%205%2015%209.2l-8.6%208.6-4.5%201.5-1.2-1.2%201.5-4.5z%22%2F%3E%20%3C%2Fsvg%3E" );
+	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22m15.4.4%204.2%204.2-3.2%203.2-4.2-4.2zM10.8%205%2015%209.2l-8.6%208.6-4.5%201.5-1.2-1.2%201.5-4.5z%22%2F%3E%20%3C%2Fsvg%3E" );
+}
+
+.wb-icon-copy {
+	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%2019H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z%22%2F%3E%20%3C%2Fsvg%3E" );
+	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M13%2019H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z%22%2F%3E%20%3C%2Fsvg%3E" );
+}
+
+.wb-icon-add {
+	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%209h7v2h-7v7H9v-7H2V9h7V2h2z%22%2F%3E%20%3C%2Fsvg%3E" );
+	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M11%209h7v2h-7v7H9v-7H2V9h7V2h2z%22%2F%3E%20%3C%2Fsvg%3E" );
+}
+
+.wb-icon-trash {
+	-webkit-mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%200a3%203%200%200%201%203%203v1h5v2h-2v14H4V6H2V4h5V3a3%203%200%200%201%203-3M6%2018h8V6H6zm4-16a1%201%200%200%200-1%201v1h2V3a1%201%200%200%200-1-1%22%2F%3E%20%3C%2Fsvg%3E" );
+	mask-image: url( "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%3E%20%3Cpath%20d%3D%22M10%200a3%203%200%200%201%203%203v1h5v2h-2v14H4V6H2V4h5V3a3%203%200%200%201%203-3M6%2018h8V6H6zm4-16a1%201%200%200%200-1%201v1h2V3a1%201%200%200%200-1-1%22%2F%3E%20%3C%2Fsvg%3E" );
+}

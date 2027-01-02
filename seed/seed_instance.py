@@ -266,7 +266,10 @@ class SeedOrchestrator:
         page. Software-license rows flagged `open` are ALSO classified
         `instance of` the open licence class: that class is what the
         LLM-context gate reads to tell whether a licence item is an open
-        licence (reuse of the work granted). Idempotent: exact-en-label
+        licence (reuse of the work granted). Software-license rows flagged
+        `attribution` get the `need attribution` string marker claim (value
+        "yes") — the attribution requirement the viewer's attribution card
+        reads. Idempotent: exact-en-label
         skip, same contract as every phase; the extra class claims are
         added to EXISTING items too (add_claims skips claims already
         present, so re-running converges).
@@ -275,6 +278,7 @@ class SeedOrchestrator:
         instance_of_id = self.find("instance of", "property", ANCHOR_LANGUAGE)
         foss_license_class_id = self.class_ids.get("free software license")
         open_license_class_id = self.class_ids.get("open licence")
+        need_attribution_id = self.find("need attribution", "property", ANCHOR_LANGUAGE)
         if self.args.dry_run:
             for row in self.preseed:
                 extras = []
@@ -282,6 +286,8 @@ class SeedOrchestrator:
                     extras.append("free software license")
                 if row["open"] and row["class_label"] == "software license":
                     extras.append("open licence")
+                if row.get("attribution") and row["class_label"] == "software license":
+                    extras.append("need attribution")
                 extra = "".join(f" + {name}" for name in extras)
                 print(f"  [dry-run] create {row['labels'][ANCHOR_LANGUAGE]} "
                       f"(instance of {row['class_label']}{extra})")
@@ -292,6 +298,9 @@ class SeedOrchestrator:
             existing = self.find(label, "item", ANCHOR_LANGUAGE)
             is_foss_license = bool(row["foss"]) and row["class_label"] == "software license"
             is_open_license = bool(row["open"]) and row["class_label"] == "software license"
+            is_attribution_license = (
+                bool(row.get("attribution")) and row["class_label"] == "software license"
+            )
             if existing:
                 self.preseed_ids[label] = existing
                 if row["class_label"] == "software license":
@@ -311,6 +320,12 @@ class SeedOrchestrator:
                         existing,
                         {instance_of_id: [dogfood.entity_claim(instance_of_id, open_license_class_id)]},
                         SUMMARY_PREFIX + "classify preseed item (open licence)",
+                    )
+                if is_attribution_license and need_attribution_id:
+                    self.api.add_claims(
+                        existing,
+                        {need_attribution_id: [dogfood.string_claim(need_attribution_id, "yes")]},
+                        SUMMARY_PREFIX + "classify preseed item (need attribution)",
                     )
                 print(f"  skip {label} ({existing})")
                 continue
@@ -338,6 +353,10 @@ class SeedOrchestrator:
             if is_open_license and instance_of_id and open_license_class_id:
                 claims.setdefault(instance_of_id, []).append(
                     dogfood.entity_claim(instance_of_id, open_license_class_id)
+                )
+            if is_attribution_license and need_attribution_id:
+                claims.setdefault(need_attribution_id, []).append(
+                    dogfood.string_claim(need_attribution_id, "yes")
                 )
             if claims:
                 self.api.add_claims(

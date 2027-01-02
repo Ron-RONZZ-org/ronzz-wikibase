@@ -41,33 +41,6 @@
 	padding: 2px 8px;
 }
 
-/* Per-section controls (resources/sectionactions.js): small link-styled
- * controls rendered inside each heading's [edit] link, to its right, each in
- * its own [ ] bracket pair — they inherit the editsection's small inline
- * scale. */
-.wb-section-action-group {
-	white-space: nowrap;
-}
-
-.wb-section-action {
-	border: 0;
-	background: none;
-	padding: 0;
-	margin: 0;
-	font: inherit;
-	/* Vector 2022's .mw-editsection sets line-height: 0; an inline-block
-	 * button inherits it and collapses to zero height. Give the control its
-	 * own line box. */
-	line-height: normal;
-	color: var(--color-progressive, #36c);
-	cursor: pointer;
-	text-decoration: none;
-}
-
-.wb-section-action:hover {
-	text-decoration: underline;
-}
-
 /* "Delete section" confirmation (resources DeleteSectionAction): the target
  * section shown above the form. */
 .wb-deletesection-heading {

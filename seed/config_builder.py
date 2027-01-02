@@ -753,6 +753,11 @@ def build_config(
         # entity search). Only the license-class items, never the OS/UI
         # preseed items; preseed_ids is the fallback for legacy callers.
         "licenses": dict(license_ids if license_ids else preseed_ids),
+        # The `need attribution` string marker property (value "yes") on
+        # licence items that require attributing the author (preseed
+        # `attribution` flag). Optional: absent on instances seeded before
+        # the property existed.
+        "needAttributionProperty": property_ids.get("need attribution"),
         # Rights-basis vocabulary: the combobox options (label => Q-id) and
         # the semantic key => Q-id map the extension uses for the notice and
         # the default licenseInfo.
