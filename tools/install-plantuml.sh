@@ -72,7 +72,10 @@ echo "install-plantuml.sh: installing PlantUML ${PLANTUML_VERSION} (jar + wrappe
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
-if ! curl -fsSL -o "$tmp" "$PLANTUML_URL"; then
+# --retry-all-errors also retries DNS-resolution/connection failures (plain
+# --retry covers only HTTP 5xx/timeouts), the transient class CI hits most.
+if ! curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 60 \
+	-o "$tmp" "$PLANTUML_URL"; then
 	echo "install-plantuml.sh: download failed: $PLANTUML_URL" >&2
 	exit 1
 fi

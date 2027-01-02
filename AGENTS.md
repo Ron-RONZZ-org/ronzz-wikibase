@@ -423,6 +423,23 @@ but cannot drive web-page flows.
   - results are printed as a summary table and written to
     `$GITHUB_STEP_SUMMARY`.
   `tests/e2e/quarantine.json` is empty by default; prefer fixing the flake.
+- **Transient-infra setup retry (in-job, at the failure point).**
+  `tools/ci_retry.py` wraps every network-bearing *setup* step in
+  `ci.yml` (`docker build` / `compose pull`, composer / npm / apt / apk
+  installs, the pinned asset `tools/install-*.sh` scripts, the Wikibase fork
+  patch curl, Playwright browser download): up to 3 attempts with
+  exponential backoff, **only** when the failure output carries a known
+  transient-infra signature (DNS/name resolution, connection
+  timeout/reset, TLS handshake, registry/CDN 429/5xx, package-manager fetch
+  failures). Any other failure is deterministic and fails on attempt 1.
+  Pure idempotent downloads pass `--retry-all`. A pass on retry reports
+  `::warning title=CI RETRY::` plus a step-summary line; exhausted attempts
+  fail with `::error title=CI RETRY::`. Tests, assertions, seed/importers
+  and fixture validation are never wrapped — those fail fast. The
+  `tools/install-*.sh` scripts also retry their own `curl` downloads
+  (`--retry-all-errors`, which covers DNS) so local runs benefit too.
+  `tools/tests/test_ci_retry.py` guards both the helper and the ci.yml
+  wiring (network setup steps wrapped, test/seed steps not).
 - **E2E offline guard.** `tools/tests/test_e2e_offline_guard.py` scans
   `tests/e2e/**` for literal http(s) URLs and fails the unit job when a host
   is not on its allowlist (each entry documents why it is not a live fetch).

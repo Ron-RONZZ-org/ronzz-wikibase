@@ -82,7 +82,9 @@ tmp="$(mktemp)"
 wheels_file="$(mktemp)"
 trap 'rm -f "$tmp" "$wheels_file"' EXIT
 
-if ! curl -fsSL -o "$tmp" "$PYODIDE_CORE_URL"; then
+# --retry-all-errors also retries DNS-resolution/connection failures.
+if ! curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 60 \
+	-o "$tmp" "$PYODIDE_CORE_URL"; then
 	echo "install-pyodide.sh: download failed: $PYODIDE_CORE_URL" >&2
 	exit 1
 fi
@@ -169,7 +171,8 @@ while read -r file sha; do
 		continue
 	fi
 
-	if ! curl -fsSL -o "${target}.part" "$url"; then
+	if ! curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 60 \
+		-o "${target}.part" "$url"; then
 		rm -f "${target}.part"
 		echo "install-pyodide.sh: download failed: $url" >&2
 		exit 1
