@@ -136,17 +136,39 @@ async function checkMathMenu(page) {
 		window.__ctxEvents = [];
 		document.addEventListener('contextmenu', (e) => {
 			const t = e.target;
+			const q = katex ? katex.getBoundingClientRect() : null;
 			window.__ctxEvents.push({
+				clientX: e.clientX,
+				clientY: e.clientY,
+				katexRect: q ? { x: q.x, y: q.y, w: q.width, h: q.height } : null,
+				at: document.elementsFromPoint(e.clientX, e.clientY)
+					.slice(0, 3)
+					.map((n) => `${n.tagName}.${typeof n.className === 'string' ? n.className : ''}`),
 				tag: t && (t.tagName || t.nodeName),
 				cls: t && typeof t.className === 'string' ? t.className : '',
 				closest: !!(t && t.closest && t.closest('.katex')),
 				inContent: !!(t && t.closest && t.closest('#mw-content-text'))
 			});
 		}, true);
+		const katexStyle = katex ? getComputedStyle(katex) : null;
+		const mathml = katex ? katex.querySelector('.katex-mathml') : null;
+		const mathmlStyle = mathml ? getComputedStyle(mathml) : null;
+		const allRules = [];
+		for (const sheet of Array.from(document.styleSheets)) {
+			try {
+				allRules.push(Array.from(sheet.cssRules).map((r) => r.cssText).join('\n'));
+			} catch (e) { /* cross-origin */ }
+		}
+		const cssText = allRules.join('\n');
 		return {
 			katex: !!katex,
 			annotation: !!(katex && katex.querySelector('annotation')),
 			rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null,
+			clientRects: katex ? Array.from(katex.getClientRects()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })) : [],
+			katexFont: katexStyle ? katexStyle.fontFamily : null,
+			mathmlPosition: mathmlStyle ? mathmlStyle.position : null,
+			hasKatexCss: cssText.includes('.katex-mathml'),
+			hasMathmenuCss: cssText.includes('.wb-mathmenu'),
 			menu: mw.loader.getState('ext.libreScienceTools.mathmenu'),
 			synthetic: (() => {
 				if (!katex) return false;
